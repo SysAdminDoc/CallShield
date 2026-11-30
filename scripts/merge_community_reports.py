@@ -9,6 +9,7 @@ import http.client
 import json
 import os
 import subprocess
+import sys
 import urllib.parse
 import urllib.request
 from collections import Counter
@@ -36,6 +37,14 @@ from report_dedup import (
     reporter_identity,
     validated_report_id,
     validated_reporter_bucket,
+)
+from report_holds import (
+    FLOOD_LOOKBACK_DAYS,
+    HELD_NUMBERS_FILENAME,
+    flood_candidates,
+    flood_report,
+    load_held_numbers,
+    reporter_day,
 )
 from source_registry import (
     load_source_manifest,
@@ -754,6 +763,22 @@ def validated_approvals(approvals: list[dict], today: str) -> tuple[list[dict], 
     return active, revoked
 
 
+def apply_holds(existing: dict[str, dict], pending: dict[str, dict], held: set[str]) -> int:
+    """Take held numbers out of the ledger, and out of the database when only reports put them there.
+
+    Returns how many rows were unpublished. A row with another source keeps its
+    place and its counts; it just takes no more community reports while held.
+    """
+    unpublished = 0
+    for number in sorted(held):
+        pending.pop(number, None)
+        entry = existing.get(number)
+        if entry is not None and canonical_source_ids(entry) == {"community_reports"}:
+            del existing[number]
+            unpublished += 1
+    return unpublished
+
+
 def has_maintainer_review(entry: dict) -> bool:
     return MAINTAINER_SOURCE in entry.get("sources", []) or any(
         isinstance(item, dict) and item.get("source_id") == MAINTAINER_SOURCE for item in entry.get("evidence") or []
@@ -940,6 +965,22 @@ def sanitize_dates(db: dict, today: str) -> None:
             entry["last_seen"] = fs2 if lo <= fs2 <= hi else hi
 
 
+def flood_reporters(peeked, pending: dict, today: str) -> list[tuple[str, tuple | None]]:
+    """(number, reporter-day) for every queued report and the ledger's last FLOOD_LOOKBACK_DAYS.
+
+    The ledger's watch events keep each merged report's day and buckets, so a
+    flood spread over several merges is seen whole.
+    """
+    since = (date.fromisoformat(today) - timedelta(days=FLOOD_LOOKBACK_DAYS)).isoformat()
+    pairs = [(number, reporter_day(report)) for _, number, report in peeked]
+    for number, state in pending.items():
+        for event in state.get("watch_events", []):
+            if event["day"] >= since:
+                identity = NO_ID_REPORTER if event.get("no_id") else (event["bucket"], event["device"])
+                pairs.append((number, (event["day"], *identity)))
+    return pairs
+
+
 def main(argv: list[str] | None = None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -954,6 +995,11 @@ def main(argv: list[str] | None = None):
         metavar="ISSUES_JSON",
         help="list open [SPAM] issues with their pool state, read through gh or from a saved "
         "`gh issue list --json number,title,createdAt` file; they never change the counts",
+    )
+    parser.add_argument(
+        "--allow-floods",
+        action="store_true",
+        help="merge even when the flood check lists numbers that aren't held, once a review found real reporters",
     )
     args = parser.parse_args(argv)
     print("=== Merge Community Reports ===\n")
@@ -1081,6 +1127,26 @@ def main(argv: list[str] | None = None):
     if revoked_released or revoked_removed:
         print(f"Revoked approvals: {revoked_removed} rows unpublished, {revoked_released} left to their other sources")
 
+    # Holds come after the revocations, so a revoked number that is also held
+    # is judged as the community-only row the revocation left behind.
+    held_numbers = load_held_numbers(DATA_DIR, today)
+    both = sorted(held_numbers & {approval["number"] for approval in approvals})
+    if both:
+        raise ValueError(
+            f"{', '.join(both)} is approved in {APPROVED_NUMBERS_FILE.name} and held in {HELD_NUMBERS_FILENAME}. "
+            "Revoke the approval or delete the hold"
+        )
+    # The flood check sees every queued report and the ledger's recent days,
+    # held numbers included (a number sent alongside them is what it looks for),
+    # before a hold or a count touches them. Nothing has been written yet.
+    if not args.allow_floods:
+        flood_message = flood_report(flood_candidates(flood_reporters(peeked, pending, today)), held_numbers)
+        if flood_message:
+            print(flood_message, file=sys.stderr)
+            return 2
+    held_unpublished = apply_holds(existing, pending, held_numbers)
+    held_reports: Counter[str] = Counter()
+
     # Reports the Worker stored before 2026-10-30 may carry a bare foreign
     # number read as +1. A number the database lists or a maintainer approved
     # stands on its own evidence; an unpublished ledger row doesn't. A row
@@ -1166,6 +1232,12 @@ def main(argv: list[str] | None = None):
                 implausible[raw if isinstance(raw, str) and raw else "<missing>"] += 1
                 processed_files.append(report_file)
                 skipped += 1
+                continue
+
+            if number in held_numbers:
+                # Spam or not spam, a held number's reports change nothing.
+                held_reports[number] += 1
+                processed_files.append(report_file)
                 continue
 
             parsed_at = parse_reported_at(report.get("reported_at"))
@@ -1433,6 +1505,7 @@ def main(argv: list[str] | None = None):
         or approved_updated > 0
         or revoked_released > 0
         or revoked_removed > 0
+        or held_unpublished > 0
     )
     if changed:
         db["version"] += 1
@@ -1486,6 +1559,13 @@ def main(argv: list[str] | None = None):
         print(f"\nDropped as bare foreign numbers read as +1 ({sum(misread_reports.values())} report(s)):")
         for number, count in sorted(misread_reports.items(), key=lambda item: (-item[1], item[0])):
             print(f"  {number} x{count}")
+    if held_reports or held_unpublished:
+        print(
+            f"\nSet aside for numbers in {HELD_NUMBERS_FILENAME} "
+            f"({sum(held_reports.values())} report(s), {held_unpublished} row(s) unpublished):"
+        )
+        for number, count in sorted(held_reports.items(), key=lambda item: (-item[1], item[0])):
+            print(f"  {number} x{count}")
 
     print(
         f"\nMerged: {added} new, {updated} updated, {skipped} skipped (implausible), "
@@ -1514,4 +1594,4 @@ def main(argv: list[str] | None = None):
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

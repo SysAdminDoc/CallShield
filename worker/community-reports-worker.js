@@ -188,9 +188,11 @@ const GITHUB_MAX_RETRY_AFTER_S = 3600;
 // Reports are a phone number, a type and a few redacted SMS indicators.
 const MAX_BODY_BYTES = 10000;
 
-// Per-number dedup window: the same client cannot re-report the same
-// normalized number with the same type within this window. Prevents replay
-// flooding.
+// Per-number dedup: one client reports a number once a UTC day per vote (spam
+// or not spam). That is how the merge counts it, one reporter for one number
+// on one day, so a second report that day would be folded away there and is
+// not stored here. The marker lasts until the next UTC midnight and never less
+// than this window, so a replay that straddles midnight still waits.
 const DEDUP_WINDOW_S = 300;
 
 // The app gives each report an id and keeps it for every attempt. Its
@@ -523,6 +525,234 @@ export class ReportGlobalCounter {
   }
 }
 
+// ── Report markers and daily counts ───────────────────────────────────
+// The duplicate, report-id and ban markers, and a count per day of what
+// happened to reports, live in one SQLite-backed Durable Object
+// (REPORT_MARKERS, the instance named "markers"). Workers KV on the free plan
+// takes 1,000 writes a day, and each stored report wrote two: 432 on
+// 2026-11-24, up from 161 two weeks before. A refused write loses its marker
+// while the report is still stored, so the day-long dedup and the ban would
+// stop working without a sound. A SQLite object takes 100,000 row writes a
+// day. Without the binding the markers stay in KV, as before, with no counts.
+const MARKERS_NAME = "markers";
+const DAY_MS = 24 * 60 * 60 * 1000;
+// Markers the KV store holds from before the move last seven days at most (a
+// report id), so until then a key the object doesn't have is looked up in KV.
+const LEGACY_KV_MARKERS_UNTIL = Date.UTC(2026, 11, 2);
+const DAILY_COUNT_DAYS = 90;
+// What happened to each report. "_app" counts the ones whose user agent is the
+// app's (OkHttp's default), the share a ban would cost real people.
+export const DAILY_COUNT_KINDS = ["stored", "duplicate", "held", "held_app", "banned", "banned_app"];
+const MAX_MARKER_TTL_S = REPORT_ID_DEDUP_S;
+// A report id's marker while its store runs. GitHub takes about 2 s (6 s at
+// worst), so a claim older than two minutes belongs to a request that died.
+const REPORT_CLAIM = "pending";
+const REPORT_CLAIM_TTL_S = 120;
+// How long a copy that arrived mid-store is asked to wait. By then the first
+// copy is stored, and the retry is answered as already stored.
+const IN_FLIGHT_RETRY_S = 60;
+
+function utcDay(epochMs) {
+  return new Date(epochMs).toISOString().slice(0, 10);
+}
+
+/**
+ * The marker store. Requests are POSTs to /ops with { get, put, count, claim,
+ * release }: the puts are written, each release ({ key, value }) deletes its
+ * key if it still holds that value, each count kind goes up by one for today
+ * (UTC), the gets are read, and then each claim ({ key, value, ttl }) is
+ * written only where its key holds no live value. Gets read before claims, so
+ * a claimed key that reads null is now this request's. One round trip does a
+ * report's whole check or record, and the object answers one request at a
+ * time, so two requests can't both take a claim. GET /counts returns
+ * { days: { "YYYY-MM-DD": { kind: n } } } for the last 90 days. An alarm after
+ * each UTC midnight drops expired markers and old counts.
+ */
+export class ReportMarkers {
+  constructor(state, _env, now = () => Date.now()) {
+    this.storage = state.storage;
+    this.sql = state.storage.sql;
+    this.now = now;
+    this.alarmSet = false;
+    // WITHOUT ROWID keeps a write to one row, where a rowid table also writes its key's index.
+    this.sql.exec(
+      "CREATE TABLE IF NOT EXISTS markers (key TEXT PRIMARY KEY, value TEXT NOT NULL, expires_at INTEGER NOT NULL) WITHOUT ROWID",
+    );
+    this.sql.exec(
+      "CREATE TABLE IF NOT EXISTS daily_counts (day TEXT NOT NULL, kind TEXT NOT NULL, count INTEGER NOT NULL, PRIMARY KEY (day, kind)) WITHOUT ROWID",
+    );
+  }
+
+  async fetch(request) {
+    const action = new URL(request.url).pathname.slice(1);
+    const now = this.now();
+    if (action === "counts" && request.method === "GET") {
+      const since = utcDay(now - (DAILY_COUNT_DAYS - 1) * DAY_MS);
+      const days = {};
+      for (const row of this.sql.exec("SELECT day, kind, count FROM daily_counts WHERE day >= ? ORDER BY day, kind", since).toArray()) {
+        (days[row.day] ??= {})[row.kind] = row.count;
+      }
+      return Response.json({ days });
+    }
+    if (action !== "ops" || request.method !== "POST") return new Response("Not found", { status: 404 });
+    let ops;
+    try {
+      ops = await request.json();
+    } catch (_error) {
+      return new Response("Request body must be valid JSON", { status: 400 });
+    }
+    const list = (name) => (Array.isArray(ops?.[name]) ? ops[name] : []);
+    const puts = list("put");
+    const claims = list("claim");
+    const releases = list("release");
+    const counts = list("count");
+    const gets = list("get");
+    const isKey = (key) => typeof key === "string" && key.length <= 256;
+    const isMarker = (put) =>
+      isKey(put?.key) && typeof put.value === "string" && Number.isInteger(put.ttl) && put.ttl > 0 && put.ttl <= MAX_MARKER_TTL_S;
+    const valid =
+      puts.every(isMarker) &&
+      claims.every(isMarker) &&
+      releases.every((release) => isKey(release?.key) && typeof release.value === "string") &&
+      counts.every((kind) => DAILY_COUNT_KINDS.includes(kind)) &&
+      gets.every(isKey);
+    if (!valid) return new Response("Malformed marker operations", { status: 400 });
+
+    const seconds = Math.floor(now / 1000);
+    for (const put of puts) {
+      this.sql.exec(
+        "INSERT INTO markers (key, value, expires_at) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, expires_at = excluded.expires_at",
+        put.key,
+        put.value,
+        seconds + put.ttl,
+      );
+    }
+    for (const release of releases) {
+      this.sql.exec("DELETE FROM markers WHERE key = ? AND value = ?", release.key, release.value);
+    }
+    for (const kind of counts) {
+      this.sql.exec(
+        "INSERT INTO daily_counts (day, kind, count) VALUES (?, ?, 1) ON CONFLICT (day, kind) DO UPDATE SET count = count + 1",
+        utcDay(now),
+        kind,
+      );
+    }
+    const values = {};
+    for (const key of gets) {
+      const [row] = this.sql.exec("SELECT value FROM markers WHERE key = ? AND expires_at > ?", key, seconds).toArray();
+      values[key] = row ? row.value : null;
+    }
+    for (const claim of claims) {
+      this.sql.exec(
+        "INSERT INTO markers (key, value, expires_at) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, expires_at = excluded.expires_at WHERE markers.expires_at <= ?",
+        claim.key,
+        claim.value,
+        seconds + claim.ttl,
+        seconds,
+      );
+    }
+    if (puts.length > 0 || claims.length > 0 || counts.length > 0) await this.scheduleSweep(now);
+    return Response.json({ values });
+  }
+
+  async scheduleSweep(now) {
+    if (this.alarmSet) return;
+    if ((await this.storage.getAlarm()) === null) {
+      await this.storage.setAlarm(Math.floor(now / DAY_MS) * DAY_MS + DAY_MS + 5 * 60 * 1000);
+    }
+    this.alarmSet = true;
+  }
+
+  async alarm() {
+    const now = this.now();
+    this.sql.exec("DELETE FROM markers WHERE expires_at <= ?", Math.floor(now / 1000));
+    this.sql.exec("DELETE FROM daily_counts WHERE day < ?", utcDay(now - (DAILY_COUNT_DAYS - 1) * DAY_MS));
+    const [left] = this.sql.exec(
+      "SELECT (SELECT COUNT(*) FROM markers) + (SELECT COUNT(*) FROM daily_counts) AS n",
+    ).toArray();
+    this.alarmSet = false;
+    if (left && left.n > 0) await this.scheduleSweep(now);
+  }
+}
+
+/**
+ * One round trip to the marker store: write `put` ({ key, value, ttl }), drop
+ * each `release` ({ key, value }) still holding its value, count each `count`
+ * kind for today, read `get`, then take each `claim` ({ key, value, ttl })
+ * whose key holds nothing. Returns key -> value or null for the gets. Without
+ * REPORT_MARKERS it uses KV, which keeps no counts and takes no claims. With
+ * neither store it throws, unless ALLOW_UNLIMITED_REPORTS is set for local runs.
+ */
+export async function markerOps(env, { get = [], put = [], count = [], claim = [], release = [] } = {}, now = Date.now()) {
+  const namespace = env?.REPORT_MARKERS;
+  if (namespace) {
+    const stub = namespace.get(namespace.idFromName(MARKERS_NAME));
+    const response = await stub.fetch("https://report-markers/ops", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ get, put, count, claim, release }),
+    });
+    if (!response.ok) throw new Error(`The report marker store answered ${response.status}`);
+    const answer = await response.json();
+    const values = {};
+    for (const key of get) values[key] = typeof answer?.values?.[key] === "string" ? answer.values[key] : null;
+    if (now < LEGACY_KV_MARKERS_UNTIL && env.RATE_LIMIT) {
+      const missing = get.filter((key) => values[key] === null);
+      const legacy = await Promise.all(missing.map((key) => env.RATE_LIMIT.get(key)));
+      missing.forEach((key, index) => {
+        values[key] = legacy[index];
+      });
+    }
+    return values;
+  }
+  if (!env?.RATE_LIMIT) {
+    if (allowsUnlimitedReports(env)) return Object.fromEntries(get.map((key) => [key, null]));
+    throw new Error("RATE_LIMIT binding is required");
+  }
+  await Promise.all(put.map(({ key, value, ttl }) => env.RATE_LIMIT.put(key, value, { expirationTtl: ttl })));
+  const values = {};
+  for (const key of get) values[key] = await env.RATE_LIMIT.get(key);
+  return values;
+}
+
+/** Equal strings, compared in time that doesn't depend on where they differ. */
+function sameSecret(given, expected) {
+  if (typeof given !== "string" || typeof expected !== "string" || expected.length === 0) return false;
+  const a = new TextEncoder().encode(given);
+  const b = new TextEncoder().encode(expected);
+  let difference = a.length ^ b.length;
+  for (let index = 0; index < b.length; index += 1) difference |= (a[index] ?? 0) ^ b[index];
+  return difference === 0;
+}
+
+/**
+ * GET /stats with `Authorization: Bearer <STATS_TOKEN>`: the daily counts as
+ * JSON. A missing or wrong token, or a Worker with no token or no marker store,
+ * gets the same 404, so the endpoint tells a script nothing about the drops.
+ */
+async function statsResponse(request, env, responseHeaders) {
+  const headers = { ...responseHeaders, "Content-Type": "application/json" };
+  const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  if (!sameSecret(token, env?.STATS_TOKEN) || !env?.REPORT_MARKERS) {
+    return new Response(JSON.stringify({ error: "Not found" }), { status: 404, headers });
+  }
+  try {
+    return new Response(JSON.stringify(await dailyCounts(env)), { status: 200, headers });
+  } catch (error) {
+    console.error("Unable to read the daily report counts", error);
+    return new Response(JSON.stringify({ error: "Counts are unavailable" }), { status: 503, headers });
+  }
+}
+
+/** The daily counts from the marker store, or null when there's no store to keep them. */
+export async function dailyCounts(env) {
+  const namespace = env?.REPORT_MARKERS;
+  if (!namespace) return null;
+  const response = await namespace.get(namespace.idFromName(MARKERS_NAME)).fetch("https://report-markers/counts");
+  if (!response.ok) throw new Error(`The report marker store answered ${response.status}`);
+  return response.json();
+}
+
 /** Take one request from a budget: the atomic limiter binding when bound, else a KV counter. */
 async function consumeBudget({ limiter, key: limiterKey, kvKey: key, max }, env) {
   if (limiter) {
@@ -618,11 +848,89 @@ async function consumeBudget({ limiter, key: limiterKey, kvKey: key, max }, env)
 }
 
 /**
- * The type is part of the key so a corrective `not_spam` isn't rejected as a
- * duplicate of the spam report it corrects.
+ * The vote is part of the key so a corrective `not_spam` isn't rejected as a
+ * duplicate of the spam report it corrects. Every spam type is the same vote,
+ * as it is in the merge: keyed on the type, one client could store a number
+ * once per type, nine times a day.
  */
 function dedupKey(ip, normalizedNumber, type) {
-  return `dedup:${clientKey(ip, LIMITER_PREFIX_BITS)}:${type}:${normalizedNumber}`;
+  const vote = type === "not_spam" ? "not_spam" : "spam";
+  return `dedup:${clientKey(ip, LIMITER_PREFIX_BITS)}:${vote}:${normalizedNumber}`;
+}
+
+// ── Held numbers and banned clients ───────────────────────────────────
+// data/spam_numbers_held.json lists numbers a script has been flooding. The
+// Worker reads it from HELD_NUMBERS_URL (unset: no holds), keeps it for five
+// minutes, and keeps the last list it read when a fetch fails. A report of a
+// held number is answered as stored and dropped, and the client that sent it
+// is banned until the next UTC midnight: everything it sends meanwhile is
+// dropped the same way. The answer matches a stored report's, so the script
+// learns nothing it could adapt to.
+const HELD_LIST_TTL_MS = 5 * 60 * 1000;
+const HELD_LIST_RETRY_MS = 60 * 1000;
+let heldList = { url: "", numbers: new Set(), expiresAt: 0 };
+
+/** The normalized numbers in a held-numbers file; anything else in it is ignored. */
+export function heldNumbersFrom(payload) {
+  const numbers = new Set();
+  const holds = payload && Array.isArray(payload.held) ? payload.held : [];
+  for (const hold of holds) {
+    const number = typeof hold?.number === "string" ? normalizePhoneNumberForReport(hold.number) : null;
+    if (number && isPlausibleReportNumber(number)) numbers.add(number);
+  }
+  return numbers;
+}
+
+/**
+ * The held numbers. A list that can't be read leaves the reports to the
+ * merge, which sets held numbers aside on its own, so this fails open and
+ * tries again a minute later instead of on every report.
+ */
+export async function heldNumbers(env, now = Date.now()) {
+  const url = env?.HELD_NUMBERS_URL;
+  if (!url) return new Set();
+  if (heldList.url === url && now < heldList.expiresAt) return heldList.numbers;
+  const last = heldList.url === url ? heldList.numbers : new Set();
+  try {
+    const response = await fetch(url, {
+      headers: { "User-Agent": "CallShield-Worker" },
+      cf: { cacheTtl: HELD_LIST_TTL_MS / 1000, cacheEverything: true },
+    });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    heldList = { url, numbers: heldNumbersFrom(await response.json()), expiresAt: now + HELD_LIST_TTL_MS };
+  } catch (error) {
+    console.error("Unable to read the held numbers; keeping the last list", error);
+    heldList = { url, numbers: last, expiresAt: now + HELD_LIST_RETRY_MS };
+  }
+  return heldList.numbers;
+}
+
+function banKey(ip) {
+  return `ban:${clientKey(ip, LIMITER_PREFIX_BITS)}`;
+}
+
+/** True when this client reported a held number earlier in the UTC day. */
+export async function isBannedClient(ip, env) {
+  if (!hasClientIp(ip)) throw new Error("client IP is required");
+  const key = banKey(ip);
+  return (await markerOps(env, { get: [key] }))[key] !== null;
+}
+
+function banPut(ip, now) {
+  return { key: banKey(ip), value: "1", ttl: dedupTtl(now) };
+}
+
+/** Ban this client until the next UTC midnight, and for five minutes at least. */
+export async function banClient(ip, env, now = Date.now()) {
+  if (!hasClientIp(ip)) throw new Error("client IP is required");
+  await markerOps(env, { put: [banPut(ip, now)] }, now);
+}
+
+/** Seconds a dedup marker written at `now` lasts: to the next UTC midnight, and at least DEDUP_WINDOW_S. */
+export function dedupTtl(now = Date.now()) {
+  const day = 24 * 60 * 60 * 1000;
+  const untilMidnight = Math.ceil((Math.floor(now / day) * day + day - now) / 1000);
+  return Math.max(DEDUP_WINDOW_S, untilMidnight);
 }
 
 function reportIdKey(reportId) {
@@ -637,27 +945,37 @@ export function validatedReportId(value) {
 }
 
 /**
- * Check per-client + per-number + per-type dedup against KV (read-only).
- * Returns true if this client already reported the number with this type
- * recently. The marker is written by recordDedup ONLY after the report is
- * durably stored — writing it up front turned any failed GitHub PUT into a
- * 5-minute "Duplicate report" lockout that silently dropped the report on
- * retry.
+ * Seconds until this client may report the number with this vote again, or 0
+ * when it hasn't reported it today (read-only). The marker holds the second it
+ * expires. A marker from before that (a bare "1", kept five minutes) answers
+ * with the old window.
+ */
+export async function duplicateRetryAfter(ip, normalizedNumber, type, env) {
+  if (!hasClientIp(ip)) throw new Error("client IP is required");
+  const key = dedupKey(ip, normalizedNumber, type);
+  return waitFromDedupMarker((await markerOps(env, { get: [key] }))[key]);
+}
+
+/** Seconds a dedup marker's value still holds the number, or 0 when there's no marker. */
+function waitFromDedupMarker(value, nowMs = Date.now()) {
+  if (value === null || value === undefined) return 0;
+  const expiresAt = Number(value);
+  const now = Math.floor(nowMs / 1000);
+  if (!Number.isInteger(expiresAt) || expiresAt <= now || expiresAt - now > 24 * 60 * 60) return DEDUP_WINDOW_S;
+  return expiresAt - now;
+}
+
+/**
+ * Check per-client + per-number + per-vote dedup (read-only). Returns true if
+ * this client already reported the number with this vote today, or a report
+ * with this id was stored. The markers are written by recordDedup ONLY after
+ * the report is durably stored — writing them up front turned any failed
+ * GitHub PUT into a "Duplicate report" lockout that silently dropped the
+ * report on retry.
  */
 export async function checkDedup(ip, normalizedNumber, type, env, reportId = "") {
-  if (!hasClientIp(ip)) throw new Error("client IP is required");
-  if (!env?.RATE_LIMIT) {
-    if (allowsUnlimitedReports(env)) return false;
-    throw new Error("RATE_LIMIT binding is required");
-  }
-
-  const existing = await env.RATE_LIMIT.get(dedupKey(ip, normalizedNumber, type));
-  if (existing !== null) return true;
-  // The handler calls isStoredReport(reportId) first, so when the handler
-  // reaches checkDedup the reportId is always empty (its default). The
-  // branch below is retained for direct callers and test coverage.
-  if (!reportId) return false;
-  return (await env.RATE_LIMIT.get(reportIdKey(reportId))) !== null;
+  if ((await duplicateRetryAfter(ip, normalizedNumber, type, env)) > 0) return true;
+  return isStoredReport(reportId, env);
 }
 
 /**
@@ -667,24 +985,82 @@ export async function checkDedup(ip, normalizedNumber, type, env, reportId = "")
  */
 export async function isStoredReport(reportId, env) {
   if (!reportId) return false;
-  if (!env?.RATE_LIMIT) {
-    if (allowsUnlimitedReports(env)) return false;
-    throw new Error("RATE_LIMIT binding is required");
-  }
-  return (await env.RATE_LIMIT.get(reportIdKey(reportId))) !== null;
+  const key = reportIdKey(reportId);
+  return isStoredMarker((await markerOps(env, { get: [key] }))[key]);
 }
 
-/** Mark this (client, number, type), and the report's id, as reported. Call after a successful store. */
-export async function recordDedup(ip, normalizedNumber, type, env, reportId = "") {
+/** A report-id marker that says the report is stored; a claim only says a store is under way. */
+function isStoredMarker(value) {
+  return value !== null && value !== undefined && value !== REPORT_CLAIM;
+}
+
+/**
+ * Take a report's id for the store that's about to run. "claimed" means this
+ * request holds it, "in_flight" that another request is storing this report
+ * right now, and "stored" that it's stored. The marker store takes the claim
+ * atomically, so of two copies sent at once only one reaches GitHub. KV can't,
+ * so without the marker store every report is "claimed".
+ */
+async function claimReportId(reportId, env) {
+  const key = reportIdKey(reportId);
+  const value = (await markerOps(env, { get: [key], claim: [{ key, value: REPORT_CLAIM, ttl: REPORT_CLAIM_TTL_S }] }))[key];
+  if (value === null) return "claimed";
+  if (value === REPORT_CLAIM) return "in_flight";
+  // Only KV knew it was stored, so the marker store took the claim. Let it go.
+  await releaseReportId(reportId, env);
+  return "stored";
+}
+
+/** Drop this request's claim on a report id, where the store didn't take the report. */
+async function releaseReportId(reportId, env) {
+  try {
+    await markerOps(env, { release: [{ key: reportIdKey(reportId), value: REPORT_CLAIM }] });
+  } catch (error) {
+    // The claim then lapses after REPORT_CLAIM_TTL_S, and the app's retry stores the report.
+    console.error("Unable to release a report id claim", error);
+  }
+}
+
+/**
+ * The handler's whole check in one round trip: whether this report's id is
+ * stored, how long this client must wait to report the number with this vote
+ * again, and whether the client is banned.
+ */
+async function reportState(ip, normalizedNumber, type, reportId, env) {
+  const keys = { ban: banKey(ip), dedup: dedupKey(ip, normalizedNumber, type), id: reportId ? reportIdKey(reportId) : "" };
+  const values = await markerOps(env, { get: [keys.ban, keys.dedup, ...(keys.id ? [keys.id] : [])] });
+  const stored = keys.id ? isStoredMarker(values[keys.id]) : false;
+  return {
+    stored,
+    duplicateWait: stored ? 0 : waitFromDedupMarker(values[keys.dedup]),
+    banned: values[keys.ban] !== null,
+  };
+}
+
+/**
+ * Mark this (client, number, vote), and the report's id, as reported, and
+ * count each of `count` for today. Call after a successful store.
+ */
+export async function recordDedup(ip, normalizedNumber, type, env, reportId = "", count = []) {
   if (!hasClientIp(ip)) throw new Error("client IP is required");
-  if (!env?.RATE_LIMIT) {
-    if (allowsUnlimitedReports(env)) return;
-    throw new Error("RATE_LIMIT binding is required");
+  const now = Date.now();
+  const ttl = dedupTtl(now);
+  const put = [{ key: dedupKey(ip, normalizedNumber, type), value: String(Math.floor(now / 1000) + ttl), ttl }];
+  if (reportId) put.push({ key: reportIdKey(reportId), value: "1", ttl: REPORT_ID_DEDUP_S });
+  await markerOps(env, { put, count }, now);
+}
+
+/** Count events for today, where the store keeps counts. A failure costs the count, never the request. */
+async function countReport(env, count, put = []) {
+  try {
+    await markerOps(env, { put, count });
+  } catch (error) {
+    console.error("Unable to update the report markers", error);
   }
-  await env.RATE_LIMIT.put(dedupKey(ip, normalizedNumber, type), "1", { expirationTtl: DEDUP_WINDOW_S });
-  if (reportId) {
-    await env.RATE_LIMIT.put(reportIdKey(reportId), "1", { expirationTtl: REPORT_ID_DEDUP_S });
-  }
+}
+
+function sentByTheApp(request) {
+  return /^okhttp\//i.test(request.headers.get("user-agent") || "");
 }
 
 /**
@@ -707,13 +1083,15 @@ export async function recordDedup(ip, normalizedNumber, type, env, reportId = ""
  *
  * Rate limiting: per-client burst limit (5 reports/60 s) via the atomic
  * REPORT_LIMITER rate-limiting binding declared in wrangler.toml (KV counter
- * fallback when unbound), plus per-client+number+type dedup in KV (the same
- * report cannot be repeated from the same client within 5 min). A client is
- * an IPv4 address or an IPv6 /64.
+ * fallback when unbound), plus per-client+number+vote dedup in KV (one client
+ * reports a number as spam, or as not spam, once a UTC day). A client is an
+ * IPv4 address or an IPv6 /64. Reports of a held number (HELD_NUMBERS_URL)
+ * are dropped, and so is everything the client that sent one reports for the
+ * rest of the UTC day.
  */
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const responseHeaders = {
       "Cache-Control": "no-store",
       "X-Content-Type-Options": "nosniff",
@@ -721,6 +1099,10 @@ export default {
 
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 405, headers: { ...responseHeaders, "Allow": "GET, POST" } });
+    }
+
+    if (request.method === "GET" && new URL(request.url).pathname === "/stats") {
+      return statsResponse(request, env, responseHeaders);
     }
 
     if (request.method === "GET") {
@@ -757,6 +1139,8 @@ code{background:#252525;padding:2px 6px;border-radius:4px;font-size:12px;color:#
       });
     }
 
+    // Settles when this request's work is done; see the store below.
+    let finished = () => {};
     try {
       // The client is a native Android app and needs no CORS. Requiring JSON
       // and refusing browser-originated requests prevents cross-site pages
@@ -844,14 +1228,44 @@ code{background:#252525;padding:2px 6px;border-radius:4px;font-size:12px;color:#
         });
       }
 
+      // Held numbers and banned clients come before the duplicate checks, so
+      // a script's repeat gets the same answer as its first report. One read
+      // of the marker store answers all three.
+      const held = (await heldNumbers(env)).has(normalized);
+      const { stored, duplicateWait, banned } = await reportState(clientIp, normalized, type, reportId, env);
+      if (held || banned) {
+        const kind = held ? "held" : "banned";
+        await countReport(
+          env,
+          sentByTheApp(request) ? [kind, `${kind}_app`] : [kind],
+          held && !banned ? [banPut(clientIp, Date.now())] : [],
+        );
+        // No address: the network and user agent are what a later rule could
+        // match, and this line only shows in a live `wrangler tail`.
+        console.log(
+          `dropped report: ${held ? "held number" : "banned client"} ${normalized} ${type}`,
+          JSON.stringify({
+            asn: request.cf?.asn ?? null,
+            org: request.cf?.asOrganization ?? null,
+            country: request.cf?.country ?? null,
+            ua: request.headers.get("user-agent") || "",
+            id: Boolean(reportId),
+          }),
+        );
+        return new Response(JSON.stringify({ success: true, number: normalized }), {
+          status: 200, headers: { ...responseHeaders, "Content-Type": "application/json" }
+        });
+      }
+
       // The report's own id catches a resend, even from another network, and
       // only that match means this very report is stored, which the app treats
-      // as sent. The per-client + per-number + per-type marker stops a replay,
-      // but a household or carrier NAT shares one client key, so its match can
-      // be someone else's report: that answer is a plain "try later". Both
+      // as sent. The per-client + per-number + per-vote marker stops a replay
+      // for the rest of the UTC day, but a household or carrier NAT shares one
+      // client key, so its match can be someone else's report: that answer is
+      // a plain "try later", and the app's outbox sends it the next day. Both
       // markers are written only after a successful store.
-      const stored = await isStoredReport(reportId, env);
-      if (stored || (await checkDedup(clientIp, normalized, type, env))) {
+      if (stored || duplicateWait > 0) {
+        await countReport(env, ["duplicate"]);
         const answer = stored
           ? { error: "Duplicate report, already submitted", already_stored: true }
           : { error: "Duplicate report, try again later" };
@@ -860,13 +1274,41 @@ code{background:#252525;padding:2px 6px;border-radius:4px;font-size:12px;color:#
           headers: {
             ...responseHeaders,
             "Content-Type": "application/json",
-            "Retry-After": String(DEDUP_WINDOW_S),
+            "Retry-After": String(stored ? DEDUP_WINDOW_S : duplicateWait),
           },
         });
       }
 
+      // From here the report may be stored, and the app can hang up while
+      // GitHub is still writing it (a dropped connection, a switch to another
+      // network, OkHttp retrying on another route). Cloudflare cancels a
+      // request's work when its client goes, which stored the report without
+      // its markers, so the app's resend was stored again. waitUntil holds the
+      // request until this work ends (30 s at most after the hang-up).
+      ctx?.waitUntil?.(new Promise((resolve) => {
+        finished = resolve;
+      }));
+      if (reportId) {
+        const claim = await claimReportId(reportId, env);
+        if (claim !== "claimed") {
+          await countReport(env, ["duplicate"]);
+          const answer = claim === "stored"
+            ? { error: "Duplicate report, already submitted", already_stored: true }
+            : { error: "Duplicate report, try again later" };
+          return new Response(JSON.stringify(answer), {
+            status: 429,
+            headers: {
+              ...responseHeaders,
+              "Content-Type": "application/json",
+              "Retry-After": String(claim === "stored" ? DEDUP_WINDOW_S : IN_FLIGHT_RETRY_S),
+            },
+          });
+        }
+      }
+
       const worldwide = await takeWorkerBudget(env);
       if (!worldwide.allowed) {
+        if (reportId) await releaseReportId(reportId, env);
         return budgetRefusal(worldwide, responseHeaders);
       }
 
@@ -923,6 +1365,8 @@ code{background:#252525;padding:2px 6px;border-radius:4px;font-size:12px;color:#
       if (!githubResponse.ok) {
         const err = await githubResponse.text();
         console.error("GitHub API error:", githubResponse.status, err);
+        // GitHub didn't take it, so the app's retry must be free to store it.
+        if (reportId) await releaseReportId(reportId, env);
         // Surface rate limiting to the client so it can back off
         const retryAfter = githubRetryAfter(githubResponse, err);
         if (retryAfter !== null) {
@@ -944,11 +1388,11 @@ code{background:#252525;padding:2px 6px;border-radius:4px;font-size:12px;color:#
 
       // Only now that the report is durably stored does the dedup marker go
       // in — a failed PUT above leaves the pair unmarked so the client's
-      // retry actually retries instead of eating a 5-minute duplicate 429.
+      // retry actually retries instead of eating a day-long duplicate 429.
       // The report is committed whatever happens here, so a failed marker
       // write must not turn into a 500 that makes the client submit it again.
       try {
-        await recordDedup(clientIp, normalized, type, env, reportId);
+        await recordDedup(clientIp, normalized, type, env, reportId, ["stored"]);
       } catch (error) {
         console.error("Report stored, but its dedup marker could not be written", error);
       }
@@ -962,6 +1406,8 @@ code{background:#252525;padding:2px 6px;border-radius:4px;font-size:12px;color:#
       return new Response(JSON.stringify({ error: "Reporting service is temporarily unavailable" }), {
         status: 500, headers: { ...responseHeaders, "Content-Type": "application/json" }
       });
+    } finally {
+      finished();
     }
   }
 };

@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://github.com/SysAdminDoc/CallShield/releases/latest"><img src="https://img.shields.io/github/v/release/SysAdminDoc/CallShield?style=flat-square&color=a6e3a1" alt="Release"></a>
   <img src="https://img.shields.io/badge/Spam%20Numbers-51%2C519-f38ba8?style=flat-square" alt="51,519 Numbers">
-  <img src="https://img.shields.io/badge/JVM%20unit%20tests-2314-94e2d5?style=flat-square" alt="2314 JVM unit tests">
+  <img src="https://img.shields.io/badge/JVM%20unit%20tests-2318-94e2d5?style=flat-square" alt="2318 JVM unit tests">
   <img src="https://img.shields.io/badge/Android-10%2B-89b4fa?style=flat-square" alt="Android 10+">
   <img src="https://img.shields.io/badge/License-MIT-cba6f7?style=flat-square" alt="MIT License">
   <img src="https://img.shields.io/badge/API%20Keys-None-fab387?style=flat-square" alt="No required API keys">
@@ -423,7 +423,7 @@ scrape Nomorobo's restricted carrier feed.
 Call and message decisions run on the phone. No personal data is collected. CallShield makes these network requests:
 - The spam database, trending feeds, the new-release notice and the recommended-list catalog, from this public repository on GitHub, or from the feed mirror if you set one
 - Live caller enrichment, which is off by default and runs only for locally suspicious calls. The setting names every destination host before a number is shared
-- Community reports to the Cloudflare Worker. Each report is committed as a public JSON file to this repository's `data/reports` folder, and the next merge folds it into the database. It holds the reported number, the report type and time, the report's random id, and two reporter IDs that change every day (keyed HMACs of your network's /48 and /64, so the same network can't be linked across days or turned back into an address). An SMS report adds the linked domains and link labels, never message text. The report never holds your IP address. To stop floods and repeat reports, the Worker's short-lived store keys a duplicate check on your IPv4 address or IPv6 /64 for five minutes, and when Cloudflare's rate limiter is unavailable its fallback counter does the same for one minute. Both expire on their own
+- Community reports to the Cloudflare Worker. Each report is committed as a public JSON file to this repository's `data/reports` folder, and the next merge folds it into the database. It holds the reported number, the report type and time, the report's random id, and two reporter IDs that change every day (keyed HMACs of your network's /48 and /64, so the same network can't be linked across days or turned back into an address). An SMS report adds the linked domains and link labels, never message text. The report never holds your IP address. To stop floods and repeat reports, the Worker's short-lived store keys a duplicate check on your IPv4 address or IPv6 /64 until midnight UTC, and when Cloudflare's rate limiter is unavailable its fallback counter does the same for one minute. A network that reports a number on hold for scripted reports gets a mark there too, until midnight UTC, and its reports are dropped until then. All of these expire on their own. The Worker also counts how many reports it stored, refused as repeats or dropped each day, with no number or address in the counts, and keeps those for 90 days
 - Local spam-domain checks don't disclose SMS or RCS links. Optional PhishTank lookups send only the site's base domain of SMS and RCS links, never chat or email ones, and the OpenPhish feed is downloaded for local matching. Neither receives message text
 - External blocklists you subscribe to, fetched from the addresses you entered or from the recommended lists you added
 - The update check, which is off by default. When it's on, it asks GitHub Releases once a week
@@ -612,12 +612,12 @@ RELEASE_KEY_PASSWORD=...
 ## Testing
 
 ```bash
-./gradlew testDebugUnitTest   # 2314 tests
+./gradlew testDebugUnitTest   # 2318 tests
 ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.sysadmindoc.callshield.platform.TargetSdkBehaviorSmokeTest
 ./gradlew verifyPipelineTests # Cloudflare Worker (node) + data-pipeline and translation checks (python)
 ```
 
-The suite is **2314 total JVM unit tests**, run with Robolectric wherever a screen, a service or the database is involved.
+The suite is **2318 total JVM unit tests**, run with Robolectric wherever a screen, a service or the database is involved.
 
 Two GitHub workflows run without building the app. **Validation** runs the Worker and
 pipeline suites on every push except report-only ones (`run-pipeline-tests.ps1 -CorrectnessOnly`),
@@ -654,8 +654,8 @@ language in [issue #7](https://github.com/SysAdminDoc/CallShield/issues/7).
 | Community API | Cloudflare Workers |
 | URL Safety | Local spam-domain data, with optional PhishTank and OpenPhish |
 | Verification | Local Gradle, lint, and release-artifact checks |
-| Tests | 2314 JVM unit tests (JUnit) |
-| Strings | 1878 string resources and 63 plural groups (translation-ready) |
+| Tests | 2318 JVM unit tests (JUnit) |
+| Strings | 1878 string resources and 65 plural groups (translation-ready) |
 | Accessibility | 100+ content descriptions, 48dp touch targets |
 | Min SDK | 29 (Android 10) |
 | Target SDK | 36 |

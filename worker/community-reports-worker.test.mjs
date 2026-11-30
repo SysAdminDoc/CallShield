@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
-import test from "node:test";
-import { createHmac } from "node:crypto";
+import test, { mock } from "node:test";
+import { createHmac, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import worker, {
   normalizePhoneNumberForReport,
@@ -15,9 +16,16 @@ import worker, {
   clientKey,
   limiterGroupKey,
   ReportGlobalCounter,
+  ReportMarkers,
+  DAILY_COUNT_KINDS,
+  dailyCounts,
+  markerOps,
   takeWorkerBudget,
   getClientIp,
   checkDedup,
+  dedupTtl,
+  duplicateRetryAfter,
+  heldNumbersFrom,
   deriveReporterBucket,
   deriveReporterDevice,
   recordDedup,
@@ -690,6 +698,35 @@ test("a corrective not_spam report is not a duplicate of the report it corrects"
   assert.equal(await checkDedup("1.2.3.4", "+12125551234", "not_spam", env), false);
 });
 
+test("another spam type is the same vote, so it's a duplicate too", async () => {
+  // The merge counts a reporter once a day per number whichever type it picks.
+  // Keyed on the type, one address could store a number once for each of them.
+  const env = { RATE_LIMIT: createMockKV() };
+
+  await recordDedup("1.2.3.4", "+12125551234", "spam", env);
+
+  for (const type of ["robocall", "scam", "telemarketer", "debt_collector", "sms_spam", "ai_voice", "unknown"]) {
+    assert.equal(await checkDedup("1.2.3.4", "+12125551234", type, env), true, type);
+  }
+});
+
+test("a dedup marker lasts to the next UTC midnight, and at least five minutes", () => {
+  assert.equal(dedupTtl(Date.UTC(2026, 10, 24, 10, 0, 0)), 14 * 60 * 60);
+  assert.equal(dedupTtl(Date.UTC(2026, 10, 24, 0, 0, 0)), 24 * 60 * 60);
+  assert.equal(dedupTtl(Date.UTC(2026, 10, 24, 23, 54, 59)), 301);
+  assert.equal(dedupTtl(Date.UTC(2026, 10, 24, 23, 58, 0)), 300);
+  assert.equal(dedupTtl(Date.UTC(2026, 10, 24, 23, 59, 59, 500)), 300);
+});
+
+test("a marker the five-minute Worker wrote answers with that window", async () => {
+  // Markers written before this change hold "1" and are gone five minutes after the deploy.
+  const kv = createMockKV();
+  await kv.put(`dedup:${clientKey("1.2.3.4", 64)}:spam:+12125551234`, "1", { expirationTtl: 300 });
+
+  assert.equal(await duplicateRetryAfter("1.2.3.4", "+12125551234", "spam", { RATE_LIMIT: kv }), 300);
+  assert.equal(await duplicateRetryAfter("1.2.3.4", "+12125551234", "not_spam", { RATE_LIMIT: kv }), 0);
+});
+
 test("dedup covers every address in one IPv6 /64 and no other /64", async () => {
   const env = { RATE_LIMIT: createMockKV() };
 
@@ -1019,35 +1056,119 @@ test("a report resent under its id from another network is a duplicate", async (
   assert.equal(await checkDedup("198.51.100.9", "+12122340101", "spam", env), false);
 });
 
-/** POSTs one report through the whole handler, with GitHub played by `answer`. */
-async function postReports(requests, answer) {
+/**
+ * POSTs one report through the whole handler, with GitHub played by `answer`.
+ * A request with an `at` (epoch ms) arrives at that moment: the clock is faked
+ * for the whole run, and the KV stub expires its keys by the same clock.
+ * `held` serves a held-numbers file: a list of numbers, "fail" for an error, or
+ * a function of the fetch count returning either. `log` collects console.log.
+ */
+/** A Durable Object state whose storage.sql is an in-memory SQLite database, with the alarm API. */
+function sqliteState() {
+  const db = new DatabaseSync(":memory:");
+  const storage = {
+    alarm: null,
+    sql: {
+      exec(query, ...bindings) {
+        const statement = db.prepare(query);
+        const rows = statement.columns().length > 0 ? statement.all(...bindings) : (statement.run(...bindings), []);
+        return { toArray: () => rows };
+      },
+    },
+    async getAlarm() {
+      return storage.alarm;
+    },
+    async setAlarm(at) {
+      storage.alarm = at;
+    },
+  };
+  return { storage, db };
+}
+
+/** REPORT_MARKERS as the Worker sees it: every name reaches the one ReportMarkers object. */
+function markerNamespace() {
+  const state = sqliteState();
+  const markers = new ReportMarkers(state);
+  const names = new Set();
+  return {
+    markers,
+    state,
+    names,
+    namespace: {
+      idFromName(name) {
+        names.add(name);
+        return name;
+      },
+      get() {
+        return { fetch: (url, init) => markers.fetch(new Request(url, init)) };
+      },
+    },
+    rows: (table) => state.db.prepare(`SELECT * FROM ${table} ORDER BY 1, 2`).all().map((row) => ({ ...row })),
+  };
+}
+
+/** Marker keys in a KV stub (the burst counter's keys aren't markers). */
+function kvMarkerKeys(kv) {
+  return [...kv._store.keys()].filter((key) => key.startsWith("dedup:") || key.startsWith("ban:"));
+}
+
+async function postReports(requests, answer, { held, log, markers, before, after, env: extraEnv } = {}) {
   const originalFetch = globalThis.fetch;
   const originalError = console.error;
+  const originalLog = console.log;
   const stored = [];
-  globalThis.fetch = async (_url, options) => {
+  // A fresh URL per run, so the Worker's cached list from another test never answers.
+  const heldUrl = held === undefined ? undefined : `https://held.example/${randomUUID()}.json`;
+  let heldFetches = 0;
+  globalThis.fetch = async (url, options) => {
+    if (url === heldUrl) {
+      const list = typeof held === "function" ? held(heldFetches++) : (heldFetches++, held);
+      if (list === "fail") return new Response("unavailable", { status: 503 });
+      return Response.json({ about: "test", held: list.map((number) => ({ number, held_at: "2026-11-24", note: "test" })) });
+    }
     const status = answer(stored.length);
     if (status === 201) stored.push(JSON.parse(atob(JSON.parse(options.body).content)));
     return new Response("{}", { status });
   };
   console.error = () => {};
-  const env = { RATE_LIMIT: createMockKV(), GITHUB_TOKEN: "test-token", REPORTER_BUCKET_SECRET: "s".repeat(32) };
+  console.log = log ? (...args) => log.push(args.join(" ")) : () => {};
+  const env = {
+    RATE_LIMIT: createMockKV(),
+    GITHUB_TOKEN: "test-token",
+    REPORTER_BUCKET_SECRET: "s".repeat(32),
+    ...extraEnv,
+  };
+  if (heldUrl) env.HELD_NUMBERS_URL = heldUrl;
+  const store = markers ? markerNamespace() : null;
+  if (store) env.REPORT_MARKERS = store.namespace;
+  const timed = requests.some((request) => request.at !== undefined);
+  if (timed) mock.timers.enable({ apis: ["Date"], now: requests[0].at });
   try {
+    if (before) await before(env);
     const responses = [];
-    for (const { ip, body } of requests) {
+    for (const { ip, body, at, ua } of requests) {
+      if (at !== undefined) mock.timers.setTime(at);
       const response = await worker.fetch(
         new Request("https://reports.example", {
           method: "POST",
-          headers: { "content-type": "application/json", "cf-connecting-ip": ip },
+          headers: { "content-type": "application/json", "cf-connecting-ip": ip, ...(ua ? { "user-agent": ua } : {}) },
           body: JSON.stringify(body),
         }),
         env,
       );
-      responses.push({ status: response.status, body: await response.json() });
+      responses.push({
+        status: response.status,
+        body: await response.json(),
+        retryAfter: response.headers.get("Retry-After"),
+      });
     }
-    return { responses, stored };
+    if (after) await after(env);
+    return { responses, stored, heldFetches, kv: env.RATE_LIMIT, store };
   } finally {
+    if (timed) mock.timers.reset();
     globalThis.fetch = originalFetch;
     console.error = originalError;
+    console.log = originalLog;
   }
 }
 
@@ -1086,6 +1207,150 @@ test("a second report of a number from a shared address isn't answered as alread
   assert.equal(responses[1].status, 429);
   assert.equal(responses[1].body.already_stored, undefined);
   assert.equal(stored.length, 1);
+});
+
+for (const markers of [false, true]) {
+  const where = markers ? "the marker store" : "KV";
+
+  test(`one address stores a number once a UTC day, whatever type or report id comes with it (${where})`, async () => {
+    // What this stops: one address sending the same numbers every ten minutes
+    // with a new report id each time. The merge counts that address once a day
+    // per number, so only the first report of the day is worth a commit.
+    const report = (type) => ({ number: "+12122340101", type, report_id: randomUUID() });
+    const { responses, stored, kv } = await postReports(
+      [
+        { at: Date.UTC(2026, 10, 24, 10, 0, 0), ip: "203.0.113.81", body: report("spam") },
+        { at: Date.UTC(2026, 10, 24, 10, 6, 0), ip: "203.0.113.81", body: report("spam") },
+        { at: Date.UTC(2026, 10, 24, 18, 30, 0), ip: "203.0.113.81", body: report("robocall") },
+        { at: Date.UTC(2026, 10, 24, 18, 31, 0), ip: "203.0.113.81", body: report("not_spam") },
+        { at: Date.UTC(2026, 10, 24, 18, 32, 0), ip: "203.0.113.82", body: report("spam") },
+        { at: Date.UTC(2026, 10, 25, 0, 0, 1), ip: "203.0.113.81", body: report("spam") },
+      ],
+      () => 201,
+      { markers },
+    );
+
+    assert.deepEqual(
+      responses.map((response) => response.status),
+      [200, 429, 429, 200, 200, 200],
+    );
+    // Six minutes in, past the old five-minute window, with the rest of the day still to wait.
+    assert.equal(responses[1].retryAfter, String(14 * 60 * 60 - 6 * 60));
+    assert.equal(responses[1].body.already_stored, undefined);
+    assert.equal(responses[2].retryAfter, String(5 * 60 * 60 + 30 * 60));
+    assert.deepEqual(
+      stored.map((entry) => [entry.type, entry.reported_at.slice(0, 10)]),
+      [
+        ["spam", "2026-11-24"],
+        ["not_spam", "2026-11-24"],
+        ["spam", "2026-11-24"],
+        ["spam", "2026-11-25"],
+      ],
+    );
+    if (markers) assert.deepEqual(kvMarkerKeys(kv), [], "with the marker store bound, KV holds no markers");
+  });
+
+  test(`a held number is answered as stored and dropped, and its sender is banned for the UTC day (${where})`, async () => {
+    // From 2026-11-23 a script sent five +86 mobiles from changing addresses
+    // with a made-up report id each time. Answering it exactly as a stored
+    // report leaves it nothing to change.
+    const flooded = "+8615017944158";
+    const report = (number, type = "spam") => ({ number, type, report_id: randomUUID() });
+    const log = [];
+    const { responses, stored, kv } = await postReports(
+      [
+        { at: Date.UTC(2026, 10, 24, 18, 0, 0), ip: "203.0.113.91", body: report("+86 150 1794 4158") },
+        { at: Date.UTC(2026, 10, 24, 18, 1, 0), ip: "203.0.113.91", body: report("+12122340111") },
+        { at: Date.UTC(2026, 10, 24, 18, 2, 0), ip: "203.0.113.91", body: report("+12122340112", "not_spam") },
+        { at: Date.UTC(2026, 10, 24, 18, 3, 0), ip: "2001:db8:5:6::1", body: report(flooded, "not_spam") },
+        { at: Date.UTC(2026, 10, 24, 18, 4, 0), ip: "2001:db8:5:6:ffff::2", body: report("+12122340113") },
+        { at: Date.UTC(2026, 10, 24, 18, 5, 0), ip: "2001:db8:5:7::1", body: report("+12122340113") },
+        { at: Date.UTC(2026, 10, 24, 18, 6, 0), ip: "203.0.113.92", body: report("+12122340111") },
+        { at: Date.UTC(2026, 10, 25, 0, 0, 1), ip: "203.0.113.91", body: report("+12122340111") },
+      ],
+      () => 201,
+      { held: [flooded, "not a number"], log, markers },
+    );
+
+    for (const response of responses) {
+      assert.equal(response.status, 200);
+      assert.equal(response.body.success, true);
+      assert.equal(response.body.error, undefined);
+    }
+    assert.equal(responses[0].body.number, flooded);
+    // Only another network, and the banned one after UTC midnight, get stored.
+    assert.deepEqual(
+      stored.map((entry) => [entry.number, entry.reported_at.slice(0, 10)]),
+      [
+        ["+12122340113", "2026-11-24"],
+        ["+12122340111", "2026-11-24"],
+        ["+12122340111", "2026-11-25"],
+      ],
+    );
+    assert.equal(log.filter((line) => line.startsWith("dropped report: held number")).length, 2);
+    assert.equal(log.filter((line) => line.startsWith("dropped report: banned client")).length, 3);
+    assert.equal(log.some((line) => /203\.0\.113|2001:db8/.test(line)), false, "a log line must not carry the address");
+    if (markers) assert.deepEqual(kvMarkerKeys(kv), [], "with the marker store bound, KV holds no markers");
+  });
+}
+
+test("the held list is read every five minutes, and a failed read keeps the last one", async () => {
+  const report = (number) => ({ number, type: "spam", report_id: randomUUID() });
+  const at = (minute) => Date.UTC(2026, 10, 24, 18, minute, 0);
+  const { responses, stored, heldFetches } = await postReports(
+    [
+      { at: at(0), ip: "203.0.113.101", body: report("+12122340121") },
+      { at: at(4), ip: "203.0.113.102", body: report("+12122340121") },
+      { at: at(6), ip: "203.0.113.103", body: report("+12122340121") },
+      { at: at(12), ip: "203.0.113.104", body: report("+12122340121") },
+    ],
+    () => 201,
+    // First read: no holds. Second: the number is held. Then GitHub fails.
+    { held: (count) => (count === 0 ? [] : count === 1 ? ["+12122340121"] : "fail") },
+  );
+
+  assert.deepEqual(responses.map((response) => response.status), [200, 200, 200, 200]);
+  assert.deepEqual(stored.map((entry) => entry.number), ["+12122340121", "+12122340121"]);
+  assert.equal(heldFetches, 3, "one read at the start, one at six minutes, one at twelve");
+});
+
+test("a held list that never loads leaves every report to the merge", async () => {
+  const { responses, stored } = await postReports(
+    [{ ip: "203.0.113.111", body: { number: "+8615017944158", type: "spam", report_id: randomUUID() } }],
+    () => 201,
+    { held: "fail" },
+  );
+
+  assert.equal(responses[0].status, 200);
+  assert.equal(stored.length, 1);
+});
+
+test("held numbers files are read for their numbers only", () => {
+  assert.deepEqual(
+    [...heldNumbersFrom({ held: [{ number: "+86 150 1794 4158" }, { number: "+1555" }, { number: 12 }, null, {}] })],
+    ["+8615017944158"],
+  );
+  assert.deepEqual([...heldNumbersFrom({ held: "nope" })], []);
+  assert.deepEqual([...heldNumbersFrom(null)], []);
+});
+
+test("a report just before midnight still holds its number for five minutes", async () => {
+  const report = () => ({ number: "+12122340101", type: "spam", report_id: randomUUID() });
+  const { responses, stored } = await postReports(
+    [
+      { at: Date.UTC(2026, 10, 24, 23, 58, 0), ip: "203.0.113.83", body: report() },
+      { at: Date.UTC(2026, 10, 25, 0, 1, 0), ip: "203.0.113.83", body: report() },
+      { at: Date.UTC(2026, 10, 25, 0, 3, 1), ip: "203.0.113.83", body: report() },
+    ],
+    () => 201,
+  );
+
+  assert.deepEqual(
+    responses.map((response) => response.status),
+    [200, 429, 200],
+  );
+  assert.equal(responses[1].retryAfter, "120");
+  assert.equal(stored.length, 2);
 });
 
 test("a stored report keeps its id, and its resend is answered as already stored", async () => {
@@ -1172,4 +1437,386 @@ test("a token GitHub refuses is answered as unavailable, and a GitHub rate limit
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+function markerRequest(markers, body) {
+  return markers.fetch(
+    new Request("https://report-markers/ops", {
+      method: "POST",
+      body: typeof body === "string" ? body : JSON.stringify(body),
+    }),
+  );
+}
+
+test("the marker store writes, counts and reads in one round trip, and an expired marker reads as missing", async () => {
+  let now = Date.UTC(2026, 10, 24, 23, 0, 0);
+  const markers = new ReportMarkers(sqliteState(), {}, () => now);
+  const ops = async (body) => {
+    const response = await markerRequest(markers, body);
+    assert.equal(response.status, 200);
+    return (await response.json()).values;
+  };
+
+  assert.deepEqual(
+    await ops({
+      put: [
+        { key: "a", value: "1", ttl: 60 },
+        { key: "b", value: "x", ttl: 3600 },
+      ],
+      count: ["stored", "stored", "duplicate"],
+      get: ["a", "b", "c"],
+    }),
+    { a: "1", b: "x", c: null },
+  );
+  now += 60 * 1000;
+  assert.deepEqual(await ops({ get: ["a", "b"] }), { a: null, b: "x" });
+  // A second put replaces the value and the lifetime.
+  await ops({ put: [{ key: "b", value: "y", ttl: 2 * 3600 }] });
+  now += 3600 * 1000;
+  assert.deepEqual(await ops({ get: ["b"], count: ["held", "held_app"] }), { b: "y" });
+
+  const counts = await (await markers.fetch(new Request("https://report-markers/counts"))).json();
+  assert.deepEqual(counts, {
+    days: {
+      "2026-11-24": { duplicate: 1, stored: 2 },
+      "2026-11-25": { held: 1, held_app: 1 },
+    },
+  });
+});
+
+test("the marker store refuses malformed operations whole, and answers nothing but /ops and /counts", async () => {
+  const markers = new ReportMarkers(sqliteState());
+  for (const body of [
+    "{",
+    { put: [{ key: "a", value: "1" }] },
+    { put: [{ key: "a", value: "1", ttl: 0 }] },
+    { put: [{ key: "a", value: "1", ttl: 1.5 }] },
+    { put: [{ key: "a", value: "1", ttl: 7 * 24 * 60 * 60 + 1 }] },
+    { put: [{ key: "a", value: 1, ttl: 60 }] },
+    { put: [{ key: "k".repeat(257), value: "1", ttl: 60 }] },
+    { count: ["visits"] },
+    { get: [7] },
+    { claim: [{ key: "a", value: "pending" }] },
+    { claim: [{ key: "a", value: "pending", ttl: 7 * 24 * 60 * 60 + 1 }] },
+    { release: ["a"] },
+    { release: [{ key: "a", value: 1 }] },
+  ]) {
+    assert.equal((await markerRequest(markers, body)).status, 400, JSON.stringify(body));
+  }
+  assert.equal((await markerRequest(markers, { put: [{ key: "a", value: "1", ttl: 60 }], count: ["visits"] })).status, 400);
+  assert.deepEqual((await (await markerRequest(markers, { get: ["a"] })).json()).values, { a: null }, "a refused batch writes nothing");
+  const counts = await (await markers.fetch(new Request("https://report-markers/counts"))).json();
+  assert.deepEqual(counts, { days: {} });
+
+  assert.equal((await markers.fetch(new Request("https://report-markers/ops"))).status, 404);
+  assert.equal((await markers.fetch(new Request("https://report-markers/counts", { method: "POST", body: "{}" }))).status, 404);
+  assert.equal((await markers.fetch(new Request("https://report-markers/stats"))).status, 404);
+});
+
+test("the marker store takes a claim only where a key holds nothing, reads before it claims, and releases only its own value", async () => {
+  let now = Date.UTC(2026, 10, 25, 12, 0, 0);
+  const markers = new ReportMarkers(sqliteState(), {}, () => now);
+  const ops = async (body) => {
+    const response = await markerRequest(markers, body);
+    assert.equal(response.status, 200);
+    return (await response.json()).values;
+  };
+  const claim = (key, value) => ({ get: [key], claim: [{ key, value, ttl: 120 }] });
+
+  assert.deepEqual(await ops(claim("id", "pending")), { id: null }, "the first claim reads nothing, so it holds the key");
+  assert.deepEqual(await ops(claim("id", "other")), { id: "pending" }, "a second claim reads the first");
+  assert.deepEqual(await ops({ get: ["id"] }), { id: "pending" }, "and takes nothing");
+  // A stored marker isn't a claim's to replace, or a release's to drop.
+  await ops({ put: [{ key: "id", value: "1", ttl: 3600 }] });
+  assert.deepEqual(await ops(claim("id", "pending")), { id: "1" });
+  assert.deepEqual(await ops({ release: [{ key: "id", value: "pending" }], get: ["id"] }), { id: "1" });
+
+  // A claim whose request died lapses, and the next claim takes the key.
+  assert.deepEqual(await ops(claim("dead", "pending")), { dead: null });
+  now += 120 * 1000;
+  assert.deepEqual(await ops(claim("dead", "pending")), { dead: null });
+  assert.deepEqual(await ops({ get: ["dead"] }), { dead: "pending" });
+  assert.deepEqual(await ops({ release: [{ key: "dead", value: "pending" }], get: ["dead"] }), { dead: null });
+});
+
+test("after each UTC midnight the marker store drops expired markers, and counts once they're 90 days old", async () => {
+  const day = 24 * 60 * 60 * 1000;
+  let now = Date.UTC(2026, 10, 24, 18, 0, 0);
+  const state = sqliteState();
+  const markers = new ReportMarkers(state, {}, () => now);
+  const rows = (table) => state.db.prepare(`SELECT * FROM ${table}`).all().map((row) => ({ ...row }));
+  // The runtime clears an alarm as it fires it.
+  const fire = async (at) => {
+    now = at;
+    state.storage.alarm = null;
+    await markers.alarm();
+  };
+
+  await markerRequest(markers, { get: ["a"] });
+  assert.equal(state.storage.alarm, null, "a read sets no alarm");
+  await markerRequest(markers, {
+    put: [
+      { key: "day", value: "1", ttl: 6 * 60 * 60 },
+      { key: "week", value: "1", ttl: 7 * 24 * 60 * 60 },
+    ],
+    count: ["stored"],
+  });
+  assert.equal(state.storage.alarm, Date.UTC(2026, 10, 25, 0, 5, 0));
+
+  await fire(Date.UTC(2026, 10, 25, 0, 5, 0));
+  assert.deepEqual(rows("markers").map((row) => row.key), ["week"]);
+  assert.equal(state.storage.alarm, Date.UTC(2026, 10, 26, 0, 5, 0), "rows are left, so it sweeps again the next night");
+
+  await fire(Date.UTC(2026, 11, 2, 0, 5, 0));
+  assert.deepEqual(rows("markers"), []);
+  assert.equal(rows("daily_counts").length, 1);
+
+  // The 90th day counting 2026-11-24 itself keeps it, the next one drops it.
+  await fire(Date.UTC(2026, 10, 24) + 89 * day + 5 * 60 * 1000);
+  assert.deepEqual(rows("daily_counts").map((row) => row.day), ["2026-11-24"]);
+  now = Date.UTC(2026, 10, 24) + 90 * day;
+  const counts = await (await markers.fetch(new Request("https://report-markers/counts"))).json();
+  assert.deepEqual(counts, { days: {} }, "/counts leaves out a day past 90 even before the sweep");
+  await fire(Date.UTC(2026, 10, 24) + 90 * day + 5 * 60 * 1000);
+  assert.deepEqual(rows("daily_counts"), []);
+  assert.equal(state.storage.alarm, null, "an empty store sets no alarm");
+});
+
+test("the Worker counts what became of each day's reports, and GET /stats shows that to the token only", async () => {
+  const report = (number) => ({ number, type: "spam", report_id: randomUUID() });
+  const flooded = "+8615017944158";
+  const app = "okhttp/4.12.0";
+  const at = (minute) => Date.UTC(2026, 10, 24, 10, minute, 0);
+  const token = "t".repeat(40);
+  const seen = {};
+  const stats = (env, authorization) =>
+    worker.fetch(new Request("https://reports.example/stats", { headers: authorization ? { authorization } : {} }), env);
+  const { responses, store, kv } = await postReports(
+    [
+      { at: at(0), ip: "203.0.113.121", body: report("+12122340131"), ua: app },
+      { at: at(1), ip: "203.0.113.121", body: report("+12122340131"), ua: app },
+      { at: at(2), ip: "203.0.113.122", body: report(flooded), ua: app },
+      { at: at(3), ip: "203.0.113.122", body: report("+12122340132"), ua: "curl/8.11.0" },
+      { at: at(4), ip: "203.0.113.123", body: report(flooded), ua: "python-requests/2.32.3" },
+      { at: at(5), ip: "203.0.113.123", body: report("+12122340133"), ua: app },
+      { at: Date.UTC(2026, 10, 25, 9, 0, 0), ip: "203.0.113.121", body: report("+12122340131"), ua: app },
+    ],
+    () => 201,
+    {
+      held: [flooded],
+      markers: true,
+      env: { STATS_TOKEN: token },
+      after: async (env) => {
+        seen.none = await stats(env);
+        seen.wrong = await stats(env, `Bearer ${"u".repeat(40)}`);
+        seen.short = await stats(env, `Bearer ${token.slice(1)}`);
+        seen.right = await stats(env, `Bearer ${token}`);
+        seen.unset = await stats({ ...env, STATS_TOKEN: undefined }, "Bearer ");
+        seen.noStore = await stats({ ...env, REPORT_MARKERS: undefined }, `Bearer ${token}`);
+        seen.direct = await dailyCounts(env);
+      },
+    },
+  );
+
+  assert.deepEqual(responses.map((response) => response.status), [200, 429, 200, 200, 200, 200, 200]);
+  const expected = {
+    days: {
+      "2026-11-24": { stored: 1, duplicate: 1, held: 2, held_app: 1, banned: 2, banned_app: 1 },
+      "2026-11-25": { stored: 1 },
+    },
+  };
+  assert.equal(seen.right.status, 200);
+  assert.equal(seen.right.headers.get("Cache-Control"), "no-store");
+  assert.deepEqual(await seen.right.json(), expected);
+  assert.deepEqual(seen.direct, expected);
+  for (const kinds of Object.values(expected.days)) {
+    for (const kind of Object.keys(kinds)) assert.ok(DAILY_COUNT_KINDS.includes(kind), kind);
+  }
+  for (const name of ["none", "wrong", "short", "unset", "noStore"]) {
+    assert.equal(seen[name].status, 404, name);
+    assert.deepEqual(await seen[name].json(), { error: "Not found" }, name);
+  }
+  assert.deepEqual([...store.names], ["markers"], "every Worker instance reaches the one store");
+  assert.deepEqual(kvMarkerKeys(kv), []);
+  assert.equal(await dailyCounts({ RATE_LIMIT: createMockKV() }), null);
+});
+
+test("until 2026-12-02 the markers KV held before the move still count, and after that KV isn't read for them", async () => {
+  const id = randomUUID();
+  const report = { number: "+12122340141", type: "spam", report_id: id };
+  const { responses, stored } = await postReports(
+    [
+      { at: Date.UTC(2026, 11, 1, 12, 0, 0), ip: "203.0.113.131", body: report },
+      { at: Date.UTC(2026, 11, 1, 12, 1, 0), ip: "203.0.113.130", body: { ...report, report_id: randomUUID() } },
+      { at: Date.UTC(2026, 11, 1, 12, 2, 0), ip: "203.0.113.132", body: { ...report, report_id: randomUUID() } },
+      { at: Date.UTC(2026, 11, 2, 0, 0, 1), ip: "203.0.113.132", body: report },
+    ],
+    () => 201,
+    {
+      markers: true,
+      // What the KV-backed Worker left: a stored report's markers, and a ban
+      // (kept here past the cutoff to show it isn't read after it).
+      before: async (env) => {
+        await recordDedup("203.0.113.130", report.number, "spam", { RATE_LIMIT: env.RATE_LIMIT }, id);
+        await env.RATE_LIMIT.put(`ban:${clientKey("203.0.113.132", 64)}`, "1", { expirationTtl: 3 * 24 * 60 * 60 });
+      },
+    },
+  );
+
+  assert.deepEqual(responses.map((response) => response.status), [429, 429, 200, 200]);
+  assert.equal(responses[0].body.already_stored, true);
+  assert.equal(responses[1].retryAfter, String(12 * 60 * 60 - 60));
+  assert.equal(responses[1].body.already_stored, undefined);
+  assert.deepEqual(stored.map((entry) => [entry.report_id, entry.reported_at.slice(0, 10)]), [[id, "2026-12-02"]]);
+});
+
+test("a marker store that can't answer turns a report away before it's stored, and a failed record or count doesn't", async () => {
+  const failing = (fails) => {
+    const store = markerNamespace();
+    return {
+      idFromName: store.namespace.idFromName,
+      get: () => ({
+        fetch: async (url, init) =>
+          fails(JSON.parse(init?.body ?? "{}")) ? new Response("down", { status: 500 }) : store.markers.fetch(new Request(url, init)),
+      }),
+    };
+  };
+  const report = (number) => ({ number, type: "spam", report_id: randomUUID() });
+  const flooded = "+8615017944158";
+
+  const down = await postReports([{ ip: "203.0.113.141", body: report("+12122340151") }], () => 201, {
+    env: { REPORT_MARKERS: failing(() => true) },
+  });
+  assert.equal(down.responses[0].status, 500);
+  assert.equal(down.stored.length, 0);
+
+  const writesFail = await postReports(
+    [
+      { ip: "203.0.113.142", body: report("+12122340152") },
+      { ip: "203.0.113.143", body: report(flooded) },
+    ],
+    () => 201,
+    { held: [flooded], env: { REPORT_MARKERS: failing((ops) => ops.put?.length > 0 || ops.count?.length > 0) } },
+  );
+  assert.deepEqual(writesFail.responses.map((response) => response.status), [200, 200]);
+  assert.deepEqual(writesFail.stored.map((entry) => entry.number), ["+12122340152"]);
+
+  // KV keeps no counts, so a count alone writes nothing there.
+  const kv = createMockKV();
+  assert.deepEqual(await markerOps({ RATE_LIMIT: kv }, { count: ["stored"], get: ["x"] }), { x: null });
+  assert.equal(kv._store.size, 0);
+});
+
+/** Lets pending promises run until `check` holds. */
+async function until(check) {
+  for (let turn = 0; turn < 1000 && !check(); turn++) await new Promise((resolve) => setImmediate(resolve));
+  assert.ok(check(), "the condition never held");
+}
+
+test("a copy that arrives while GitHub stores the first waits, and the first gets its markers under waitUntil", async () => {
+  // 2026-11-25: twice a phone hung up mid-store (Cloudflare logged a client
+  // disconnect), the Worker was cancelled after GitHub took the report, and the
+  // app's resend was stored again. Before that, OkHttp's retry on another route
+  // reached the Worker two to five seconds in, while the first was still storing.
+  const originalFetch = globalThis.fetch;
+  const originalError = console.error;
+  const store = markerNamespace();
+  const env = {
+    RATE_LIMIT: createMockKV(),
+    GITHUB_TOKEN: "test-token",
+    REPORTER_BUCKET_SECRET: "s".repeat(32),
+    REPORT_MARKERS: store.namespace,
+  };
+  const id = "8f4a5b6c-7d8e-4f9a-8b1c-2d3e4f5a6b7c";
+  let commits = 0;
+  let finishFirst;
+  globalThis.fetch = () => {
+    commits += 1;
+    const answer = new Response("{}", { status: 201 });
+    if (commits > 1) return Promise.resolve(answer);
+    return new Promise((resolve) => {
+      finishFirst = () => resolve(answer);
+    });
+  };
+  console.error = () => {};
+  const held = [];
+  const ctx = { waitUntil: (promise) => held.push(promise) };
+  const send = (ip) =>
+    worker.fetch(
+      new Request("https://reports.example", {
+        method: "POST",
+        headers: { "content-type": "application/json", "cf-connecting-ip": ip },
+        body: JSON.stringify({ number: "+12122340161", type: "spam", report_id: id }),
+      }),
+      env,
+      ctx,
+    );
+  try {
+    const first = send("2001:db8:5:1::a");
+    await until(() => commits === 1);
+    assert.equal(held.length, 1, "the store runs under waitUntil");
+    let released = false;
+    held[0].then(() => {
+      released = true;
+    });
+
+    const copy = await send("198.51.100.61");
+    assert.equal(copy.status, 429);
+    assert.equal((await copy.json()).already_stored, undefined, "not stored yet, so the app keeps it to send again");
+    assert.equal(copy.headers.get("Retry-After"), "60");
+    assert.equal(commits, 1, "the copy never reaches GitHub");
+    assert.equal(released, false, "the request is held open while GitHub writes");
+
+    finishFirst();
+    assert.equal((await first).status, 200);
+    await held[0];
+    assert.equal(store.rows("markers").find((row) => row.key === `dedup:report:${id}`).value, "1");
+
+    const resend = await send("203.0.113.61");
+    assert.equal(resend.status, 429);
+    assert.equal((await resend.json()).already_stored, true);
+    assert.equal(commits, 1);
+    assert.deepEqual(store.rows("daily_counts").map((row) => [row.kind, row.count]), [
+      ["duplicate", 2],
+      ["stored", 1],
+    ]);
+  } finally {
+    globalThis.fetch = originalFetch;
+    console.error = originalError;
+  }
+});
+
+test("a report id's claim is let go when the report isn't stored, so the app's retry goes through at once", async () => {
+  const report = { number: "+12122340162", type: "spam", report_id: "9a5b6c7d-8e9f-4a0b-9c2d-3e4f5a6b7c8d" };
+  let calls = 0;
+  const refused = await postReports(
+    [
+      { ip: "203.0.113.162", body: report },
+      { ip: "203.0.113.162", body: report },
+    ],
+    () => (calls++ === 0 ? 500 : 201),
+    { markers: true },
+  );
+  assert.deepEqual(refused.responses.map((response) => response.status), [500, 200]);
+  assert.equal(refused.stored.length, 1);
+  assert.deepEqual(refused.store.rows("markers").filter((row) => row.value === "pending"), []);
+
+  // The Worker-wide budget filling after the peek, once the id is claimed.
+  const counter = new ReportGlobalCounter();
+  const fetchCounter = counter.fetch.bind(counter);
+  let filled = false;
+  counter.fetch = async (request) => {
+    if (new URL(request.url).pathname === "/take" && !filled) {
+      filled = true;
+      for (let i = 0; i < 30; i++) await fetchCounter(new Request("https://global-counter/take"));
+    }
+    return fetchCounter(request);
+  };
+  const full = await postReports([{ ip: "203.0.113.163", body: { ...report, report_id: randomUUID() } }], () => 201, {
+    markers: true,
+    env: { REPORT_GLOBAL_COUNTER: counterNamespace(counter) },
+  });
+  assert.equal(full.responses[0].status, 429);
+  assert.equal(full.stored.length, 0);
+  assert.deepEqual(full.store.rows("markers").filter((row) => row.value === "pending"), []);
 });

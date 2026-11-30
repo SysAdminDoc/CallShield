@@ -20,6 +20,7 @@ This directory contains the spam number database that the CallShield app pulls f
   candidates. Add reviewed names to its `approved` array. An invalid shape
   stops the extractor.
 - `spam_numbers_approved.json`: Numbers the maintainer checked by hand, usually a spam report filed as a GitHub issue for a number no imported source covers. Each entry gives the number, a `type`, the `reviewed_at` date, an https `reference` to the report and a note on what the review found. The merge publishes each one with a `maintainer_review` evidence record, and an entry it can't check stops the merge. So does a number listed twice. To take an approval back, keep the entry and add `"revoked": true` with a `revoked_at` date. Deleting the entry stops the merge, because it would leave the review in the row
+- `spam_numbers_held.json`: Numbers whose community reports are set aside because a script sent them. Each entry gives the number, a `held_at` date and a note on what was seen. The merge and the hot list skip every report for a held number, so reports can't publish it, put it on the watch list or make it trend, and a row that only reports published comes back out at the next merge. The report service reads the file too (within about 15 minutes of a push): it drops reports of a held number, and everything else from the network that sent one until midnight UTC, with the same answer a stored report gets. A row another source backs stays as it is. An entry that can't be checked stops both scripts, and so does a number that's approved and held at once. To lift a hold, delete the entry
 - `spam_domains_review.json`: Generated domain candidates awaiting approval
 - `not_spam_review.json`: Generated community false-positive review candidates
 - `merged_report_ids.json`: Ids of reports merged in the last 14 days, so a report the app resends after its original was merged counts once. The ids are random and already appear in the report files
@@ -152,17 +153,29 @@ From a clean checkout, run `npm install` in `worker/`, then:
 ```sh
 npx wrangler login
 npx wrangler secret put REPORTER_BUCKET_SECRET
+npx wrangler secret put STATS_TOKEN
 npx wrangler deploy
 ```
 
-Use at least 32 random characters for `REPORTER_BUCKET_SECRET`. An existing
+Use at least 32 random characters for `REPORTER_BUCKET_SECRET` and for
+`STATS_TOKEN`. The token unlocks `GET /stats`, the Worker's daily counts of
+reports stored, refused as repeats, dropped as held and dropped from a banned
+network, each drop also counted for the app's own user agent so you can see
+what a ban cost real users. `python scripts/report_service_stats.py` prints
+them with the token in `CALLSHIELD_STATS_TOKEN`. Without the token the endpoint
+answers 404. An existing
 deployment keeps its `GITHUB_TOKEN` secret. For a new Worker, first create a
 fine-grained GitHub token with Contents read and write access to this repo and
 run `npx wrangler secret put GITHUB_TOKEN`. Wrangler provisions the `RATE_LIMIT`
 KV namespace from `wrangler.toml` and binds the three rate limiters (per client,
-per /48 and Worker-wide). A new namespace
-starts with empty seven-day report-id dedup state, so previously accepted ids
-can be sent again until that window expires.
+per /48 and Worker-wide). The duplicate, report-id and ban markers and the
+daily counts live in the `ReportMarkers` Durable Object, created on the first
+deploy. A new object starts with empty seven-day report-id dedup state, so
+previously accepted ids can be sent again until that window expires. While a
+report is being written to GitHub, its id is held there for up to two minutes,
+so a copy that arrives in the meantime is asked to retry in a minute instead
+of being stored twice. The Worker keeps running after the app hangs up, so a
+stored report always gets its marks.
 
 ## Regenerating the Database and Model (local)
 
@@ -210,6 +223,13 @@ python scripts/extract_spam_domains.py --allow-collapse --cleared domains
 # 3. Fold anonymous community reports into the main DB (consumes + clears data/reports/*.json;
 #    junk/fictional numbers are dropped, unreadable reports quarantined to data/reports/rejected/)
 python scripts/merge_community_reports.py
+
+# The hot list and the merge stop before writing anything (exit 2) when the
+# reports look scripted: a number at least four reporters sent, half of whom
+# also sent one same other number. The hot list reads the queue, the merge the
+# queue and two weeks of its ledger. Each stop lists the numbers; hold them in
+# spam_numbers_held.json and rerun, or pass --allow-floods to both once you've
+# checked that real people sent them.
 
 # 4. Retrain the on-device GBT scorer and emit versioned weights
 python scripts/train_spam_model.py --output data/spam_model_weights.json
