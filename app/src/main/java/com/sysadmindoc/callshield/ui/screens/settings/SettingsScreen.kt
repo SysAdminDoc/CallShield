@@ -343,6 +343,13 @@ fun SettingsScreen(viewModel: MainViewModel) {
                     roleManager?.let { redirectionRequest(it.createRequestRoleIntent(RoleManager.ROLE_CALL_REDIRECTION)) }
                 },
             )
+            CaregiverSettings(
+                viewModel = viewModel,
+                contactsPermissionGranted = contactsPermissionGranted,
+                allowContacts = allowContacts,
+                notificationsGranted = notificationsGranted,
+                onEnableNotifications = ::requestNotifications,
+            )
             NotificationSettings(
                 viewModel = viewModel,
                 notificationsGranted = notificationsGranted,

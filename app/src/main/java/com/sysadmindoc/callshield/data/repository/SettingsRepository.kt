@@ -14,6 +14,7 @@ import com.sysadmindoc.callshield.data.AppUpdateState
 import com.sysadmindoc.callshield.data.AppUpdateStatus
 import com.sysadmindoc.callshield.data.BlockingProfiles
 import com.sysadmindoc.callshield.data.CallCategory
+import com.sysadmindoc.callshield.data.CallTimeLimitPolicy
 import com.sysadmindoc.callshield.data.CallbackDetector
 import com.sysadmindoc.callshield.data.CallerNameSupport
 import com.sysadmindoc.callshield.data.CategoryCallAction
@@ -45,6 +46,19 @@ import kotlinx.coroutines.flow.map
 private val validAppThemes = setOf("system", "light", "graphite", "amoled")
 
 internal fun sanitizeAppTheme(value: String?): String = value?.takeIf(validAppThemes::contains) ?: "amoled"
+
+/** The call time limit as saved, with anything out of range read as its default. */
+internal fun Preferences.callTimeLimitSettings(): CallTimeLimitPolicy.Settings =
+    CallTimeLimitPolicy.Settings(
+        enabled = this[SpamRepository.KEY_CALL_TIME_LIMIT] ?: false,
+        minutes = CallTimeLimitPolicy.clampMinutes(this[SpamRepository.KEY_CALL_TIME_LIMIT_MINUTES]),
+        scope = CallTimeLimitPolicy.Scope.fromStorageKey(this[SpamRepository.KEY_CALL_TIME_LIMIT_SCOPE]),
+        trustedPerson =
+            CallTimeLimitPolicy.trustedPerson(
+                this[SpamRepository.KEY_TRUSTED_PERSON_NAME],
+                this[SpamRepository.KEY_TRUSTED_PERSON_NUMBER],
+            ),
+    )
 
 /**
  * A missing theme key has meant different themes: AMOLED up to v1.7.29, Light
@@ -237,6 +251,8 @@ class SettingsRepository(
         }
     val hardBlockStyle: Flow<HardBlockStyle> =
         dataStore.data.map { HardBlockStyle.fromStorageKey(it[SpamRepository.KEY_HARD_BLOCK_STYLE]) }
+    val callTimeLimitSettings: Flow<CallTimeLimitPolicy.Settings> =
+        dataStore.data.map { it.callTimeLimitSettings() }.distinctUntilChanged()
     val pushAlertEnabled: Flow<Boolean> = dataStore.data.map { it[SpamRepository.KEY_PUSH_ALERT] ?: true }
     val pushAlertDisabledPackages: Flow<Set<String>> =
         dataStore.data.map { it[SpamRepository.KEY_PUSH_ALERT_DISABLED] ?: emptySet() }
@@ -503,6 +519,26 @@ class SettingsRepository(
         }
 
     suspend fun setHardBlockStyle(style: HardBlockStyle) = dataStore.edit { it[SpamRepository.KEY_HARD_BLOCK_STYLE] = style.storageKey }
+
+    suspend fun setCallTimeLimitEnabled(enabled: Boolean) = dataStore.edit { it[SpamRepository.KEY_CALL_TIME_LIMIT] = enabled }
+
+    suspend fun setCallTimeLimitMinutes(minutes: Int) =
+        dataStore.edit { it[SpamRepository.KEY_CALL_TIME_LIMIT_MINUTES] = CallTimeLimitPolicy.clampMinutes(minutes) }
+
+    suspend fun setCallTimeLimitScope(scope: CallTimeLimitPolicy.Scope) =
+        dataStore.edit { it[SpamRepository.KEY_CALL_TIME_LIMIT_SCOPE] = scope.storageKey }
+
+    /** Saves who "Call <name> instead" dials; null forgets them. */
+    suspend fun setTrustedPerson(person: CallTimeLimitPolicy.TrustedPerson?) =
+        dataStore.edit { preferences ->
+            if (person == null) {
+                preferences.remove(SpamRepository.KEY_TRUSTED_PERSON_NAME)
+                preferences.remove(SpamRepository.KEY_TRUSTED_PERSON_NUMBER)
+            } else {
+                preferences[SpamRepository.KEY_TRUSTED_PERSON_NAME] = person.name
+                preferences[SpamRepository.KEY_TRUSTED_PERSON_NUMBER] = person.number
+            }
+        }
 
     suspend fun setPushAlert(enabled: Boolean) = dataStore.edit { it[SpamRepository.KEY_PUSH_ALERT] = enabled }
 

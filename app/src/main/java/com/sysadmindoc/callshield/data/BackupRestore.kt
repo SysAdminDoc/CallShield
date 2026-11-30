@@ -54,7 +54,9 @@ import java.util.UUID
  *   state; an older reader ignores it, and a backup without it leaves the
  *   phone's lists alone. The blocked-numbers section may also carry
  *   `inboundOnlyNumbers`, the numbers the user says never call them; an
- *   older reader ignores those too.
+ *   older reader ignores those too. The settings block may also carry
+ *   `callTimeLimit`, the call time limit and its trusted person; an older
+ *   reader ignores it, and a backup without it leaves the phone's alone.
  *   The reader accepts v1-v9; the writer emits v9.
  *   Older backups that don't carry schedule fields are restored with
  *   all-zeros — the Kotlin defaults on [WildcardRule] and
@@ -234,6 +236,16 @@ object BackupRestore {
         val feedMirrorUrl: String? = null,
         /** The subscribed lists, or null in a backup from before they were saved. */
         val externalBlocklists: List<BackupExternalBlocklist>? = null,
+        val callTimeLimit: BackupCallTimeLimit? = null,
+    )
+
+    /** The call time limit and its trusted person; a blank number means nobody is set. */
+    data class BackupCallTimeLimit(
+        val enabled: Boolean = false,
+        val minutes: Int = CallTimeLimitPolicy.DEFAULT_MINUTES,
+        val scope: String = CallTimeLimitPolicy.Scope.NOT_IN_CONTACTS.storageKey,
+        val trustedPersonName: String = "",
+        val trustedPersonNumber: String = "",
     )
 
     /**

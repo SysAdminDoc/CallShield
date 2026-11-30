@@ -23,6 +23,7 @@ import com.sysadmindoc.callshield.data.BackupRestore
 import com.sysadmindoc.callshield.data.BlockingProfiles
 import com.sysadmindoc.callshield.data.BlocklistExporter
 import com.sysadmindoc.callshield.data.CallCategory
+import com.sysadmindoc.callshield.data.CallTimeLimitPolicy
 import com.sysadmindoc.callshield.data.CallbackDetector
 import com.sysadmindoc.callshield.data.CategoryCallAction
 import com.sysadmindoc.callshield.data.CommunityContributor
@@ -676,6 +677,7 @@ class MainViewModel
                 AnswerHangUpController.DEFAULT_DELAY_SECONDS,
             )
         val hardBlockStyle = repo.hardBlockStyle.screenState(HardBlockStyle.REJECT)
+        val callTimeLimit = repo.callTimeLimitSettings.screenState(CallTimeLimitPolicy.Settings())
         val pushAlertEnabled = repo.pushAlertEnabled.screenState(true)
         val expectingCallUntil = repo.expectingCallUntil.screenState(0L)
         val appReleaseNotice = repo.appReleaseNotice.screenState(null)
@@ -1660,6 +1662,14 @@ class MainViewModel
         fun setHangUpDelaySeconds(seconds: Int) = viewModelScope.launch(actionFailed) { repo.setHangUpDelaySeconds(seconds) }
 
         fun setHardBlockStyle(style: HardBlockStyle) = viewModelScope.launch(actionFailed) { repo.setHardBlockStyle(style) }
+
+        fun setCallTimeLimitEnabled(v: Boolean) = viewModelScope.launch(actionFailed) { repo.setCallTimeLimitEnabled(v) }
+
+        fun setCallTimeLimitMinutes(minutes: Int) = viewModelScope.launch(actionFailed) { repo.setCallTimeLimitMinutes(minutes) }
+
+        fun setCallTimeLimitScope(scope: CallTimeLimitPolicy.Scope) = viewModelScope.launch(actionFailed) { repo.setCallTimeLimitScope(scope) }
+
+        fun setTrustedPerson(person: CallTimeLimitPolicy.TrustedPerson?) = viewModelScope.launch(actionFailed) { repo.setTrustedPerson(person) }
 
         fun setPushAlert(v: Boolean) = viewModelScope.launch(actionFailed) { repo.setPushAlert(v) }
 

@@ -675,6 +675,7 @@ private suspend fun runTests(context: Context): List<TestResult> =
             CallShieldPermissions.permissionContractStates(
                 context,
                 answerHangUpEnabled = repo.answerHangUpEnabled.first(),
+                callTimeLimitEnabled = repo.callTimeLimitSettings.first().enabled,
             )
         contractStates.forEach { state ->
             val priority =
@@ -690,7 +691,7 @@ private suspend fun runTests(context: Context): List<TestResult> =
                         if (state.status == PermissionCapabilityStatus.Advisory || state.passed) {
                             context.getString(state.detailRes)
                         } else {
-                            context.getString(state.contract.degradedModeRes)
+                            context.getString(state.modeRes)
                         },
                     priority = priority,
                     recoveryHint = state.recoveryHintRes?.takeUnless { state.passed }?.let(context::getString),

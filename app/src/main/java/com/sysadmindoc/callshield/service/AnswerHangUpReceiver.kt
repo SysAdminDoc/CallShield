@@ -4,10 +4,12 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.telephony.TelephonyManager
+import android.util.Log
 
 /**
- * Forwards protected PHONE_STATE broadcasts to the pending answer-and-hang-up sequence, and
- * to a microphone mute still to undo, which can outlive the process that set it.
+ * Forwards protected PHONE_STATE broadcasts to the pending answer-and-hang-up sequence, to
+ * a microphone mute still to undo, which can outlive the process that set it, and to the
+ * call time limit.
  */
 class AnswerHangUpReceiver : BroadcastReceiver() {
     @Suppress("DEPRECATION")
@@ -16,6 +18,7 @@ class AnswerHangUpReceiver : BroadcastReceiver() {
         intent: Intent,
     ) {
         if (intent.action != TelephonyManager.ACTION_PHONE_STATE_CHANGED) return
+        trackCallTimeLimit(context, intent)
         AnswerHangUpController.configure(context)
         if (!AnswerHangUpController.wantsPhoneState()) return
         AnswerHangUpController.onPhoneState(
@@ -23,5 +26,28 @@ class AnswerHangUpReceiver : BroadcastReceiver() {
             incomingNumber = intent.getStringExtra(TelephonyManager.EXTRA_INCOMING_NUMBER),
             hasIncomingNumber = intent.hasExtra(TelephonyManager.EXTRA_INCOMING_NUMBER),
         )
+    }
+
+    /** The call time limit counts from these broadcasts too; a failure there never stops the hang-up above. */
+    @Suppress("DEPRECATION")
+    private fun trackCallTimeLimit(
+        context: Context,
+        intent: Intent,
+    ) {
+        val started =
+            try {
+                CallTimeLimit.onPhoneState(
+                    context.applicationContext,
+                    state = intent.getStringExtra(TelephonyManager.EXTRA_STATE),
+                    number = intent.getStringExtra(TelephonyManager.EXTRA_INCOMING_NUMBER),
+                )
+            } catch (e: RuntimeException) {
+                Log.w("CallTimeLimit", "Couldn't record the call state", e)
+                false
+            }
+        if (started) {
+            val appContext = context.applicationContext
+            CallTimeLimitReceiver.runAsync(goAsync()) { CallTimeLimit.arm(appContext) }
+        }
     }
 }

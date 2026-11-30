@@ -1246,7 +1246,6 @@
     <string name="permission_contract_fix_call_screening_unsupported">Use um telefone ou versão do fabricante que ofereça filtragem de chamadas do Android, ou mantenha a proteção de SMS/RCS ativada.</string>
     <string name="permission_contract_degraded_phone_state">Alguns caminhos de compatibilidade do estado da chamada em certos fabricantes podem ficar indisponíveis sem acesso ao estado do telefone.</string>
     <string name="permission_contract_degraded_answer_calls">Atender e desligar chamadas bloqueadas está ativado, mas as chamadas não podem ser atendidas sem esta permissão, então são rejeitadas.</string>
-    <string name="permission_contract_answer_calls_not_needed">Não é necessária até que Atender e desligar chamadas bloqueadas seja ativado. Essa opção pede a permissão.</string>
     <string name="permission_contract_degraded_overlay">O identificador de chamadas flutuante e os cartões de informações ao vivo ficam ocultos até que a exibição sobre outros apps seja permitida.</string>
     <string name="permission_contract_degraded_notification_access">A filtragem de RCS e a confiança em alertas push não conseguem ler notificações de mensagens confiáveis até que o acesso de escuta seja ativado.</string>
     <string name="permission_contract_post_notifications_name">Permissão de notificações</string>

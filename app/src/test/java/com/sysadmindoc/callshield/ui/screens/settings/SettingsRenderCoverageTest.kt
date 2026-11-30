@@ -68,6 +68,11 @@ class SettingsRenderCoverageTest {
             "KEY_ANSWER_HANG_UP" to Control(Tab.ADVANCED, R.string.settings_answer_hang_up),
             "KEY_HANG_UP_DELAY_SECONDS" to Control(Tab.ADVANCED, R.string.settings_hang_up_delay),
             "KEY_HARD_BLOCK_STYLE" to Control(Tab.ADVANCED, R.string.settings_hard_block_style),
+            "KEY_CALL_TIME_LIMIT" to Control(Tab.BASIC, R.string.settings_call_time_limit),
+            "KEY_CALL_TIME_LIMIT_MINUTES" to Control(Tab.BASIC, R.string.settings_hang_up_delay),
+            "KEY_CALL_TIME_LIMIT_SCOPE" to Control(Tab.BASIC, R.string.settings_call_time_limit_applies_to),
+            "KEY_TRUSTED_PERSON_NAME" to Control(Tab.BASIC, R.string.settings_trusted_person),
+            "KEY_TRUSTED_PERSON_NUMBER" to Control(Tab.BASIC, R.string.settings_trusted_person),
             "KEY_CATEGORY_CALL_ACTIONS" to Control(Tab.ADVANCED, R.string.settings_category_actions),
             "KEY_CONTACT_WHITELIST" to Control(Tab.BASIC, R.string.settings_contact_whitelist),
             "KEY_SELECTED_CONTACT_GROUPS" to Control(Tab.BASIC, R.string.settings_contact_scope),
@@ -183,6 +188,7 @@ class SettingsRenderCoverageTest {
         listOf(
             SpamRepository.KEY_CONTACT_WHITELIST,
             SpamRepository.KEY_ANSWER_HANG_UP,
+            SpamRepository.KEY_CALL_TIME_LIMIT,
             SpamRepository.KEY_TIME_BLOCK,
             SpamRepository.KEY_ANSWERED_CALLER_TRUST,
             SpamRepository.KEY_EMERGENCY_CALLBACK_GRACE,
@@ -238,7 +244,7 @@ class SettingsRenderCoverageTest {
     }
 
     @Test
-    fun `Basic shows Blocking, Safety, Notifications and Appearance and nothing else`() {
+    fun `Basic shows Blocking, Safety, Caregiver, Notifications and Appearance and nothing else`() {
         composeRule.setContent { CallShieldTheme { SettingsScreen(viewModel) } }
 
         // Card titles are headings. The protection level header sits above the
@@ -252,7 +258,13 @@ class SettingsRenderCoverageTest {
                 .map { node -> node.config[SemanticsProperties.Text].joinToString().uppercase() }
                 .filterNot { it in aboveTheCards }
         val basic =
-            listOf(R.string.settings_blocking, R.string.settings_safety, R.string.settings_notifications, R.string.settings_appearance)
+            listOf(
+                R.string.settings_blocking,
+                R.string.settings_safety,
+                R.string.settings_caregiver,
+                R.string.settings_notifications,
+                R.string.settings_appearance,
+            )
         assertEquals(basic.map(::heading), cards)
     }
 

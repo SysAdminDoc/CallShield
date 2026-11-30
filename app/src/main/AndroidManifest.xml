@@ -15,6 +15,13 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- The call time limit's warning and hang-up have to fire on time with the screen off.
+         USE_EXACT_ALARM is granted at install on Android 13 and later; Android 12 and 12L
+         use SCHEDULE_EXACT_ALARM, and the alarms fall back to inexact ones if it's revoked. -->
+    <uses-permission
+        android:name="android.permission.SCHEDULE_EXACT_ALARM"
+        android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
 
     <uses-feature
         android:name="android.hardware.telephony"
@@ -156,6 +163,18 @@
             android:noHistory="true"
             android:taskAffinity=""
             android:theme="@android:style/Theme.NoDisplay" />
+
+        <activity
+            android:name=".ui.CallInsteadActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay" />
+
+        <receiver
+            android:name=".service.CallTimeLimitReceiver"
+            android:exported="false" />
 
         <receiver
             android:name=".service.AnswerHangUpReceiver"

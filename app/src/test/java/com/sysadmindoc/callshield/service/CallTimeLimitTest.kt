@@ -1,0 +1,430 @@
+package com.sysadmindoc.callshield.service
+
+import android.Manifest
+import android.app.Application
+import android.app.Notification
+import android.app.NotificationManager
+import android.content.Context
+import android.content.Intent
+import android.os.Looper
+import android.provider.Settings
+import android.telephony.TelephonyManager
+import androidx.test.core.app.ApplicationProvider
+import com.sysadmindoc.callshield.R
+import com.sysadmindoc.callshield.data.CallTimeLimitPolicy
+import com.sysadmindoc.callshield.data.IsolatedRepositoryFixture
+import com.sysadmindoc.callshield.data.SpamRepository
+import com.sysadmindoc.callshield.ui.CallInsteadActivity
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowToast
+
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class, sdk = [34])
+class CallTimeLimitTest {
+    private val context: Application = ApplicationProvider.getApplicationContext()
+    private val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+    private val alarms = FakeAlarms()
+    private val calls = FakeCalls()
+    private val knownNumbers = mutableSetOf<String>()
+    private val defaultScope = CallTimeLimitReceiver.scope
+    private var now = 1_000_000L
+    private var wall = 1_700_000_000_000L
+    private var settings = CallTimeLimitPolicy.Settings(enabled = true)
+
+    @Before
+    fun setUp() {
+        shadowOf(context).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        NotificationHelper.createChannels(context)
+        notificationManager.cancelAll()
+        CallTimeLimit.clock = { now }
+        CallTimeLimit.wallClock = { wall }
+        CallTimeLimit.alarms = alarms
+        CallTimeLimit.callControl = calls
+        CallTimeLimit.readSettings = { settings }
+        CallTimeLimit.isKnownCaller = { _, number -> number in knownNumbers }
+        CallTimeLimitReceiver.scope = { CoroutineScope(Dispatchers.Unconfined) }
+    }
+
+    @After
+    fun tearDown() {
+        CallTimeLimit.onPhoneState(context, TelephonyManager.EXTRA_STATE_IDLE, null)
+        CallTimeLimit.resetForTests()
+        CallTimeLimitReceiver.scope = defaultScope
+        notificationManager.cancelAll()
+    }
+
+    @Test
+    fun `an answered call arms the warning 30 seconds before the limit and the hang-up at it`() {
+        val start = now
+        answer(STRANGER)
+
+        assertEquals(start + 10 * MINUTE - 30_000L, alarms.at[CallTimeLimit.ACTION_WARN])
+        assertEquals(start + 10 * MINUTE, alarms.at[CallTimeLimit.ACTION_END])
+    }
+
+    @Test
+    fun `nothing is armed while the limit is off`() {
+        settings = settings.copy(enabled = false)
+        answer(STRANGER)
+
+        assertTrue(alarms.at.isEmpty())
+        assertEquals(0L, CallTimeLimit.current(context)!!.deadline)
+    }
+
+    @Test
+    fun `each broadcast's second copy changes nothing, and the number fills in from either`() {
+        val start = now
+        assertFalse(CallTimeLimit.onPhoneState(context, TelephonyManager.EXTRA_STATE_RINGING, STRANGER))
+        assertFalse(CallTimeLimit.onPhoneState(context, TelephonyManager.EXTRA_STATE_RINGING, null))
+        assertTrue(CallTimeLimit.onPhoneState(context, TelephonyManager.EXTRA_STATE_OFFHOOK, null))
+        assertEquals("the ringing number carries over", STRANGER, CallTimeLimit.current(context)!!.number)
+        runBlocking { CallTimeLimit.arm(context) }
+
+        now += MINUTE
+        assertFalse(CallTimeLimit.onPhoneState(context, TelephonyManager.EXTRA_STATE_OFFHOOK, STRANGER))
+        runBlocking { CallTimeLimit.arm(context) }
+        assertEquals(start + 10 * MINUTE, alarms.at[CallTimeLimit.ACTION_END])
+
+        // A call placed from this phone has no ringing; its number comes with the second copy.
+        hangUpByUser()
+        assertTrue(CallTimeLimit.onPhoneState(context, TelephonyManager.EXTRA_STATE_OFFHOOK, null))
+        assertEquals("", CallTimeLimit.current(context)!!.number)
+        assertFalse(CallTimeLimit.onPhoneState(context, TelephonyManager.EXTRA_STATE_OFFHOOK, FRIEND))
+        assertEquals(FRIEND, CallTimeLimit.current(context)!!.number)
+    }
+
+    @Test
+    fun `hanging up first clears the alarms and the warning`() {
+        answer(STRANGER)
+        reachWarning()
+        assertNotNull(warning())
+
+        hangUpByUser()
+
+        assertTrue(alarms.at.isEmpty())
+        assertNull(warning())
+        assertNull(CallTimeLimit.current(context))
+    }
+
+    @Test
+    fun `the warning counts down to the limit and offers Extend and a call to the trusted person`() {
+        settings = settings.copy(trustedPerson = ANN)
+        answer(STRANGER)
+        reachWarning()
+
+        val notification = warning()!!
+        assertEquals(NotificationHelper.CHANNEL_CALL_TIME_LIMIT, notification.channelId)
+        assertEquals(
+            NotificationManager.IMPORTANCE_HIGH,
+            notificationManager.getNotificationChannel(NotificationHelper.CHANNEL_CALL_TIME_LIMIT).importance,
+        )
+        assertEquals(context.getString(R.string.call_time_limit_warning_title), notification.extras.getString(Notification.EXTRA_TITLE))
+        assertEquals(wall + 30_000L, notification.`when`)
+        assertTrue(notification.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER))
+        assertTrue(notification.extras.getBoolean(Notification.EXTRA_CHRONOMETER_COUNT_DOWN))
+        assertEquals(
+            listOf(context.getString(R.string.call_time_limit_extend), context.getString(R.string.call_time_limit_call_instead, "Ann")),
+            notification.actions.map { it.title.toString() },
+        )
+    }
+
+    @Test
+    fun `a contact talks past the limit when it only covers numbers not in contacts`() {
+        knownNumbers += FRIEND
+        answer(FRIEND)
+        reachWarning()
+
+        assertNull(warning())
+        assertTrue(alarms.at.isEmpty())
+        assertTrue(CallTimeLimit.current(context)!!.exempt)
+        now += 30_000L
+        runBlocking { CallTimeLimit.end(context) }
+        assertEquals(0, calls.endCalls)
+    }
+
+    @Test
+    fun `the trusted person counts as known, and isn't offered a call to themselves`() {
+        settings = settings.copy(trustedPerson = ANN)
+        answer("+1" + ANN.number)
+        reachWarning()
+        assertNull(warning())
+
+        hangUpByUser()
+        settings = settings.copy(scope = CallTimeLimitPolicy.Scope.ALL_CALLS)
+        answer("+1" + ANN.number)
+        reachWarning()
+        assertEquals(listOf(context.getString(R.string.call_time_limit_extend)), warning()!!.actions.map { it.title.toString() })
+    }
+
+    @Test
+    fun `a hidden number gets the limit`() {
+        knownNumbers += ""
+        answer(null)
+        reachWarning()
+
+        assertNotNull(warning())
+    }
+
+    @Test
+    fun `All calls limits contacts too`() {
+        settings = settings.copy(scope = CallTimeLimitPolicy.Scope.ALL_CALLS)
+        knownNumbers += FRIEND
+        answer(FRIEND)
+        reachWarning()
+        assertNotNull(warning())
+
+        reachLimit()
+        assertEquals(1, calls.endCalls)
+    }
+
+    @Test
+    fun `Extend moves the limit five minutes and only works once per warning`() {
+        val start = now
+        answer(STRANGER)
+        reachWarning()
+
+        CallTimeLimitReceiver().onReceive(context, Intent(context, CallTimeLimitReceiver::class.java).setAction(CallTimeLimit.ACTION_EXTEND))
+
+        assertEquals(context.getString(R.string.call_time_limit_extended), ShadowToast.getTextOfLatestToast())
+        assertEquals(start + 15 * MINUTE, alarms.at[CallTimeLimit.ACTION_END])
+        assertEquals(start + 15 * MINUTE - 30_000L, alarms.at[CallTimeLimit.ACTION_WARN])
+        assertNull(warning())
+        assertFalse("no second extension before the next warning", CallTimeLimit.extend(context))
+
+        // The old hang-up alarm, if it still fires, doesn't end the call early.
+        now = start + 10 * MINUTE
+        runBlocking { CallTimeLimit.end(context) }
+        assertEquals(0, calls.endCalls)
+        assertEquals(start + 15 * MINUTE, alarms.at[CallTimeLimit.ACTION_END])
+    }
+
+    @Test
+    fun `at the limit the call is hung up and a quiet notice says why`() {
+        answer(STRANGER)
+        reachWarning()
+        reachLimit()
+
+        assertEquals(1, calls.endCalls)
+        assertTrue(alarms.at.isEmpty())
+        assertNull(warning())
+        val ended = notification(NotificationHelper.CALL_TIME_LIMIT_ENDED_ID)!!
+        assertEquals(context.getString(R.string.call_time_limit_ended_text), ended.extras.getString(Notification.EXTRA_TEXT))
+
+        // The broadcasts for the hang-up don't take the notice away.
+        hangUpByUser()
+        assertNotNull(notification(NotificationHelper.CALL_TIME_LIMIT_ENDED_ID))
+    }
+
+    @Test
+    fun `a call that can't be ended says so`() {
+        calls.endResult = false
+        answer(STRANGER)
+        reachWarning()
+        reachLimit()
+
+        val ended = notification(NotificationHelper.CALL_TIME_LIMIT_ENDED_ID)!!
+        assertEquals(context.getString(R.string.call_time_limit_not_ended_text), ended.extras.getString(Notification.EXTRA_TEXT))
+    }
+
+    @Test
+    fun `a second call ringing at the limit isn't the one rejected`() {
+        answer(STRANGER)
+        reachWarning()
+        calls.state = TelephonyManager.CALL_STATE_RINGING
+        reachLimit()
+
+        assertEquals(0, calls.endCalls)
+        assertEquals(now + CallTimeLimit.RINGING_RETRY_MS, alarms.at[CallTimeLimit.ACTION_END])
+
+        calls.state = TelephonyManager.CALL_STATE_OFFHOOK
+        now += CallTimeLimit.RINGING_RETRY_MS
+        runBlocking { CallTimeLimit.end(context) }
+        assertEquals(1, calls.endCalls)
+    }
+
+    @Test
+    fun `a late alarm with no warning shown still checks who's on the line`() {
+        knownNumbers += FRIEND
+        answer(FRIEND)
+        reachLimit()
+
+        assertEquals(0, calls.endCalls)
+        assertTrue(CallTimeLimit.current(context)!!.exempt)
+    }
+
+    @Test
+    fun `a call that ended while the process was gone is cleared at the warning`() {
+        answer(STRANGER)
+        calls.state = TelephonyManager.CALL_STATE_IDLE
+        reachWarning()
+
+        assertNull(warning())
+        assertNull(CallTimeLimit.current(context))
+    }
+
+    @Test
+    fun `the limit carries on from the alarms after the process is gone`() {
+        settings = settings.copy(trustedPerson = ANN)
+        answer(STRANGER)
+        now += 10 * MINUTE - 30_000L
+
+        // A fresh receiver, as Android starts one in a new process; only the saved call remains.
+        CallTimeLimitReceiver().onReceive(context, Intent(context, CallTimeLimitReceiver::class.java).setAction(CallTimeLimit.ACTION_WARN))
+        assertNotNull(warning())
+        now += 30_000L
+        CallTimeLimitReceiver().onReceive(context, Intent(context, CallTimeLimitReceiver::class.java).setAction(CallTimeLimit.ACTION_END))
+        assertEquals(1, calls.endCalls)
+    }
+
+    @Test
+    fun `a call saved before a reboot is forgotten`() {
+        answer(STRANGER)
+        Settings.Global.putInt(context.contentResolver, Settings.Global.BOOT_COUNT, 7)
+
+        assertNull(CallTimeLimit.current(context))
+        assertTrue("the next call starts fresh", CallTimeLimit.onPhoneState(context, TelephonyManager.EXTRA_STATE_OFFHOOK, FRIEND))
+        assertEquals(FRIEND, CallTimeLimit.current(context)!!.number)
+    }
+
+    @Test
+    fun `the phone state receiver starts the limit`() {
+        val intent =
+            Intent(TelephonyManager.ACTION_PHONE_STATE_CHANGED)
+                .putExtra(TelephonyManager.EXTRA_STATE, TelephonyManager.EXTRA_STATE_OFFHOOK)
+                .putExtra(TelephonyManager.EXTRA_INCOMING_NUMBER, STRANGER)
+
+        AnswerHangUpReceiver().onReceive(context, intent)
+
+        assertEquals(STRANGER, CallTimeLimit.current(context)!!.number)
+        assertEquals(now + 10 * MINUTE, alarms.at[CallTimeLimit.ACTION_END])
+    }
+
+    @Test
+    fun `Call instead hangs up and opens the dialer at the trusted person's number`() {
+        answer(STRANGER)
+        val activity =
+            Robolectric
+                .buildActivity(
+                    CallInsteadActivity::class.java,
+                    Intent(context, CallInsteadActivity::class.java).putExtra(CallInsteadActivity.EXTRA_NUMBER, "+15551234567"),
+                ).create()
+                .get()
+
+        assertEquals(1, calls.endCalls)
+        assertTrue(alarms.at.isEmpty())
+        val dial = shadowOf(activity).nextStartedActivity
+        assertEquals(Intent.ACTION_DIAL, dial.action)
+        assertEquals("tel", dial.data!!.scheme)
+        assertEquals("+15551234567", dial.data!!.schemeSpecificPart)
+        assertTrue(activity.isFinishing)
+    }
+
+    @Test
+    fun `the allow list counts as known even without Contacts access`() {
+        val fixture = IsolatedRepositoryFixture(context)
+        SpamRepository.replaceInstanceForTests(fixture.repository)
+        try {
+            assertTrue(await { fixture.repository.addToWhitelist(FRIEND) })
+
+            assertTrue(await { CallTimeLimit.contactOrAllowListed(context, FRIEND) })
+            assertFalse(await { CallTimeLimit.contactOrAllowListed(context, STRANGER) })
+        } finally {
+            SpamRepository.replaceInstanceForTests(null)
+            fixture.close()
+        }
+    }
+
+    private fun answer(number: String?) {
+        assertTrue(CallTimeLimit.onPhoneState(context, TelephonyManager.EXTRA_STATE_OFFHOOK, number))
+        runBlocking { CallTimeLimit.arm(context) }
+    }
+
+    private fun hangUpByUser() {
+        CallTimeLimit.onPhoneState(context, TelephonyManager.EXTRA_STATE_IDLE, null)
+    }
+
+    private fun reachWarning() {
+        now = alarms.at[CallTimeLimit.ACTION_WARN] ?: (CallTimeLimit.current(context)!!.startedAt + settings.limitMs - 30_000L)
+        runBlocking { CallTimeLimit.warn(context) }
+    }
+
+    private fun reachLimit() {
+        now = CallTimeLimit.current(context)!!.startedAt + settings.limitMs
+        runBlocking { CallTimeLimit.end(context) }
+    }
+
+    private fun warning(): Notification? = notification(NotificationHelper.CALL_TIME_LIMIT_WARNING_ID)
+
+    private fun notification(id: Int): Notification? = shadowOf(notificationManager).getNotification(id)
+
+    /** Room and DataStore work off the main thread, with the main looper pumped meanwhile. */
+    private fun <T> await(block: suspend () -> T): T {
+        val result = CoroutineScope(Dispatchers.IO).async { block() }
+        val deadline = System.currentTimeMillis() + TIMEOUT_MS
+        while (!result.isCompleted) {
+            if (System.currentTimeMillis() >= deadline) {
+                result.cancel()
+                error("didn't finish")
+            }
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(5)
+        }
+        return runBlocking { result.await() }
+    }
+
+    private class FakeAlarms : CallTimeLimit.Alarms {
+        val at = mutableMapOf<String, Long>()
+
+        override fun set(
+            context: Context,
+            action: String,
+            atElapsed: Long,
+        ) {
+            at[action] = atElapsed
+        }
+
+        override fun cancel(
+            context: Context,
+            action: String,
+        ) {
+            at.remove(action)
+        }
+    }
+
+    private class FakeCalls : CallTimeLimit.CallControl {
+        var state: Int? = TelephonyManager.CALL_STATE_OFFHOOK
+        var endResult = true
+        var endCalls = 0
+
+        override fun callState(context: Context): Int? = state
+
+        override fun endCall(context: Context): Boolean {
+            endCalls++
+            return endResult
+        }
+    }
+
+    private companion object {
+        const val MINUTE = 60_000L
+        const val STRANGER = "+12129460199"
+        const val FRIEND = "+12129460198"
+        const val TIMEOUT_MS = 10_000L
+        val ANN = CallTimeLimitPolicy.TrustedPerson("Ann", "5551234567")
+    }
+}

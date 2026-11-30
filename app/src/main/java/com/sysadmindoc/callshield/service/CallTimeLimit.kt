@@ -1,0 +1,434 @@
+package com.sysadmindoc.callshield.service
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.app.AlarmManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.SharedPreferences
+import android.os.Build
+import android.os.SystemClock
+import android.provider.Settings
+import android.telecom.TelecomManager
+import android.telephony.TelephonyManager
+import android.util.Log
+import com.sysadmindoc.callshield.data.CallTimeLimitPolicy
+import com.sysadmindoc.callshield.data.PhoneIdentityCanonicalizer
+import com.sysadmindoc.callshield.data.SpamHeuristics
+import com.sysadmindoc.callshield.data.SpamRepository
+import com.sysadmindoc.callshield.permissions.CallShieldPermissions
+import kotlinx.coroutines.flow.first
+
+/**
+ * Hangs up a call that runs past the call time limit, after a warning 30
+ * seconds before that can add five minutes or hand over to the trusted person.
+ *
+ * The protected PHONE_STATE broadcasts mark a call's start (off hook) and end
+ * (idle); see [onPhoneState]. The limit counts from off hook, so ringing time
+ * and a call that's never answered don't count. Everything about the call in
+ * progress is committed to private SharedPreferences as it changes, so a
+ * process killed mid-call picks up where it left off when an alarm or the next
+ * broadcast starts it again. A second call during the first (call waiting)
+ * stays part of the same call: the limit runs from the first off hook until
+ * the phone is idle again.
+ *
+ * Why exact alarms: the warning and the hang-up have to land on time with the
+ * screen off, often in Doze, and with no process left running. An exact
+ * allow-while-idle alarm wakes the phone and starts the process for both, and
+ * an app targeting Android 12 or later gets a quota of dozens of those an
+ * hour in Doze, so a warning and an end 30 seconds apart both fire (the old
+ * one per nine minutes applies only to apps targeting Android 11 or lower). A
+ * WorkManager job can run minutes late in Doze, and a foreground service can't
+ * be started from a background broadcast on Android 12 or later, and its
+ * phoneCall type is for calling apps. USE_EXACT_ALARM (Android 13 and later) is
+ * granted at install; SCHEDULE_EXACT_ALARM covers Android 12 and 12L, where the
+ * user can revoke it, so there the alarms fall back to inexact allow-while-idle
+ * ones, which can run a few minutes late.
+ */
+object CallTimeLimit {
+    const val ACTION_WARN = "com.sysadmindoc.callshield.CALL_TIME_LIMIT_WARN"
+    const val ACTION_END = "com.sysadmindoc.callshield.CALL_TIME_LIMIT_END"
+    const val ACTION_EXTEND = "com.sysadmindoc.callshield.CALL_TIME_LIMIT_EXTEND"
+
+    private const val TAG = "CallTimeLimit"
+    private const val PREFS = "call_time_limit"
+    private const val KEY_ACTIVE = "active"
+    private const val KEY_BOOT = "boot_count"
+    private const val KEY_STARTED_AT = "started_at"
+    private const val KEY_NUMBER = "number"
+    private const val KEY_RINGING_NUMBER = "ringing_number"
+    private const val KEY_DEADLINE = "deadline"
+    private const val KEY_WARNED = "warned"
+    private const val KEY_CAN_EXTEND = "can_extend"
+    private const val KEY_EXEMPT = "exempt"
+
+    /** An alarm that fires this much early (it doesn't, but a clock can disagree) still counts. */
+    private const val EARLY_TOLERANCE_MS = 1_000L
+
+    /** How long to wait when a second call is ringing at the limit; endCall() would reject that one. */
+    internal const val RINGING_RETRY_MS = 5_000L
+
+    /** One call, from off hook until the phone is idle again. Times are elapsedRealtime. */
+    internal data class Session(
+        val startedAt: Long,
+        val number: String,
+        /** When the call ends, or 0 while no limit runs (off, not armed yet, or already ended). */
+        val deadline: Long,
+        val warned: Boolean,
+        val canExtend: Boolean,
+        /** Not covered: a known caller under "Numbers not in my contacts", or the limit was off. */
+        val exempt: Boolean,
+    )
+
+    internal interface Alarms {
+        fun set(
+            context: Context,
+            action: String,
+            atElapsed: Long,
+        )
+
+        fun cancel(
+            context: Context,
+            action: String,
+        )
+    }
+
+    internal interface CallControl {
+        /** The phone's call state, or null when it can't be read. */
+        fun callState(context: Context): Int?
+
+        fun endCall(context: Context): Boolean
+    }
+
+    private val lock = Any()
+
+    internal var clock: () -> Long = SystemClock::elapsedRealtime
+    internal var wallClock: () -> Long = System::currentTimeMillis
+    internal var alarms: Alarms = ProductionAlarms
+    internal var callControl: CallControl = ProductionCallControl
+    internal var readSettings: suspend (Context) -> CallTimeLimitPolicy.Settings = { context ->
+        SpamRepository.getInstance(context).callTimeLimitSettings.first()
+    }
+
+    /** Whether a number is a contact or on the allow list. The trusted person is checked apart from this. */
+    internal var isKnownCaller: suspend (Context, String) -> Boolean = ::contactOrAllowListed
+
+    /**
+     * Notes a PHONE_STATE broadcast. Quick and synchronous, so the order of
+     * broadcasts is kept. Returns true when a call just started and [arm] should
+     * run. Each state arrives twice for an app that reads the call log, once
+     * with the number and once without, so every step here is idempotent.
+     */
+    fun onPhoneState(
+        context: Context,
+        state: String?,
+        number: String?,
+    ): Boolean {
+        val reported = number.orEmpty().trim()
+        synchronized(lock) {
+            val prefs = prefs(context)
+            val session = readSession(context, prefs)
+            when (state) {
+                TelephonyManager.EXTRA_STATE_RINGING -> {
+                    if (session == null && reported.isNotEmpty()) {
+                        prefs.edit().putString(KEY_RINGING_NUMBER, reported).commit()
+                    }
+                }
+
+                TelephonyManager.EXTRA_STATE_OFFHOOK -> {
+                    if (session != null) {
+                        if (session.number.isEmpty() && reported.isNotEmpty()) {
+                            prefs.edit().putString(KEY_NUMBER, reported).commit()
+                        }
+                        return false
+                    }
+                    val caller = reported.ifEmpty { prefs.getString(KEY_RINGING_NUMBER, null).orEmpty() }
+                    prefs
+                        .edit()
+                        .clear()
+                        .putBoolean(KEY_ACTIVE, true)
+                        .putInt(KEY_BOOT, bootCount(context))
+                        .putLong(KEY_STARTED_AT, clock())
+                        .putString(KEY_NUMBER, caller)
+                        .commit()
+                    return true
+                }
+
+                TelephonyManager.EXTRA_STATE_IDLE -> {
+                    if (prefs.all.isNotEmpty()) clearLocked(context, prefs)
+                }
+            }
+        }
+        return false
+    }
+
+    /** Starts the limit for the call [onPhoneState] just saw start, when the limit is on. */
+    suspend fun arm(context: Context) {
+        if (synchronized(lock) { readSession(context, prefs(context)) } == null) return
+        val settings = readSettings(context)
+        if (!settings.enabled) return
+        synchronized(lock) {
+            val prefs = prefs(context)
+            val session = readSession(context, prefs) ?: return
+            if (session.deadline != 0L || session.exempt) return
+            val deadline = session.startedAt + settings.limitMs
+            prefs.edit().putLong(KEY_DEADLINE, deadline).commit()
+            scheduleLocked(context, deadline)
+        }
+    }
+
+    /** Thirty seconds to go: shows the warning, or stands the limit down for a call it doesn't cover. */
+    suspend fun warn(context: Context) {
+        val session = current(context) ?: return
+        if (session.deadline == 0L || session.exempt || session.warned) return
+        if (callControl.callState(context) == TelephonyManager.CALL_STATE_IDLE) {
+            clear(context)
+            return
+        }
+        val settings = readSettings(context)
+        val known = isKnown(context, session.number, settings)
+        if (!settings.enabled || !CallTimeLimitPolicy.applies(settings.scope, known)) {
+            standDown(context)
+            return
+        }
+        val canExtend = true
+        val deadline =
+            synchronized(lock) {
+                val prefs = prefs(context)
+                val latest = readSession(context, prefs) ?: return
+                if (latest.deadline == 0L || latest.exempt) return
+                prefs.edit().putBoolean(KEY_WARNED, true).putBoolean(KEY_CAN_EXTEND, canExtend).commit()
+                latest.deadline
+            }
+        val callInstead = settings.trustedPerson?.takeIf { CallTimeLimitPolicy.offersCallInstead(it, session.number) }
+        val now = wallClock()
+        NotificationHelper.showCallTimeLimitWarning(
+            context,
+            deadline = now + (deadline - clock()).coerceAtLeast(0L),
+            canExtend = canExtend,
+            callInstead = callInstead,
+            now = now,
+        )
+    }
+
+    /** The limit: hangs up, unless the call already ended or isn't covered after all. */
+    suspend fun end(context: Context) {
+        val session = current(context) ?: return
+        if (session.deadline == 0L || session.exempt) return
+        val now = clock()
+        if (now < session.deadline - EARLY_TOLERANCE_MS) {
+            // An alarm from before an extension; the extension set the real one.
+            synchronized(lock) { alarms.set(context, ACTION_END, session.deadline) }
+            return
+        }
+        val state = callControl.callState(context)
+        if (state == TelephonyManager.CALL_STATE_IDLE) {
+            clear(context)
+            return
+        }
+        if (!session.warned) {
+            // The warning never ran (a late inexact alarm, or a limit set inside 30 seconds).
+            val settings = readSettings(context)
+            if (!settings.enabled || !CallTimeLimitPolicy.applies(settings.scope, isKnown(context, session.number, settings))) {
+                standDown(context)
+                return
+            }
+        }
+        if (state == TelephonyManager.CALL_STATE_RINGING) {
+            synchronized(lock) { alarms.set(context, ACTION_END, now + RINGING_RETRY_MS) }
+            return
+        }
+        val ended = hangUp(context)
+        NotificationHelper.showCallTimeLimitEnded(context, ended)
+    }
+
+    /** "Extend 5 min". False when this call can't be extended, or has no limit running. */
+    fun extend(context: Context): Boolean {
+        synchronized(lock) {
+            val prefs = prefs(context)
+            val session = readSession(context, prefs) ?: return false
+            if (session.deadline == 0L || session.exempt || !session.warned || !session.canExtend) return false
+            val deadline = maxOf(session.deadline, clock()) + CallTimeLimitPolicy.EXTEND_MS
+            prefs.edit().putLong(KEY_DEADLINE, deadline).putBoolean(KEY_WARNED, false).commit()
+            scheduleLocked(context, deadline)
+        }
+        NotificationHelper.cancelCallTimeLimitWarning(context)
+        return true
+    }
+
+    /** "Call <name> instead": hangs up now so the dialer can call the trusted person. */
+    fun endForCallInstead(context: Context) {
+        if (current(context) == null) return
+        // A second call ringing would be the one endCall() rejects, so that call is left alone.
+        if (callControl.callState(context) == TelephonyManager.CALL_STATE_RINGING) return
+        hangUp(context)
+    }
+
+    internal fun current(context: Context): Session? = synchronized(lock) { readSession(context, prefs(context)) }
+
+    private fun hangUp(context: Context): Boolean {
+        synchronized(lock) {
+            val prefs = prefs(context)
+            prefs.edit().putLong(KEY_DEADLINE, 0L).putBoolean(KEY_WARNED, false).commit()
+            alarms.cancel(context, ACTION_WARN)
+            alarms.cancel(context, ACTION_END)
+        }
+        NotificationHelper.cancelCallTimeLimitWarning(context)
+        return try {
+            callControl.endCall(context)
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "Couldn't end the call", e)
+            false
+        }
+    }
+
+    private suspend fun isKnown(
+        context: Context,
+        number: String,
+        settings: CallTimeLimitPolicy.Settings,
+    ): Boolean {
+        // A hidden number can't be looked up, so it's never known.
+        if (number.isEmpty()) return false
+        if (CallTimeLimitPolicy.sameNumber(number, settings.trustedPerson?.number)) return true
+        return isKnownCaller(context, number)
+    }
+
+    private fun standDown(context: Context) {
+        synchronized(lock) {
+            val prefs = prefs(context)
+            if (readSession(context, prefs) == null) return
+            prefs.edit().putBoolean(KEY_EXEMPT, true).putLong(KEY_DEADLINE, 0L).commit()
+            alarms.cancel(context, ACTION_WARN)
+            alarms.cancel(context, ACTION_END)
+        }
+        NotificationHelper.cancelCallTimeLimitWarning(context)
+    }
+
+    private fun clear(context: Context) {
+        synchronized(lock) { clearLocked(context, prefs(context)) }
+    }
+
+    private fun clearLocked(
+        context: Context,
+        prefs: SharedPreferences,
+    ) {
+        val armed = prefs.getLong(KEY_DEADLINE, 0L) != 0L
+        val warned = prefs.getBoolean(KEY_WARNED, false)
+        prefs.edit().clear().commit()
+        if (armed) {
+            alarms.cancel(context, ACTION_WARN)
+            alarms.cancel(context, ACTION_END)
+        }
+        if (warned) NotificationHelper.cancelCallTimeLimitWarning(context)
+    }
+
+    private fun scheduleLocked(
+        context: Context,
+        deadline: Long,
+    ) {
+        alarms.set(context, ACTION_WARN, deadline - CallTimeLimitPolicy.WARNING_LEAD_MS)
+        alarms.set(context, ACTION_END, deadline)
+    }
+
+    /** The call in progress, or null when there's none or the record is from before a reboot. */
+    private fun readSession(
+        context: Context,
+        prefs: SharedPreferences,
+    ): Session? {
+        if (!prefs.getBoolean(KEY_ACTIVE, false)) return null
+        val startedAt = prefs.getLong(KEY_STARTED_AT, 0L)
+        if (prefs.getInt(KEY_BOOT, -1) != bootCount(context) || startedAt > clock()) return null
+        return Session(
+            startedAt = startedAt,
+            number = prefs.getString(KEY_NUMBER, null).orEmpty(),
+            deadline = prefs.getLong(KEY_DEADLINE, 0L),
+            warned = prefs.getBoolean(KEY_WARNED, false),
+            canExtend = prefs.getBoolean(KEY_CAN_EXTEND, false),
+            exempt = prefs.getBoolean(KEY_EXEMPT, false),
+        )
+    }
+
+    private fun prefs(context: Context): SharedPreferences = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    private fun bootCount(context: Context): Int = Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, 0)
+
+    /** A saved contact or an allow-list entry. Without Contacts access, only the allow list counts. */
+    internal suspend fun contactOrAllowListed(
+        context: Context,
+        number: String,
+    ): Boolean {
+        val repo = SpamRepository.getInstance(context)
+        val normalized = PhoneIdentityCanonicalizer.cachedFromContext(context).canonicalizePhone(number)
+        if (CodeDuringCallWarning.allowListed({ repo }, normalized)) return true
+        return CallShieldPermissions.isPermissionGranted(context, Manifest.permission.READ_CONTACTS) &&
+            SpamHeuristics.isInContacts(context, number)
+    }
+
+    internal fun resetForTests() {
+        clock = SystemClock::elapsedRealtime
+        wallClock = System::currentTimeMillis
+        alarms = ProductionAlarms
+        callControl = ProductionCallControl
+        readSettings = { context -> SpamRepository.getInstance(context).callTimeLimitSettings.first() }
+        isKnownCaller = ::contactOrAllowListed
+    }
+
+    private object ProductionAlarms : Alarms {
+        override fun set(
+            context: Context,
+            action: String,
+            atElapsed: Long,
+        ) {
+            val manager = context.getSystemService(AlarmManager::class.java) ?: return
+            val operation = operation(context, action)
+            try {
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || manager.canScheduleExactAlarms()) {
+                    manager.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, atElapsed, operation)
+                } else {
+                    manager.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, atElapsed, operation)
+                }
+            } catch (e: SecurityException) {
+                // Exact alarm access revoked between the check and the call.
+                Log.w(TAG, "Exact alarm refused; scheduling an inexact one", e)
+                manager.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, atElapsed, operation)
+            }
+        }
+
+        override fun cancel(
+            context: Context,
+            action: String,
+        ) {
+            context.getSystemService(AlarmManager::class.java)?.cancel(operation(context, action))
+        }
+
+        private fun operation(
+            context: Context,
+            action: String,
+        ): PendingIntent =
+            PendingIntent.getBroadcast(
+                context,
+                0,
+                Intent(context, CallTimeLimitReceiver::class.java).setAction(action),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+    }
+
+    private object ProductionCallControl : CallControl {
+        @Suppress("DEPRECATION")
+        override fun callState(context: Context): Int? =
+            try {
+                context.getSystemService(TelephonyManager::class.java)?.callState
+            } catch (_: SecurityException) {
+                null
+            }
+
+        // The permission is checked first; lint doesn't follow the helper.
+        @SuppressLint("MissingPermission")
+        @Suppress("DEPRECATION")
+        override fun endCall(context: Context): Boolean {
+            if (!CallShieldPermissions.isPermissionGranted(context, Manifest.permission.ANSWER_PHONE_CALLS)) return false
+            return context.getSystemService(TelecomManager::class.java)?.endCall() == true
+        }
+    }
+}

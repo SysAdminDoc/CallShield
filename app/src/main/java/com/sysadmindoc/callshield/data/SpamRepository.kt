@@ -287,6 +287,14 @@ class SpamRepository(
         // How a call CallShield rejects shows up afterwards: rejected, missed or quiet.
         val KEY_HARD_BLOCK_STYLE = stringPreferencesKey("hard_block_style")
 
+        // Call time limit: hangs up a call that runs past the chosen length,
+        // after a warning. See CallTimeLimitPolicy and service/CallTimeLimit.
+        val KEY_CALL_TIME_LIMIT = booleanPreferencesKey("call_time_limit_enabled")
+        val KEY_CALL_TIME_LIMIT_MINUTES = intPreferencesKey("call_time_limit_minutes")
+        val KEY_CALL_TIME_LIMIT_SCOPE = stringPreferencesKey("call_time_limit_scope")
+        val KEY_TRUSTED_PERSON_NAME = stringPreferencesKey("trusted_person_name")
+        val KEY_TRUSTED_PERSON_NUMBER = stringPreferencesKey("trusted_person_number")
+
         // A3 push-alert bridge — master toggle. When off, the registry is
         // not fed by RcsNotificationListener and PushAlertChecker returns
         // null unconditionally, so the pipeline behaves as if the feature
@@ -493,6 +501,7 @@ class SpamRepository(
     val answerHangUpEnabled: Flow<Boolean> = settingsRepository.answerHangUpEnabled
     val hangUpDelaySeconds: Flow<Int> = settingsRepository.hangUpDelaySeconds
     val hardBlockStyle: Flow<HardBlockStyle> = settingsRepository.hardBlockStyle
+    val callTimeLimitSettings: Flow<CallTimeLimitPolicy.Settings> = settingsRepository.callTimeLimitSettings
     val pushAlertEnabled: Flow<Boolean> = settingsRepository.pushAlertEnabled
     val expectingCallUntil: Flow<Long> = settingsRepository.expectingCallUntil
     val pushAlertDisabledPackages: Flow<Set<String>> = settingsRepository.pushAlertDisabledPackages
@@ -599,6 +608,14 @@ class SpamRepository(
     suspend fun setHangUpDelaySeconds(seconds: Int) = settingsRepository.setHangUpDelaySeconds(seconds)
 
     suspend fun setHardBlockStyle(style: HardBlockStyle) = settingsRepository.setHardBlockStyle(style)
+
+    suspend fun setCallTimeLimitEnabled(enabled: Boolean) = settingsRepository.setCallTimeLimitEnabled(enabled)
+
+    suspend fun setCallTimeLimitMinutes(minutes: Int) = settingsRepository.setCallTimeLimitMinutes(minutes)
+
+    suspend fun setCallTimeLimitScope(scope: CallTimeLimitPolicy.Scope) = settingsRepository.setCallTimeLimitScope(scope)
+
+    suspend fun setTrustedPerson(person: CallTimeLimitPolicy.TrustedPerson?) = settingsRepository.setTrustedPerson(person)
 
     suspend fun setPushAlert(enabled: Boolean) = settingsRepository.setPushAlert(enabled)
 

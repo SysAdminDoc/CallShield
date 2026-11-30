@@ -67,8 +67,10 @@ data class PermissionReadinessSnapshot(
     val notificationAccessGranted: Boolean = false,
     val postNotificationsRuntimeRequired: Boolean = true,
     val smsInterceptionAdvisory: Boolean = false,
-    /** ANSWER_PHONE_CALLS is only needed while "Answer & hang up blocked calls" is on. */
+    /** ANSWER_PHONE_CALLS is only needed while "Answer & hang up blocked calls" or the call time limit is on. */
     val answerHangUpEnabled: Boolean = false,
+    /** The call time limit ends calls with ANSWER_PHONE_CALLS too. */
+    val callTimeLimitEnabled: Boolean = false,
 )
 
 data class PermissionCapabilityState(
@@ -76,6 +78,8 @@ data class PermissionCapabilityState(
     val status: PermissionCapabilityStatus,
     val detailRes: Int,
     val recoveryHintRes: Int? = null,
+    /** What a missing grant stops, for this phone's settings. */
+    val modeRes: Int = contract.degradedModeRes,
 ) {
     val passed: Boolean = status == PermissionCapabilityStatus.Ready
 }
@@ -329,10 +333,12 @@ object CallShieldPermissions {
         context: Context,
         roleManager: RoleManager? = context.getSystemService(Context.ROLE_SERVICE) as? RoleManager,
         answerHangUpEnabled: Boolean = false,
+        callTimeLimitEnabled: Boolean = false,
     ): List<PermissionCapabilityState> =
         evaluatePermissionContract(
             PermissionReadinessSnapshot(
                 answerHangUpEnabled = answerHangUpEnabled,
+                callTimeLimitEnabled = callTimeLimitEnabled,
                 grantedPermissions =
                     permissionCapabilityContracts
                         .mapNotNull { contract -> contract.manifestPermission }
@@ -386,6 +392,12 @@ object CallShieldPermissions {
                         status = PermissionCapabilityStatus.Degraded,
                         detailRes = contract.degradedDetailRes,
                         recoveryHintRes = contract.recoveryHintRes,
+                        modeRes =
+                            if (contract.id == PermissionCapabilityId.AnswerPhoneCalls && !snapshot.answerHangUpEnabled) {
+                                R.string.permission_contract_degraded_call_time_limit
+                            } else {
+                                contract.degradedModeRes
+                            },
                     )
                 }
             }
@@ -401,11 +413,12 @@ object CallShieldPermissions {
                     contract.id == PermissionCapabilityId.PostNotifications &&
                         !snapshot.postNotificationsRuntimeRequired &&
                         contract.readyWhenRuntimePermissionNotRequired
-                // Nothing answers or ends a call until the setting is on, and the
-                // setting asks for the grant itself, so a missing grant is not a gap.
+                // Nothing answers or ends a call until one of those settings is on,
+                // and each asks for the grant itself, so a missing grant is not a gap.
                 val answerCallsNotRequired =
                     contract.id == PermissionCapabilityId.AnswerPhoneCalls &&
-                        !snapshot.answerHangUpEnabled
+                        !snapshot.answerHangUpEnabled &&
+                        !snapshot.callTimeLimitEnabled
 
                 contract.manifestPermission in snapshot.grantedPermissions ||
                     notificationPermissionNotRequired ||

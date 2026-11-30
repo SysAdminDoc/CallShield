@@ -1,0 +1,400 @@
+@file:Suppress("TooManyFunctions", "ktlint:standard:function-naming")
+
+package com.sysadmindoc.callshield.ui.screens.settings
+
+import android.Manifest
+import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.ContactsContract
+import android.util.Log
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.sysadmindoc.callshield.R
+import com.sysadmindoc.callshield.data.CallTimeLimitPolicy
+import com.sysadmindoc.callshield.permissions.CallShieldPermissions
+import com.sysadmindoc.callshield.ui.MainViewModel
+import com.sysadmindoc.callshield.ui.rememberPermissionRequest
+import com.sysadmindoc.callshield.ui.singleChoiceChip
+import com.sysadmindoc.callshield.ui.theme.*
+import kotlinx.coroutines.launch
+
+internal const val CALL_TIME_LIMIT_TOGGLE_TAG = "call_time_limit_toggle"
+internal const val TRUSTED_PERSON_ROW_TAG = "trusted_person_row"
+internal const val TRUSTED_PERSON_NAME_TAG = "trusted_person_name"
+internal const val TRUSTED_PERSON_NUMBER_TAG = "trusted_person_number"
+
+/** Ending a call needs the first; seeing calls start and who they're with needs the other two. */
+internal val CALL_TIME_LIMIT_PERMISSIONS =
+    listOf(
+        Manifest.permission.ANSWER_PHONE_CALLS,
+        Manifest.permission.READ_PHONE_STATE,
+        Manifest.permission.READ_CALL_LOG,
+    )
+
+/** Settings for someone looking after the phone's owner: the call time limit and the trusted person. */
+@Composable
+internal fun CaregiverSettings(
+    viewModel: MainViewModel,
+    contactsPermissionGranted: Boolean,
+    allowContacts: () -> Unit,
+    notificationsGranted: Boolean,
+    onEnableNotifications: () -> Unit,
+) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val limit by viewModel.callTimeLimit.collectAsStateWithLifecycle()
+    var showTrustedPerson by rememberSaveable { mutableStateOf(false) }
+    var phoneGranted by remember(context) { mutableStateOf(hasCallTimeLimitPermissions(context)) }
+    val snackbar = remember { SnackbarHostState() }
+    val snackbarScope = rememberCoroutineScope()
+    val removedMessage = stringResource(R.string.trusted_person_removed)
+    val undoLabel = stringResource(R.string.profile_undo)
+
+    DisposableEffect(lifecycleOwner, context) {
+        val observer =
+            LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_RESUME) phoneGranted = hasCallTimeLimitPermissions(context)
+            }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    // Contacts rides along when the limit spares contacts. Refusing it only
+    // makes every caller count as unknown, so it never sends anyone to App info.
+    val permissionRequest =
+        rememberPermissionRequest(R.string.permission_phone_in_app_info, appInfoFor = CALL_TIME_LIMIT_PERMISSIONS) {
+            phoneGranted = hasCallTimeLimitPermissions(context)
+            if (phoneGranted) viewModel.setCallTimeLimitEnabled(true)
+        }
+
+    fun turnOn() {
+        val missing = CALL_TIME_LIMIT_PERMISSIONS.filterNot { CallShieldPermissions.isPermissionGranted(context, it) }
+        val wantsContacts = limit.scope == CallTimeLimitPolicy.Scope.NOT_IN_CONTACTS && !contactsPermissionGranted
+        if (missing.isEmpty()) {
+            viewModel.setCallTimeLimitEnabled(true)
+            if (wantsContacts) allowContacts()
+        } else {
+            permissionRequest(if (wantsContacts) missing + Manifest.permission.READ_CONTACTS else missing)
+        }
+    }
+
+    SettingsCard(stringResource(R.string.settings_caregiver)) {
+        SettingsToggle(
+            title = stringResource(R.string.settings_call_time_limit),
+            subtitle = stringResource(R.string.settings_call_time_limit_desc),
+            icon = Icons.Default.Timer,
+            checked = limit.enabled,
+            toggleTag = CALL_TIME_LIMIT_TOGGLE_TAG,
+        ) { enabled -> if (enabled) turnOn() else viewModel.setCallTimeLimitEnabled(false) }
+        if (limit.enabled) {
+            if (!phoneGranted) {
+                CaregiverNote(stringResource(R.string.settings_call_time_limit_permissions_missing), Icons.Default.PhoneDisabled) {
+                    permissionRequest(CALL_TIME_LIMIT_PERMISSIONS.filterNot { CallShieldPermissions.isPermissionGranted(context, it) })
+                }
+            }
+            if (!notificationsGranted) {
+                CaregiverNote(
+                    stringResource(R.string.settings_call_time_limit_notifications_missing),
+                    Icons.Default.NotificationsOff,
+                    onEnableNotifications,
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            val choices = CallTimeLimitPolicy.MINUTE_CHOICES
+            SettingsNumberStepper(
+                label = stringResource(R.string.settings_hang_up_delay),
+                valueText = pluralStringResource(R.plurals.settings_call_time_limit_minutes, limit.minutes, limit.minutes),
+                value = choices.indexOf(limit.minutes).coerceAtLeast(0),
+                minValue = 0,
+                maxValue = choices.lastIndex,
+                onValueChange = { index -> viewModel.setCallTimeLimitMinutes(choices[index]) },
+            )
+            GradientDivider()
+            CallTimeLimitScopeChooser(selected = limit.scope) { scope ->
+                viewModel.setCallTimeLimitScope(scope)
+                if (scope == CallTimeLimitPolicy.Scope.NOT_IN_CONTACTS && !contactsPermissionGranted) allowContacts()
+            }
+            if (limit.scope == CallTimeLimitPolicy.Scope.NOT_IN_CONTACTS && !contactsPermissionGranted) {
+                CaregiverNote(stringResource(R.string.settings_call_time_limit_contacts_missing), Icons.Default.Contacts, allowContacts)
+            }
+            GradientDivider()
+            SettingsLinkRow(
+                title = stringResource(R.string.settings_trusted_person),
+                value = limit.trustedPerson?.let(::trustedPersonSummary) ?: stringResource(R.string.trusted_person_desc),
+                icon = Icons.Default.Person,
+                modifier = Modifier.testTag(TRUSTED_PERSON_ROW_TAG),
+                stackValue = true,
+                onClick = { showTrustedPerson = true },
+            )
+            SnackbarHost(snackbar)
+        }
+    }
+
+    if (showTrustedPerson) {
+        TrustedPersonSheet(
+            current = limit.trustedPerson,
+            onSave = viewModel::setTrustedPerson,
+            onRemove = {
+                val removed = limit.trustedPerson
+                viewModel.setTrustedPerson(null)
+                snackbarScope.launch {
+                    snackbar.currentSnackbarData?.dismiss()
+                    val result = snackbar.showSnackbar(removedMessage, actionLabel = undoLabel, duration = SnackbarDuration.Long)
+                    if (result == SnackbarResult.ActionPerformed && removed != null) viewModel.setTrustedPerson(removed)
+                }
+            },
+            onDismiss = { showTrustedPerson = false },
+        )
+    }
+}
+
+internal fun hasCallTimeLimitPermissions(context: Context): Boolean =
+    CALL_TIME_LIMIT_PERMISSIONS.all { CallShieldPermissions.isPermissionGranted(context, it) }
+
+private fun trustedPersonSummary(person: CallTimeLimitPolicy.TrustedPerson): String =
+    if (person.name.isBlank()) person.number else "${person.name}, ${person.number}"
+
+/** "Not in contacts" or "All calls". */
+@Composable
+private fun CallTimeLimitScopeChooser(
+    selected: CallTimeLimitPolicy.Scope,
+    onSelect: (CallTimeLimitPolicy.Scope) -> Unit,
+) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+        Text(stringResource(R.string.settings_call_time_limit_applies_to), style = MaterialTheme.typography.bodyLarge)
+        Spacer(Modifier.height(8.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth().selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            CallTimeLimitPolicy.Scope.entries.forEach { scope ->
+                val label =
+                    when (scope) {
+                        CallTimeLimitPolicy.Scope.NOT_IN_CONTACTS -> R.string.settings_call_time_limit_scope_unknown
+                        CallTimeLimitPolicy.Scope.ALL_CALLS -> R.string.settings_call_time_limit_scope_all
+                    }
+                FilterChip(
+                    selected = selected == scope,
+                    onClick = { onSelect(scope) },
+                    label = { Text(stringResource(label), style = MaterialTheme.typography.labelMedium) },
+                    modifier = Modifier.weight(1f).singleChoiceChip(),
+                    colors =
+                        FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = CatGreen.copy(alpha = 0.18f),
+                            selectedLabelColor = CatText,
+                        ),
+                )
+            }
+        }
+        if (selected == CallTimeLimitPolicy.Scope.NOT_IN_CONTACTS) {
+            Text(
+                stringResource(R.string.settings_call_time_limit_scope_unknown_desc),
+                style = MaterialTheme.typography.bodySmall,
+                color = CatSubtext,
+            )
+        }
+    }
+}
+
+/** Something the limit can't do yet, and the tap that fixes it. */
+@Composable
+private fun CaregiverNote(
+    text: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(vertical = 4.dp)
+                .background(CatPeach.copy(alpha = 0.10f), RoundedCornerShape(ShapeMd))
+                .clickable(role = Role.Button, onClick = onClick)
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Icon(icon, contentDescription = null, tint = CatPeach, modifier = Modifier.padding(top = 2.dp).size(18.dp))
+        Text(text, style = MaterialTheme.typography.bodySmall, color = CatText)
+    }
+}
+
+/**
+ * Picks the trusted person from the system contact picker, which hands back
+ * just the one row picked, so CallShield needs no Contacts access for it, or
+ * takes a typed name and number.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TrustedPersonSheet(
+    current: CallTimeLimitPolicy.TrustedPerson?,
+    onSave: (CallTimeLimitPolicy.TrustedPerson) -> Unit,
+    onRemove: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val context = LocalContext.current
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var name by rememberSaveable { mutableStateOf(current?.name.orEmpty()) }
+    var number by rememberSaveable { mutableStateOf(current?.number.orEmpty()) }
+    val person = CallTimeLimitPolicy.trustedPerson(name, number)
+    val picker =
+        rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            if (result.resultCode != Activity.RESULT_OK) return@rememberLauncherForActivityResult
+            val picked = result.data?.data?.let { readPickedPhone(context, it) }
+            if (picked == null) {
+                Toast.makeText(context, R.string.action_failed, Toast.LENGTH_SHORT).show()
+            } else {
+                name = picked.name
+                number = picked.number
+            }
+        }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = SurfaceBright,
+        dragHandle = { SheetDragHandle() },
+    ) {
+        Column(
+            modifier =
+                Modifier
+                    .underSheetDragHandle()
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                stringResource(R.string.settings_trusted_person),
+                style = MaterialTheme.typography.titleMedium,
+                color = CatText,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Text(stringResource(R.string.trusted_person_desc), style = MaterialTheme.typography.bodySmall, color = CatSubtext)
+            PremiumActionButton(
+                label = stringResource(R.string.trusted_person_pick),
+                icon = Icons.Default.Contacts,
+                color = CatBlue,
+                onClick = {
+                    try {
+                        picker.launch(Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI))
+                    } catch (_: ActivityNotFoundException) {
+                        Toast.makeText(context, R.string.link_no_activity, Toast.LENGTH_SHORT).show()
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+                outlined = true,
+            )
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it.take(CallTimeLimitPolicy.MAX_NAME_LENGTH) },
+                label = { Text(stringResource(R.string.trusted_person_name)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth().testTag(TRUSTED_PERSON_NAME_TAG),
+            )
+            OutlinedTextField(
+                value = number,
+                onValueChange = { number = it.take(CallTimeLimitPolicy.MAX_NUMBER_LENGTH) },
+                label = { Text(stringResource(R.string.dialog_phone_number)) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                modifier = Modifier.fillMaxWidth().testTag(TRUSTED_PERSON_NUMBER_TAG),
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                if (current != null) {
+                    PremiumActionButton(
+                        label = stringResource(R.string.keyword_preset_remove),
+                        icon = Icons.Default.PersonRemove,
+                        color = CatRed,
+                        onClick = {
+                            onRemove()
+                            onDismiss()
+                        },
+                        modifier = Modifier.weight(1f),
+                        outlined = true,
+                    )
+                } else {
+                    PremiumActionButton(
+                        label = stringResource(R.string.dialog_cancel),
+                        icon = Icons.Default.Close,
+                        color = CatSubtext,
+                        onClick = onDismiss,
+                        modifier = Modifier.weight(1f),
+                        outlined = true,
+                    )
+                }
+                PremiumActionButton(
+                    label = stringResource(R.string.settings_save),
+                    icon = Icons.Default.Check,
+                    color = CatGreen,
+                    onClick = {
+                        person?.let(onSave)
+                        onDismiss()
+                    },
+                    modifier = Modifier.weight(1f),
+                    enabled = person != null,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * The name and number of the phone row the contact picker returned. The
+ * picker grants read access to that one row only; null when it can't be read.
+ */
+internal fun readPickedPhone(
+    context: Context,
+    uri: Uri,
+): CallTimeLimitPolicy.TrustedPerson? =
+    try {
+        context.contentResolver
+            .query(
+                uri,
+                arrayOf(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER),
+                null,
+                null,
+                null,
+            )?.use { cursor ->
+                if (!cursor.moveToFirst()) return@use null
+                CallTimeLimitPolicy.trustedPerson(cursor.getString(0).orEmpty(), cursor.getString(1).orEmpty())
+            }
+    } catch (e: RuntimeException) {
+        Log.w("TrustedPerson", "Couldn't read the picked contact", e)
+        null
+    }

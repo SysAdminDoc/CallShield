@@ -14,6 +14,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.AppUpdateRelease
+import com.sysadmindoc.callshield.data.CallTimeLimitPolicy
 import com.sysadmindoc.callshield.data.CategoryCallPolicy
 import com.sysadmindoc.callshield.data.OutgoingCallGuard
 import com.sysadmindoc.callshield.data.PhoneFormatter
@@ -25,6 +26,7 @@ import com.sysadmindoc.callshield.domain.model.BlockReasonCode
 import com.sysadmindoc.callshield.permissions.CallShieldPermissions
 import com.sysadmindoc.callshield.ui.ACTION_OPEN_BLOCKED_LOG
 import com.sysadmindoc.callshield.ui.CallAnywayActivity
+import com.sysadmindoc.callshield.ui.CallInsteadActivity
 import com.sysadmindoc.callshield.ui.MainActivity
 import com.sysadmindoc.callshield.util.filterAsciiDigits
 import com.sysadmindoc.callshield.util.filterAsciiDigitsLast
@@ -64,6 +66,7 @@ object NotificationHelper {
     const val CHANNEL_OUTGOING_HOLD = "outgoing_call_hold"
     const val CHANNEL_CODE_DURING_CALL = "code_during_call"
     const val CHANNEL_CALL_FORWARDING = "call_forwarding_code"
+    const val CHANNEL_CALL_TIME_LIMIT = "call_time_limit"
     const val ACTION_BLOCK = "com.sysadmindoc.callshield.ACTION_BLOCK"
     const val ACTION_REPORT = "com.sysadmindoc.callshield.ACTION_REPORT"
     const val ACTION_SAFE = "com.sysadmindoc.callshield.ACTION_SAFE"
@@ -99,11 +102,14 @@ object NotificationHelper {
     private const val CALL_FORWARDING_ID_SALT = 92
     private const val CALL_FORWARDING_OPEN_SALT = 93
     private const val PROGRESS_TOTAL = 100
+    private const val CALL_TIME_LIMIT_WARNING_GRACE_MS = 15_000L
     internal const val SYNC_NOTIFICATION_ID = 3
     internal const val PROTECTION_HEALTH_NOTIFICATION_ID = 4
     internal const val APP_UPDATE_NOTIFICATION_ID = 5
     internal const val FEED_TRUST_NOTIFICATION_ID = 6
     internal const val EXPECTING_CALL_NOTIFICATION_ID = 7
+    internal const val CALL_TIME_LIMIT_WARNING_ID = 8
+    internal const val CALL_TIME_LIMIT_ENDED_ID = 9
 
     /**
      * Notification ID for the after-call "Was this spam?" feedback notice.
@@ -199,6 +205,85 @@ object NotificationHelper {
         (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(EXPECTING_CALL_NOTIFICATION_ID)
     }
 
+    /**
+     * The heads-up 30 seconds before the call time limit: a countdown to
+     * [deadline] (wall clock), Extend when [canExtend], and "Call <name>
+     * instead" when [callInstead] is someone other than the caller.
+     */
+    fun showCallTimeLimitWarning(
+        context: Context,
+        deadline: Long,
+        canExtend: Boolean,
+        callInstead: CallTimeLimitPolicy.TrustedPerson?,
+        now: Long = System.currentTimeMillis(),
+    ): Boolean {
+        val builder =
+            NotificationCompat
+                .Builder(context, CHANNEL_CALL_TIME_LIMIT)
+                .setSmallIcon(R.drawable.ic_launcher_monochrome)
+                .setContentTitle(context.getString(R.string.call_time_limit_warning_title))
+                .setContentText(context.getString(R.string.call_time_limit_warning_text))
+                .setCategory(NotificationCompat.CATEGORY_REMINDER)
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .setOnlyAlertOnce(true)
+                .setShowWhen(true)
+                .setWhen(deadline)
+                .setUsesChronometer(true)
+                .setChronometerCountDown(true)
+                // Gone soon after the limit, whether the call ended or was extended.
+                .setTimeoutAfter((deadline - now).coerceAtLeast(0L) + CALL_TIME_LIMIT_WARNING_GRACE_MS)
+        if (canExtend) {
+            val extend =
+                PendingIntent.getBroadcast(
+                    context,
+                    CALL_TIME_LIMIT_WARNING_ID,
+                    Intent(context, CallTimeLimitReceiver::class.java).setAction(CallTimeLimit.ACTION_EXTEND),
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                )
+            builder.addAction(0, context.getString(R.string.call_time_limit_extend), extend)
+        }
+        callInstead?.let { person ->
+            // An activity, not a receiver: Android 12+ won't let a receiver
+            // started from a notification open the dialer.
+            val call =
+                PendingIntent.getActivity(
+                    context,
+                    CALL_TIME_LIMIT_WARNING_ID,
+                    Intent(context, CallInsteadActivity::class.java)
+                        .putExtra(CallInsteadActivity.EXTRA_NUMBER, person.number),
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                )
+            builder.addAction(0, context.getString(R.string.call_time_limit_call_instead, person.label), call)
+        }
+        return safeNotify(context, CALL_TIME_LIMIT_WARNING_ID, builder)
+    }
+
+    fun cancelCallTimeLimitWarning(context: Context) {
+        (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(CALL_TIME_LIMIT_WARNING_ID)
+    }
+
+    /** Says why the call dropped, or that it couldn't be ended. Quiet: the warning already rang. */
+    fun showCallTimeLimitEnded(
+        context: Context,
+        ended: Boolean,
+    ): Boolean {
+        val text =
+            context.getString(
+                if (ended) R.string.call_time_limit_ended_text else R.string.call_time_limit_not_ended_text,
+            )
+        val builder =
+            NotificationCompat
+                .Builder(context, CHANNEL_CALL_TIME_LIMIT)
+                .setSmallIcon(R.drawable.ic_launcher_monochrome)
+                .setContentTitle(context.getString(R.string.settings_call_time_limit))
+                .setContentText(text)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+                .setSilent(true)
+                .setAutoCancel(true)
+        return safeNotify(context, CALL_TIME_LIMIT_ENDED_ID, builder)
+    }
+
     fun createChannels(context: Context) {
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         nm.createNotificationChannel(
@@ -288,6 +373,17 @@ object NotificationHelper {
                 NotificationManager.IMPORTANCE_HIGH,
             ).apply {
                 description = context.getString(R.string.notif_channel_call_forwarding_desc)
+            },
+        )
+        // High importance with sound and vibration: it has to be noticed mid-call.
+        nm.createNotificationChannel(
+            NotificationChannel(
+                CHANNEL_CALL_TIME_LIMIT,
+                context.getString(R.string.settings_call_time_limit),
+                NotificationManager.IMPORTANCE_HIGH,
+            ).apply {
+                description = context.getString(R.string.notif_channel_call_time_limit_desc)
+                enableVibration(true)
             },
         )
     }

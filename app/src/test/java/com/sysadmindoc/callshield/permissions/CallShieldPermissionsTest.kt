@@ -204,6 +204,31 @@ class CallShieldPermissionsTest {
     }
 
     @Test
+    fun `the call time limit needs the answer calls permission too, and says what it stops`() {
+        fun answerCalls(snapshot: PermissionReadinessSnapshot): PermissionCapabilityState =
+            CallShieldPermissions
+                .evaluatePermissionContract(snapshot)
+                .first { state -> state.contract.id == PermissionCapabilityId.AnswerPhoneCalls }
+
+        val limitOnly = answerCalls(PermissionReadinessSnapshot(callTimeLimitEnabled = true))
+        assertFalse(limitOnly.passed)
+        assertEquals(PermissionCapabilityStatus.Degraded, limitOnly.status)
+        assertEquals(R.string.permission_contract_degraded_call_time_limit, limitOnly.modeRes)
+
+        val both = answerCalls(PermissionReadinessSnapshot(answerHangUpEnabled = true, callTimeLimitEnabled = true))
+        assertEquals(R.string.permission_contract_degraded_answer_calls, both.modeRes)
+
+        val granted =
+            answerCalls(
+                PermissionReadinessSnapshot(
+                    grantedPermissions = setOf(Manifest.permission.ANSWER_PHONE_CALLS),
+                    callTimeLimitEnabled = true,
+                ),
+            )
+        assertTrue(granted.passed)
+    }
+
+    @Test
     fun `fully granted snapshot marks every contract ready`() {
         val grantedPermissions =
             CallShieldPermissions.permissionCapabilityContracts

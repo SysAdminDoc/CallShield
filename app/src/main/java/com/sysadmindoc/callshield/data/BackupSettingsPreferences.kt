@@ -5,11 +5,13 @@ import androidx.datastore.preferences.core.Preferences
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.Types
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
+import com.sysadmindoc.callshield.data.BackupRestore.BackupCallTimeLimit
 import com.sysadmindoc.callshield.data.BackupRestore.BackupExternalBlocklist
 import com.sysadmindoc.callshield.data.BackupRestore.BackupSettings
 import com.sysadmindoc.callshield.data.model.ExternalBlocklistSubscription
 import com.sysadmindoc.callshield.data.remote.FeedMirror
 import com.sysadmindoc.callshield.data.repository.DB_PREFIX_MIN_MATCHES_DEFAULT
+import com.sysadmindoc.callshield.data.repository.callTimeLimitSettings
 import com.sysadmindoc.callshield.data.repository.coerceDbPrefixMinMatches
 import com.sysadmindoc.callshield.data.repository.sanitizeAppTheme
 import com.sysadmindoc.callshield.service.AnswerHangUpController
@@ -142,6 +144,16 @@ internal fun Preferences.toBackupSettings(): BackupSettings =
             externalBlocklistSubscriptions().map {
                 BackupExternalBlocklist(it.url, it.label, it.enabled, it.numberPlan, it.catalogId)
             },
+        callTimeLimit =
+            callTimeLimitSettings().let { limit ->
+                BackupCallTimeLimit(
+                    enabled = limit.enabled,
+                    minutes = limit.minutes,
+                    scope = limit.scope.storageKey,
+                    trustedPersonName = limit.trustedPerson?.name.orEmpty(),
+                    trustedPersonNumber = limit.trustedPerson?.number.orEmpty(),
+                )
+            },
     )
 
 /**
@@ -242,7 +254,18 @@ internal fun BackupSettings.sanitized(): BackupSettings =
         // Lists are checked where a backup's enter (addingExternalBlocklistsTo).
         // Here they are the phone's own as often as a backup's: a rollback or
         // an Undo writes the phone's snapshot back through this.
+        callTimeLimit = callTimeLimit?.sanitized(),
     )
+
+private fun BackupCallTimeLimit.sanitized(): BackupCallTimeLimit {
+    val person = CallTimeLimitPolicy.trustedPerson(trustedPersonName, trustedPersonNumber)
+    return copy(
+        minutes = CallTimeLimitPolicy.clampMinutes(minutes),
+        scope = CallTimeLimitPolicy.Scope.fromStorageKey(scope).storageKey,
+        trustedPersonName = person?.name.orEmpty(),
+        trustedPersonNumber = person?.number.orEmpty(),
+    )
+}
 
 @Suppress("LongMethod")
 internal fun BackupSettings.writeTo(preferences: MutablePreferences) {
@@ -357,6 +380,18 @@ internal fun BackupSettings.writeTo(preferences: MutablePreferences) {
             notificationScreeningPackages.toSet()
     }
     externalBlocklists?.let { lists -> writeExternalBlocklists(preferences, lists) }
+    callTimeLimit?.let { limit ->
+        preferences[SpamRepository.KEY_CALL_TIME_LIMIT] = limit.enabled
+        preferences[SpamRepository.KEY_CALL_TIME_LIMIT_MINUTES] = limit.minutes
+        preferences[SpamRepository.KEY_CALL_TIME_LIMIT_SCOPE] = limit.scope
+        if (limit.trustedPersonNumber.isBlank()) {
+            preferences.remove(SpamRepository.KEY_TRUSTED_PERSON_NAME)
+            preferences.remove(SpamRepository.KEY_TRUSTED_PERSON_NUMBER)
+        } else {
+            preferences[SpamRepository.KEY_TRUSTED_PERSON_NAME] = limit.trustedPersonName
+            preferences[SpamRepository.KEY_TRUSTED_PERSON_NUMBER] = limit.trustedPersonNumber
+        }
+    }
 }
 
 /**

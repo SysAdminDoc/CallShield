@@ -1246,7 +1246,6 @@
     <string name="permission_contract_fix_call_screening_unsupported">Usa un teléfono o versión del fabricante que admita el filtrado de llamadas de Android, o deja activada la protección de SMS y RCS.</string>
     <string name="permission_contract_degraded_phone_state">Algunas vías de compatibilidad del estado de llamadas del fabricante pueden no estar disponibles sin acceso al estado del teléfono.</string>
     <string name="permission_contract_degraded_answer_calls">Contestar y colgar llamadas bloqueadas está activado, pero sin este permiso no se pueden contestar las llamadas, así que se rechazan.</string>
-    <string name="permission_contract_answer_calls_not_needed">No se necesita hasta que actives Contestar y colgar llamadas bloqueadas. Esa opción lo pedirá.</string>
     <string name="permission_contract_degraded_overlay">El identificador de llamadas flotante y las tarjetas de información en tiempo real permanecen ocultos hasta que se permita la ventana emergente.</string>
     <string name="permission_contract_degraded_notification_access">El filtrado de RCS y la confianza en alertas push no pueden leer las notificaciones de mensajes de confianza hasta que se active el acceso a notificaciones.</string>
     <string name="permission_contract_post_notifications_name">Permiso de notificaciones</string>

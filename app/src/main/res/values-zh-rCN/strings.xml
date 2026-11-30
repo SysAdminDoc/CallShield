@@ -981,7 +981,6 @@
     <string name="permission_contract_fix_call_screening_unsupported">使用支持 Android 来电筛查的手机/OEM 版本，或保持短信/RCS 防护开启。</string>
     <string name="permission_contract_degraded_phone_state">无电话状态权限时，部分 OEM 通话状态兼容路径可能不可用。</string>
     <string name="permission_contract_degraded_answer_calls">已开启“接听并挂断被拦截的来电”，但没有此权限就无法接听，这些来电会改为被拒接。</string>
-    <string name="permission_contract_answer_calls_not_needed">在开启“接听并挂断被拦截的来电”之前不需要此权限。开启该设置时会请求它。</string>
     <string name="permission_contract_degraded_overlay">在允许悬浮窗权限前，浮动来电识别与实时增强卡片保持隐藏。</string>
     <string name="permission_contract_degraded_notification_access">在启用监听器权限前，RCS 过滤与推送提醒主叫信任无法读取可信消息通知。</string>
     <string name="permission_contract_post_notifications_name">通知权限</string>
