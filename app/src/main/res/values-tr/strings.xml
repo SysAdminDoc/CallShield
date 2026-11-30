@@ -1764,7 +1764,7 @@
     <string name="protection_test_wangiri_fail">Wangiri tespiti devre dışı olabilir</string>
     <string name="protection_test_sms_pass">Spam SMS doğru şekilde tespit edildi (%s)</string>
     <string name="protection_test_sms_fail">SMS analizi devre dışı olabilir</string>
-    <string name="protection_test_ml_pass">Ücretsiz arama test numarası doğru şekilde işaretlendi</string>
+    <string name="protection_test_ml_pass">Rakamları spam gibi görünen test numarası doğru şekilde işaretlendi</string>
     <string name="protection_test_ml_fail">ML puanlayıcısı devre dışı olabilir veya ağırlıklar yüklenmemiş olabilir</string>
     <string name="protection_test_ml_fp_pass">Normal numara doğru şekilde geçti</string>
     <string name="protection_test_ml_fp_fail">Yanlış pozitif. Eşik çok düşük olabilir.</string>

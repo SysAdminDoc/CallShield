@@ -1269,7 +1269,7 @@
     <string name="protection_test_wangiri_fail">A detecção de Wangiri pode estar desativada</string>
     <string name="protection_test_sms_pass">SMS de spam detectado corretamente (%s)</string>
     <string name="protection_test_sms_fail">A análise de SMS pode estar desativada</string>
-    <string name="protection_test_ml_pass">Número gratuito de teste sinalizado corretamente</string>
+    <string name="protection_test_ml_pass">Número de teste com dígitos suspeitos sinalizado corretamente</string>
     <string name="protection_test_ml_fail">O avaliador de ML pode estar desativado ou os pesos não foram carregados</string>
     <string name="protection_test_ml_fp_pass">Número normal liberado corretamente</string>
     <string name="protection_test_ml_fp_fail">Falso positivo. O limite pode estar baixo demais.</string>
