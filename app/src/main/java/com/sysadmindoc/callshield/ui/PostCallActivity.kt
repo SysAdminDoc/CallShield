@@ -19,13 +19,14 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Call
@@ -312,6 +313,9 @@ internal fun PostCallScreen(
         // adding statusBarsPadding/navigationBarsPadding on top doubled them,
         // sinking the content a status-bar height too low and floating the
         // bottom button above the nav bar.
+        // Every action sits together at the bottom, in reach of a thumb (#50),
+        // and only the details above them scroll, so a short screen or large
+        // text can't push "Not now" off the bottom edge.
         Column(
             modifier =
                 Modifier
@@ -320,40 +324,41 @@ internal fun PostCallScreen(
                     .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            PostCallHeader()
-            PremiumCard(accentColor = CatBlue, modifier = Modifier.fillMaxWidth()) {
-                Column(
-                    modifier = Modifier.padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text(
-                        stringResource(R.string.post_call_number_label),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = CatSubtext,
-                    )
-                    Text(
-                        PhoneFormatter.formatIsolated(details.number),
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = CatText,
-                    )
-                    GradientDivider(color = CatBlue)
-                    Text(
-                        stringResource(durationLabel(details.durationBucket)),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = CatSubtext,
-                    )
-                }
+            Column(
+                modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                PostCallHeader()
+                PostCallDetailsCard(details)
             }
-            PostCallActions(onMarkSpam, onCallBack, onAddContact)
-            Spacer(Modifier.weight(1f))
-            PremiumActionButton(
-                label = stringResource(R.string.post_call_done),
-                icon = Icons.Default.Close,
+            PostCallActions(onMarkSpam, onCallBack, onAddContact, onDismiss)
+        }
+    }
+}
+
+@Composable
+private fun PostCallDetailsCard(details: PostCallDetails) {
+    PremiumCard(accentColor = CatBlue, modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                stringResource(R.string.post_call_number_label),
+                style = MaterialTheme.typography.labelLarge,
                 color = CatSubtext,
-                onClick = onDismiss,
-                modifier = Modifier.fillMaxWidth(),
-                outlined = true,
+            )
+            Text(
+                PhoneFormatter.formatIsolated(details.number),
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = CatText,
+            )
+            GradientDivider(color = CatBlue)
+            Text(
+                stringResource(durationLabel(details.durationBucket)),
+                style = MaterialTheme.typography.bodyMedium,
+                color = CatSubtext,
             )
         }
     }
@@ -392,21 +397,24 @@ private fun PostCallActions(
     onMarkSpam: () -> Unit,
     onCallBack: () -> Unit,
     onAddContact: () -> Unit,
+    onDismiss: () -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    // A minimum height rather than a fixed one, so a two-line label at a
+    // large font size grows the button instead of being cut off.
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         PremiumActionButton(
             label = stringResource(R.string.post_call_mark_spam),
             icon = Icons.Default.Block,
             color = CatRed,
             onClick = onMarkSpam,
-            modifier = Modifier.fillMaxWidth().height(54.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
         )
         PremiumActionButton(
             label = stringResource(R.string.post_call_call_back),
             icon = Icons.Default.Call,
             color = CatBlue,
             onClick = onCallBack,
-            modifier = Modifier.fillMaxWidth().height(54.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
             outlined = true,
         )
         PremiumActionButton(
@@ -414,7 +422,15 @@ private fun PostCallActions(
             icon = Icons.Default.PersonAdd,
             color = CatGreen,
             onClick = onAddContact,
-            modifier = Modifier.fillMaxWidth().height(54.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
+            outlined = true,
+        )
+        PremiumActionButton(
+            label = stringResource(R.string.post_call_done),
+            icon = Icons.Default.Close,
+            color = CatSubtext,
+            onClick = onDismiss,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
             outlined = true,
         )
     }
