@@ -54,6 +54,7 @@ REQUIRED_PLURAL_QUANTITIES = {
     "ru": {"one", "few", "many", "other"},
     "pl": {"one", "few", "many", "other"},
     "ar": {"zero", "one", "two", "few", "many", "other"},
+    "tr": {"one", "other"},
     # zh/ja/ko/th/vi have no grammatical plural: "other" alone is correct.
 }
 DEFAULT_PLURAL_QUANTITIES = {"other"}
