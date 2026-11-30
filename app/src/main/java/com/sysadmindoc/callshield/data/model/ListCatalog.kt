@@ -58,7 +58,21 @@ data class ListCatalogEntry(
     val licenseUrl: String,
     val format: String,
     val numberPlan: ListNumberPlan,
-)
+) {
+    /**
+     * A caller label list says so in its format, which an app from before
+     * label lists doesn't know and so leaves out instead of blocking every
+     * number the list labels.
+     */
+    val kind: String
+        get() =
+            if (format == LABELS_FORMAT) ExternalBlocklistSubscription.KIND_LABELS else ExternalBlocklistSubscription.KIND_BLOCKLIST
+
+    companion object {
+        /** A caller label list, CSV or JSON. */
+        const val LABELS_FORMAT = "labels"
+    }
+}
 
 /** `data/list_catalog.json` as published; every field is checked before use. */
 data class ListCatalogJson(

@@ -32,6 +32,7 @@ import com.sysadmindoc.callshield.BuildConfig
 import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.BackupRestore
 import com.sysadmindoc.callshield.data.BlockingProfiles
+import com.sysadmindoc.callshield.data.model.ExternalBlocklistSubscription
 import com.sysadmindoc.callshield.permissions.CallShieldPermissions
 import com.sysadmindoc.callshield.ui.MainViewModel
 import com.sysadmindoc.callshield.ui.rememberAllowContacts
@@ -113,6 +114,7 @@ fun SettingsScreen(viewModel: MainViewModel) {
     }
     var externalBlocklistUrl by rememberSaveable { mutableStateOf("") }
     var externalBlocklistLabel by rememberSaveable { mutableStateOf("") }
+    var externalListKind by rememberSaveable { mutableStateOf(ExternalBlocklistSubscription.KIND_BLOCKLIST) }
     val feedMirrorUrl by viewModel.feedMirrorUrl.collectAsStateWithLifecycle()
     // Keyed on the stored value so the field shows what was saved, in its normal form.
     var feedMirrorInput by rememberSaveable(feedMirrorUrl) { mutableStateOf(feedMirrorUrl.orEmpty()) }
@@ -399,6 +401,8 @@ fun SettingsScreen(viewModel: MainViewModel) {
                 label = externalBlocklistLabel,
                 onUrlChange = { externalBlocklistUrl = it },
                 onLabelChange = { externalBlocklistLabel = it },
+                kind = externalListKind,
+                onKindChange = { externalListKind = it },
             )
             FeedMirrorSection(
                 viewModel = viewModel,

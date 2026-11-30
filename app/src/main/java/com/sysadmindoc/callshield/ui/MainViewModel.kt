@@ -26,6 +26,7 @@ import com.sysadmindoc.callshield.data.CallCategory
 import com.sysadmindoc.callshield.data.CallTimeLimitPolicy
 import com.sysadmindoc.callshield.data.CallbackDetector
 import com.sysadmindoc.callshield.data.CallerDisplayName
+import com.sysadmindoc.callshield.data.CallerLabelFiles
 import com.sysadmindoc.callshield.data.CategoryCallAction
 import com.sysadmindoc.callshield.data.CommunityContributor
 import com.sysadmindoc.callshield.data.ContactGroup
@@ -902,10 +903,11 @@ class MainViewModel
         fun previewExternalBlocklist(
             url: String,
             label: String = "",
+            kind: String = ExternalBlocklistSubscription.KIND_BLOCKLIST,
         ) {
             _externalBlocklistUndo.value = null
             viewModelScope.launch(actionFailed) {
-                val result = repo.previewExternalBlocklistSubscription(url, label)
+                val result = repo.previewExternalBlocklistSubscription(url, label, kind)
                 _externalBlocklistPreview.value = result.preview
                 _externalBlocklistResult.value = StatusMessage(result.message, result.success)
             }
@@ -914,11 +916,22 @@ class MainViewModel
         fun applyExternalBlocklist(
             url: String,
             label: String = "",
+            kind: String = ExternalBlocklistSubscription.KIND_BLOCKLIST,
         ) {
             _externalBlocklistUndo.value = null
             viewModelScope.launch(actionFailed) {
-                val result = repo.applyExternalBlocklistSubscription(url, label)
+                val result = repo.applyExternalBlocklistSubscription(url, label, kind)
                 _externalBlocklistPreview.value = if (result.success) null else result.preview
+                _externalBlocklistResult.value = StatusMessage(result.message, result.success)
+            }
+        }
+
+        /** Adds the caller label list in a picked file; the same file name again replaces it. */
+        fun importCallerLabelFile(uri: Uri) {
+            _externalBlocklistUndo.value = null
+            viewModelScope.launch(actionFailed) {
+                val result = CallerLabelFiles.importFromUri(appContext, repo, uri)
+                _externalBlocklistPreview.value = null
                 _externalBlocklistResult.value = StatusMessage(result.message, result.success)
             }
         }

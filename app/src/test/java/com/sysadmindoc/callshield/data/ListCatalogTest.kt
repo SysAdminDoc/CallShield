@@ -1,5 +1,6 @@
 package com.sysadmindoc.callshield.data
 
+import com.sysadmindoc.callshield.data.model.ExternalBlocklistSubscription
 import com.sysadmindoc.callshield.data.model.ListNumberPlan
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -72,6 +73,16 @@ class ListCatalogTest {
 
         assertEquals(listOf("good"), catalog.entries.map { it.id })
         assertEquals(3, catalog.revision)
+    }
+
+    @Test
+    fun `a catalog list in the labels format is added as a caller label list`() {
+        val catalog = ListCatalog.parse(catalogJson(entry("blocks"), entry("names", format = "labels")))
+
+        assertEquals(
+            listOf(ExternalBlocklistSubscription.KIND_BLOCKLIST, ExternalBlocklistSubscription.KIND_LABELS),
+            catalog.entries.map { it.kind },
+        )
     }
 
     @Test

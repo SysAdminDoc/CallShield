@@ -6,8 +6,10 @@ import com.squareup.moshi.Moshi
 import com.squareup.moshi.Types
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import com.sysadmindoc.callshield.data.BackupRestore.BackupCallTimeLimit
+import com.sysadmindoc.callshield.data.BackupRestore.BackupCallerLabel
 import com.sysadmindoc.callshield.data.BackupRestore.BackupExternalBlocklist
 import com.sysadmindoc.callshield.data.BackupRestore.BackupSettings
+import com.sysadmindoc.callshield.data.model.CallerLabelCategory
 import com.sysadmindoc.callshield.data.model.ExternalBlocklistSubscription
 import com.sysadmindoc.callshield.data.remote.FeedMirror
 import com.sysadmindoc.callshield.data.repository.DB_PREFIX_MIN_MATCHES_DEFAULT
@@ -26,6 +28,15 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 private const val MAX_RESTORED_EXTERNAL_BLOCKLISTS = 50
 private const val MAX_EXTERNAL_BLOCKLIST_LABEL_LENGTH = 100
 
+/** All the labels a backup's file lists may bring in together. */
+private const val MAX_RESTORED_FILE_LABELS = 2 * CallerLabelListParser.MAX_LABEL_LIST_ROWS
+private const val MIN_LABEL_NUMBER_LENGTH = 3
+private const val MAX_LABEL_NUMBER_LENGTH = 32
+private val LABEL_LIST_FORMATS = setOf("csv", "json", ExternalBlocklistSubscription.FORMAT_YACB)
+
+/** The ids the app gives lists: [ExternalBlocklistParser.idForUrl]'s 16 hex digits. */
+private val fileListId = Regex("[0-9a-f]{16}")
+
 // The same JSON SettingsRepository keeps the subscriptions in.
 private val externalBlocklistsAdapter =
     Moshi
@@ -41,7 +52,11 @@ internal fun Preferences.externalBlocklistSubscriptions(): List<ExternalBlocklis
         ?.takeIf { it.isNotBlank() }
         ?.let { raw -> runCatching { externalBlocklistsAdapter.fromJson(raw) }.getOrNull() }
         .orEmpty()
-        .filter { it.id.isNotBlank() && it.url.isNotBlank() }
+        // A label list imported from a file is the one kind of list without a link.
+        .filter { it.id.isNotBlank() && (it.url.isNotBlank() || it.isLabelList) }
+
+/** What tells two lists apart, the same way [BackupExternalBlocklist.key] does. */
+private val ExternalBlocklistSubscription.backupKey: String get() = url.ifBlank { "file:$id" }
 
 internal fun clampHangUpDelaySeconds(value: Int?): Int =
     value?.coerceIn(
@@ -142,7 +157,17 @@ internal fun Preferences.toBackupSettings(): BackupSettings =
         feedMirrorUrl = this[SpamRepository.KEY_FEED_MIRROR_URL].orEmpty(),
         externalBlocklists =
             externalBlocklistSubscriptions().map {
-                BackupExternalBlocklist(it.url, it.label, it.enabled, it.numberPlan, it.catalogId)
+                BackupExternalBlocklist(
+                    url = it.url,
+                    label = it.label,
+                    enabled = it.enabled,
+                    numberPlan = it.numberPlan,
+                    catalogId = it.catalogId,
+                    kind = it.kind,
+                    format = it.format,
+                    // A list with a link is known by it; only a file list needs its id.
+                    id = if (it.isFromFile) it.id else "",
+                )
             },
         callTimeLimit =
             callTimeLimitSettings().let { limit ->
@@ -164,10 +189,35 @@ internal fun Preferences.toBackupSettings(): BackupSettings =
  * id only when the catalog could have declared it.
  */
 private fun sanitizeExternalBlocklists(lists: List<BackupExternalBlocklist>): List<BackupExternalBlocklist> {
-    val urls = mutableSetOf<String>()
+    val keys = mutableSetOf<String>()
+    var fileLabelBudget = MAX_RESTORED_FILE_LABELS
     return lists
         .mapNotNull { list ->
-            val url = runCatching { ExternalBlocklistParser.validateHttpUrl(list.url) }.getOrNull() ?: return@mapNotNull null
+            val kind =
+                if (list.kind == ExternalBlocklistSubscription.KIND_LABELS) {
+                    ExternalBlocklistSubscription.KIND_LABELS
+                } else {
+                    ExternalBlocklistSubscription.KIND_BLOCKLIST
+                }
+            val format = list.format.takeIf { kind == ExternalBlocklistSubscription.KIND_LABELS && it in LABEL_LIST_FORMATS }.orEmpty()
+            val link = list.url.ifBlank { list.labelListUrl.takeIf { kind == ExternalBlocklistSubscription.KIND_LABELS }.orEmpty() }
+            if (link.isBlank()) {
+                // A label list from a file: only its labels can bring it back.
+                if (kind != ExternalBlocklistSubscription.KIND_LABELS || !fileListId.matches(list.id)) return@mapNotNull null
+                val label = CallerLabelListParser.cleanLabel(list.label)
+                val labels = sanitizeFileLabels(list.labels.orEmpty(), fileLabelBudget)
+                if (label.isEmpty() || labels.isEmpty()) return@mapNotNull null
+                fileLabelBudget -= labels.size
+                return@mapNotNull BackupExternalBlocklist(
+                    url = "",
+                    label = label,
+                    kind = kind,
+                    format = format,
+                    id = list.id,
+                    labels = labels,
+                )
+            }
+            val url = runCatching { ExternalBlocklistParser.validateHttpUrl(link) }.getOrNull() ?: return@mapNotNull null
             list.copy(
                 url = url,
                 label =
@@ -177,8 +227,32 @@ private fun sanitizeExternalBlocklists(lists: List<BackupExternalBlocklist>): Li
                         .ifBlank { url.toHttpUrlOrNull()?.host.orEmpty() },
                 numberPlan = list.numberPlan?.let(ListCatalog::usablePlanOrNull),
                 catalogId = list.catalogId.takeIf(ListCatalog::isUsableId).orEmpty(),
+                kind = kind,
+                format = format,
+                id = "",
+                labels = null,
+                labelListUrl = "",
             )
-        }.filter { urls.add(it.url) }
+        }.filter { keys.add(it.key) }
+}
+
+/** A file list's labels as a backup may carry them: real numbers, clean labels, one per number, within [budget]. */
+private fun sanitizeFileLabels(
+    labels: List<BackupCallerLabel>,
+    budget: Int,
+): List<BackupCallerLabel> {
+    val numbers = mutableSetOf<String>()
+    return labels
+        .asSequence()
+        .mapNotNull { row ->
+            val number = row.number.trim().takeIf { it.length in MIN_LABEL_NUMBER_LENGTH..MAX_LABEL_NUMBER_LENGTH } ?: return@mapNotNull null
+            val category = CallerLabelCategory.fromRaw(row.category)
+            val label = CallerLabelListParser.cleanLabel(row.label)
+            if (label.isEmpty() && category == CallerLabelCategory.NEUTRAL) return@mapNotNull null
+            BackupCallerLabel(number, label, category)
+        }.filter { numbers.add(it.number) }
+        .take(minOf(budget, CallerLabelListParser.MAX_LABEL_LIST_ROWS).coerceAtLeast(0))
+        .toList()
 }
 
 /**
@@ -191,15 +265,15 @@ private fun sanitizeExternalBlocklists(lists: List<BackupExternalBlocklist>): Li
 internal fun BackupSettings.addingExternalBlocklistsTo(current: List<BackupExternalBlocklist>?): BackupSettings {
     val incoming = sanitizeExternalBlocklists(externalBlocklists ?: return this)
     val kept = current.orEmpty()
-    val keptUrls = kept.map { it.url }.toSet()
-    val added = incoming.filter { it.url !in keptUrls }.take(MAX_RESTORED_EXTERNAL_BLOCKLISTS)
+    val keptKeys = kept.map { it.key }.toSet()
+    val added = incoming.filter { it.key !in keptKeys }.take(MAX_RESTORED_EXTERNAL_BLOCKLISTS)
     return copy(externalBlocklists = kept + added)
 }
 
 /** The sources of this phone's lists that [desired] leaves out, so their numbers can go too. */
 internal fun Preferences.droppedExternalBlocklistSources(desired: BackupSettings?): List<String> {
-    val keptUrls = desired?.externalBlocklists?.map { it.url }?.toSet() ?: return emptyList()
-    return externalBlocklistSubscriptions().filter { it.url !in keptUrls }.map { it.source }
+    val keptKeys = desired?.externalBlocklists?.map { it.key }?.toSet() ?: return emptyList()
+    return externalBlocklistSubscriptions().filter { it.backupKey !in keptKeys }.map { it.source }
 }
 
 internal fun BackupSettings.sanitized(): BackupSettings =
@@ -409,17 +483,34 @@ private fun writeExternalBlocklists(
     preferences: MutablePreferences,
     lists: List<BackupExternalBlocklist>,
 ) {
-    val current = preferences.externalBlocklistSubscriptions().associateBy { it.url }
+    val current = preferences.externalBlocklistSubscriptions().associateBy { it.backupKey }
     val next =
         lists.map { list ->
-            current[list.url] ?: ExternalBlocklistSubscription(
-                id = ExternalBlocklistParser.idForUrl(list.url),
-                label = list.label,
-                url = list.url,
-                enabled = list.enabled,
-                numberPlan = list.numberPlan,
-                catalogId = list.catalogId,
-            )
+            current[list.key] ?: if (list.url.isBlank()) {
+                // Its labels go in with the restore's database rows.
+                val labels = list.labels.orEmpty()
+                ExternalBlocklistSubscription(
+                    id = list.id,
+                    label = list.label,
+                    url = "",
+                    enabled = true,
+                    lastNumberCount = labels.count { CallerLabelCategory.blocks(it.category) },
+                    kind = ExternalBlocklistSubscription.KIND_LABELS,
+                    format = list.format,
+                    lastLabelCount = labels.size,
+                )
+            } else {
+                ExternalBlocklistSubscription(
+                    id = ExternalBlocklistParser.idForUrl(list.url),
+                    label = list.label,
+                    url = list.url,
+                    enabled = list.enabled,
+                    numberPlan = list.numberPlan,
+                    catalogId = list.catalogId,
+                    kind = list.kind,
+                    format = list.format,
+                )
+            }
         }
     if (next.isEmpty()) {
         preferences.remove(SpamRepository.KEY_EXTERNAL_BLOCKLIST_SUBSCRIPTIONS)

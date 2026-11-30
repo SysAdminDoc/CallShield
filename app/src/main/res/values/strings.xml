@@ -994,6 +994,25 @@
     <string name="settings_external_blocklist_last_synced">Last updated: %1$s</string>
     <string name="settings_external_blocklist_undo">Undo</string>
     <string name="settings_external_blocklist_by_link">Or add any list by its link</string>
+    <string name="settings_external_list_kind_blocklist">Blocklist</string>
+    <string name="settings_external_list_kind_labels">Caller labels</string>
+    <string name="settings_caller_label_list_desc">A label list names the numbers in it. When one of them calls, the popup and the number\'s page show its label. Numbers it marks as spam, scam, telemarketer or debt collector are blocked too. Use CSV or JSON with a number, a label and an optional category on each row.</string>
+    <string name="settings_caller_label_list_url">Label list URL</string>
+    <string name="settings_caller_label_import_file">Import from a file</string>
+    <plurals name="settings_caller_label_preview_summary">
+        <item quantity="one">%1$s label list: %2$d label, +%3$d / -%4$d</item>
+        <item quantity="other">%1$s label list: %2$d labels, +%3$d / -%4$d</item>
+    </plurals>
+    <plurals name="settings_caller_label_preview_blocks">
+        <item quantity="one">%1$d number is marked spam, scam, telemarketer or debt collector, so it gets blocked</item>
+        <item quantity="other">%1$d numbers are marked spam, scam, telemarketer or debt collector, so they get blocked</item>
+    </plurals>
+    <string name="settings_caller_label_row_link">Caller labels from %1$s</string>
+    <string name="settings_caller_label_row_file">Caller labels from a file</string>
+    <plurals name="settings_caller_label_list_stats">
+        <item quantity="one">%1$d label, %2$d blocked</item>
+        <item quantity="other">%1$d labels, %2$d blocked</item>
+    </plurals>
     <string name="settings_list_catalog_title">Recommended lists</string>
     <string name="settings_list_catalog_desc">Lists kept by people in other countries. Each one downloads straight from its own site, and nothing is added until you tap Add.</string>
     <string name="settings_list_catalog_license_link">%1$s license</string>
@@ -1037,6 +1056,21 @@
     <string name="external_blocklist_refresh_too_many_rows">The list now has more than 20,000 rows, so the previous copy is still in use.</string>
     <string name="external_blocklist_refresh_unreadable">The last download wasn\'t a list CallShield can read, so the previous copy is still in use.</string>
     <string name="external_blocklist_refresh_certificate">The list\'s server certificate couldn\'t be verified, so the previous copy is still in use.</string>
+    <string name="caller_label_list_refresh_too_large">The list is now over the label list limit of %1$d MB or 100,000 rows, so the previous copy is still in use.</string>
+    <plurals name="caller_label_list_previewed">
+        <item quantity="one">Previewed %1$s: %2$d label, %3$d of them blocked</item>
+        <item quantity="other">Previewed %1$s: %2$d labels, %3$d of them blocked</item>
+    </plurals>
+    <plurals name="caller_label_list_applied">
+        <item quantity="one">Added %1$s: %2$d label, %3$d of them blocked</item>
+        <item quantity="other">Added %1$s: %2$d labels, %3$d of them blocked</item>
+    </plurals>
+    <string name="caller_label_file_default_name">Label list</string>
+    <string name="caller_label_file_import_again">%1$s came from a file. Import the file again to bring its labels back.</string>
+    <string name="caller_label_file_refused">CallShield couldn\'t read %1$s as a label list. Each row needs a phone number and a label or category, in CSV or JSON.</string>
+    <string name="caller_label_file_too_big">%1$s is too big. A label list can be up to %2$d MB and 100,000 rows.</string>
+    <string name="caller_label_file_unreadable">That file couldn\'t be opened. Pick it again, or copy it to the phone first.</string>
+    <string name="caller_label_line">Label: %1$s, from list %2$s</string>
     <string name="external_blocklist_refresh_held">The last refresh had under half as many numbers (%1$d, down from %2$d), so the previous copy is still in use. Turn the list off and on again to accept it.</string>
     <string name="settings_save">Save</string>
     <string name="settings_about_desc">Open-source spam blocker. No subscriptions, no tracking, no API keys.</string>
@@ -1217,6 +1251,8 @@
     <string name="call_category_unknown">Unknown</string>
     <string name="call_category_wangiri">Wangiri scam</string>
     <string name="call_category_survey">Survey</string>
+    <string name="caller_label_category_spam">Spam</string>
+    <string name="caller_label_category_safe">Safe</string>
     <string name="category_action_inherit">Inherit</string>
     <string name="category_action_allow">Allow</string>
     <string name="category_action_silence">Voicemail</string>

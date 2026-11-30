@@ -8,11 +8,23 @@ import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.Request
+import okhttp3.ResponseBody
+import okio.Buffer
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
 interface ExternalBlocklistDataSource {
     suspend fun fetchText(url: String): Result<String>
+
+    /**
+     * The list's raw bytes, at most [maxBytes], for a caller label list that
+     * may be an archive rather than text. A source that only has text hands
+     * back its UTF-8 bytes.
+     */
+    suspend fun fetchBytes(
+        url: String,
+        maxBytes: Long,
+    ): Result<ByteArray> = fetchText(url).map { it.toByteArray(Charsets.UTF_8) }
 }
 
 class OkHttpExternalBlocklistDataSource : ExternalBlocklistDataSource {
@@ -28,11 +40,26 @@ class OkHttpExternalBlocklistDataSource : ExternalBlocklistDataSource {
     override suspend fun fetchText(url: String): Result<String> =
         withContext(Dispatchers.IO) {
             runCatching {
-                fetchValidated(ExternalBlocklistParser.validateHttpUrl(url))
+                fetchValidated(ExternalBlocklistParser.validateHttpUrl(url)) { body ->
+                    externalBlocklistBodyText(body.readUtf8Bounded(ExternalBlocklistParser.MAX_SUBSCRIPTION_BYTES))
+                }
             }
         }
 
-    private fun fetchValidated(safeUrl: String): String {
+    override suspend fun fetchBytes(
+        url: String,
+        maxBytes: Long,
+    ): Result<ByteArray> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                fetchValidated(ExternalBlocklistParser.validateHttpUrl(url)) { body -> externalBlocklistBodyBytes(body, maxBytes) }
+            }
+        }
+
+    private fun <T : Any> fetchValidated(
+        safeUrl: String,
+        read: (ResponseBody) -> T,
+    ): T {
         val originalUrl = safeUrl.toHttpUrl()
         var currentUrl = originalUrl
         var redirectCount = 0
@@ -43,7 +70,7 @@ class OkHttpExternalBlocklistDataSource : ExternalBlocklistDataSource {
                     .url(currentUrl)
                     .header("User-Agent", "CallShield/1.0")
                     .build()
-            val bodyText =
+            val body =
                 client.newCall(request).execute().use { response ->
                     if (response.code in EXTERNAL_BLOCKLIST_REDIRECT_CODES) {
                         currentUrl =
@@ -59,9 +86,9 @@ class OkHttpExternalBlocklistDataSource : ExternalBlocklistDataSource {
                     if (!response.isSuccessful) {
                         throw ExternalBlocklistHttpException(response.code)
                     }
-                    externalBlocklistBodyText(response.body.readUtf8Bounded(ExternalBlocklistParser.MAX_SUBSCRIPTION_BYTES))
+                    read(response.body)
                 }
-            if (bodyText != null) return bodyText
+            if (body != null) return body
         }
     }
 }
@@ -101,6 +128,35 @@ internal fun externalBlocklistBodyText(body: BoundedResponseBody): String =
         }
     }
 
+/**
+ * Reads [body] whole, refusing it past [maxBytes] whatever length it
+ * declares, and refusing an empty one the way [externalBlocklistBodyText] does.
+ */
+internal fun externalBlocklistBodyBytes(
+    body: ResponseBody,
+    maxBytes: Long,
+): ByteArray {
+    if (body.contentLength() > maxBytes) throw oversizeList(maxBytes)
+    val buffer = Buffer()
+    val source = body.source()
+    while (source.read(buffer, BODY_READ_CHUNK_BYTES) != -1L) {
+        if (buffer.size > maxBytes) throw oversizeList(maxBytes)
+    }
+    if (buffer.size == 0L) {
+        throw ExternalBlocklistValidationException(
+            ExternalBlocklistFailureReason.EMPTY,
+            "External list returned an empty body",
+        )
+    }
+    return buffer.readByteArray()
+}
+
+private fun oversizeList(maxBytes: Long) =
+    ExternalBlocklistValidationException(
+        ExternalBlocklistFailureReason.OVERSIZE,
+        "External list exceeded $maxBytes byte cap",
+    )
+
 internal fun validatedExternalBlocklistRedirect(
     originalUrl: HttpUrl,
     currentUrl: HttpUrl,
@@ -122,6 +178,7 @@ internal fun validatedExternalBlocklistRedirect(
     return validated
 }
 
+private const val BODY_READ_CHUNK_BYTES = 8_192L
 private const val EXTERNAL_BLOCKLIST_CONNECT_TIMEOUT_SECONDS = 15L
 private const val EXTERNAL_BLOCKLIST_READ_TIMEOUT_SECONDS = 20L
 internal const val EXTERNAL_BLOCKLIST_MAX_REDIRECTS = 5

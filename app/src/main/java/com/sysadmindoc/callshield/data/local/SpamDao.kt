@@ -4,6 +4,7 @@ import androidx.paging.PagingSource
 import androidx.room.*
 import com.sysadmindoc.callshield.data.model.BlockedCall
 import com.sysadmindoc.callshield.data.model.BlockedCallGroup
+import com.sysadmindoc.callshield.data.model.CallerLabel
 import com.sysadmindoc.callshield.data.model.CampaignObservation
 import com.sysadmindoc.callshield.data.model.FlaggedTextNumber
 import com.sysadmindoc.callshield.data.model.FlaggedTextSighting
@@ -780,6 +781,24 @@ interface SpamDao {
 
     @Query("DELETE FROM inbound_only_numbers")
     suspend fun clearInboundOnly()
+
+    // Labels from imported caller label lists, kept apart from blocking rows:
+    // a label says who a number is, and only a spam-type one also blocks.
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertCallerLabels(labels: List<CallerLabel>)
+
+    @Query("DELETE FROM caller_labels WHERE source = :source")
+    suspend fun deleteCallerLabelsBySource(source: String)
+
+    @Query("SELECT COUNT(*) FROM caller_labels WHERE source = :source")
+    suspend fun getCallerLabelCountBySource(source: String): Int
+
+    @Query("SELECT * FROM caller_labels WHERE source = :source")
+    suspend fun getCallerLabelsBySource(source: String): List<CallerLabel>
+
+    /** Every list's label for any of [numbers]; a number appears once per list at most. */
+    @Query("SELECT * FROM caller_labels WHERE number IN (:numbers) LIMIT 100")
+    suspend fun findCallerLabels(numbers: List<String>): List<CallerLabel>
 
     // Auto-cleanup
     @Query("DELETE FROM call_log WHERE timestamp < :before")

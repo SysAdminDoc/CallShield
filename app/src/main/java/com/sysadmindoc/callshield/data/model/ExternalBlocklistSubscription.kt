@@ -20,8 +20,22 @@ data class ExternalBlocklistSubscription(
     val numberPlan: ListNumberPlan? = null,
     /** The catalog entry it was added from, or "" for a typed URL. */
     val catalogId: String = "",
+    /** [KIND_BLOCKLIST], or [KIND_LABELS] for a caller label list. */
+    val kind: String = KIND_BLOCKLIST,
+    /** "" for a list read as text, or [FORMAT_YACB] for a YACB database archive. */
+    val format: String = "",
+    /** Numbers a label list labels, blocking ones included. Blocklists keep 0. */
+    val lastLabelCount: Int = 0,
 ) {
     val source: String get() = sourceFor(id)
+
+    val isLabelList: Boolean get() = kind == KIND_LABELS
+
+    /**
+     * Imported from a file rather than a link: there's nothing to fetch again,
+     * so it never refreshes and can't be switched back on, only imported again.
+     */
+    val isFromFile: Boolean get() = url.isBlank()
 
     /**
      * Only the host the list comes from, which is all a settings row has room
@@ -33,6 +47,9 @@ data class ExternalBlocklistSubscription(
 
     companion object {
         const val SOURCE_PREFIX = "subscription:"
+        const val KIND_BLOCKLIST = "blocklist"
+        const val KIND_LABELS = "labels"
+        const val FORMAT_YACB = "yacb"
 
         fun sourceFor(id: String): String = "$SOURCE_PREFIX$id"
     }
@@ -50,6 +67,9 @@ data class ExternalBlocklistPreview(
     val unchanged: Int,
     val skippedRows: Int,
     val blockedByOtherSources: Int,
+    val kind: String = ExternalBlocklistSubscription.KIND_BLOCKLIST,
+    /** For a label list, how many numbers it labels; [numberCount] is the ones it blocks. */
+    val labelCount: Int = 0,
 )
 
 enum class ExternalBlocklistRefreshOutcome {

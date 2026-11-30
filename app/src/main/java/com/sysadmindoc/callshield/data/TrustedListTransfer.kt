@@ -193,7 +193,7 @@ object TrustedListTransfer {
                 .filter { it.isNotEmpty() && !it.startsWith("#") }
                 .toList()
         if (lines.isEmpty()) return emptyList()
-        val header = parseCsvLine(lines.first()).map { it.lowercase() }
+        val header = CsvLine.split(lines.first()).map { it.lowercase() }
         val hasHeader = header.any { it in numberFields }
         val numberIndex = if (hasHeader) header.indexOfFirst { it in numberFields } else 0
         val nameIndex = if (hasHeader) header.indexOfFirst { it in nameFields } else 1
@@ -201,45 +201,13 @@ object TrustedListTransfer {
         val dataLines = if (hasHeader) lines.drop(1) else lines
         if (dataLines.size > MAX_IMPORT_ROWS) throw TrustedTransferFormatException("More than $MAX_IMPORT_ROWS rows")
         return dataLines.map { line ->
-            val cells = parseCsvLine(line).map(::unguard)
+            val cells = CsvLine.split(line).map(::unguard)
             TrustedTransferEntry(
                 number = cells.getOrNull(numberIndex).orEmpty(),
                 name = cells.getOrNull(nameIndex).orEmpty(),
                 note = cells.getOrNull(noteIndex).orEmpty(),
             )
         }
-    }
-
-    private fun parseCsvLine(line: String): List<String> {
-        val cells = mutableListOf<String>()
-        val current = StringBuilder()
-        var inQuotes = false
-        var index = 0
-        while (index < line.length) {
-            val char = line[index]
-            when {
-                char == '"' && inQuotes && index + 1 < line.length && line[index + 1] == '"' -> {
-                    current.append('"')
-                    index++
-                }
-
-                char == '"' -> {
-                    inQuotes = !inQuotes
-                }
-
-                char == ',' && !inQuotes -> {
-                    cells += current.toString().trim()
-                    current.clear()
-                }
-
-                else -> {
-                    current.append(char)
-                }
-            }
-            index++
-        }
-        cells += current.toString().trim()
-        return cells
     }
 
     private fun parseJson(body: String): List<TrustedTransferEntry> =

@@ -894,12 +894,47 @@ class SpamRepository(
     suspend fun previewExternalBlocklistSubscription(
         url: String,
         label: String = "",
-    ) = syncRepository.previewExternalBlocklistSubscription(url, label)
+        kind: String = ExternalBlocklistSubscription.KIND_BLOCKLIST,
+    ) = syncRepository.previewExternalBlocklistSubscription(url, label, kind)
 
     suspend fun applyExternalBlocklistSubscription(
         url: String,
         label: String = "",
-    ) = syncRepository.applyExternalBlocklistSubscription(url, label)
+        kind: String = ExternalBlocklistSubscription.KIND_BLOCKLIST,
+    ) = syncRepository.applyExternalBlocklistSubscription(url, label, kind)
+
+    /** Adds the caller label list in a picked file; see [SyncRepository.importCallerLabelFile]. */
+    suspend fun importCallerLabelFile(
+        fileName: String,
+        bytes: ByteArray,
+    ) = syncRepository.importCallerLabelFile(fileName, bytes)
+
+    /** Puts a file label list's labels back from a backup; the caller holds the sync lock. */
+    internal suspend fun restoreFileLabelList(
+        subscription: ExternalBlocklistSubscription,
+        labels: List<CallerLabel>,
+    ) = syncRepository.restoreFileLabelList(subscription, labels)
+
+    /**
+     * What an imported caller label list says about [number], from the first
+     * list in the settings order that labels it, or null when none does. It's
+     * someone else's description, so it's shown as a label from that list and
+     * never as the caller's name.
+     */
+    suspend fun callerLabelFor(number: String): CallerLabelMatch? {
+        val normalized = normalizeNumber(number)
+        if (normalized.isBlank()) return null
+        val labels = dao.findCallerLabels(lookupForms(normalized))
+        if (labels.isEmpty()) return null
+        return settingsRepository
+            .readExternalBlocklistSubscriptions()
+            .filter { it.enabled && it.isLabelList }
+            .firstNotNullOfOrNull { list ->
+                labels
+                    .firstOrNull { it.source == list.source }
+                    ?.let { CallerLabelMatch(label = it.label, category = it.category, listName = list.label) }
+            }
+    }
 
     suspend fun setExternalBlocklistSubscriptionEnabled(
         id: String,

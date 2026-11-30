@@ -28,6 +28,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.BlockReasoning
 import com.sysadmindoc.callshield.data.CallerDisplayName
+import com.sysadmindoc.callshield.data.CallerLabelText
 import com.sysadmindoc.callshield.data.CommunityReportHistory
 import com.sysadmindoc.callshield.data.PhoneFormatter
 import com.sysadmindoc.callshield.data.SmsBodyRedactor
@@ -130,6 +131,8 @@ fun NumberDetailScreen(
     // gave the number on the trusted list (see CallerDisplayName).
     var contactName by remember(number) { mutableStateOf<String?>(null) }
     var privateName by remember(number) { mutableStateOf<String?>(null) }
+    // What an imported caller label list says about the number.
+    var callerLabel by remember(number) { mutableStateOf<String?>(null) }
     LaunchedEffect(context.applicationContext, number) {
         contactName =
             withContext(Dispatchers.IO) {
@@ -138,6 +141,16 @@ fun NumberDetailScreen(
         privateName =
             try {
                 withContext(Dispatchers.IO) { SpamRepository.getInstance(context).privateNameFor(number) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
+        callerLabel =
+            try {
+                withContext(Dispatchers.IO) {
+                    CallerLabelText.line(context.applicationContext, SpamRepository.getInstance(context).callerLabelFor(number))
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -227,6 +240,9 @@ fun NumberDetailScreen(
                 style = MaterialTheme.typography.bodyLarge,
                 color = CatSubtext,
             )
+            callerLabel?.let { line ->
+                Text(line, style = MaterialTheme.typography.bodyMedium, color = CatMauve)
+            }
 
             // Lead with a concise verdict. The score remains secondary evidence.
             liveResult?.let { r ->

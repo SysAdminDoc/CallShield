@@ -21,7 +21,9 @@ import java.util.concurrent.TimeUnit
  * Keeps external blocklist subscriptions current. A list used to be fetched
  * only when it was added or switched back on, so one that changes daily went
  * stale on the device indefinitely. Each run fetches only the lists that are
- * due, so a run with nothing due costs one settings read.
+ * due, so a run with nothing due costs one settings read. Caller label lists
+ * added by link refresh the same way, labels and blocking rows together; a
+ * label list imported from a file has no link and is never due.
  */
 @HiltWorker
 class ExternalBlocklistRefreshWorker

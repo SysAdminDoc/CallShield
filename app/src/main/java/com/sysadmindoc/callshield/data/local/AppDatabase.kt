@@ -13,7 +13,7 @@ import com.sysadmindoc.callshield.data.PhoneIdentityCanonicalizer
 import com.sysadmindoc.callshield.data.model.*
 
 /** Single source of truth for the Room database version. */
-const val DB_VERSION = 23
+const val DB_VERSION = 24
 private const val DB_VERSION_9 = 9
 private const val DB_VERSION_10 = 10
 private const val DB_VERSION_11 = 11
@@ -328,6 +328,21 @@ val MIGRATION_22_23 =
         }
     }
 
+/** v23 -> v24: labels from imported caller label lists, one per number per list. */
+val MIGRATION_23_24 =
+    object : Migration(DB_VERSION_23, DB_VERSION) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `caller_labels` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`number` TEXT NOT NULL, `label` TEXT NOT NULL, `category` TEXT NOT NULL, `source` TEXT NOT NULL)",
+            )
+            db.execSQL(
+                "CREATE UNIQUE INDEX IF NOT EXISTS `index_caller_labels_source_number` ON `caller_labels` (`source`, `number`)",
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_caller_labels_number` ON `caller_labels` (`number`)")
+        }
+    }
+
 private fun reasonCodeSql(column: String): String =
     """
     CASE
@@ -376,6 +391,7 @@ private fun reasonCodeSql(column: String): String =
         CampaignObservation::class,
         FlaggedTextNumber::class,
         InboundOnlyNumber::class,
+        CallerLabel::class,
     ],
     version = DB_VERSION,
     exportSchema = true,
@@ -442,6 +458,7 @@ abstract class AppDatabase : RoomDatabase() {
                     MIGRATION_20_21,
                     MIGRATION_21_22,
                     MIGRATION_22_23,
+                    MIGRATION_23_24,
                 )
 
         /** SQLite corruption messages that a rebuild can recover from. */

@@ -283,6 +283,22 @@ class CallShieldScreeningServiceRobolectricTest {
     }
 
     @Test
+    fun `a number a caller label list names gets the popup with the label and the list, even with no area code`() {
+        val labeled = "+33412345672"
+        val imported =
+            runBlocking {
+                repository.importCallerLabelFile("Clinic numbers.csv", "number,label,category\n$labeled,Dental office,business\n".toByteArray())
+            }
+        assertTrue(imported.message, imported.success)
+
+        service.onScreenCall(callDetails(labeled))
+
+        assertFalse(awaitResponse().disallowCall)
+        assertEquals(listOf(Triple(labeled, 0, "")), incomingOverlays)
+        assertEquals(listOf(CallerOverlayIdentity(label = "Dental office", listName = "Clinic numbers")), overlayIdentities)
+    }
+
+    @Test
     fun `a number from outside North America nobody reported gets no popup`() {
         service.onScreenCall(callDetails("+33412345679"))
 

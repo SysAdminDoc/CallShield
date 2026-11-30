@@ -26,7 +26,7 @@ internal data class ParsedListCatalog(
 internal object ListCatalog {
     const val SCHEMA_VERSION = 1
 
-    private val formats = setOf("json", "csv", "txt")
+    private val formats = setOf("json", "csv", "txt", ListCatalogEntry.LABELS_FORMAT)
     private val idPattern = Regex("[a-z0-9][a-z0-9-]{0,39}")
     private val countryPattern = Regex("[A-Z]{2}")
     private val callingCodePattern = Regex("[1-9][0-9]{0,2}")

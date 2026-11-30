@@ -7,6 +7,7 @@ import android.telecom.Call
 import android.telecom.CallScreeningService
 import android.telecom.TelecomManager
 import android.util.Log
+import com.sysadmindoc.callshield.data.CallerLabelText
 import com.sysadmindoc.callshield.data.CategoryCallAction
 import com.sysadmindoc.callshield.data.CategoryCallPolicy
 import com.sysadmindoc.callshield.data.ContactGroupCatalog
@@ -22,6 +23,7 @@ import com.sysadmindoc.callshield.data.StirShakenParser
 import com.sysadmindoc.callshield.data.areacodes.AreaCodeLookup
 import com.sysadmindoc.callshield.data.checker.MeetingModeChecker
 import com.sysadmindoc.callshield.data.local.AppDatabase
+import com.sysadmindoc.callshield.data.model.CallerLabelMatch
 import com.sysadmindoc.callshield.di.ApplicationScope
 import com.sysadmindoc.callshield.domain.model.BlockReasonCode
 import com.sysadmindoc.callshield.domain.model.CallSuspicion
@@ -340,14 +342,15 @@ class CallShieldScreeningService : CallScreeningService() {
         val repeatedUrgentAllow = result.matchSource == "repeated_urgent"
         val suppressFeedback = shouldSuppressAfterCallFeedback(result.matchSource)
         val suspicion = result.suspicion
+        val identity = overlayIdentity(appContext, repository, heuristics, number, result)
         if (suspicion != null) {
-            showSuspicion(number, suspicion, prefs)
+            showSuspicion(number, suspicion, prefs, identity)
         } else {
             // Unknown non-contact caller — area-code-only caller ID overlay.
             // A number other users reported gets it even with no area code
             // to name, since the popup is where its label shows, and so does
-            // a trusted caller the user gave a private name.
-            val identity = overlayIdentity(appContext, heuristics, number, result)
+            // a trusted caller the user gave a private name or a number a
+            // caller label list names.
             val location =
                 AreaCodeLookup.lookup(number, PhoneIdentityCanonicalizer.cachedFromContext(appContext).homeRegionIso)
                     ?: "".takeIf { heuristics().communityWatchReporterCount(appContext, number) >= SpamHeuristics.COMMUNITY_WATCH_MIN_REPORTERS }
@@ -396,8 +399,9 @@ class CallShieldScreeningService : CallScreeningService() {
      * saved contact's name wins (see CallerDisplayName): the dialer already
      * shows it, so the private name stays off the overlay for a contact.
      */
-    private fun overlayIdentity(
+    private suspend fun overlayIdentity(
         appContext: android.content.Context,
+        repository: SpamRepository,
         heuristics: SpamHeuristics,
         number: String,
         result: SpamCheckResult,
@@ -406,8 +410,32 @@ class CallShieldScreeningService : CallScreeningService() {
             result.description
                 .takeIf { result.matchSource in TRUSTED_MATCH_SOURCES && it.isNotBlank() }
                 ?.takeUnless { contactLookup?.invoke(appContext, number, null) ?: heuristics.isInContacts(appContext, number) }
-        return CallerOverlayIdentity(name = privateName.orEmpty())
+        val label = callerLabelOf(repository, number)
+        return CallerOverlayIdentity(
+            name = privateName.orEmpty(),
+            label = label?.let { CallerLabelText.shown(appContext, it) }.orEmpty(),
+            listName = label?.listName.orEmpty(),
+        )
     }
+
+    /**
+     * What an imported label list says about [number]. One indexed query,
+     * but the call is waiting on it, so it gets a short budget and a failure
+     * only costs the label.
+     */
+    @Suppress("TooGenericExceptionCaught")
+    private suspend fun callerLabelOf(
+        repository: SpamRepository,
+        number: String,
+    ): CallerLabelMatch? =
+        try {
+            withTimeoutOrNull(CALLER_LABEL_LOOKUP_MS) { repository.callerLabelFor(number) }
+        } catch (failure: CancellationException) {
+            throw failure
+        } catch (failure: Exception) {
+            Log.w(TAG, "Caller label lookup failed", failure)
+            null
+        }
 
     private fun handleOutgoingCall(callDetails: Call.Details) {
         applicationScope.launch {
@@ -784,6 +812,9 @@ class CallShieldScreeningService : CallScreeningService() {
 
         /** Allows that come from the user's trusted list, whose result carries the private name. */
         private val TRUSTED_MATCH_SOURCES = setOf("manual_whitelist", "emergency_contact")
+
+        /** How long a ringing call waits for its caller label before the overlay goes up without one. */
+        private const val CALLER_LABEL_LOOKUP_MS = 300L
         private const val SCREENING_TIMEOUT_MS = 4_500L
 
         /** An uncontended queue write takes a few milliseconds. */
@@ -967,6 +998,7 @@ class CallShieldScreeningService : CallScreeningService() {
         number: String,
         suspicion: CallSuspicion,
         prefs: androidx.datastore.preferences.core.Preferences,
+        identity: CallerOverlayIdentity = CallerOverlayIdentity.NONE,
     ) {
         SeniorCareCallNotes.flagged(number)
         try {
@@ -976,6 +1008,7 @@ class CallShieldScreeningService : CallScreeningService() {
                 suspicion.score,
                 suspicion.reason,
                 prefs[SpamRepository.KEY_LIVE_CALLER_ENRICHMENT] ?: false,
+                identity,
             )
         } catch (_: Exception) {
             // The overlay is best effort.

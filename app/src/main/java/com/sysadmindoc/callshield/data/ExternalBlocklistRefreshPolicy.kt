@@ -28,7 +28,8 @@ internal object ExternalBlocklistRefreshPolicy {
         subscription: ExternalBlocklistSubscription,
         now: Long,
     ): Boolean {
-        if (!subscription.enabled) return false
+        // A list imported from a file has nothing to fetch again.
+        if (!subscription.enabled || subscription.isFromFile) return false
         // A stamp in the future means the clock went back. Waiting for it to
         // come round again would stall the list for as long as the jump.
         val sinceAttempt = now - subscription.lastAttemptAt

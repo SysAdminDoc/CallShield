@@ -9,6 +9,8 @@ import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.local.AppDatabase
 import com.sysadmindoc.callshield.data.local.SpamDao
 import com.sysadmindoc.callshield.data.model.BlockedCall
+import com.sysadmindoc.callshield.data.model.CallerLabel
+import com.sysadmindoc.callshield.data.model.ExternalBlocklistSubscription
 import com.sysadmindoc.callshield.data.model.HashWildcardRule
 import com.sysadmindoc.callshield.data.model.InboundOnlyNumber
 import com.sysadmindoc.callshield.data.model.ListNumberPlan
@@ -60,6 +62,11 @@ import java.util.UUID
  *   A whitelist entry may also carry `name`, the private name the user gave
  *   the caller; an older reader ignores it, and an entry without it keeps
  *   the name a local entry for the number already has.
+ *   A subscribed list may also carry `kind` ("labels" for a caller label
+ *   list) and `format`; one with neither is a blocklist, as before. A label
+ *   list's link goes in `labelListUrl`, not `url`, and one imported from a
+ *   file carries its `id` and its `labels` instead. An older reader skips a
+ *   list without a `url`, so it never takes a label list for a blocklist.
  *   The reader accepts v1-v9; the writer emits v9.
  *   Older backups that don't carry schedule fields are restored with
  *   all-zeros — the Kotlin defaults on [WildcardRule] and
@@ -317,6 +324,29 @@ object BackupRestore {
         /** How a catalog list writes its country's numbers, so a restored one reads them the same way. */
         val numberPlan: ListNumberPlan? = null,
         val catalogId: String = "",
+        /** "labels" for a caller label list; a backup from before them has none and means a blocklist. */
+        val kind: String = ExternalBlocklistSubscription.KIND_BLOCKLIST,
+        val format: String = "",
+        /** A label list imported from a file has no link, so it's known by its id... */
+        val id: String = "",
+        /** ...and carries its labels, since there's nothing to download them from again. */
+        val labels: List<BackupCallerLabel>? = null,
+        /**
+         * A label list's link, in a backup file. It stays out of [url] there,
+         * since an app from before label lists would read it as a blocklist
+         * and block every number it names; that app skips a list without a link.
+         */
+        val labelListUrl: String = "",
+    ) {
+        /** What tells two lists apart: the link, or a file list's id. */
+        val key: String get() = url.ifBlank { labelListUrl }.ifBlank { "file:$id" }
+    }
+
+    /** One label from a label list imported from a file. */
+    data class BackupCallerLabel(
+        val number: String,
+        val label: String = "",
+        val category: String = "",
     )
 
     @Suppress("LongParameterList")
@@ -436,7 +466,7 @@ object BackupRestore {
                     sections = sections,
                 )
             val adapter = moshi.adapter(Backup::class.java).indent("  ")
-            adapter.toJson(backup)
+            adapter.toJson(backup.withLabelListLinksMoved())
         }
 
     /**
@@ -524,7 +554,7 @@ object BackupRestore {
             }
         val settings =
             if (BackupSection.SETTINGS in sections) {
-                repo.readPrefsSnapshot().toBackupSettings()
+                repo.readPrefsSnapshot().toBackupSettings().withFileLabelLists(dao)
             } else {
                 null
             }
@@ -898,7 +928,9 @@ object BackupRestore {
                     RestoreJournal(
                         phase = RestoreJournal.PHASE_PREPARED,
                         beforeSettingsJson = backupSettingsAdapter.toJson(settingsBeforeRestore),
-                        desiredSettingsJson = backupSettingsAdapter.toJson(desiredSettings),
+                        // A file label list's labels go in with the Room rows, and
+                        // the journal row has to stay small enough to read back.
+                        desiredSettingsJson = backupSettingsAdapter.toJson(desiredSettings.withoutFileLabels()),
                         createdAt = System.currentTimeMillis(),
                     ),
                 )
@@ -918,7 +950,17 @@ object BackupRestore {
                     if (mode == RestoreMode.REPLACE) {
                         clearSelectedBackupSections(dao, selectedSections)
                     }
-                    droppedListSources.forEach { dao.deleteBySource(it) }
+                    droppedListSources.forEach {
+                        dao.deleteBySource(it)
+                        dao.deleteCallerLabelsBySource(it)
+                    }
+                    // A label list imported from a file comes with its labels. One the
+                    // phone already had keeps its own (its entry carries none).
+                    desiredSettings
+                        ?.externalBlocklists
+                        .orEmpty()
+                        .filter { it.url.isBlank() && !it.labels.isNullOrEmpty() }
+                        .forEach { list -> repo.restoreFileLabelList(list.fileSubscription(), list.fileLabels()) }
 
                     // A decision already on this phone for a number wins over the
                     // backup's unless only the backup's is permanent. Replace has
@@ -1130,7 +1172,7 @@ object BackupRestore {
         return RestoreValidation.Valid(payload, backup.timestamp)
     }
 
-    internal fun backupToJson(backup: Backup): String = moshi.adapter(Backup::class.java).toJson(backup)
+    internal fun backupToJson(backup: Backup): String = moshi.adapter(Backup::class.java).toJson(backup.withLabelListLinksMoved())
 
     internal fun backupFromJson(json: String): Backup? = moshi.adapter(Backup::class.java).fromJson(json)
 
@@ -1145,6 +1187,63 @@ object BackupRestore {
         repo: SpamRepository,
         sections: Set<BackupSection>,
     ): RestoreResult = restorePayload(context, backup.toUndoPayload(sections), RestoreMode.MERGE, dao, repo, sections)
+
+    /** These settings with each label list imported from a file carrying its labels. */
+    private suspend fun BackupSettings.withFileLabelLists(dao: SpamDao): BackupSettings =
+        copy(
+            externalBlocklists =
+                externalBlocklists?.map { list ->
+                    if (list.url.isNotBlank()) {
+                        list
+                    } else {
+                        list.copy(
+                            labels =
+                                dao
+                                    .getCallerLabelsBySource(ExternalBlocklistSubscription.sourceFor(list.id))
+                                    .map { BackupCallerLabel(it.number, it.label, it.category) },
+                        )
+                    }
+                },
+        )
+
+    /**
+     * This backup as a file holds it: a label list's link moves to
+     * [BackupExternalBlocklist.labelListUrl], out of an older app's reach.
+     * Reading a backup puts it back (see sanitizeExternalBlocklists).
+     */
+    private fun Backup.withLabelListLinksMoved(): Backup {
+        val current = settings ?: return this
+        val lists = current.externalBlocklists ?: return this
+        if (lists.none { it.kind == ExternalBlocklistSubscription.KIND_LABELS && it.url.isNotBlank() }) return this
+        val moved =
+            lists.map { list ->
+                if (list.kind == ExternalBlocklistSubscription.KIND_LABELS && list.url.isNotBlank()) {
+                    list.copy(url = "", labelListUrl = list.url)
+                } else {
+                    list
+                }
+            }
+        return copy(settings = current.copy(externalBlocklists = moved))
+    }
+
+    private fun BackupSettings.withoutFileLabels(): BackupSettings =
+        if (externalBlocklists.orEmpty().none { it.labels != null }) {
+            this
+        } else {
+            copy(externalBlocklists = externalBlocklists?.map { it.copy(labels = null) })
+        }
+
+    private fun BackupExternalBlocklist.fileSubscription() =
+        ExternalBlocklistSubscription(
+            id = id,
+            label = label,
+            url = "",
+            kind = ExternalBlocklistSubscription.KIND_LABELS,
+            format = format,
+        )
+
+    private fun BackupExternalBlocklist.fileLabels(): List<CallerLabel> =
+        labels.orEmpty().map { CallerLabel(number = it.number, label = it.label, category = it.category, source = "") }
 
     private fun Backup.rawItemCount(): Long =
         blockedNumbers.size.toLong() +

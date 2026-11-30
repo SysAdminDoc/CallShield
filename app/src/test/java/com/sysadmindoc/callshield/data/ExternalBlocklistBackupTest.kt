@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.mutablePreferencesOf
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.Types
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
+import com.sysadmindoc.callshield.data.BackupRestore.BackupCallerLabel
 import com.sysadmindoc.callshield.data.BackupRestore.BackupExternalBlocklist
 import com.sysadmindoc.callshield.data.BackupRestore.BackupSettings
 import com.sysadmindoc.callshield.data.model.ExternalBlocklistSubscription
@@ -182,7 +183,88 @@ class ExternalBlocklistBackupTest {
         assertEquals(listOf(BackupExternalBlocklist(US_LIST, "lists.example")), sanitized.externalBlocklists)
     }
 
+    @Test
+    fun `a label list's link stays out of the address an older app reads`() {
+        val labels = fetched(LABEL_LIST, "Neighborhood").copy(kind = ExternalBlocklistSubscription.KIND_LABELS, format = "csv")
+        val settings = phoneWith(labels).toBackupSettings()
+
+        val json = BackupRestore.backupToJson(BackupRestore.Backup(settings = settings))
+
+        val written = requireNotNull(BackupRestore.backupFromJson(json)?.settings?.externalBlocklists).single()
+        assertEquals("", written.url)
+        assertEquals(LABEL_LIST, written.labelListUrl)
+        val restored = requireNotNull(BackupRestore.backupFromJson(json)?.settings).addingExternalBlocklistsTo(emptyList())
+        assertEquals(
+            listOf(BackupExternalBlocklist(LABEL_LIST, "Neighborhood", kind = ExternalBlocklistSubscription.KIND_LABELS, format = "csv")),
+            restored.externalBlocklists,
+        )
+    }
+
+    @Test
+    fun `a label list from a file comes back with its labels, checked`() {
+        val id = ExternalBlocklistParser.idForUrl("file:Clinic numbers")
+        val backup =
+            BackupSettings(
+                externalBlocklists =
+                    listOf(
+                        BackupExternalBlocklist(
+                            url = "",
+                            label = "Clinic numbers",
+                            kind = ExternalBlocklistSubscription.KIND_LABELS,
+                            format = "csv",
+                            id = id,
+                            labels =
+                                listOf(
+                                    BackupCallerLabel("+12125550101", "Acme Pharmacy", "business"),
+                                    BackupCallerLabel("+12125550101", "Second row for the number", ""),
+                                    BackupCallerLabel("+12125550102", "", "collections"),
+                                    BackupCallerLabel("+12125550103", "", "made up"),
+                                    BackupCallerLabel("12", "Too short", ""),
+                                ),
+                        ),
+                        // A file list needs its id and its labels, and a blocklist needs a link.
+                        BackupExternalBlocklist(url = "", label = "No id", kind = ExternalBlocklistSubscription.KIND_LABELS, labels = listOf(BackupCallerLabel("+12125550104", "X"))),
+                        BackupExternalBlocklist(url = "", label = "No labels", kind = ExternalBlocklistSubscription.KIND_LABELS, id = "00000000000000aa"),
+                        BackupExternalBlocklist(url = "", label = "Blocklist", id = "00000000000000bb", labels = listOf(BackupCallerLabel("+12125550105", "X"))),
+                    ),
+            )
+        val phone = phoneWith()
+
+        val restored = backup.addingExternalBlocklistsTo(emptyList())
+
+        val file = requireNotNull(restored.externalBlocklists).single()
+        assertEquals(id, file.id)
+        assertEquals(
+            listOf(
+                BackupCallerLabel("+12125550101", "Acme Pharmacy", "business"),
+                BackupCallerLabel("+12125550102", "", "debt_collector"),
+            ),
+            file.labels,
+        )
+        restored.writeTo(phone)
+        val list = phone.externalBlocklistSubscriptions().single()
+        assertTrue(list.isFromFile)
+        assertEquals(ExternalBlocklistSubscription.KIND_LABELS, list.kind)
+        assertEquals(2, list.lastLabelCount)
+        assertEquals(1, list.lastNumberCount)
+        assertEquals("file:$id", phone.toBackupSettings().externalBlocklists?.single()?.key)
+    }
+
+    @Test
+    fun `a backup from before label lists reads every list as a blocklist`() {
+        val old =
+            BackupRestore.backupFromJson(
+                """{"version":9,"app":"CallShield","timestamp":1,"settings":{"externalBlocklists":[{"url":"$US_LIST","label":"Robocalls"}]}}""",
+            )
+
+        val lists = requireNotNull(old?.settings).addingExternalBlocklistsTo(emptyList()).externalBlocklists
+
+        assertEquals(listOf(BackupExternalBlocklist(US_LIST, "Robocalls")), lists)
+        assertEquals(ExternalBlocklistSubscription.KIND_BLOCKLIST, lists?.single()?.kind)
+    }
+
     private companion object {
+        const val LABEL_LIST = "https://lists.example/labels.csv"
         const val MY_LIST = "https://lists.example/mine.txt"
         const val LEGACY_LIST = "http://lists.example/old.txt"
         const val US_LIST = "https://lists.example/us.txt"

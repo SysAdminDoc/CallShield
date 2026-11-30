@@ -65,12 +65,15 @@ internal const val OVERLAY_TOUCH_TARGET_DP = 48f
 
 /**
  * What the incoming overlay says about who is calling, besides the number:
- * the private name the user gave a trusted caller.
+ * the private name the user gave a trusted caller, and the [label] an
+ * imported caller label list gives the number, from the list [listName].
  */
 internal data class CallerOverlayIdentity(
     val name: String = "",
+    val label: String = "",
+    val listName: String = "",
 ) {
-    fun isNotEmpty(): Boolean = name.isNotBlank()
+    fun isNotEmpty(): Boolean = name.isNotBlank() || label.isNotBlank()
 
     companion object {
         val NONE = CallerOverlayIdentity()
@@ -366,6 +369,8 @@ class CallerIdOverlayService : Service() {
         private const val EXTRA_CONFIDENCE = "confidence"
         private const val EXTRA_REASON = "reason"
         private const val EXTRA_CALLER_NAME = "caller_name"
+        private const val EXTRA_CALLER_LABEL = "caller_label"
+        private const val EXTRA_CALLER_LABEL_LIST = "caller_label_list"
         private const val FAST_SPAM_HIT_TIMEOUT_MS = 1_500L
         private const val AUTO_DISMISS_MS = 20_000L
 
@@ -396,6 +401,8 @@ class CallerIdOverlayService : Service() {
                     putExtra(EXTRA_REASON, reason)
                     putExtra(EXTRA_LIVE_ENRICHMENT, liveEnrichment)
                     putExtra(EXTRA_CALLER_NAME, identity.name)
+                    putExtra(EXTRA_CALLER_LABEL, identity.label)
+                    putExtra(EXTRA_CALLER_LABEL_LIST, identity.listName)
                 },
             )
             incomingStartedFor = number
@@ -492,7 +499,12 @@ class CallerIdOverlayService : Service() {
         val confidence = intent?.getIntExtra(EXTRA_CONFIDENCE, 0) ?: 0
         val reason = intent?.getStringExtra(EXTRA_REASON) ?: ""
         val outgoingRiskWarning = intent?.getBooleanExtra(EXTRA_OUTGOING_RISK_WARNING, false) ?: false
-        val identity = CallerOverlayIdentity(name = intent?.getStringExtra(EXTRA_CALLER_NAME).orEmpty())
+        val identity =
+            CallerOverlayIdentity(
+                name = intent?.getStringExtra(EXTRA_CALLER_NAME).orEmpty(),
+                label = intent?.getStringExtra(EXTRA_CALLER_LABEL).orEmpty(),
+                listName = intent?.getStringExtra(EXTRA_CALLER_LABEL_LIST).orEmpty(),
+            )
         val liveEnrichmentEnabled =
             !outgoingRiskWarning &&
                 shouldRunLiveCallerEnrichment(
@@ -691,6 +703,17 @@ class CallerIdOverlayService : Service() {
                         setPadding(0, context.overlayDp(8f), 0, context.overlayDp(2f))
                     },
                 )
+                // What an imported label list calls the number. It's someone
+                // else's description, so it reads as a label from that list.
+                if (identity.label.isNotBlank() && !outgoingRiskWarning) {
+                    addView(
+                        TextView(context).apply {
+                            text = context.getString(R.string.caller_label_line, identity.label, identity.listName)
+                            setTextColor(palette.subtext)
+                            textSize = OVERLAY_TEXT_SP
+                        },
+                    )
+                }
                 addCallerLabels(number, confidence, displayReason, outgoingRiskWarning, palette)
 
                 // Score — updates live

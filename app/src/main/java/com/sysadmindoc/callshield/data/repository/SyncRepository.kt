@@ -2,11 +2,13 @@ package com.sysadmindoc.callshield.data.repository
 
 import android.content.Context
 import com.sysadmindoc.callshield.R
+import com.sysadmindoc.callshield.data.CallerLabelListParser
 import com.sysadmindoc.callshield.data.ExternalBlocklistFailureReason
 import com.sysadmindoc.callshield.data.ExternalBlocklistParser
 import com.sysadmindoc.callshield.data.ExternalBlocklistRefreshPolicy
 import com.sysadmindoc.callshield.data.ExternalBlocklistValidationException
 import com.sysadmindoc.callshield.data.ListCatalog
+import com.sysadmindoc.callshield.data.ParsedCallerLabels
 import com.sysadmindoc.callshield.data.ParsedExternalBlocklist
 import com.sysadmindoc.callshield.data.ParsedListCatalog
 import com.sysadmindoc.callshield.data.SourceEvidenceCodec
@@ -14,6 +16,7 @@ import com.sysadmindoc.callshield.data.SpamRepository
 import com.sysadmindoc.callshield.data.evidenceExpiryCorrections
 import com.sysadmindoc.callshield.data.local.SpamDao
 import com.sysadmindoc.callshield.data.mergeHotListNumbers
+import com.sysadmindoc.callshield.data.model.CallerLabel
 import com.sysadmindoc.callshield.data.model.ExternalBlocklistImportResult
 import com.sysadmindoc.callshield.data.model.ExternalBlocklistPreview
 import com.sysadmindoc.callshield.data.model.ExternalBlocklistRefreshOutcome
@@ -54,6 +57,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 @Suppress("LongParameterList", "TooManyFunctions")
 class SyncRepository(
@@ -360,14 +364,16 @@ class SyncRepository(
         return FeedMirrorSave.SAVED
     }
 
+    /** Reads the list at [url] as a blocklist, or as a caller label list for [ExternalBlocklistSubscription.KIND_LABELS]. */
     suspend fun previewExternalBlocklistSubscription(
         url: String,
         label: String = "",
+        kind: String = ExternalBlocklistSubscription.KIND_BLOCKLIST,
     ): ExternalBlocklistImportResult =
         withContext(Dispatchers.IO) {
             syncMutex.withLock {
                 runExternalBlocklistOperation {
-                    val parsed = fetchAndParseTypedList(url, label)
+                    val parsed = fetchAndParseTypedList(url, label, kind)
                     val preview = buildExternalBlocklistPreview(parsed)
                     ExternalBlocklistImportResult(
                         success = true,
@@ -381,22 +387,75 @@ class SyncRepository(
     suspend fun applyExternalBlocklistSubscription(
         url: String,
         label: String = "",
+        kind: String = ExternalBlocklistSubscription.KIND_BLOCKLIST,
     ): ExternalBlocklistImportResult =
         withContext(Dispatchers.IO) {
             syncMutex.withLock {
                 runExternalBlocklistOperation {
-                    val parsed = fetchAndParseTypedList(url, label)
+                    val parsed = fetchAndParseTypedList(url, label, kind)
                     commitExternalBlocklist(parsed)
                 }
             }
         }
+
+    /**
+     * Adds the caller label list in a file the user picked, named [fileName].
+     * There's no link to fetch again, so it never refreshes; importing a file
+     * with the same name again replaces it.
+     */
+    suspend fun importCallerLabelFile(
+        fileName: String,
+        bytes: ByteArray,
+    ): ExternalBlocklistImportResult =
+        withContext(Dispatchers.IO) {
+            syncMutex.withLock {
+                runExternalBlocklistOperation {
+                    val name =
+                        CallerLabelListParser
+                            .cleanLabel(fileName.substringBeforeLast('.').ifBlank { fileName })
+                            .ifBlank { context.getString(R.string.caller_label_file_default_name) }
+                    val id = fileLabelListId(name)
+                    try {
+                        commitExternalBlocklist(parseLabelListBytes(bytes, id, name, url = ""))
+                    } catch (e: ExternalBlocklistValidationException) {
+                        // A file the user picked gets a reason they can act on,
+                        // not the download failure's "check the URL".
+                        val shownName = CallerLabelListParser.cleanLabel(fileName).ifBlank { name }
+                        ExternalBlocklistImportResult(success = false, message = callerLabelFileRefusal(shownName, e.reason))
+                    }
+                }
+            }
+        }
+
+    /**
+     * Puts a file label list's [labels] back from a backup, under the list's
+     * source, with its spam-type numbers blocking again. The caller holds the
+     * sync lock and runs this inside its own transaction.
+     */
+    internal suspend fun restoreFileLabelList(
+        subscription: ExternalBlocklistSubscription,
+        labels: List<CallerLabel>,
+    ) {
+        if (labels.isEmpty()) return
+        val parsed =
+            CallerLabelListParser.asSubscribedList(
+                id = subscription.id,
+                name = subscription.label,
+                url = "",
+                format = subscription.format,
+                parsed = ParsedCallerLabels(labels, skippedRows = 0),
+            )
+        replaceCallerLabels(parsed.source, parsed.labels)
+        dao.replaceBySource(parsed.source, resolveExternalBlocklistCandidates(parsed).accepted)
+        invalidateAllCaches()
+    }
 
     /** Subscribes to [entry] from the catalog, reading its rows with the list's own [ListNumberPlan]. */
     suspend fun applyCatalogListSubscription(entry: ListCatalogEntry): ExternalBlocklistImportResult =
         withContext(Dispatchers.IO) {
             syncMutex.withLock {
                 runExternalBlocklistOperation {
-                    val parsed = fetchAndParseExternalBlocklist(entry.url, entry.name, entry.numberPlan, entry.id)
+                    val parsed = fetchAndParseExternalBlocklist(entry.url, entry.name, entry.numberPlan, entry.id, entry.kind)
                     commitExternalBlocklist(parsed)
                 }
             }
@@ -416,7 +475,13 @@ class SyncRepository(
                                 success = false,
                                 message = context.getString(R.string.external_blocklist_not_found),
                             )
-                    if (enabled) {
+                    if (enabled && subscription.isFromFile) {
+                        // Its rows went when it was switched off, and only the file has them.
+                        ExternalBlocklistImportResult(
+                            success = false,
+                            message = context.getString(R.string.caller_label_file_import_again, subscription.label),
+                        )
+                    } else if (enabled) {
                         commitExternalBlocklist(fetchAndParseSubscription(subscription))
                     } else {
                         val removed = disableExternalBlocklist(subscription, subscriptions)
@@ -478,16 +543,20 @@ class SyncRepository(
                     val before = dao.getCountBySource(subscription.source)
                     // deleteBySource keeps user-blocked rows, so these are all an undo puts back.
                     val removedRows = dao.getNumbersBySource(subscription.source).filterNot { it.isUserBlocked }
+                    val removedLabels = dao.getCallerLabelsBySource(subscription.source)
                     dao.deleteBySource(subscription.source)
+                    dao.deleteCallerLabelsBySource(subscription.source)
                     settingsRepository.saveExternalBlocklistSubscriptions(subscriptions.filterNot { it.id == id })
                     lastRemovedExternalBlocklist =
-                        RemovedExternalBlocklist(subscription, subscriptions.indexOfFirst { it.id == id }, removedRows)
+                        RemovedExternalBlocklist(subscription, subscriptions.indexOfFirst { it.id == id }, removedRows, removedLabels)
                     invalidateAllCaches()
                     CallShieldWidget.refreshAll(context)
+                    // A label list's labels are what it holds; its blocking rows are some of them.
+                    val removedCount = if (subscription.isLabelList) removedLabels.size else before
                     ExternalBlocklistImportResult(
                         success = true,
-                        message = context.getString(R.string.external_blocklist_removed, subscription.label, before),
-                        subscription = subscription.copy(enabled = false, lastRemoved = before),
+                        message = context.getString(R.string.external_blocklist_removed, subscription.label, removedCount),
+                        subscription = subscription.copy(enabled = false, lastRemoved = removedCount),
                     )
                 }
             }
@@ -520,8 +589,10 @@ class SyncRepository(
                     // A number claimed since the removal (a user block, another list, the
                     // hot list) keeps its row. Looking first and then replacing left a window
                     // in which a block, which doesn't take the sync lock, was overwritten.
-                    val restored =
+                    val restoredRows =
                         dao.insertNumbersKeepingExisting(removed.rows.map { it.copy(id = 0) }).count { it != -1L }
+                    insertCallerLabelsInChunks(removed.labels.map { it.copy(id = 0) })
+                    val restored = if (removed.subscription.isLabelList) removed.labels.size else restoredRows
                     invalidateAllCaches()
                     CallShieldWidget.refreshAll(context)
                     ExternalBlocklistImportResult(
@@ -827,6 +898,7 @@ class SyncRepository(
     private suspend fun fetchAndParseTypedList(
         url: String,
         label: String,
+        kind: String,
     ): ParsedExternalBlocklist {
         val entry = catalogEntryFor(url)
         return fetchAndParseExternalBlocklist(
@@ -834,6 +906,8 @@ class SyncRepository(
             label.ifBlank { entry?.name.orEmpty() },
             entry?.numberPlan,
             entry?.id.orEmpty(),
+            // The catalog knows which kind of list its own link is.
+            entry?.kind ?: kind,
         )
     }
 
@@ -848,6 +922,7 @@ class SyncRepository(
             subscription.label,
             subscription.numberPlan ?: entry?.numberPlan,
             subscription.catalogId.ifEmpty { entry?.id.orEmpty() },
+            subscription.kind,
         )
     }
 
@@ -856,11 +931,13 @@ class SyncRepository(
      * the list country's national way is made international before this phone
      * canonicalizes it, which would otherwise read it as one of its own numbers.
      */
+    @Suppress("LongParameterList")
     private suspend fun fetchAndParseExternalBlocklist(
         url: String,
         label: String,
         numberPlan: ListNumberPlan? = null,
         catalogId: String = "",
+        kind: String = ExternalBlocklistSubscription.KIND_BLOCKLIST,
     ): ParsedExternalBlocklist {
         val normalize: (String) -> String =
             if (numberPlan == null) {
@@ -868,6 +945,12 @@ class SyncRepository(
             } else {
                 { raw -> normalizeNumber(numberPlan.toInternational(raw) ?: raw) }
             }
+        if (kind == ExternalBlocklistSubscription.KIND_LABELS) {
+            val safeUrl = ExternalBlocklistParser.validateHttpUrl(url)
+            val bytes = externalBlocklistDataSource.fetchBytes(safeUrl, MAX_LABEL_LIST_DOWNLOAD_BYTES).getOrThrow()
+            val name = label.trim().ifBlank { safeUrl.toHttpUrlOrNull()?.host.orEmpty() }
+            return parseLabelListBytes(bytes, ExternalBlocklistParser.idForUrl(safeUrl), name, safeUrl, numberPlan, catalogId, normalize)
+        }
         return externalBlocklistDataSource
             .fetchText(url)
             .map { body ->
@@ -882,10 +965,21 @@ class SyncRepository(
     }
 
     private suspend fun buildExternalBlocklistPreview(parsed: ParsedExternalBlocklist): ExternalBlocklistPreview {
-        val currentRows = dao.getNumbersBySource(parsed.source)
-        val currentKeys = currentRows.map { ExternalBlocklistParser.canonicalNumberKey(it.number) }.toSet()
         val candidates = resolveExternalBlocklistCandidates(parsed)
-        val nextKeys = candidates.accepted.map { ExternalBlocklistParser.canonicalNumberKey(it.number) }.toSet()
+        val labelList = parsed.kind == ExternalBlocklistSubscription.KIND_LABELS
+        // What a label list adds and takes away is labels; its blocking rows are some of them.
+        val currentKeys =
+            if (labelList) {
+                dao.getCallerLabelsBySource(parsed.source).map { it.number }.toSet()
+            } else {
+                dao.getNumbersBySource(parsed.source).map { ExternalBlocklistParser.canonicalNumberKey(it.number) }.toSet()
+            }
+        val nextKeys =
+            if (labelList) {
+                parsed.labels.map { it.number }.toSet()
+            } else {
+                candidates.accepted.map { ExternalBlocklistParser.canonicalNumberKey(it.number) }.toSet()
+            }
         return ExternalBlocklistPreview(
             id = parsed.id,
             label = parsed.label,
@@ -898,6 +992,8 @@ class SyncRepository(
             unchanged = currentKeys.intersect(nextKeys).size,
             skippedRows = parsed.skippedRows,
             blockedByOtherSources = candidates.blockedByOtherSources,
+            kind = parsed.kind,
+            labelCount = parsed.labels.size,
         )
     }
 
@@ -907,6 +1003,8 @@ class SyncRepository(
     ): ExternalBlocklistImportResult {
         val preview = buildExternalBlocklistPreview(parsed)
         val candidates = resolveExternalBlocklistCandidates(parsed)
+        val labelList = parsed.kind == ExternalBlocklistSubscription.KIND_LABELS
+        if (labelList) replaceCallerLabels(parsed.source, parsed.labels)
         dao.replaceBySource(parsed.source, candidates.accepted)
         invalidateAllCaches()
 
@@ -925,6 +1023,9 @@ class SyncRepository(
                 lastAttemptAt = now,
                 numberPlan = parsed.numberPlan,
                 catalogId = parsed.catalogId,
+                kind = parsed.kind,
+                format = if (labelList) parsed.format else "",
+                lastLabelCount = parsed.labels.size,
             )
         upsertExternalBlocklistSubscription(subscription)
         CallShieldWidget.refreshAll(context)
@@ -982,7 +1083,12 @@ class SyncRepository(
         subscription: ExternalBlocklistSubscription,
         now: Long,
     ): ExternalBlocklistRefreshOutcome {
-        val currentRows = dao.getCountBySource(subscription.source)
+        val currentRows =
+            if (subscription.isLabelList) {
+                dao.getCallerLabelCountBySource(subscription.source)
+            } else {
+                dao.getCountBySource(subscription.source)
+            }
         val parsed =
             try {
                 fetchAndParseSubscription(subscription)
@@ -996,7 +1102,8 @@ class SyncRepository(
             } catch (e: Exception) {
                 return failExternalBlocklist(subscription, now, e)
             }
-        val nextRows = resolveExternalBlocklistCandidates(parsed).accepted.size
+        val nextRows =
+            if (subscription.isLabelList) parsed.labels.size else resolveExternalBlocklistCandidates(parsed).accepted.size
         if (ExternalBlocklistRefreshPolicy.isSuspiciousShrink(currentRows, nextRows)) {
             return holdExternalBlocklist(subscription, now, nextRows, currentRows)
         }
@@ -1027,7 +1134,7 @@ class SyncRepository(
         // The cause can embed the list's full URL, so it goes to the log only.
         android.util.Log.w("SyncRepository", "External blocklist refresh failed", error)
         try {
-            recordExternalBlocklistAttempt(subscription.id, now, externalBlocklistFailureText(error))
+            recordExternalBlocklistAttempt(subscription.id, now, externalBlocklistFailureText(error, subscription.isLabelList))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -1040,11 +1147,18 @@ class SyncRepository(
      * What went wrong, without the URL. A list that moved (HTTP 404) or grew past
      * the caps reads differently on its row from one that was briefly unreachable.
      */
-    private fun externalBlocklistFailureText(error: Exception): String {
+    private fun externalBlocklistFailureText(
+        error: Exception,
+        labelList: Boolean,
+    ): String {
         val reason = (error as? ExternalBlocklistValidationException)?.reason
         return when {
             error is ExternalBlocklistHttpException -> {
                 context.getString(R.string.external_blocklist_refresh_http, error.code)
+            }
+
+            labelList && (reason == ExternalBlocklistFailureReason.OVERSIZE || reason == ExternalBlocklistFailureReason.ROW_LIMIT) -> {
+                context.getString(R.string.caller_label_list_refresh_too_large, labelListLimitMegabytes())
             }
 
             reason == ExternalBlocklistFailureReason.OVERSIZE -> {
@@ -1092,8 +1206,10 @@ class SyncRepository(
         subscription: ExternalBlocklistSubscription,
         subscriptions: List<ExternalBlocklistSubscription>,
     ): Int {
-        val before = dao.getCountBySource(subscription.source)
+        val labels = dao.getCallerLabelCountBySource(subscription.source)
+        val before = if (subscription.isLabelList) labels else dao.getCountBySource(subscription.source)
         dao.deleteBySource(subscription.source)
+        dao.deleteCallerLabelsBySource(subscription.source)
         settingsRepository.saveExternalBlocklistSubscriptions(
             subscriptions.map {
                 if (it.id == subscription.id) {
@@ -1101,6 +1217,7 @@ class SyncRepository(
                         enabled = false,
                         lastSyncedAt = System.currentTimeMillis(),
                         lastNumberCount = 0,
+                        lastLabelCount = 0,
                         lastAdded = 0,
                         lastRemoved = before,
                         lastError = "",
@@ -1116,6 +1233,19 @@ class SyncRepository(
     }
 
     private fun externalPreviewMessage(preview: ExternalBlocklistPreview): String =
+        if (preview.kind == ExternalBlocklistSubscription.KIND_LABELS) {
+            context.resources.getQuantityString(
+                R.plurals.caller_label_list_previewed,
+                preview.labelCount,
+                preview.label,
+                preview.labelCount,
+                preview.numberCount,
+            )
+        } else {
+            externalBlocklistPreviewMessage(preview)
+        }
+
+    private fun externalBlocklistPreviewMessage(preview: ExternalBlocklistPreview): String =
         context.resources.getQuantityString(
             R.plurals.external_blocklist_previewed,
             preview.numberCount,
@@ -1127,6 +1257,19 @@ class SyncRepository(
         )
 
     private fun externalAppliedMessage(preview: ExternalBlocklistPreview): String =
+        if (preview.kind == ExternalBlocklistSubscription.KIND_LABELS) {
+            context.resources.getQuantityString(
+                R.plurals.caller_label_list_applied,
+                preview.labelCount,
+                preview.label,
+                preview.labelCount,
+                preview.numberCount,
+            )
+        } else {
+            externalBlocklistAppliedMessage(preview)
+        }
+
+    private fun externalBlocklistAppliedMessage(preview: ExternalBlocklistPreview): String =
         context.resources.getQuantityString(
             R.plurals.external_blocklist_applied,
             preview.numberCount,
@@ -1135,6 +1278,62 @@ class SyncRepository(
             preview.added,
             preview.removed,
         )
+
+    /** A file label list's id: the same file name always gets the same list, so importing it again replaces it. */
+    private fun fileLabelListId(name: String): String = ExternalBlocklistParser.idForUrl("file:$name")
+
+    /** Reads a caller label list's bytes, downloaded or picked, into the list it subscribes to. */
+    @Suppress("LongParameterList")
+    private fun parseLabelListBytes(
+        bytes: ByteArray,
+        id: String,
+        name: String,
+        url: String,
+        numberPlan: ListNumberPlan? = null,
+        catalogId: String = "",
+        normalize: (String) -> String = normalizeNumber,
+    ): ParsedExternalBlocklist {
+        if (bytes.size > CallerLabelListParser.MAX_LABEL_LIST_BYTES) {
+            throw ExternalBlocklistValidationException(ExternalBlocklistFailureReason.OVERSIZE, "Label list is too large")
+        }
+        val source = ExternalBlocklistSubscription.sourceFor(id)
+        val parsed = CallerLabelListParser.parse(bytes.toString(Charsets.UTF_8), source, normalize)
+        return CallerLabelListParser.asSubscribedList(id, name, url, parsed.format, parsed, numberPlan, catalogId)
+    }
+
+    /**
+     * Makes [labels] the whole of [source]'s labels. Written a chunk at a time,
+     * as an import is, so a large list never holds the database long enough to
+     * stall the log write a ringing call waits on.
+     */
+    private suspend fun replaceCallerLabels(
+        source: String,
+        labels: List<CallerLabel>,
+    ) {
+        dao.deleteCallerLabelsBySource(source)
+        insertCallerLabelsInChunks(labels)
+    }
+
+    private suspend fun insertCallerLabelsInChunks(labels: List<CallerLabel>) {
+        labels.chunked(CALLER_LABEL_INSERT_CHUNK).forEach { dao.insertCallerLabels(it) }
+    }
+
+    /** Why a picked label list file wasn't added, in words that say what to change. */
+    private fun callerLabelFileRefusal(
+        name: String,
+        reason: ExternalBlocklistFailureReason,
+    ): String =
+        when (reason) {
+            ExternalBlocklistFailureReason.OVERSIZE, ExternalBlocklistFailureReason.ROW_LIMIT -> {
+                context.getString(R.string.caller_label_file_too_big, name, labelListLimitMegabytes())
+            }
+
+            else -> {
+                context.getString(R.string.caller_label_file_refused, name)
+            }
+        }
+
+    private fun labelListLimitMegabytes(): Int = CallerLabelListParser.MAX_LABEL_LIST_MEGABYTES
 
     @Suppress("TooGenericExceptionCaught")
     private suspend inline fun runExternalBlocklistOperation(
@@ -1192,6 +1391,7 @@ class SyncRepository(
         val subscription: ExternalBlocklistSubscription,
         val position: Int,
         val rows: List<SpamNumber>,
+        val labels: List<CallerLabel>,
     )
 
     private data class ExternalCandidateSet(
@@ -1201,6 +1401,12 @@ class SyncRepository(
 }
 
 private const val EXTERNAL_BLOCKLIST_LOOKUP_CHUNK_SIZE = 500
+
+/** Rows per write when a label list goes in. */
+private const val CALLER_LABEL_INSERT_CHUNK = 2_000
+
+/** The most a label list download may be. */
+private const val MAX_LABEL_LIST_DOWNLOAD_BYTES = CallerLabelListParser.MAX_LABEL_LIST_BYTES
 
 /** The source every row of the published spam database is stored under. */
 private const val GITHUB_SOURCE = "github"

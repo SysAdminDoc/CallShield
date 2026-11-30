@@ -1,6 +1,7 @@
 package com.sysadmindoc.callshield.data
 
 import com.squareup.moshi.JsonReader
+import com.sysadmindoc.callshield.data.model.CallerLabel
 import com.sysadmindoc.callshield.data.model.ExternalBlocklistSubscription
 import com.sysadmindoc.callshield.data.model.ListNumberPlan
 import com.sysadmindoc.callshield.data.model.SpamNumber
@@ -35,6 +36,9 @@ internal data class ParsedExternalBlocklist(
     val numberPlan: ListNumberPlan? = null,
     /** The catalog entry it was added from, or "" for a typed URL. */
     val catalogId: String = "",
+    val kind: String = ExternalBlocklistSubscription.KIND_BLOCKLIST,
+    /** A label list's labels, every number it names; [numbers] holds only the ones it blocks. */
+    val labels: List<CallerLabel> = emptyList(),
 )
 
 private data class ExternalBlocklistRow(

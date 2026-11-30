@@ -1137,7 +1137,8 @@ class SettingsRepository(
         if (raw.isNullOrBlank()) return emptyList()
         return runCatching { externalBlocklistAdapter.fromJson(raw).orEmpty() }
             .getOrDefault(emptyList())
-            .filter { it.id.isNotBlank() && it.url.isNotBlank() }
+            // A label list imported from a file is the one kind of list without a link.
+            .filter { it.id.isNotBlank() && (it.url.isNotBlank() || it.isLabelList) }
     }
 
     private data class CapabilityPreferenceKeys(

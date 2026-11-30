@@ -14,6 +14,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -85,6 +86,31 @@ class ExportedSchemaMigrationTest {
             assertEquals("whitelist rows", "3", sqlite.single("SELECT COUNT(*) FROM whitelist"))
             assertEquals("rows with an empty name", "3", sqlite.single("SELECT COUNT(*) FROM whitelist WHERE name = ''"))
             assertEquals("seed", sqlite.single("SELECT description FROM whitelist WHERE id = 1"))
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
+    fun `a database from before label lists gets an empty table, one label per list`() {
+        val before = CALLER_LABELS_VERSION - 1
+        context.deleteDatabase(TEST_DB)
+        createFromSchema(before, exportedSchemas().getValue(before))
+        val database =
+            AppDatabase
+                .builder(context, TEST_DB)
+                .setJournalMode(RoomDatabase.JournalMode.TRUNCATE)
+                .build()
+        try {
+            val sqlite = database.openHelper.writableDatabase
+            assertEquals("labels after the migration", "0", sqlite.single("SELECT COUNT(*) FROM caller_labels"))
+            assertEquals("trusted rows kept", "3", sqlite.single("SELECT COUNT(*) FROM whitelist"))
+            val insert = "INSERT INTO caller_labels (number, label, category, source) VALUES (?, ?, ?, ?)"
+            sqlite.execSQL(insert, arrayOf(CANONICAL_NUMBER, "Pharmacy", "business", LABEL_SOURCE_A))
+            val twice = runCatching { sqlite.execSQL(insert, arrayOf(CANONICAL_NUMBER, "Other", "spam", LABEL_SOURCE_A)) }
+            assertTrue("a second label for a number from the same list is refused", twice.isFailure)
+            sqlite.execSQL(insert, arrayOf(CANONICAL_NUMBER, "Scam", "scam", LABEL_SOURCE_B))
+            assertEquals("2", sqlite.single("SELECT COUNT(*) FROM caller_labels WHERE number = ?", CANONICAL_NUMBER))
         } finally {
             database.close()
         }
@@ -335,6 +361,11 @@ class ExportedSchemaMigrationTest {
 
         /** MIGRATION_22_23 gives trusted entries a private name, empty for every existing row. */
         const val TRUSTED_NAME_VERSION = 23
+
+        /** MIGRATION_23_24 adds the caller_labels table for imported caller label lists. */
+        const val CALLER_LABELS_VERSION = 24
+        const val LABEL_SOURCE_A = "subscription:0123456789abcdef"
+        const val LABEL_SOURCE_B = "subscription:fedcba9876543210"
 
         /**
          * Identity hash of every schema version that has shipped. Add the new
