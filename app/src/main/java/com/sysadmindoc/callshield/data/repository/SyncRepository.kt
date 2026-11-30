@@ -1293,11 +1293,8 @@ class SyncRepository(
         catalogId: String = "",
         normalize: (String) -> String = normalizeNumber,
     ): ParsedExternalBlocklist {
-        if (bytes.size > CallerLabelListParser.MAX_LABEL_LIST_BYTES) {
-            throw ExternalBlocklistValidationException(ExternalBlocklistFailureReason.OVERSIZE, "Label list is too large")
-        }
         val source = ExternalBlocklistSubscription.sourceFor(id)
-        val parsed = CallerLabelListParser.parse(bytes.toString(Charsets.UTF_8), source, normalize)
+        val parsed = CallerLabelListParser.parseBytes(bytes, source, normalize)
         return CallerLabelListParser.asSubscribedList(id, name, url, parsed.format, parsed, numberPlan, catalogId)
     }
 
@@ -1325,7 +1322,12 @@ class SyncRepository(
     ): String =
         when (reason) {
             ExternalBlocklistFailureReason.OVERSIZE, ExternalBlocklistFailureReason.ROW_LIMIT -> {
-                context.getString(R.string.caller_label_file_too_big, name, labelListLimitMegabytes())
+                context.getString(
+                    R.string.caller_label_file_too_big,
+                    name,
+                    labelListLimitMegabytes(),
+                    CallerLabelListParser.MAX_ARCHIVE_MEGABYTES,
+                )
             }
 
             else -> {
@@ -1406,7 +1408,7 @@ private const val EXTERNAL_BLOCKLIST_LOOKUP_CHUNK_SIZE = 500
 private const val CALLER_LABEL_INSERT_CHUNK = 2_000
 
 /** The most a label list download may be. */
-private const val MAX_LABEL_LIST_DOWNLOAD_BYTES = CallerLabelListParser.MAX_LABEL_LIST_BYTES
+private const val MAX_LABEL_LIST_DOWNLOAD_BYTES = CallerLabelListParser.MAX_ARCHIVE_BYTES
 
 /** The source every row of the published spam database is stored under. */
 private const val GITHUB_SOURCE = "github"

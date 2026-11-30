@@ -2,9 +2,11 @@ package com.sysadmindoc.callshield.data.repository
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import com.sysadmindoc.callshield.data.CallerLabelListParser
 import com.sysadmindoc.callshield.data.ExternalBlocklistParser
 import com.sysadmindoc.callshield.data.ExternalBlocklistRefreshPolicy
 import com.sysadmindoc.callshield.data.IsolatedRepositoryFixture
+import com.sysadmindoc.callshield.data.YacbArchives
 import com.sysadmindoc.callshield.data.model.CallerLabelCategory
 import com.sysadmindoc.callshield.data.model.CallerLabelMatch
 import com.sysadmindoc.callshield.data.model.ExternalBlocklistSubscription
@@ -178,6 +180,43 @@ class CallerLabelListsTest {
         assertNull(labelFor(PHARMACY))
     }
 
+    @Test
+    fun `a YACB database file adds a label list where voted-down numbers block and featured names label`() {
+        val archive =
+            YacbArchives.zip(
+                "data_slice_0.dat" to
+                    YacbArchives.community(
+                        YacbArchives.Item(12125550102, 0, 9, 0, 0, 10),
+                        YacbArchives.Item(12125550105, 8, 0, 0, 0, 100),
+                    ),
+                "featured_slice_0.dat" to YacbArchives.featured(12125550101 to "Acme Pharmacy"),
+            )
+
+        val imported = runBlocking { repository.importCallerLabelFile("sia.zip", archive) }
+
+        assertTrue(imported.message, imported.success)
+        val list = subscriptions().single()
+        assertEquals("sia", list.label)
+        assertEquals(ExternalBlocklistSubscription.FORMAT_YACB, list.format)
+        assertEquals(mapOf(SCAM to "scam"), blockingRows(list))
+        assertEquals(CallerLabelMatch("Acme Pharmacy", CallerLabelCategory.BUSINESS, "sia"), labelFor(PHARMACY))
+        assertEquals(CallerLabelCategory.SAFE, labelFor("+12125550105")?.category)
+        assertEquals(0, feed.fetches)
+    }
+
+    @Test
+    fun `a YACB database from a link the user typed reads the same way, under the archive size cap`() {
+        feed.bytes = YacbArchives.zip("data_slice_0.dat" to YacbArchives.community(YacbArchives.Item(12125550103, 0, 6, 0, 0, 2)))
+
+        val applied = runBlocking { repository.applyExternalBlocklistSubscription(YACB_URL, "YACB", ExternalBlocklistSubscription.KIND_LABELS) }
+
+        assertTrue(applied.message, applied.success)
+        assertEquals(CallerLabelListParser.MAX_ARCHIVE_BYTES, feed.maxBytes)
+        val list = subscriptions().single()
+        assertEquals(ExternalBlocklistSubscription.FORMAT_YACB, list.format)
+        assertEquals(mapOf(COLLECTOR to "debt_collector"), blockingRows(list))
+    }
+
     private fun subscribe(
         url: String,
         label: String,
@@ -202,17 +241,29 @@ class CallerLabelListsTest {
 
     private class CountingFeed : ExternalBlocklistDataSource {
         var body = ""
+        var bytes: ByteArray? = null
         var fetches = 0
+        var maxBytes = 0L
 
         override suspend fun fetchText(url: String): Result<String> {
             fetches++
             return Result.success(body)
+        }
+
+        override suspend fun fetchBytes(
+            url: String,
+            maxBytes: Long,
+        ): Result<ByteArray> {
+            fetches++
+            this.maxBytes = maxBytes
+            return Result.success(bytes ?: body.toByteArray())
         }
     }
 
     private companion object {
         const val LIST_URL = "https://lists.example.test/labels.csv"
         const val OTHER_URL = "https://lists.example.test/other.csv"
+        const val YACB_URL = "https://lists.example.test/sia.zip"
         const val PHARMACY = "+12125550101"
         const val SCAM = "+12125550102"
         const val COLLECTOR = "+12125550103"

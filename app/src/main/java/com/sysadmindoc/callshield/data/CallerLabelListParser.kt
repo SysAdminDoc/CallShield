@@ -7,12 +7,13 @@ import com.sysadmindoc.callshield.data.model.ExternalBlocklistSubscription
 import com.sysadmindoc.callshield.data.model.ListNumberPlan
 import com.sysadmindoc.callshield.data.model.SpamNumber
 import okio.Buffer
+import java.io.ByteArrayInputStream
 
 /** The rows a label list held, one per number, and how many rows were unusable. */
 internal data class ParsedCallerLabels(
     val labels: List<CallerLabel>,
     val skippedRows: Int,
-    /** "csv" or "json", as the list was read. */
+    /** "csv", "json" or "yacb", as the list was read. */
     val format: String = "csv",
 )
 
@@ -22,6 +23,7 @@ internal data class ParsedCallerLabels(
  * category or type) or, without one, reads them in that order. JSON is an
  * array of objects with those fields, or an object holding one under
  * `labels`, `entries`, `numbers` or `data`. The first row for a number wins.
+ * A zip archive is read as a YACB database export ([YacbDatabaseParser]).
  */
 @Suppress("ReturnCount", "TooGenericExceptionCaught")
 internal object CallerLabelListParser {
@@ -29,13 +31,47 @@ internal object CallerLabelListParser {
     const val MAX_LABEL_LIST_MEGABYTES = 8
     const val MAX_LABEL_LIST_BYTES = MAX_LABEL_LIST_MEGABYTES * 1024L * 1024L
     const val MAX_LABEL_LIST_ROWS = 100_000
+
+    /** A YACB database comes compressed, so its archive may be larger than a text list. */
+    const val MAX_ARCHIVE_MEGABYTES = 48
+    const val MAX_ARCHIVE_BYTES = MAX_ARCHIVE_MEGABYTES * 1024L * 1024L
     const val MAX_LABEL_LENGTH = 80
+    private const val ZIP_MAGIC_LENGTH = 4
 
     private val numberFields = setOf("number", "phone", "phone_number", "phonenumber", "msisdn", "numero", "tel")
     private val labelFields = setOf("label", "name", "description", "desc", "caller", "nombre", "comment")
     private val categoryFields = setOf("category", "type", "kind", "tipo", "categoria")
     private val arrayFields = setOf("labels", "entries", "numbers", "data")
     private val whitespace = Regex("\\s+")
+
+    /**
+     * Reads a downloaded or picked list: a zip archive as a YACB database,
+     * anything else as CSV or JSON text. Each has its own size cap.
+     */
+    fun parseBytes(
+        bytes: ByteArray,
+        source: String,
+        normalizeNumber: (String) -> String,
+    ): ParsedCallerLabels {
+        if (!isArchive(bytes)) {
+            if (bytes.size > MAX_LABEL_LIST_BYTES) {
+                throw ExternalBlocklistValidationException(ExternalBlocklistFailureReason.OVERSIZE, "Label list is too large")
+            }
+            return parse(bytes.toString(Charsets.UTF_8), source, normalizeNumber)
+        }
+        if (bytes.size > MAX_ARCHIVE_BYTES) {
+            throw ExternalBlocklistValidationException(ExternalBlocklistFailureReason.OVERSIZE, "Label list archive is too large")
+        }
+        val rows = YacbDatabaseParser.parse(ByteArrayInputStream(bytes), MAX_LABEL_LIST_ROWS)
+        return fromRows(rows, source, normalizeNumber).copy(format = ExternalBlocklistSubscription.FORMAT_YACB)
+    }
+
+    /** A zip's local file header, or the end record an empty zip starts with. */
+    fun isArchive(bytes: ByteArray): Boolean =
+        bytes.size >= ZIP_MAGIC_LENGTH &&
+            bytes[0] == 'P'.code.toByte() &&
+            bytes[1] == 'K'.code.toByte() &&
+            ((bytes[2] == 3.toByte() && bytes[3] == 4.toByte()) || (bytes[2] == 5.toByte() && bytes[3] == 6.toByte()))
 
     fun parse(
         body: String,

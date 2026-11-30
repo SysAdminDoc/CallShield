@@ -14,7 +14,7 @@ import java.io.IOException
 internal object CallerLabelFiles {
     private const val TAG = "CallerLabelFiles"
 
-    /** What the file picker offers: label lists come as CSV or JSON, often typed loosely. */
+    /** What the file picker offers: CSV or JSON, often typed loosely, or a YACB database zip. */
     val importMimeTypes =
         arrayOf(
             "text/csv",
@@ -22,6 +22,8 @@ internal object CallerLabelFiles {
             "application/json",
             "text/plain",
             "application/octet-stream",
+            "application/zip",
+            "application/x-zip-compressed",
         )
 
     suspend fun importFromUri(
@@ -34,7 +36,12 @@ internal object CallerLabelFiles {
                 ?: return refused(context.getString(R.string.caller_label_file_unreadable))
         val bytes =
             file.bytes ?: return refused(
-                context.getString(R.string.caller_label_file_too_big, file.name, CallerLabelListParser.MAX_LABEL_LIST_MEGABYTES),
+                context.getString(
+                    R.string.caller_label_file_too_big,
+                    file.name,
+                    CallerLabelListParser.MAX_LABEL_LIST_MEGABYTES,
+                    CallerLabelListParser.MAX_ARCHIVE_MEGABYTES,
+                ),
             )
         return repository.importCallerLabelFile(file.name, bytes)
     }
@@ -43,7 +50,7 @@ internal object CallerLabelFiles {
 
     private class PickedFile(
         val name: String,
-        /** Null when the file is larger than a label list may be. */
+        /** Null when the file is larger than even a database archive may be. */
         val bytes: ByteArray?,
     )
 
@@ -54,7 +61,7 @@ internal object CallerLabelFiles {
     ): PickedFile? =
         try {
             context.contentResolver.openInputStream(uri)?.let { stream ->
-                PickedFile(displayName(context, uri), stream.readBytesBounded(CallerLabelListParser.MAX_LABEL_LIST_BYTES))
+                PickedFile(displayName(context, uri), stream.readBytesBounded(CallerLabelListParser.MAX_ARCHIVE_BYTES))
             }
         } catch (e: SecurityException) {
             Log.w(TAG, "Label list file access was lost", e)

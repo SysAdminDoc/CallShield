@@ -106,6 +106,33 @@ class CallerLabelListParserTest {
         assertEquals(ExternalBlocklistFailureReason.ROW_LIMIT, reason(tooMany))
     }
 
+    @Test
+    fun `bytes that start a zip read as a YACB database, anything else as text with its own cap`() {
+        val archive =
+            YacbArchives.zip(
+                "data_slice_0.dat" to YacbArchives.community(YacbArchives.Item(12125550101, 0, 9, 0, 0, 10)),
+                "featured_slice_0.dat" to YacbArchives.featured(13105550123 to "City Pharmacy"),
+            )
+
+        val yacb = CallerLabelListParser.parseBytes(archive, SOURCE, normalize)
+
+        assertEquals("yacb", yacb.format)
+        assertEquals(
+            listOf(
+                label("+12125550101", "", CallerLabelCategory.SCAM),
+                label("+13105550123", "City Pharmacy", CallerLabelCategory.BUSINESS),
+            ),
+            yacb.labels,
+        )
+        assertEquals("csv", CallerLabelListParser.parseBytes("+12125550101,Robocaller,spam\n".toByteArray(), SOURCE, normalize).format)
+        // A text list past its 8 MB cap is refused even though an archive may be larger.
+        val oversized = ByteArray(CallerLabelListParser.MAX_LABEL_LIST_BYTES.toInt() + 1) { 'x'.code.toByte() }
+        val error = assertThrows(ExternalBlocklistValidationException::class.java) { CallerLabelListParser.parseBytes(oversized, SOURCE, normalize) }
+        assertEquals(ExternalBlocklistFailureReason.OVERSIZE, error.reason)
+        assertTrue(CallerLabelListParser.MAX_ARCHIVE_BYTES > CallerLabelListParser.MAX_LABEL_LIST_BYTES)
+        assertFalse(CallerLabelListParser.isArchive("PK".toByteArray()))
+    }
+
     private fun label(
         number: String,
         label: String,

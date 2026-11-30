@@ -996,7 +996,7 @@
     <string name="settings_external_blocklist_by_link">Or add any list by its link</string>
     <string name="settings_external_list_kind_blocklist">Blocklist</string>
     <string name="settings_external_list_kind_labels">Caller labels</string>
-    <string name="settings_caller_label_list_desc">A label list names the numbers in it. When one of them calls, the popup and the number\'s page show its label. Numbers it marks as spam, scam, telemarketer or debt collector are blocked too. Use CSV or JSON with a number, a label and an optional category on each row.</string>
+    <string name="settings_caller_label_list_desc">A label list names the numbers in it. When one of them calls, the popup and the number\'s page show its label. Numbers it marks as spam, scam, telemarketer or debt collector are blocked too. Use CSV or JSON with a number, a label and an optional category on each row. A YACB database export (sia.zip) works too.</string>
     <string name="settings_caller_label_list_url">Label list URL</string>
     <string name="settings_caller_label_import_file">Import from a file</string>
     <plurals name="settings_caller_label_preview_summary">
@@ -1067,8 +1067,8 @@
     </plurals>
     <string name="caller_label_file_default_name">Label list</string>
     <string name="caller_label_file_import_again">%1$s came from a file. Import the file again to bring its labels back.</string>
-    <string name="caller_label_file_refused">CallShield couldn\'t read %1$s as a label list. Each row needs a phone number and a label or category, in CSV or JSON.</string>
-    <string name="caller_label_file_too_big">%1$s is too big. A label list can be up to %2$d MB and 100,000 rows.</string>
+    <string name="caller_label_file_refused">CallShield couldn\'t read %1$s as a label list. Each row needs a phone number and a label or category, in CSV or JSON, or the file has to be a YACB database export (sia.zip).</string>
+    <string name="caller_label_file_too_big">%1$s is too big. A label list can be up to %2$d MB and 100,000 rows, or %3$d MB for a YACB database.</string>
     <string name="caller_label_file_unreadable">That file couldn\'t be opened. Pick it again, or copy it to the phone first.</string>
     <string name="caller_label_line">Label: %1$s, from list %2$s</string>
     <string name="external_blocklist_refresh_held">The last refresh had under half as many numbers (%1$d, down from %2$d), so the previous copy is still in use. Turn the list off and on again to accept it.</string>
