@@ -1,0 +1,15 @@
+{
+  "number": "+19075508484",
+  "type": "sms_spam",
+  "reported_at": "2026-11-30T23:28:01.803Z",
+  "source": "community_app",
+  "reporter_bucket": "b3321dd8cea6fea4",
+  "reporter_device": "6c7ba1a0393f8d61",
+  "report_id": "9a53cf1c-dcd7-416b-9bdc-0d212d72bdf0",
+  "sms_domains": [
+    "alaskapublic.org"
+  ],
+  "sms_url_indicators": [
+    "url_present"
+  ]
+}
