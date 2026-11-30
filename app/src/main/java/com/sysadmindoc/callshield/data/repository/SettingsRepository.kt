@@ -29,6 +29,7 @@ import com.sysadmindoc.callshield.data.MessageCapabilityStatus
 import com.sysadmindoc.callshield.data.NotificationScreeningSources
 import com.sysadmindoc.callshield.data.RegionRules
 import com.sysadmindoc.callshield.data.RegulatoryPrefix
+import com.sysadmindoc.callshield.data.SeniorCareSettings
 import com.sysadmindoc.callshield.data.SettingsPin
 import com.sysadmindoc.callshield.data.SpamRepository
 import com.sysadmindoc.callshield.data.model.AppReleaseNotice
@@ -185,6 +186,7 @@ class SettingsRepository(
     val enabledRegulatoryPrefixes: Flow<Set<RegulatoryPrefix>> =
         dataStore.data.map { prefs -> RegulatoryPrefix.entries.filterTo(mutableSetOf()) { it.isOn(prefs, homeRegionIso) } }
     val meetingModeEnabled: Flow<Boolean> = dataStore.data.map { it[SpamRepository.KEY_MEETING_MODE] ?: false }
+    val seniorCare: Flow<SeniorCareSettings> = dataStore.data.map { SeniorCareSettings.from(it) }
     val expectingCallUntil: Flow<Long> = dataStore.data.map { it[SpamRepository.KEY_EXPECTING_CALL_UNTIL] ?: 0L }
     val meetingModeApps: Flow<Set<String>> =
         dataStore.data.map { prefs ->
@@ -757,6 +759,11 @@ class SettingsRepository(
     ) = dataStore.edit { it[prefix.key] = enabled }
 
     suspend fun setMeetingMode(enabled: Boolean) = dataStore.edit { it[SpamRepository.KEY_MEETING_MODE] = enabled }
+
+    suspend fun setSeniorCareEnabled(enabled: Boolean) = dataStore.edit { SeniorCareSettings.setEnabled(it, enabled) }
+
+    suspend fun updateSeniorCare(change: (SeniorCareSettings) -> SeniorCareSettings) =
+        dataStore.edit { change(SeniorCareSettings.from(it)).writeTo(it) }
 
     suspend fun clearEndedExpectingCall(now: Long) =
         dataStore.edit {

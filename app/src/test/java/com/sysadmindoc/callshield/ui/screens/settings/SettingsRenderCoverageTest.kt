@@ -86,6 +86,17 @@ class SettingsRenderCoverageTest {
             "KEY_CNAP_TRUST_PATTERNS" to Control(Tab.BASIC, R.string.settings_region_cnap_rules),
             "KEY_CNAP_BLOCK_PATTERNS" to Control(Tab.BASIC, R.string.settings_region_cnap_rules),
             "KEY_POST_CALL_SCREEN" to Control(Tab.BASIC, R.string.settings_post_call_screen),
+            "KEY_SENIOR_CARE" to Control(Tab.BASIC, R.string.settings_senior_care_toggle),
+            "KEY_SENIOR_RINGER_FLOOR" to Control(Tab.BASIC, R.string.settings_senior_ringer_floor),
+            "KEY_SENIOR_RINGER_FLOOR_PERCENT" to Control(Tab.BASIC, R.string.settings_senior_ringer_floor_level),
+            "KEY_SENIOR_ESCALATING_RING" to Control(Tab.BASIC, R.string.settings_senior_escalating_ring),
+            "KEY_SENIOR_ESCALATE_AFTER_SECONDS" to Control(Tab.BASIC, R.string.settings_senior_escalate_after),
+            "KEY_SENIOR_MISSED_CALL_REMINDERS" to Control(Tab.BASIC, R.string.settings_senior_missed_call_reminders),
+            "KEY_SENIOR_REMINDER_MINUTES" to Control(Tab.BASIC, R.string.settings_senior_reminder_every),
+            "KEY_SENIOR_SPOKEN_REMINDER" to Control(Tab.BASIC, R.string.settings_senior_spoken_reminder),
+            "KEY_SENIOR_FLASH" to Control(Tab.BASIC, R.string.settings_senior_flash),
+            "KEY_SENIOR_SPEAK_CALLER" to Control(Tab.BASIC, R.string.settings_senior_speak_caller),
+            "KEY_SENIOR_STRONG_VIBRATION" to Control(Tab.BASIC, R.string.settings_senior_strong_vibration),
             "KEY_TIME_BLOCK" to Control(Tab.ADVANCED, R.string.settings_quiet_hours_toggle),
             "KEY_TIME_BLOCK_START" to Control(Tab.ADVANCED, R.string.settings_time_start),
             "KEY_TIME_BLOCK_END" to Control(Tab.ADVANCED, R.string.settings_time_end),
@@ -202,6 +213,10 @@ class SettingsRenderCoverageTest {
             SpamRepository.KEY_PUSH_ALERT,
             SpamRepository.KEY_MEETING_MODE,
             SpamRepository.KEY_AUTO_CLEANUP,
+            SpamRepository.KEY_SENIOR_CARE,
+            SpamRepository.KEY_SENIOR_RINGER_FLOOR,
+            SpamRepository.KEY_SENIOR_ESCALATING_RING,
+            SpamRepository.KEY_SENIOR_MISSED_CALL_REMINDERS,
         )
 
     private val context: Context = ApplicationProvider.getApplicationContext()
@@ -248,7 +263,7 @@ class SettingsRenderCoverageTest {
     }
 
     @Test
-    fun `Basic shows Blocking, Safety, Caregiver, Notifications and Appearance and nothing else`() {
+    fun `Basic shows Blocking, Safety, Caregiver, Notifications, Senior care and Appearance and nothing else`() {
         composeRule.setContent { CallShieldTheme { SettingsScreen(viewModel) } }
 
         // Card titles are headings. The protection level header sits above the
@@ -267,6 +282,7 @@ class SettingsRenderCoverageTest {
                 R.string.settings_safety,
                 R.string.settings_caregiver,
                 R.string.settings_notifications,
+                R.string.settings_senior_care,
                 R.string.settings_appearance,
             )
         assertEquals(basic.map(::heading), cards)

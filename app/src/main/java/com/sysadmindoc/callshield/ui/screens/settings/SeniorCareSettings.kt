@@ -1,0 +1,290 @@
+@file:Suppress("TooManyFunctions", "ktlint:standard:function-naming")
+
+package com.sysadmindoc.callshield.ui.screens.settings
+
+import android.Manifest
+import android.app.AlarmManager
+import android.app.NotificationManager
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.PhoneMissed
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.sysadmindoc.callshield.R
+import com.sysadmindoc.callshield.permissions.CallShieldPermissions
+import com.sysadmindoc.callshield.ui.MainViewModel
+import com.sysadmindoc.callshield.ui.rememberPermissionRequest
+import com.sysadmindoc.callshield.ui.theme.*
+import com.sysadmindoc.callshield.util.startActivitySafely
+import com.sysadmindoc.callshield.data.SeniorCareSettings as Aids
+
+/**
+ * Senior care: aids for someone who misses calls because the phone is too
+ * quiet, too far away or hard to see. The master switch turns on a
+ * recommended set the first time; each aid has its own switch after that.
+ * Access an aid needs shows next to it, only while it's missing.
+ */
+@Composable
+internal fun SeniorCareSettings(
+    viewModel: MainViewModel,
+    notificationAccessGranted: Boolean,
+    notificationsGranted: Boolean,
+    onEnableNotifications: () -> Unit,
+) {
+    val context = LocalContext.current
+    val aids by viewModel.seniorCare.collectAsStateWithLifecycle()
+    var access by remember(context) { mutableStateOf(SeniorAccess.read(context)) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, context) {
+        val observer =
+            LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_RESUME) access = SeniorAccess.read(context)
+            }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    val requestCallerAccess =
+        rememberPermissionRequest(R.string.settings_senior_allow_in_app_info) { access = SeniorAccess.read(context) }
+    val update: ((Aids) -> Aids) -> Unit = { change -> viewModel.updateSeniorCare(change) }
+
+    SettingsCard(stringResource(R.string.settings_senior_care)) {
+        SettingsToggle(
+            stringResource(R.string.settings_senior_care_toggle),
+            stringResource(R.string.settings_senior_care_toggle_desc),
+            Icons.Default.Elderly,
+            aids.enabled,
+            onCheckedChange = viewModel::setSeniorCare,
+        )
+        if (!aids.enabled) return@SettingsCard
+        Text(
+            stringResource(R.string.settings_senior_dnd_note),
+            style = MaterialTheme.typography.labelSmall,
+            color = CatSubtext,
+            modifier = Modifier.padding(start = 4.dp, bottom = 4.dp),
+        )
+        GradientDivider()
+        RingerFloorControls(aids, access, update, onGrant = { context.openSeniorAccess(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS) })
+        EscalatingRingControls(aids, update)
+        SettingsToggle(
+            stringResource(R.string.settings_senior_speak_caller),
+            stringResource(R.string.settings_senior_speak_caller_desc),
+            Icons.Default.RecordVoiceOver,
+            aids.speakCaller,
+        ) { on -> update { it.copy(speakCaller = on) } }
+        SettingsToggle(
+            stringResource(R.string.settings_senior_strong_vibration),
+            stringResource(R.string.settings_senior_strong_vibration_desc),
+            Icons.Default.Vibration,
+            aids.strongVibration,
+        ) { on -> update { it.copy(strongVibration = on) } }
+        SettingsToggle(
+            stringResource(R.string.settings_senior_flash),
+            stringResource(R.string.settings_senior_flash_desc),
+            Icons.Default.FlashlightOn,
+            aids.flashAlerts,
+        ) { on -> update { it.copy(flashAlerts = on) } }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            // Android's own screen and camera flash for notifications lives under
+            // Accessibility, with no public action that opens it directly.
+            SettingsLinkRow(
+                title = stringResource(R.string.settings_senior_flash_notifications),
+                value = stringResource(R.string.settings_senior_flash_notifications_where),
+                icon = Icons.Default.Accessibility,
+                stackValue = true,
+            ) { context.startActivitySafely(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+        }
+        GradientDivider()
+        ReminderControls(
+            aids = aids,
+            access = access,
+            notificationsGranted = notificationsGranted,
+            update = update,
+            onEnableNotifications = onEnableNotifications,
+        )
+        if (aids.actsOnRing && !notificationAccessGranted) {
+            SeniorAccessRow(
+                title = stringResource(R.string.settings_grant_notification_access),
+                note = stringResource(R.string.settings_senior_notification_access_note),
+                icon = Icons.Default.NotificationsActive,
+            ) { context.startActivitySafely(CallShieldPermissions.notificationAccessIntent(context)) }
+        }
+        if ((aids.speakCaller || aids.missedCallReminders) && !access.callerDetails) {
+            SeniorAccessRow(
+                title = stringResource(R.string.settings_senior_caller_access),
+                note = stringResource(R.string.settings_senior_caller_access_note),
+                icon = Icons.Default.Contacts,
+            ) { requestCallerAccess(SeniorAccess.CALLER_PERMISSIONS) }
+        }
+    }
+}
+
+@Composable
+private fun RingerFloorControls(
+    aids: Aids,
+    access: SeniorAccess,
+    update: ((Aids) -> Aids) -> Unit,
+    onGrant: () -> Unit,
+) {
+    SettingsToggle(
+        stringResource(R.string.settings_senior_ringer_floor),
+        stringResource(R.string.settings_senior_ringer_floor_desc),
+        Icons.AutoMirrored.Filled.VolumeUp,
+        aids.ringerFloor,
+    ) { on -> update { it.copy(ringerFloor = on) } }
+    if (!aids.ringerFloor) return
+    SettingsNumberStepper(
+        label = stringResource(R.string.settings_senior_ringer_floor_level),
+        valueText = stringResource(R.string.settings_senior_ringer_floor_value, aids.ringerFloorPercent),
+        value = aids.ringerFloorPercent,
+        minValue = Aids.MIN_FLOOR_PERCENT,
+        maxValue = Aids.MAX_FLOOR_PERCENT,
+        step = Aids.FLOOR_STEP_PERCENT,
+    ) { percent -> update { it.copy(ringerFloorPercent = percent) } }
+    if (!access.policy) {
+        SeniorAccessRow(
+            title = stringResource(R.string.settings_senior_dnd_access),
+            note = stringResource(R.string.settings_senior_dnd_access_note),
+            icon = Icons.Default.DoNotDisturbOn,
+            onGrant = onGrant,
+        )
+    }
+}
+
+@Composable
+private fun EscalatingRingControls(
+    aids: Aids,
+    update: ((Aids) -> Aids) -> Unit,
+) {
+    SettingsToggle(
+        stringResource(R.string.settings_senior_escalating_ring),
+        stringResource(R.string.settings_senior_escalating_ring_desc),
+        Icons.Default.NotificationsActive,
+        aids.escalatingRing,
+    ) { on -> update { it.copy(escalatingRing = on) } }
+    if (!aids.escalatingRing) return
+    SettingsNumberStepper(
+        label = stringResource(R.string.settings_senior_escalate_after),
+        valueText =
+            pluralStringResource(R.plurals.settings_senior_escalate_after_value, aids.escalateAfterSeconds, aids.escalateAfterSeconds),
+        value = aids.escalateAfterSeconds,
+        minValue = Aids.MIN_ESCALATE_AFTER_SECONDS,
+        maxValue = Aids.MAX_ESCALATE_AFTER_SECONDS,
+        step = Aids.ESCALATE_STEP_SECONDS,
+    ) { seconds -> update { it.copy(escalateAfterSeconds = seconds) } }
+}
+
+@Composable
+private fun ReminderControls(
+    aids: Aids,
+    access: SeniorAccess,
+    notificationsGranted: Boolean,
+    update: ((Aids) -> Aids) -> Unit,
+    onEnableNotifications: () -> Unit,
+) {
+    val context = LocalContext.current
+    SettingsToggle(
+        stringResource(R.string.settings_senior_missed_call_reminders),
+        stringResource(R.string.settings_senior_missed_call_reminders_desc),
+        Icons.AutoMirrored.Filled.PhoneMissed,
+        aids.missedCallReminders,
+    ) { on -> update { it.copy(missedCallReminders = on) } }
+    if (!aids.missedCallReminders) return
+    SettingsChoiceChips(
+        label = stringResource(R.string.settings_senior_reminder_every),
+        options =
+            Aids.REMINDER_MINUTE_CHOICES.map { minutes ->
+                minutes to pluralStringResource(R.plurals.settings_senior_reminder_minutes, minutes, minutes)
+            },
+        selected = aids.reminderMinutes,
+    ) { minutes -> update { it.copy(reminderMinutes = minutes) } }
+    Spacer(Modifier.height(4.dp))
+    SettingsToggle(
+        stringResource(R.string.settings_senior_spoken_reminder),
+        stringResource(R.string.settings_senior_spoken_reminder_desc),
+        Icons.Default.RecordVoiceOver,
+        aids.spokenReminder,
+    ) { on -> update { it.copy(spokenReminder = on) } }
+    if (!notificationsGranted) {
+        SeniorAccessRow(
+            title = stringResource(R.string.settings_notifications),
+            note = stringResource(R.string.settings_senior_notifications_note),
+            icon = Icons.Default.Notifications,
+            onGrant = onEnableNotifications,
+        )
+    }
+    if (!access.exactAlarms && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        SeniorAccessRow(
+            title = stringResource(R.string.settings_senior_exact_alarms),
+            note = stringResource(R.string.settings_senior_exact_alarms_note),
+            icon = Icons.Default.Alarm,
+        ) {
+            context.startActivitySafely(
+                Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${context.packageName}")),
+            )
+        }
+    }
+}
+
+/** A missing piece of access, with what it's for and a button to grant it. */
+@Composable
+private fun SeniorAccessRow(
+    title: String,
+    note: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    onGrant: () -> Unit,
+) {
+    PermissionAccessRow(
+        title = title,
+        icon = icon,
+        ready = false,
+        readyLabel = stringResource(R.string.settings_access_ready),
+        actionLabel = stringResource(R.string.settings_access_grant),
+        onAction = onGrant,
+    )
+    Text(
+        note,
+        style = MaterialTheme.typography.labelSmall,
+        color = CatPeach,
+        modifier = Modifier.padding(start = 4.dp, bottom = 6.dp),
+    )
+}
+
+private fun Context.openSeniorAccess(action: String) {
+    startActivitySafely(Intent(action))
+}
+
+/** The access senior care's aids lean on, read again each time Settings comes back to the front. */
+private data class SeniorAccess(
+    val policy: Boolean,
+    val exactAlarms: Boolean,
+    val callerDetails: Boolean,
+) {
+    companion object {
+        val CALLER_PERMISSIONS = listOf(Manifest.permission.READ_CALL_LOG, Manifest.permission.READ_CONTACTS)
+
+        fun read(context: Context): SeniorAccess =
+            SeniorAccess(
+                policy = context.getSystemService(NotificationManager::class.java)?.isNotificationPolicyAccessGranted == true,
+                exactAlarms =
+                    Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+                        context.getSystemService(AlarmManager::class.java)?.canScheduleExactAlarms() == true,
+                callerDetails = CALLER_PERMISSIONS.all { CallShieldPermissions.isPermissionGranted(context, it) },
+            )
+    }
+}

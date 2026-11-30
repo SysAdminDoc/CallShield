@@ -155,6 +155,7 @@ internal fun Preferences.toBackupSettings(): BackupSettings =
                     strictUnknown = limit.strictUnknown,
                 )
             },
+        seniorCare = BackupRestore.BackupSeniorCare.of(SeniorCareSettings.from(this)),
     )
 
 /**
@@ -394,6 +395,7 @@ internal fun BackupSettings.writeTo(preferences: MutablePreferences) {
             preferences[SpamRepository.KEY_TRUSTED_PERSON_NUMBER] = limit.trustedPersonNumber
         }
     }
+    seniorCare?.toSettings()?.writeTo(preferences)
 }
 
 /**

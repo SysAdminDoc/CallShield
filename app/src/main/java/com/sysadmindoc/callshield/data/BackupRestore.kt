@@ -237,6 +237,8 @@ object BackupRestore {
         /** The subscribed lists, or null in a backup from before they were saved. */
         val externalBlocklists: List<BackupExternalBlocklist>? = null,
         val callTimeLimit: BackupCallTimeLimit? = null,
+        /** Senior care's switches, or null in a backup from before they existed. */
+        val seniorCare: BackupSeniorCare? = null,
     )
 
     /** The call time limit and its trusted person; a blank number means nobody is set. */
@@ -248,6 +250,56 @@ object BackupRestore {
         val trustedPersonNumber: String = "",
         val strictUnknown: Boolean = false,
     )
+
+    /** Senior care as the user set it up; see [SeniorCareSettings]. */
+    @Suppress("LongParameterList")
+    data class BackupSeniorCare(
+        val enabled: Boolean = false,
+        val ringerFloor: Boolean = false,
+        val ringerFloorPercent: Int = SeniorCareSettings.DEFAULT_FLOOR_PERCENT,
+        val escalatingRing: Boolean = false,
+        val escalateAfterSeconds: Int = SeniorCareSettings.DEFAULT_ESCALATE_AFTER_SECONDS,
+        val missedCallReminders: Boolean = false,
+        val reminderMinutes: Int = SeniorCareSettings.DEFAULT_REMINDER_MINUTES,
+        val spokenReminder: Boolean = false,
+        val flashAlerts: Boolean = false,
+        val speakCaller: Boolean = false,
+        val strongVibration: Boolean = false,
+    ) {
+        fun toSettings(): SeniorCareSettings =
+            SeniorCareSettings(
+                enabled = enabled,
+                ringerFloor = ringerFloor,
+                ringerFloorPercent = ringerFloorPercent,
+                escalatingRing = escalatingRing,
+                escalateAfterSeconds = escalateAfterSeconds,
+                missedCallReminders = missedCallReminders,
+                reminderMinutes = reminderMinutes,
+                spokenReminder = spokenReminder,
+                flashAlerts = flashAlerts,
+                speakCaller = speakCaller,
+                strongVibration = strongVibration,
+            ).sanitized()
+
+        companion object {
+            fun of(settings: SeniorCareSettings): BackupSeniorCare =
+                with(settings.sanitized()) {
+                    BackupSeniorCare(
+                        enabled = enabled,
+                        ringerFloor = ringerFloor,
+                        ringerFloorPercent = ringerFloorPercent,
+                        escalatingRing = escalatingRing,
+                        escalateAfterSeconds = escalateAfterSeconds,
+                        missedCallReminders = missedCallReminders,
+                        reminderMinutes = reminderMinutes,
+                        spokenReminder = spokenReminder,
+                        flashAlerts = flashAlerts,
+                        speakCaller = speakCaller,
+                        strongVibration = strongVibration,
+                    )
+                }
+        }
+    }
 
     /**
      * A subscribed list as the user set it up. The last fetch, its counts and

@@ -355,6 +355,12 @@ fun SettingsScreen(viewModel: MainViewModel) {
                 notificationsGranted = notificationsGranted,
                 onEnableNotifications = ::requestNotifications,
             )
+            SeniorCareSettings(
+                viewModel = viewModel,
+                notificationAccessGranted = notificationAccessGranted,
+                notificationsGranted = notificationsGranted,
+                onEnableNotifications = ::requestNotifications,
+            )
             AppearanceSettings(viewModel)
         }
 

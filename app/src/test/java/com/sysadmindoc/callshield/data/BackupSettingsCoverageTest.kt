@@ -105,6 +105,7 @@ class BackupSettingsCoverageTest {
             feedMirrorUrl = "https://mirror.example/callshield/",
             externalBlocklists = listOf(BackupRestore.BackupExternalBlocklist("https://lists.example/spam.txt", "Example")),
             callTimeLimit = BackupRestore.BackupCallTimeLimit(true, 30, "all_calls", "Ann", "+15551234567", strictUnknown = true),
+            seniorCare = BackupRestore.BackupSeniorCare(),
         ).writeTo(preferences)
         return preferences.asMap().keys
     }
@@ -196,6 +197,20 @@ class BackupSettingsCoverageTest {
                         ),
                     ),
                 callTimeLimit = BackupRestore.BackupCallTimeLimit(true, 30, "all_calls", "Ann", "+15551234567", strictUnknown = true),
+                seniorCare =
+                    BackupRestore.BackupSeniorCare(
+                        enabled = true,
+                        ringerFloor = true,
+                        ringerFloorPercent = 80,
+                        escalatingRing = true,
+                        escalateAfterSeconds = 20,
+                        missedCallReminders = true,
+                        reminderMinutes = 5,
+                        spokenReminder = true,
+                        flashAlerts = true,
+                        speakCaller = true,
+                        strongVibration = true,
+                    ),
             )
         val written = mutablePreferencesOf().also { custom.sanitized().writeTo(it) }
         val restored = mutablePreferencesOf().also { written.toBackupSettings().sanitized().writeTo(it) }
@@ -258,6 +273,8 @@ class BackupSettingsCoverageTest {
                 SpamRepository.KEY_OUTGOING_CALL_HOLD to true,
                 SpamRepository.KEY_APP_THEME to "graphite",
                 SpamRepository.KEY_FEED_MIRROR_URL to "https://mirror.example/",
+                SpamRepository.KEY_SENIOR_CARE to true,
+                SpamRepository.KEY_SENIOR_REMINDER_MINUTES to 5,
             )
 
         BackupSettings().sanitized().writeTo(current)
@@ -265,6 +282,8 @@ class BackupSettingsCoverageTest {
         assertEquals(true, current[SpamRepository.KEY_OUTGOING_CALL_HOLD])
         assertEquals("graphite", current[SpamRepository.KEY_APP_THEME])
         assertEquals("https://mirror.example/", current[SpamRepository.KEY_FEED_MIRROR_URL])
+        assertEquals(true, current[SpamRepository.KEY_SENIOR_CARE])
+        assertEquals(5, current[SpamRepository.KEY_SENIOR_REMINDER_MINUTES])
     }
 
     @Test

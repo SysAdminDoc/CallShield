@@ -1,0 +1,128 @@
+package com.sysadmindoc.callshield.data
+
+import androidx.datastore.preferences.core.mutablePreferencesOf
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class SeniorCareSettingsTest {
+    @Test
+    fun `everything is off on a new install`() {
+        val settings = SeniorCareSettings.from(mutablePreferencesOf())
+
+        assertEquals(SeniorCareSettings(), settings)
+        assertFalse(settings.actsOnRing)
+        assertFalse(settings.remindMissedCalls)
+        assertEquals(60, settings.ringerFloorPercent)
+        assertEquals(2, settings.reminderMinutes)
+    }
+
+    @Test
+    fun `the first turn-on picks the recommended set and leaves the flash off`() {
+        val prefs = mutablePreferencesOf()
+
+        SeniorCareSettings.setEnabled(prefs, true)
+        val settings = SeniorCareSettings.from(prefs)
+
+        assertTrue(settings.keepRingerAudible)
+        assertTrue(settings.ringLouder)
+        assertTrue(settings.remindMissedCalls)
+        assertTrue(settings.speakReminder)
+        assertTrue(settings.announceCaller)
+        assertTrue(settings.vibrateStrongly)
+        assertFalse(settings.flash)
+    }
+
+    @Test
+    fun `turning the master off keeps the picks but nothing acts`() {
+        val prefs = mutablePreferencesOf()
+        SeniorCareSettings.setEnabled(prefs, true)
+
+        SeniorCareSettings.setEnabled(prefs, false)
+        val settings = SeniorCareSettings.from(prefs)
+
+        assertTrue(settings.ringerFloor)
+        assertTrue(settings.speakCaller)
+        assertFalse(settings.actsOnRing)
+        assertFalse(settings.remindMissedCalls)
+        assertFalse(settings.speakReminder)
+    }
+
+    @Test
+    fun `turning the master on again keeps the user's own picks`() {
+        val prefs = mutablePreferencesOf()
+        SeniorCareSettings.setEnabled(prefs, true)
+        prefs[SpamRepository.KEY_SENIOR_SPEAK_CALLER] = false
+        prefs[SpamRepository.KEY_SENIOR_FLASH] = true
+        SeniorCareSettings.setEnabled(prefs, false)
+
+        SeniorCareSettings.setEnabled(prefs, true)
+        val settings = SeniorCareSettings.from(prefs)
+
+        assertFalse(settings.announceCaller)
+        assertTrue(settings.flash)
+        assertTrue(settings.keepRingerAudible)
+    }
+
+    @Test
+    fun `an aid picked before the master was ever on is kept as the only pick`() {
+        val prefs = mutablePreferencesOf(SpamRepository.KEY_SENIOR_FLASH to true)
+
+        SeniorCareSettings.setEnabled(prefs, true)
+        val settings = SeniorCareSettings.from(prefs)
+
+        assertTrue(settings.flash)
+        assertFalse(settings.keepRingerAudible)
+        assertFalse(settings.remindMissedCalls)
+    }
+
+    @Test
+    fun `stored numbers outside the choices come back in range`() {
+        val prefs =
+            mutablePreferencesOf(
+                SpamRepository.KEY_SENIOR_RINGER_FLOOR_PERCENT to 150,
+                SpamRepository.KEY_SENIOR_ESCALATE_AFTER_SECONDS to 1,
+                SpamRepository.KEY_SENIOR_REMINDER_MINUTES to 3,
+            )
+
+        val settings = SeniorCareSettings.from(prefs)
+
+        assertEquals(100, settings.ringerFloorPercent)
+        assertEquals(5, settings.escalateAfterSeconds)
+        assertEquals(2, settings.reminderMinutes)
+        assertEquals(1, SeniorCareSettings(reminderMinutes = 0).sanitized().reminderMinutes)
+        assertEquals(5, SeniorCareSettings(reminderMinutes = 60).sanitized().reminderMinutes)
+    }
+
+    @Test
+    fun `written settings read back the same`() {
+        val settings =
+            SeniorCareSettings(
+                enabled = true,
+                ringerFloor = true,
+                ringerFloorPercent = 70,
+                escalatingRing = true,
+                escalateAfterSeconds = 15,
+                missedCallReminders = true,
+                reminderMinutes = 1,
+                spokenReminder = false,
+                flashAlerts = true,
+                speakCaller = false,
+                strongVibration = true,
+            )
+        val prefs = mutablePreferencesOf()
+
+        settings.writeTo(prefs)
+
+        assertEquals(settings, SeniorCareSettings.from(prefs))
+        assertEquals(11, prefs.asMap().size)
+    }
+
+    @Test
+    fun `a spoken reminder needs reminders on`() {
+        val settings = SeniorCareSettings(enabled = true, missedCallReminders = false, spokenReminder = true)
+
+        assertFalse(settings.speakReminder)
+    }
+}

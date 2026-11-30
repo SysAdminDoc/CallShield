@@ -39,6 +39,7 @@ import com.sysadmindoc.callshield.data.MessageCapabilitySource
 import com.sysadmindoc.callshield.data.MessageCapabilityStatus
 import com.sysadmindoc.callshield.data.RegulatoryPrefix
 import com.sysadmindoc.callshield.data.RuleConflictAnalyzer
+import com.sysadmindoc.callshield.data.SeniorCareSettings
 import com.sysadmindoc.callshield.data.SettingsPin
 import com.sysadmindoc.callshield.data.SpamHeuristics
 import com.sysadmindoc.callshield.data.SpamRepository
@@ -667,6 +668,7 @@ class MainViewModel
             )
         val postCallScreenEnabled =
             repo.postCallScreenEnabled.screenState(false)
+        val seniorCare = repo.seniorCare.screenState(SeniorCareSettings())
         val notificationScreeningPackages =
             repo.notificationScreeningPackages.screenState(
                 com.sysadmindoc.callshield.data.NotificationScreeningSources.defaultEnabledPackages,
@@ -1648,6 +1650,12 @@ class MainViewModel
         fun setRcsFilter(v: Boolean) = viewModelScope.launch(actionFailed) { repo.setRcsFilter(v) }
 
         fun setPostCallScreen(v: Boolean) = viewModelScope.launch(actionFailed) { repo.setPostCallScreen(v) }
+
+        /** The senior care master switch; the first time it's on, it turns on the recommended aids. */
+        fun setSeniorCare(enabled: Boolean) = viewModelScope.launch(actionFailed) { repo.setSeniorCareEnabled(enabled) }
+
+        fun updateSeniorCare(change: (SeniorCareSettings) -> SeniorCareSettings) =
+            viewModelScope.launch(actionFailed) { repo.updateSeniorCare(change) }
 
         fun setNotificationScreeningPackage(
             packageName: String,

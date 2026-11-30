@@ -6,6 +6,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -26,6 +27,7 @@ import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.MessageCapabilityState
 import com.sysadmindoc.callshield.data.MessageCapabilityStatus
 import com.sysadmindoc.callshield.service.ProtectionHold
+import com.sysadmindoc.callshield.ui.singleChoiceChip
 import com.sysadmindoc.callshield.ui.theme.*
 
 @Composable
@@ -130,6 +132,38 @@ internal fun SettingsNumberStepper(
                     Icons.Default.Add,
                     contentDescription = stringResource(R.string.settings_increase_value),
                     tint = if (value < maxValue) CatText else CatOverlay,
+                )
+            }
+        }
+    }
+}
+
+/** A labeled row of chips where exactly one of [options] (value to its text) is chosen. */
+@Composable
+internal fun SettingsChoiceChips(
+    label: String,
+    options: List<Pair<Int, String>>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text(label, style = MaterialTheme.typography.labelMedium, color = CatSubtext)
+        Spacer(Modifier.height(4.dp))
+        Row(modifier = Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            options.forEach { (value, text) ->
+                FilterChip(
+                    selected = value == selected,
+                    onClick = { onSelect(value) },
+                    label = { Text(text) },
+                    modifier = Modifier.singleChoiceChip(),
+                    shape = RoundedCornerShape(8.dp),
+                    colors =
+                        FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = SurfaceBright,
+                            selectedLabelColor = CatGreen,
+                            containerColor = androidx.compose.ui.graphics.Color.Transparent,
+                            labelColor = CatSubtext,
+                        ),
                 )
             }
         }

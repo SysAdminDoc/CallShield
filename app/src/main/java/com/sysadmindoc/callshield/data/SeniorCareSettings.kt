@@ -1,0 +1,130 @@
+package com.sysadmindoc.callshield.data
+
+import androidx.datastore.preferences.core.MutablePreferences
+import androidx.datastore.preferences.core.Preferences
+import kotlin.math.abs
+
+/**
+ * Senior care: aids for someone who misses calls because they can't hear or
+ * see the phone ring. Everything is off until the master switch is on. Each
+ * aid keeps its own switch, and only acts while the master is on, so turning
+ * the master off and on again brings back the same picks.
+ */
+@Suppress("LongParameterList")
+data class SeniorCareSettings(
+    val enabled: Boolean = false,
+    val ringerFloor: Boolean = false,
+    val ringerFloorPercent: Int = DEFAULT_FLOOR_PERCENT,
+    val escalatingRing: Boolean = false,
+    val escalateAfterSeconds: Int = DEFAULT_ESCALATE_AFTER_SECONDS,
+    val missedCallReminders: Boolean = false,
+    val reminderMinutes: Int = DEFAULT_REMINDER_MINUTES,
+    val spokenReminder: Boolean = false,
+    val flashAlerts: Boolean = false,
+    val speakCaller: Boolean = false,
+    val strongVibration: Boolean = false,
+) {
+    val keepRingerAudible: Boolean get() = enabled && ringerFloor
+    val ringLouder: Boolean get() = enabled && escalatingRing
+    val remindMissedCalls: Boolean get() = enabled && missedCallReminders
+    val speakReminder: Boolean get() = remindMissedCalls && spokenReminder
+    val flash: Boolean get() = enabled && flashAlerts
+    val announceCaller: Boolean get() = enabled && speakCaller
+    val vibrateStrongly: Boolean get() = enabled && strongVibration
+
+    /** Whether any aid does something while a call rings. */
+    val actsOnRing: Boolean get() = keepRingerAudible || ringLouder || flash || announceCaller || vibrateStrongly
+
+    fun sanitized(): SeniorCareSettings =
+        copy(
+            ringerFloorPercent = ringerFloorPercent.coerceIn(MIN_FLOOR_PERCENT, MAX_FLOOR_PERCENT),
+            escalateAfterSeconds = escalateAfterSeconds.coerceIn(MIN_ESCALATE_AFTER_SECONDS, MAX_ESCALATE_AFTER_SECONDS),
+            reminderMinutes = REMINDER_MINUTE_CHOICES.minBy { abs(it - reminderMinutes) },
+        )
+
+    fun writeTo(preferences: MutablePreferences) {
+        val clean = sanitized()
+        preferences[SpamRepository.KEY_SENIOR_CARE] = clean.enabled
+        preferences[SpamRepository.KEY_SENIOR_RINGER_FLOOR] = clean.ringerFloor
+        preferences[SpamRepository.KEY_SENIOR_RINGER_FLOOR_PERCENT] = clean.ringerFloorPercent
+        preferences[SpamRepository.KEY_SENIOR_ESCALATING_RING] = clean.escalatingRing
+        preferences[SpamRepository.KEY_SENIOR_ESCALATE_AFTER_SECONDS] = clean.escalateAfterSeconds
+        preferences[SpamRepository.KEY_SENIOR_MISSED_CALL_REMINDERS] = clean.missedCallReminders
+        preferences[SpamRepository.KEY_SENIOR_REMINDER_MINUTES] = clean.reminderMinutes
+        preferences[SpamRepository.KEY_SENIOR_SPOKEN_REMINDER] = clean.spokenReminder
+        preferences[SpamRepository.KEY_SENIOR_FLASH] = clean.flashAlerts
+        preferences[SpamRepository.KEY_SENIOR_SPEAK_CALLER] = clean.speakCaller
+        preferences[SpamRepository.KEY_SENIOR_STRONG_VIBRATION] = clean.strongVibration
+    }
+
+    companion object {
+        const val DEFAULT_FLOOR_PERCENT = 60
+        const val MIN_FLOOR_PERCENT = 30
+        const val MAX_FLOOR_PERCENT = 100
+        const val FLOOR_STEP_PERCENT = 10
+        const val DEFAULT_ESCALATE_AFTER_SECONDS = 10
+        const val MIN_ESCALATE_AFTER_SECONDS = 5
+        const val MAX_ESCALATE_AFTER_SECONDS = 30
+        const val ESCALATE_STEP_SECONDS = 5
+        const val DEFAULT_REMINDER_MINUTES = 2
+        val REMINDER_MINUTE_CHOICES = listOf(1, 2, 5)
+
+        /** The aids' own switches, which the master's first turn-on fills in. */
+        private val AID_SWITCHES =
+            listOf(
+                SpamRepository.KEY_SENIOR_RINGER_FLOOR,
+                SpamRepository.KEY_SENIOR_ESCALATING_RING,
+                SpamRepository.KEY_SENIOR_MISSED_CALL_REMINDERS,
+                SpamRepository.KEY_SENIOR_SPOKEN_REMINDER,
+                SpamRepository.KEY_SENIOR_FLASH,
+                SpamRepository.KEY_SENIOR_SPEAK_CALLER,
+                SpamRepository.KEY_SENIOR_STRONG_VIBRATION,
+            )
+
+        /**
+         * The set the master switch turns on. The flash stays a choice: a
+         * strobing light bothers other people in the room, and a phone lying
+         * face down can't show it anyway.
+         */
+        private val RECOMMENDED =
+            setOf(
+                SpamRepository.KEY_SENIOR_RINGER_FLOOR,
+                SpamRepository.KEY_SENIOR_ESCALATING_RING,
+                SpamRepository.KEY_SENIOR_MISSED_CALL_REMINDERS,
+                SpamRepository.KEY_SENIOR_SPOKEN_REMINDER,
+                SpamRepository.KEY_SENIOR_SPEAK_CALLER,
+                SpamRepository.KEY_SENIOR_STRONG_VIBRATION,
+            )
+
+        fun from(preferences: Preferences): SeniorCareSettings =
+            SeniorCareSettings(
+                enabled = preferences[SpamRepository.KEY_SENIOR_CARE] ?: false,
+                ringerFloor = preferences[SpamRepository.KEY_SENIOR_RINGER_FLOOR] ?: false,
+                ringerFloorPercent = preferences[SpamRepository.KEY_SENIOR_RINGER_FLOOR_PERCENT] ?: DEFAULT_FLOOR_PERCENT,
+                escalatingRing = preferences[SpamRepository.KEY_SENIOR_ESCALATING_RING] ?: false,
+                escalateAfterSeconds =
+                    preferences[SpamRepository.KEY_SENIOR_ESCALATE_AFTER_SECONDS] ?: DEFAULT_ESCALATE_AFTER_SECONDS,
+                missedCallReminders = preferences[SpamRepository.KEY_SENIOR_MISSED_CALL_REMINDERS] ?: false,
+                reminderMinutes = preferences[SpamRepository.KEY_SENIOR_REMINDER_MINUTES] ?: DEFAULT_REMINDER_MINUTES,
+                spokenReminder = preferences[SpamRepository.KEY_SENIOR_SPOKEN_REMINDER] ?: false,
+                flashAlerts = preferences[SpamRepository.KEY_SENIOR_FLASH] ?: false,
+                speakCaller = preferences[SpamRepository.KEY_SENIOR_SPEAK_CALLER] ?: false,
+                strongVibration = preferences[SpamRepository.KEY_SENIOR_STRONG_VIBRATION] ?: false,
+            ).sanitized()
+
+        /**
+         * Turns the master switch on or off. The first time it goes on, with no
+         * aid ever picked, it turns on the recommended set; after that the
+         * user's own picks stay as they are.
+         */
+        fun setEnabled(
+            preferences: MutablePreferences,
+            enabled: Boolean,
+        ) {
+            preferences[SpamRepository.KEY_SENIOR_CARE] = enabled
+            if (enabled && AID_SWITCHES.none { preferences.contains(it) }) {
+                AID_SWITCHES.forEach { preferences[it] = it in RECOMMENDED }
+            }
+        }
+    }
+}

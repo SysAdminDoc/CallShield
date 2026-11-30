@@ -585,4 +585,35 @@ class BackupRestoreTest {
         val payload = (validation as BackupRestore.RestoreValidation.Valid).payload
         assertEquals(listOf("reg_spain_400_enabled"), payload.settings?.enabledRegulatoryPrefixes)
     }
+
+    @Test
+    fun `senior care survives a backup file round trip`() {
+        val source = mutablePreferencesOf()
+        SeniorCareSettings.setEnabled(source, true)
+        source[SpamRepository.KEY_SENIOR_FLASH] = true
+        source[SpamRepository.KEY_SENIOR_RINGER_FLOOR_PERCENT] = 90
+        source[SpamRepository.KEY_SENIOR_REMINDER_MINUTES] = 1
+
+        val json = BackupRestore.backupToJson(Backup(settings = source.toBackupSettings()))
+        val validation = BackupRestore.validateBackupJson(json)
+        val restoredSettings = checkNotNull((validation as BackupRestore.RestoreValidation.Valid).payload.settings)
+        val target = mutablePreferencesOf()
+        restoredSettings.writeTo(target)
+
+        assertEquals(SeniorCareSettings.from(source), SeniorCareSettings.from(target))
+        assertTrue(SeniorCareSettings.from(target).flash)
+        assertEquals(90, target[SpamRepository.KEY_SENIOR_RINGER_FLOOR_PERCENT])
+    }
+
+    @Test
+    fun `a senior care backup with out-of-range numbers restores them in range`() {
+        val restored =
+            BackupRestore
+                .BackupSeniorCare(enabled = true, ringerFloorPercent = 5, escalateAfterSeconds = 600, reminderMinutes = 4)
+                .toSettings()
+
+        assertEquals(SeniorCareSettings.MIN_FLOOR_PERCENT, restored.ringerFloorPercent)
+        assertEquals(SeniorCareSettings.MAX_ESCALATE_AFTER_SECONDS, restored.escalateAfterSeconds)
+        assertEquals(5, restored.reminderMinutes)
+    }
 }

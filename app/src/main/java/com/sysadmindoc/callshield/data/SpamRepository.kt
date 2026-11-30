@@ -235,6 +235,19 @@ class SpamRepository(
         val KEY_MEETING_MODE = booleanPreferencesKey("meeting_mode_enabled")
         val KEY_MEETING_MODE_APPS = stringSetPreferencesKey("meeting_mode_packages")
 
+        // Senior care: aids for someone who can't hear or see the phone ring (see SeniorCareSettings).
+        val KEY_SENIOR_CARE = booleanPreferencesKey("senior_care_enabled")
+        val KEY_SENIOR_RINGER_FLOOR = booleanPreferencesKey("senior_ringer_floor")
+        val KEY_SENIOR_RINGER_FLOOR_PERCENT = intPreferencesKey("senior_ringer_floor_percent")
+        val KEY_SENIOR_ESCALATING_RING = booleanPreferencesKey("senior_escalating_ring")
+        val KEY_SENIOR_ESCALATE_AFTER_SECONDS = intPreferencesKey("senior_escalate_after_seconds")
+        val KEY_SENIOR_MISSED_CALL_REMINDERS = booleanPreferencesKey("senior_missed_call_reminders")
+        val KEY_SENIOR_REMINDER_MINUTES = intPreferencesKey("senior_reminder_minutes")
+        val KEY_SENIOR_SPOKEN_REMINDER = booleanPreferencesKey("senior_spoken_reminder")
+        val KEY_SENIOR_FLASH = booleanPreferencesKey("senior_flash_alerts")
+        val KEY_SENIOR_SPEAK_CALLER = booleanPreferencesKey("senior_speak_caller")
+        val KEY_SENIOR_STRONG_VIBRATION = booleanPreferencesKey("senior_strong_vibration")
+
         // "Expecting a call": unknown callers ring until this wall-clock time (0 = off).
         val KEY_EXPECTING_CALL_UNTIL = longPreferencesKey("expecting_call_until")
 
@@ -477,6 +490,7 @@ class SpamRepository(
     val enabledRegulatoryPrefixes: Flow<Set<RegulatoryPrefix>> = settingsRepository.enabledRegulatoryPrefixes
     val meetingModeEnabled: Flow<Boolean> = settingsRepository.meetingModeEnabled
     val meetingModeApps: Flow<Set<String>> = settingsRepository.meetingModeApps
+    val seniorCare: Flow<SeniorCareSettings> = settingsRepository.seniorCare
     val allowedRegions: Flow<Set<String>> = settingsRepository.allowedRegions
     val cnapTrustPatterns: Flow<Set<String>> = settingsRepository.cnapTrustPatterns
     val cnapBlockPatterns: Flow<Set<String>> = settingsRepository.cnapBlockPatterns
@@ -729,6 +743,10 @@ class SpamRepository(
 
     suspend fun setMeetingMode(enabled: Boolean) = settingsRepository.setMeetingMode(enabled)
 
+    suspend fun setSeniorCareEnabled(enabled: Boolean) = settingsRepository.setSeniorCareEnabled(enabled)
+
+    suspend fun updateSeniorCare(change: (SeniorCareSettings) -> SeniorCareSettings) = settingsRepository.updateSeniorCare(change)
+
     suspend fun setMeetingModeApp(
         packageName: String,
         selected: Boolean,
@@ -794,10 +812,13 @@ class SpamRepository(
 
     internal suspend fun warmScreeningCaches() = spamRepositoryImpl.warmScreeningCaches()
 
-    internal suspend fun hasActiveWhitelistEntry(normalized: String): Boolean =
-        spamRepositoryImpl.findWhitelistEntryInternal(normalized) != null ||
-            spamRepositoryImpl.findWhitelistRangeEntryInternal(lookupForms(normalized)) != null ||
-            spamRepositoryImpl.findTemporaryWhitelistEntryInternal(normalized) != null
+    internal suspend fun hasActiveWhitelistEntry(normalized: String): Boolean = activeWhitelistEntry(normalized) != null
+
+    /** The allow-list entry that lets [normalized] through now, with the description the user gave it, or null. */
+    internal suspend fun activeWhitelistEntry(normalized: String): WhitelistEntry? =
+        spamRepositoryImpl.findWhitelistEntryInternal(normalized)
+            ?: spamRepositoryImpl.findWhitelistRangeEntryInternal(lookupForms(normalized))
+            ?: spamRepositoryImpl.findTemporaryWhitelistEntryInternal(normalized)
 
     internal suspend fun editPreferences(transform: suspend (MutablePreferences) -> Unit) {
         settingsRepository.editPreferences(transform)
