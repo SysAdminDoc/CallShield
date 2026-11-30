@@ -172,6 +172,15 @@
             android:taskAffinity=""
             android:theme="@android:style/Theme.NoDisplay" />
 
+        <activity
+            android:name=".ui.PinGateActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.CallShield"
+            android:windowSoftInputMode="adjustResize" />
+
         <receiver
             android:name=".service.CallTimeLimitReceiver"
             android:exported="false" />

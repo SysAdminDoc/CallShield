@@ -179,6 +179,43 @@ class BlockingProfilesTest {
             }
         }
 
+    // ─── Which switches ask for the Settings PIN ──────────────────────
+
+    @Test
+    fun `turning any one control off weakens protection`() {
+        val on = BlockingProfiles.Settings(true, true, true, true, true, true)
+        val oneOff =
+            listOf(
+                on.copy(blockCalls = false),
+                on.copy(analyzeSms = false),
+                on.copy(blockHidden = false),
+                on.copy(aggressive = false),
+                on.copy(quietHours = false),
+                on.copy(contactsOnly = false),
+            )
+        oneOff.forEach { assertTrue(it.toString(), BlockingProfiles.weakens(on, it)) }
+        oneOff.forEach { assertFalse(it.toString(), BlockingProfiles.weakens(it, on)) }
+        assertFalse(BlockingProfiles.weakens(on, on))
+    }
+
+    @Test
+    fun `a profile that only turns things on never asks for the PIN`() {
+        val p = BlockingProfiles.Profile.entries.associateWith { it.settings }
+        val stricter =
+            listOf(
+                BlockingProfiles.Profile.OFF to BlockingProfiles.Profile.WORK,
+                BlockingProfiles.Profile.WORK to BlockingProfiles.Profile.PERSONAL,
+                BlockingProfiles.Profile.PERSONAL to BlockingProfiles.Profile.SLEEP,
+                BlockingProfiles.Profile.SLEEP to BlockingProfiles.Profile.MAX,
+                BlockingProfiles.Profile.PERSONAL to BlockingProfiles.Profile.CONTACTS_ONLY,
+            )
+        stricter.forEach { (from, to) -> assertFalse("$from to $to", BlockingProfiles.weakens(p.getValue(from), p.getValue(to))) }
+        stricter.forEach { (from, to) -> assertTrue("$to to $from", BlockingProfiles.weakens(p.getValue(to), p.getValue(from))) }
+        BlockingProfiles.Profile.entries.filter { it != BlockingProfiles.Profile.OFF }.forEach {
+            assertTrue("$it to OFF", BlockingProfiles.weakens(it.settings, BlockingProfiles.Profile.OFF.settings))
+        }
+    }
+
     // ─── Ordinal ordering ────────────────────────────────────────────
 
     @Test

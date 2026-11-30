@@ -29,6 +29,7 @@ import com.sysadmindoc.callshield.data.MessageCapabilityStatus
 import com.sysadmindoc.callshield.data.NotificationScreeningSources
 import com.sysadmindoc.callshield.data.RegionRules
 import com.sysadmindoc.callshield.data.RegulatoryPrefix
+import com.sysadmindoc.callshield.data.SettingsPin
 import com.sysadmindoc.callshield.data.SpamRepository
 import com.sysadmindoc.callshield.data.model.AppReleaseNotice
 import com.sysadmindoc.callshield.data.model.ExternalBlocklistSubscription
@@ -38,10 +39,12 @@ import com.sysadmindoc.callshield.data.remote.FeedMirror
 import com.sysadmindoc.callshield.domain.model.BlocklistSort
 import com.sysadmindoc.callshield.service.AnswerHangUpController
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 
 private val validAppThemes = setOf("system", "light", "graphite", "amoled")
 
@@ -614,6 +617,71 @@ class SettingsRepository(
         }
 
     internal suspend fun setProtectionRoleEverHeld() = privateDataStore.edit { it[SpamRepository.KEY_PROTECTION_ROLE_EVER_HELD] = true }
+
+    val settingsPinSet: Flow<Boolean> =
+        privateDataStore.data.map { it[SpamRepository.KEY_SETTINGS_PIN] != null }.distinctUntilChanged()
+
+    /** Sets or changes the Settings PIN and clears any wrong tries. Hashing takes a moment, so it runs off the main thread. */
+    suspend fun setSettingsPin(pin: String) {
+        val stored = withContext(Dispatchers.Default) { SettingsPin.hash(pin) }
+        privateDataStore.edit { preferences ->
+            preferences[SpamRepository.KEY_SETTINGS_PIN] = stored
+            preferences.remove(SpamRepository.KEY_SETTINGS_PIN_FAILURES)
+            preferences.remove(SpamRepository.KEY_SETTINGS_PIN_LOCKED_UNTIL)
+        }
+    }
+
+    /** Removes the Settings PIN and returns its stored hash, so Undo can put it back. */
+    suspend fun removeSettingsPin(): String? {
+        var removed: String? = null
+        privateDataStore.edit { preferences ->
+            removed = preferences[SpamRepository.KEY_SETTINGS_PIN]
+            preferences.remove(SpamRepository.KEY_SETTINGS_PIN)
+            preferences.remove(SpamRepository.KEY_SETTINGS_PIN_FAILURES)
+            preferences.remove(SpamRepository.KEY_SETTINGS_PIN_LOCKED_UNTIL)
+        }
+        return removed
+    }
+
+    /** Undo for [removeSettingsPin]. */
+    suspend fun restoreSettingsPin(storedHash: String) = privateDataStore.edit { it[SpamRepository.KEY_SETTINGS_PIN] = storedHash }
+
+    /** When wrong tries have locked PIN entry until, or 0 when it's open. */
+    suspend fun settingsPinLockedUntil(now: Long): Long {
+        val stored = privateDataStore.data.first()[SpamRepository.KEY_SETTINGS_PIN_LOCKED_UNTIL]
+        val until = SettingsPin.effectiveLockout(stored, now)
+        // A lockout further off than the longest one means the clock went back. Saving the
+        // capped time lets it run out an hour from now instead of moving with the clock.
+        if (stored != null && stored > until && until > 0L) {
+            privateDataStore.edit { it[SpamRepository.KEY_SETTINGS_PIN_LOCKED_UNTIL] = until }
+        }
+        return until
+    }
+
+    /** Checks [pin] against the Settings PIN, counting wrong tries and locking entry after too many. */
+    suspend fun checkSettingsPin(
+        pin: String,
+        now: Long,
+    ): SettingsPin.Check {
+        val stored = privateDataStore.data.first()[SpamRepository.KEY_SETTINGS_PIN] ?: return SettingsPin.Check.Accepted
+        val lockedUntil = settingsPinLockedUntil(now)
+        if (lockedUntil > now) return SettingsPin.Check.LockedOut(lockedUntil)
+        val right = withContext(Dispatchers.Default) { SettingsPin.matches(pin, stored) }
+        var result: SettingsPin.Check = SettingsPin.Check.Accepted
+        privateDataStore.edit { preferences ->
+            if (right) {
+                preferences.remove(SpamRepository.KEY_SETTINGS_PIN_FAILURES)
+                preferences.remove(SpamRepository.KEY_SETTINGS_PIN_LOCKED_UNTIL)
+            } else {
+                val failures = (preferences[SpamRepository.KEY_SETTINGS_PIN_FAILURES] ?: 0) + 1
+                val lockout = SettingsPin.lockoutMs(failures)
+                preferences[SpamRepository.KEY_SETTINGS_PIN_FAILURES] = failures
+                if (lockout > 0L) preferences[SpamRepository.KEY_SETTINGS_PIN_LOCKED_UNTIL] = now + lockout
+                result = SettingsPin.Check.Wrong(if (lockout > 0L) now + lockout else 0L)
+            }
+        }
+        return result
+    }
 
     suspend fun setAutoCleanup(enabled: Boolean) = dataStore.edit { it[SpamRepository.KEY_AUTO_CLEANUP] = enabled }
 

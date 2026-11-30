@@ -37,6 +37,7 @@ import com.sysadmindoc.callshield.data.AppUpdateStatus
 import com.sysadmindoc.callshield.data.FileShareIntent
 import com.sysadmindoc.callshield.service.CrashReporter
 import com.sysadmindoc.callshield.ui.MainViewModel
+import com.sysadmindoc.callshield.ui.SettingsPinGate
 import com.sysadmindoc.callshield.ui.rememberPredictiveBack
 import com.sysadmindoc.callshield.ui.screens.main.rememberNowTick
 import com.sysadmindoc.callshield.ui.screens.settings.SettingsScreen
@@ -62,7 +63,8 @@ fun MoreScreen(
             }
 
             2 -> {
-                SettingsScreen(viewModel)
+                // Every way into Settings comes through here, so this is where the caregiver PIN asks.
+                SettingsPinGate(viewModel) { SettingsScreen(viewModel) }
             }
 
             3 -> {

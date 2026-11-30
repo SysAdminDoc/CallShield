@@ -39,6 +39,7 @@ import com.sysadmindoc.callshield.data.MessageCapabilitySource
 import com.sysadmindoc.callshield.data.MessageCapabilityStatus
 import com.sysadmindoc.callshield.data.RegulatoryPrefix
 import com.sysadmindoc.callshield.data.RuleConflictAnalyzer
+import com.sysadmindoc.callshield.data.SettingsPin
 import com.sysadmindoc.callshield.data.SpamHeuristics
 import com.sysadmindoc.callshield.data.SpamRepository
 import com.sysadmindoc.callshield.data.StandingRuleConflict
@@ -1672,6 +1673,59 @@ class MainViewModel
         fun setCallTimeLimitStrictUnknown(v: Boolean) = viewModelScope.launch(actionFailed) { repo.setCallTimeLimitStrictUnknown(v) }
 
         fun setTrustedPerson(person: CallTimeLimitPolicy.TrustedPerson?) = viewModelScope.launch(actionFailed) { repo.setTrustedPerson(person) }
+
+        // Settings PIN (caregiver lock). Null until the private store has been read,
+        // so Settings never flashes open before the PIN asks, and the PIN never
+        // flashes up on a phone without one.
+        val settingsPinSet: StateFlow<Boolean?> = repo.settingsPinSet.screenState<Boolean?>(null)
+        private val _settingsUnlocked = MutableStateFlow(false)
+
+        /** Settings stays open after the PIN until the user leaves it or the app sits in the background for a while. */
+        val settingsUnlocked: StateFlow<Boolean> = _settingsUnlocked
+
+        fun unlockSettings() {
+            _settingsUnlocked.value = true
+        }
+
+        fun lockSettings() {
+            _settingsUnlocked.value = false
+        }
+
+        /** Asked at the moment of a tap, so a gate never acts on a value from before the store was read. */
+        suspend fun isSettingsPinSet(): Boolean =
+            try {
+                repo.settingsPinSet.first()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // An unreadable private store has lost the PIN's hash too; nothing could check it.
+                Log.w(TAG, "Couldn't read the Settings PIN", e)
+                false
+            }
+
+        suspend fun checkSettingsPin(pin: String): SettingsPin.Check = repo.checkSettingsPin(pin)
+
+        suspend fun settingsPinLockedUntil(): Long = repo.settingsPinLockedUntil()
+
+        /** Sets or changes the PIN. Settings, where this is done, stays open. */
+        fun setSettingsPin(pin: String) =
+            viewModelScope.launch(actionFailed) {
+                _settingsUnlocked.value = true
+                repo.setSettingsPin(pin)
+            }
+
+        /** Removes the PIN; [onRemoved] gets what Undo needs to put it back. On the view model so closing the sheet can't cut it short. */
+        fun removeSettingsPin(onRemoved: (String) -> Unit) =
+            viewModelScope.launch(actionFailed) {
+                repo.removeSettingsPin()?.let(onRemoved)
+            }
+
+        /** Undo of [removeSettingsPin]; like setting one, it keeps the Settings it was done from open. */
+        fun restoreSettingsPin(storedHash: String) =
+            viewModelScope.launch(actionFailed) {
+                _settingsUnlocked.value = true
+                repo.restoreSettingsPin(storedHash)
+            }
 
         fun setPushAlert(v: Boolean) = viewModelScope.launch(actionFailed) { repo.setPushAlert(v) }
 

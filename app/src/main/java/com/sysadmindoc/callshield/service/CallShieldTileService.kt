@@ -6,6 +6,7 @@ import android.widget.Toast
 import com.sysadmindoc.callshield.CallShieldApp
 import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.SpamRepository
+import com.sysadmindoc.callshield.ui.PinGateActivity
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
@@ -26,6 +27,9 @@ class CallShieldTileService : TileService() {
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private val toggleMutex = Mutex()
 
+    /** Opens the Settings PIN for the tapped action. Replaced in tests. */
+    internal var openPin: (String) -> Unit = { action -> PinGateActivity.openFromTile(this, action) }
+
     override fun onStartListening() {
         super.onStartListening()
         updateTile()
@@ -44,12 +48,18 @@ class CallShieldTileService : TileService() {
             // kill the whole process (and there is no DataStore self-heal
             // like the Room corruption recovery).
             try {
+                var needsPin = false
                 val held =
                     toggleMutex.withLock {
                         val repo = SpamRepository.getInstance(applicationContext)
                         val callsEnabled = repo.blockCallsEnabled.first()
                         val smsEnabled = repo.blockSmsEnabled.first()
                         val newState = !(callsEnabled || smsEnabled)
+                        // With a Settings PIN set, turning protection off asks for it first. Turning it on never does.
+                        if (!newState && repo.settingsPinSet.first()) {
+                            needsPin = true
+                            return@withLock null
+                        }
                         // Turning off during a call from someone the user doesn't know waits for it to be over.
                         listOf(ProtectionHold.Switch.BLOCK_CALLS, ProtectionHold.Switch.BLOCK_SMS)
                             .map { ProtectionHold.setSwitch(applicationContext, it, newState, repo) }
@@ -57,6 +67,7 @@ class CallShieldTileService : TileService() {
                             .firstOrNull()
                     }
                 withContext(Dispatchers.Main) {
+                    if (needsPin) openPin(PinGateActivity.ACTION_PROTECTION_OFF)
                     held?.let {
                         Toast.makeText(applicationContext, ProtectionHold.heldNotice(applicationContext, it.releaseAt), Toast.LENGTH_LONG).show()
                     }

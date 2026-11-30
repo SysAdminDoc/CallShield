@@ -7,6 +7,7 @@ import com.sysadmindoc.callshield.CallShieldApp
 import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.ExpectingCall
 import com.sysadmindoc.callshield.data.SpamRepository
+import com.sysadmindoc.callshield.ui.PinGateActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -25,6 +26,9 @@ class ExpectingCallTileService : TileService() {
         updateTile()
     }
 
+    /** Opens the Settings PIN for the tapped action. Replaced in tests. */
+    internal var openPin: (String) -> Unit = { action -> PinGateActivity.openFromTile(this, action) }
+
     /** Starts an hour, or ends the running window. Replaced in tests. */
     internal var toggleWindow: () -> Unit = {
         // The process-wide scope, so closing the shade mid-tap can't cancel the write.
@@ -33,6 +37,10 @@ class ExpectingCallTileService : TileService() {
                 val repo = SpamRepository.getInstance(applicationContext)
                 if (repo.expectingCallUntil.first() > System.currentTimeMillis()) {
                     ExpectingCallController.end(applicationContext, repo)
+                } else if (repo.settingsPinSet.first()) {
+                    // The window lets strangers ring, so with a Settings PIN set it asks for the PIN first.
+                    withContext(Dispatchers.Main) { openPin(PinGateActivity.ACTION_EXPECTING_CALL) }
+                    return@launch
                 } else {
                     ExpectingCallController.start(applicationContext, repo, ExpectingCall.Length.ONE_HOUR)
                 }

@@ -251,6 +251,13 @@ class SpamRepository(
             booleanPreferencesKey("protection_role_loss_notice_shown")
         internal val KEY_PROTECTION_ROLE_EVER_HELD =
             booleanPreferencesKey("protection_role_ever_held")
+
+        // Settings PIN (caregiver lock), in the private no-backup store only:
+        // the salted hash, the wrong tries in a row and the lockout they earned.
+        // See SettingsPin.
+        internal val KEY_SETTINGS_PIN = stringPreferencesKey("settings_pin_hash")
+        internal val KEY_SETTINGS_PIN_FAILURES = intPreferencesKey("settings_pin_failures")
+        internal val KEY_SETTINGS_PIN_LOCKED_UNTIL = longPreferencesKey("settings_pin_locked_until")
         internal val KEY_AUTO_CLEANUP = booleanPreferencesKey("auto_cleanup_enabled")
         internal val KEY_CLEANUP_DAYS = intPreferencesKey("cleanup_retention_days")
         internal val KEY_ABSTRACT_API_KEY = stringPreferencesKey("abstract_api_key")
@@ -652,6 +659,22 @@ class SpamRepository(
     internal suspend fun setProtectionRoleLossNoticeShown(shown: Boolean) = settingsRepository.setProtectionRoleLossNoticeShown(shown)
 
     internal suspend fun setProtectionRoleEverHeld() = settingsRepository.setProtectionRoleEverHeld()
+
+    /** Whether a Settings PIN is set. */
+    val settingsPinSet: Flow<Boolean> = settingsRepository.settingsPinSet
+
+    suspend fun setSettingsPin(pin: String) = settingsRepository.setSettingsPin(pin)
+
+    suspend fun removeSettingsPin(): String? = settingsRepository.removeSettingsPin()
+
+    suspend fun restoreSettingsPin(storedHash: String) = settingsRepository.restoreSettingsPin(storedHash)
+
+    suspend fun settingsPinLockedUntil(now: Long = System.currentTimeMillis()): Long = settingsRepository.settingsPinLockedUntil(now)
+
+    suspend fun checkSettingsPin(
+        pin: String,
+        now: Long = System.currentTimeMillis(),
+    ): SettingsPin.Check = settingsRepository.checkSettingsPin(pin, now)
 
     suspend fun setAutoCleanup(enabled: Boolean) = settingsRepository.setAutoCleanup(enabled)
 

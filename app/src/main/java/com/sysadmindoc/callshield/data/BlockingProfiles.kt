@@ -53,6 +53,22 @@ object BlockingProfiles {
         ),
     }
 
+    /**
+     * Whether going from [from] to [to] turns any of these controls off. Each one
+     * on is stricter, so only this asks for the Settings PIN; a profile that only
+     * turns things on never does.
+     */
+    fun weakens(
+        from: Settings,
+        to: Settings,
+    ): Boolean =
+        (from.blockCalls && !to.blockCalls) ||
+            (from.analyzeSms && !to.analyzeSms) ||
+            (from.blockHidden && !to.blockHidden) ||
+            (from.aggressive && !to.aggressive) ||
+            (from.quietHours && !to.quietHours) ||
+            (from.contactsOnly && !to.contactsOnly)
+
     /** Switches that turn screening off wait while a call from someone the user doesn't know counts. */
     suspend fun apply(
         context: Context,

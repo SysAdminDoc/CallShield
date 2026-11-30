@@ -35,7 +35,9 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -43,6 +45,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.CallTimeLimitPolicy
+import com.sysadmindoc.callshield.data.SettingsPin
 import com.sysadmindoc.callshield.permissions.CallShieldPermissions
 import com.sysadmindoc.callshield.ui.MainViewModel
 import com.sysadmindoc.callshield.ui.rememberPermissionRequest
@@ -55,6 +58,11 @@ internal const val CALL_TIME_LIMIT_STRICT_TAG = "call_time_limit_strict"
 internal const val TRUSTED_PERSON_ROW_TAG = "trusted_person_row"
 internal const val TRUSTED_PERSON_NAME_TAG = "trusted_person_name"
 internal const val TRUSTED_PERSON_NUMBER_TAG = "trusted_person_number"
+internal const val SETTINGS_PIN_ROW_TAG = "settings_pin_row"
+internal const val SETTINGS_PIN_NEW_TAG = "settings_pin_new"
+internal const val SETTINGS_PIN_REPEAT_TAG = "settings_pin_repeat"
+internal const val SETTINGS_PIN_SAVE_TAG = "settings_pin_save"
+internal const val SETTINGS_PIN_REMOVE_TAG = "settings_pin_remove"
 
 /** Ending a call needs the first; seeing calls start and who they're with needs the other two. */
 internal val CALL_TIME_LIMIT_PERMISSIONS =
@@ -82,6 +90,10 @@ internal fun CaregiverSettings(
     val snackbarScope = rememberCoroutineScope()
     val removedMessage = stringResource(R.string.trusted_person_removed)
     val undoLabel = stringResource(R.string.profile_undo)
+    val pinSet by viewModel.settingsPinSet.collectAsStateWithLifecycle()
+    var showPin by rememberSaveable { mutableStateOf(false) }
+    val pinSavedMessage = stringResource(R.string.settings_pin_saved)
+    val pinRemovedMessage = stringResource(R.string.settings_pin_removed)
 
     DisposableEffect(lifecycleOwner, context) {
         val observer =
@@ -167,8 +179,40 @@ internal fun CaregiverSettings(
                 stackValue = true,
                 onClick = { showTrustedPerson = true },
             )
-            SnackbarHost(snackbar)
         }
+        GradientDivider()
+        SettingsLinkRow(
+            title = stringResource(R.string.settings_pin),
+            value = stringResource(if (pinSet == true) R.string.settings_pin_on else R.string.settings_pin_desc),
+            icon = Icons.Default.Lock,
+            modifier = Modifier.testTag(SETTINGS_PIN_ROW_TAG),
+            stackValue = true,
+            onClick = { showPin = true },
+        )
+        SnackbarHost(snackbar)
+    }
+
+    if (showPin) {
+        SettingsPinSetupSheet(
+            pinSet = pinSet == true,
+            onSave = { pin ->
+                viewModel.setSettingsPin(pin)
+                snackbarScope.launch {
+                    snackbar.currentSnackbarData?.dismiss()
+                    snackbar.showSnackbar(pinSavedMessage)
+                }
+            },
+            onRemove = {
+                viewModel.removeSettingsPin { removed ->
+                    snackbarScope.launch {
+                        snackbar.currentSnackbarData?.dismiss()
+                        val result = snackbar.showSnackbar(pinRemovedMessage, actionLabel = undoLabel, duration = SnackbarDuration.Long)
+                        if (result == SnackbarResult.ActionPerformed) viewModel.restoreSettingsPin(removed)
+                    }
+                }
+            },
+            onDismiss = { showPin = false },
+        )
     }
 
     if (showTrustedPerson) {
@@ -377,6 +421,113 @@ private fun TrustedPersonSheet(
                     },
                     modifier = Modifier.weight(1f),
                     enabled = person != null,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Sets a new Settings PIN, typed twice, or removes the one in place. The PIN
+ * is kept in memory only while typed; the repository stores a salted hash.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SettingsPinSetupSheet(
+    pinSet: Boolean,
+    onSave: (String) -> Unit,
+    onRemove: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var pin by remember { mutableStateOf("") }
+    var repeat by remember { mutableStateOf("") }
+    val mismatch = repeat.length >= pin.length && repeat.isNotEmpty() && repeat != pin
+    val ready = SettingsPin.isValid(pin) && repeat == pin
+    val mismatchText = if (mismatch) stringResource(R.string.settings_pin_mismatch) else null
+
+    fun digits(typed: String) = typed.filter { it in '0'..'9' }.take(SettingsPin.MAX_LENGTH)
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = SurfaceBright,
+        dragHandle = { SheetDragHandle() },
+    ) {
+        Column(
+            modifier =
+                Modifier
+                    .underSheetDragHandle()
+                    .fillMaxWidth()
+                    .imePadding()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                stringResource(R.string.settings_pin),
+                style = MaterialTheme.typography.titleMedium,
+                color = CatText,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Text(stringResource(R.string.settings_pin_desc), style = MaterialTheme.typography.bodySmall, color = CatSubtext)
+            OutlinedTextField(
+                value = pin,
+                onValueChange = { pin = digits(it) },
+                label = { Text(stringResource(R.string.settings_pin_new)) },
+                singleLine = true,
+                visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Next),
+                modifier = Modifier.fillMaxWidth().testTag(SETTINGS_PIN_NEW_TAG),
+            )
+            OutlinedTextField(
+                value = repeat,
+                onValueChange = { repeat = digits(it) },
+                label = { Text(stringResource(R.string.settings_pin_repeat)) },
+                singleLine = true,
+                isError = mismatch,
+                supportingText = mismatchText?.let { msg -> { Text(msg) } },
+                visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done),
+                modifier = Modifier.fillMaxWidth().testTag(SETTINGS_PIN_REPEAT_TAG),
+            )
+            Text(stringResource(R.string.settings_pin_forgotten), style = MaterialTheme.typography.bodySmall, color = CatPeach)
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                if (pinSet) {
+                    PremiumActionButton(
+                        label = stringResource(R.string.keyword_preset_remove),
+                        icon = Icons.Default.LockOpen,
+                        color = CatRed,
+                        onClick = {
+                            onRemove()
+                            onDismiss()
+                        },
+                        modifier = Modifier.weight(1f).testTag(SETTINGS_PIN_REMOVE_TAG),
+                        outlined = true,
+                    )
+                } else {
+                    PremiumActionButton(
+                        label = stringResource(R.string.dialog_cancel),
+                        icon = Icons.Default.Close,
+                        color = CatSubtext,
+                        onClick = onDismiss,
+                        modifier = Modifier.weight(1f),
+                        outlined = true,
+                    )
+                }
+                PremiumActionButton(
+                    label = stringResource(R.string.settings_save),
+                    icon = Icons.Default.Check,
+                    color = CatGreen,
+                    onClick = {
+                        onSave(pin)
+                        onDismiss()
+                    },
+                    modifier = Modifier.weight(1f).testTag(SETTINGS_PIN_SAVE_TAG),
+                    enabled = ready,
                 )
             }
         }

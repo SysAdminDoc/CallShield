@@ -60,12 +60,15 @@ internal class IsolatedRepositoryFixture(
     /** The settings store under [repository], for tests that seed preferences directly. */
     val settingsStore = preferenceStore("settings")
 
+    /** The private no-backup store under [repository]. */
+    val privateStore = preferenceStore("private")
+
     val repository =
         SpamRepository(
             context = context,
             database = database,
             settingsDataStore = settingsStore,
-            privateSettingsDataStore = preferenceStore("private"),
+            privateSettingsDataStore = privateStore,
             externalBlocklistDataSource = externalBlocklistDataSource,
             remote = remote,
             wallClock = wallClock,

@@ -139,6 +139,7 @@ import com.sysadmindoc.callshield.ui.rememberAllowContacts
 import com.sysadmindoc.callshield.ui.rememberHomeRegion
 import com.sysadmindoc.callshield.ui.rememberPermissionRequest
 import com.sysadmindoc.callshield.ui.rememberRoleRequest
+import com.sysadmindoc.callshield.ui.rememberSettingsPinGuard
 import com.sysadmindoc.callshield.ui.suggestedExchanges
 import com.sysadmindoc.callshield.ui.theme.CatBlue
 import com.sysadmindoc.callshield.ui.theme.CatGreen
@@ -229,8 +230,10 @@ fun DashboardScreen(
     val profileFailedMessage = stringResource(R.string.profile_failed)
     val profileUndoLabel = stringResource(R.string.profile_undo)
     var profileApplying by remember { mutableStateOf(false) }
+    // Turning protection down from Home asks for the caregiver's Settings PIN when one is set.
+    val pinGuard = rememberSettingsPinGuard(viewModel)
 
-    fun selectProfile(profile: BlockingProfiles.Profile) {
+    fun applyProfileNow(profile: BlockingProfiles.Profile) {
         if (profileApplying) return
         profileApplying = true
         profileScope.launch {
@@ -250,6 +253,16 @@ fun DashboardScreen(
                 profileApplying = false
                 profileSnackbar.showSnackbar(profileFailedMessage)
             }
+        }
+    }
+
+    // Undo only puts back what was there, so it never asks for the PIN.
+    fun selectProfile(profile: BlockingProfiles.Profile) {
+        if (profileApplying) return
+        if (BlockingProfiles.weakens(currentProfileSettings, profile.settings)) {
+            pinGuard { applyProfileNow(profile) }
+        } else {
+            applyProfileNow(profile)
         }
     }
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -849,14 +862,14 @@ fun DashboardScreen(
                     label = stringResource(R.string.dashboard_block_calls),
                     checked = blockCallsEnabled && !callsHeld,
                     note = holdNote.takeIf { callsHeld },
-                ) { viewModel.setBlockCalls(it) }
+                ) { on -> if (on) viewModel.setBlockCalls(true) else pinGuard { viewModel.setBlockCalls(false) } }
                 GradientDivider(modifier = Modifier.padding(vertical = 4.dp))
                 QuickToggle(
                     icon = Icons.Default.Sms,
                     label = stringResource(R.string.dashboard_block_sms),
                     checked = blockSmsEnabled && !smsHeld,
                     note = holdNote.takeIf { smsHeld },
-                ) { viewModel.setBlockSms(it) }
+                ) { on -> if (on) viewModel.setBlockSms(true) else pinGuard { viewModel.setBlockSms(false) } }
             }
         }
 
@@ -890,7 +903,8 @@ fun DashboardScreen(
                 GradientDivider()
                 ExpectingCallRow(
                     until = expectingCallUntil,
-                    onStart = viewModel::startExpectingCall,
+                    // A window lets unknown callers ring, so it asks for the PIN; ending one never does.
+                    onStart = { length -> pinGuard { viewModel.startExpectingCall(length) } },
                     onEnd = viewModel::endExpectingCall,
                 )
                 GradientDivider()
