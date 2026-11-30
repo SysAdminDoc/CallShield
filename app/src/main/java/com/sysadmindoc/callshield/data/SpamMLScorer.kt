@@ -128,6 +128,13 @@ class SpamMLScorer
     @Inject
     constructor() {
         private val tollFreePrefixes = setOf("800", "888", "877", "866", "855", "844", "833")
+
+        /** Features that only restate the area code; see [areaNeutralScore]. */
+        private val areaCodeFeatureIndices =
+            listOf("toll_free", "high_spam_npa", "geographic_distance")
+                .map { SPAM_ML_FEATURE_NAMES.indexOf(it) }
+                .filter { it >= 0 }
+                .toIntArray()
         private val highSpamNpas =
             setOf(
                 "800",
@@ -414,7 +421,7 @@ class SpamMLScorer
         ): Boolean {
             val snap = state
             val features = extractFeaturesAtHour(number, hourOfDay) ?: return false
-            return scoreFeatures(features, snap, useLogisticFallback) >= snap.threshold
+            return areaNeutralScore(features, snap, useLogisticFallback) >= snap.threshold
         }
 
         /** Score using a specific model snapshot. */
@@ -423,7 +430,40 @@ class SpamMLScorer
             snap: ModelState,
         ): Double {
             val features = extractFeatures(number).takeIf { it.isNotEmpty() } ?: return -1.0
-            return scoreFeatures(features, snap, useLogisticFallback = false)
+            return areaNeutralScore(features, snap, useLogisticFallback = false)
+        }
+
+        /**
+         * The model's score with the area code taken out of the decision.
+         *
+         * The v3 training set drew every clean number from 20 area codes
+         * (`LEGIT_NPAS` in scripts/train_spam_model.py), so the trees and the
+         * fallback learned that a toll-free number, or one from any code in
+         * [highSpamNpas], is spam whatever its digits: every random 833, 415 or
+         * 646 number scored about 0.99, and a toll-free order-status text was
+         * blocked at 99% (discussion #9). The fallback's only real weights are
+         * those three area-code features.
+         *
+         * The same digits are scored again with toll_free, high_spam_npa and
+         * geographic_distance at their clean value, and the lower score stands.
+         * An area code alone can then never reach the threshold, while a number
+         * whose digits carry the verdict (an invalid exchange, a repeated
+         * subscriber block) still does. Measured on the shipped model,
+         * 2026-11-30: random NANP numbers flagged 10.5% before and 0.1% after,
+         * database rows 31.1% and 0.3%.
+         */
+        private fun areaNeutralScore(
+            features: DoubleArray,
+            snap: ModelState,
+            useLogisticFallback: Boolean,
+        ): Double {
+            val raw = scoreFeatures(features, snap, useLogisticFallback)
+            if (raw < 0.0) return raw
+            val neutral = features.copyOf()
+            for (index in areaCodeFeatureIndices) {
+                if (index < neutral.size) neutral[index] = 0.0
+            }
+            return minOf(raw, scoreFeatures(neutral, snap, useLogisticFallback))
         }
 
         /** Score a deterministic contract vector with either shipped model path. */

@@ -791,7 +791,8 @@ private suspend fun runTests(context: Context): List<TestResult> =
 
         // Fixed samples at fixed hours. The old spam sample scored under the model's
         // threshold, so this check failed on every phone; these hold under the tree
-        // model and its fallback (SpamMLFeatureContractTest).
+        // model (SpamMLFeatureContractTest). The shipped fallback only knows area
+        // codes, which no longer decide, so a phone stuck on it fails here.
         val mlResult =
             SpamMLScorer.isSpamAtHour(SpamMLScorer.ML_SPAM_CANARY, SpamMLScorer.ML_SPAM_CANARY_HOUR)
         results.add(

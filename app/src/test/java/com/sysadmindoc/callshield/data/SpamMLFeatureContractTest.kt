@@ -34,10 +34,14 @@ class SpamMLFeatureContractTest {
         // The old spam sample scored 0.586 against the 0.648 threshold at every
         // hour, so Protection test failed on every phone. A phone whose trees fail
         // to load scores with the logistic fallback, so both models must agree.
+        assertTrue(scorer.isSpamAtHour(SpamMLScorer.ML_SPAM_CANARY, SpamMLScorer.ML_SPAM_CANARY_HOUR, false))
         listOf(false, true).forEach { fallback ->
-            assertTrue(scorer.isSpamAtHour(SpamMLScorer.ML_SPAM_CANARY, SpamMLScorer.ML_SPAM_CANARY_HOUR, fallback))
             assertFalse(scorer.isSpamAtHour(SpamMLScorer.ML_CLEAN_CANARY, SpamMLScorer.ML_CLEAN_CANARY_HOUR, fallback))
         }
+        // The shipped fallback weighs only the three area-code features, which
+        // the model no longer decides on (SpamMLAreaCodeGuardTest), so it flags
+        // nothing and a phone stuck on it fails the check, as it should.
+        assertFalse(scorer.isSpamAtHour(SpamMLScorer.ML_SPAM_CANARY, SpamMLScorer.ML_SPAM_CANARY_HOUR, true))
         // The Python contract test checks retrains against the fixture's copy.
         val canaries = loadFixture()["protection_test_canaries"] as Map<*, *>
         val spam = canaries["spam"] as Map<*, *>
