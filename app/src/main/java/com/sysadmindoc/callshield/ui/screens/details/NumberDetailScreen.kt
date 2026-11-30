@@ -1,9 +1,7 @@
 package com.sysadmindoc.callshield.ui.screens.details
 
-import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.provider.ContactsContract
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -29,6 +27,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.BlockReasoning
+import com.sysadmindoc.callshield.data.CallerDisplayName
 import com.sysadmindoc.callshield.data.CommunityReportHistory
 import com.sysadmindoc.callshield.data.PhoneFormatter
 import com.sysadmindoc.callshield.data.SmsBodyRedactor
@@ -57,6 +56,7 @@ import com.sysadmindoc.callshield.util.copyToClipboard
 import com.sysadmindoc.callshield.util.launchViewUrlSafely
 import com.sysadmindoc.callshield.util.localizedDateTimeFormat
 import com.sysadmindoc.callshield.util.startActivitySafely
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -126,12 +126,22 @@ fun NumberDetailScreen(
             }
         }
 
-    // Contact name resolution
+    // The caller's name: a saved contact's first, then the private name the user
+    // gave the number on the trusted list (see CallerDisplayName).
     var contactName by remember(number) { mutableStateOf<String?>(null) }
+    var privateName by remember(number) { mutableStateOf<String?>(null) }
     LaunchedEffect(context.applicationContext, number) {
         contactName =
             withContext(Dispatchers.IO) {
-                lookupContactName(context.applicationContext, number)
+                CallerDisplayName.contactName(context.applicationContext, number)
+            }
+        privateName =
+            try {
+                withContext(Dispatchers.IO) { SpamRepository.getInstance(context).privateNameFor(number) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
             }
     }
 
@@ -200,8 +210,11 @@ fun NumberDetailScreen(
                 }) { Icon(Icons.Default.ContentCopy, stringResource(R.string.cd_copy), tint = CatSubtext) }
             }
             SectionHeader(stringResource(R.string.detail_phone_number), CatSubtext)
-            contactName?.let { name ->
+            CallerDisplayName.pick(contactName, privateName)?.let { name ->
                 Text(name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = CatGreen)
+                if (contactName == null) {
+                    Text(stringResource(R.string.caller_private_name_caption), style = MaterialTheme.typography.labelSmall, color = CatSubtext)
+                }
             }
             Text(
                 PhoneFormatter.formatIsolated(number),
@@ -972,15 +985,3 @@ fun TimelineRow(
         Text(value, style = MaterialTheme.typography.bodySmall, color = CatText)
     }
 }
-
-private fun lookupContactName(
-    context: Context,
-    number: String,
-): String? =
-    try {
-        val uri = Uri.withAppendedPath(ContactsContract.PhoneLookup.CONTENT_FILTER_URI, Uri.encode(number))
-        val cursor = context.contentResolver.query(uri, arrayOf(ContactsContract.PhoneLookup.DISPLAY_NAME), null, null, null)
-        cursor?.use { if (it.moveToFirst()) it.getString(0) else null }
-    } catch (_: Exception) {
-        null
-    }

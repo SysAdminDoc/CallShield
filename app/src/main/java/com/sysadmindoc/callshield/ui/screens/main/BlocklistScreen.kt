@@ -42,6 +42,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Dialpad
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material.icons.filled.FilterAlt
 import androidx.compose.material.icons.filled.PhoneDisabled
@@ -121,6 +122,7 @@ import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import com.sysadmindoc.callshield.R
+import com.sysadmindoc.callshield.data.CallerDisplayName
 import com.sysadmindoc.callshield.data.DatabaseSourceFilter
 import com.sysadmindoc.callshield.data.DatabaseTypeFilter
 import com.sysadmindoc.callshield.data.ExistingBlockRules
@@ -134,6 +136,7 @@ import com.sysadmindoc.callshield.data.RuleConflictWinner
 import com.sysadmindoc.callshield.data.StandingRuleConflict
 import com.sysadmindoc.callshield.data.StandingRuleConflictKind
 import com.sysadmindoc.callshield.data.TimeSchedule
+import com.sysadmindoc.callshield.data.TrustedListTransfer
 import com.sysadmindoc.callshield.data.model.HashWildcardRule
 import com.sysadmindoc.callshield.data.model.InboundOnlyNumber
 import com.sysadmindoc.callshield.data.model.SmsKeywordRule
@@ -187,6 +190,8 @@ internal const val BLOCKLIST_REGEX_CHECKBOX_TAG = "blocklist_regex_checkbox"
 internal const val BLOCKLIST_INBOUND_ONLY_CHECKBOX_TAG = "blocklist_inbound_only_checkbox"
 internal const val BLOCKLIST_SNACKBAR_HOST_TAG = "blocklist_snackbar_host"
 internal const val WHITELIST_RANGE_TAG = "whitelist_range"
+internal const val TRUSTED_EDIT_NAME_TAG = "trusted_edit_name"
+internal const val TRUSTED_NAME_FIELD_TAG = "trusted_name_field"
 internal const val BLOCKLIST_SELECTABLE_ROW_TAG = "blocklist_selectable_row"
 internal const val BLOCKLIST_SELECTION_BAR_TAG = "blocklist_selection_bar"
 
@@ -201,6 +206,8 @@ private data class BlocklistWorkspaceModel(
     val onPrimaryUtility: (() -> Unit)? = null,
     val secondaryUtilityLabel: String? = null,
     val onSecondaryUtility: (() -> Unit)? = null,
+    // When set, the secondary button opens a menu of these choices instead.
+    val secondaryUtilityOptions: List<Pair<String, () -> Unit>> = emptyList(),
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -254,6 +261,12 @@ fun BlocklistScreen(viewModel: MainViewModel) {
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             uri?.let { viewModel.importBlocklist(it) }
         }
+    val trustedImportLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            uri?.let { viewModel.importTrusted(it) }
+        }
+    // The trusted entry whose name is being edited, by id so a rotation keeps the dialog.
+    var renamingTrustedId by rememberSaveable { mutableStateOf<Long?>(null) }
 
     LaunchedEffect(importResult) {
         val message = importResult ?: return@LaunchedEffect
@@ -457,6 +470,17 @@ fun BlocklistScreen(viewModel: MainViewModel) {
                     accentColor = CatGreen,
                     icon = Icons.Default.CheckCircle,
                     addActionLabel = stringResource(R.string.blocklist_action_add_trusted),
+                    primaryUtilityLabel = stringResource(R.string.blocklist_action_import),
+                    onPrimaryUtility = { trustedImportLauncher.launch(TrustedListTransfer.importMimeTypes) },
+                    secondaryUtilityLabel =
+                        whitelistEntries.takeIf { it.isNotEmpty() }?.let {
+                            stringResource(R.string.blocklist_action_export)
+                        },
+                    secondaryUtilityOptions =
+                        listOf(
+                            stringResource(R.string.trusted_export_csv) to { viewModel.exportTrusted(TrustedListTransfer.FORMAT_CSV) },
+                            stringResource(R.string.trusted_export_json) to { viewModel.exportTrusted(TrustedListTransfer.FORMAT_JSON) },
+                        ),
                 )
             }
 
@@ -824,7 +848,7 @@ fun BlocklistScreen(viewModel: MainViewModel) {
                             ) {
                                 items(whitelistEntries, key = { it.id }) { entry ->
                                     SelectableRuleRow(
-                                        label = PhoneFormatter.formatIsolated(entry.number),
+                                        label = entry.name.ifBlank { PhoneFormatter.formatIsolated(entry.number) },
                                         selecting = selecting,
                                         selected = entry.id in selectedIds,
                                         onSelect = { toggleSelected(entry.id) },
@@ -838,6 +862,7 @@ fun BlocklistScreen(viewModel: MainViewModel) {
                                                 )
                                             },
                                             onToggleEmergency = { viewModel.toggleWhitelistEmergency(entry.id, !entry.isEmergency) },
+                                            onEdit = { renamingTrustedId = entry.id },
                                             onSetRange = { digits -> viewModel.setWhitelistRange(entry.id, digits) },
                                         )
                                     }
@@ -983,8 +1008,8 @@ fun BlocklistScreen(viewModel: MainViewModel) {
             existingWildcardRules = wildcardRules,
             existingHashWildcardRules = hashWildcardRules,
             onDismiss = { showWhitelistDialog = false },
-        ) { number, description, emergency ->
-            viewModel.addToWhitelist(number, description, isEmergency = emergency)
+        ) { number, name, description, emergency ->
+            viewModel.addToWhitelist(number, description, isEmergency = emergency, name = name)
             showWhitelistDialog = false
             hapticTick(context)
             val message =
@@ -994,6 +1019,23 @@ fun BlocklistScreen(viewModel: MainViewModel) {
                     numberWhitelistedMessage
                 }
             scope.launch { snackbarHost.showSnackbar(message, duration = SnackbarDuration.Short) }
+        }
+    }
+    val renaming = renamingTrustedId?.let { id -> whitelistEntries.firstOrNull { it.id == id } }
+    if (renaming != null) {
+        val nameSavedMessage = stringResource(R.string.trusted_name_saved)
+        EditTrustedNameDialog(
+            entry = renaming,
+            onDismiss = { renamingTrustedId = null },
+        ) { name, note ->
+            renamingTrustedId = null
+            hapticTick(context)
+            scope.launch {
+                val previous = viewModel.renameTrusted(renaming.id, name, note) ?: return@launch
+                snackbarHost.currentSnackbarData?.dismiss()
+                val result = snackbarHost.showSnackbar(nameSavedMessage, actionLabel = undoLabel, duration = SnackbarDuration.Short)
+                if (result == SnackbarResult.ActionPerformed) viewModel.restoreTrustedName(previous)
+            }
         }
     }
     if (showKeywordDialog) {
@@ -1051,12 +1093,32 @@ private fun BlocklistOverviewCard(
                     )
                 }
                 workspace.secondaryUtilityLabel?.let { label ->
-                    PremiumCompactButton(
-                        label = label,
-                        icon = Icons.Default.Share,
-                        color = CatGreen,
-                        onClick = { workspace.onSecondaryUtility?.invoke() },
-                    )
+                    var showOptions by remember { mutableStateOf(false) }
+                    Box {
+                        PremiumCompactButton(
+                            label = label,
+                            icon = Icons.Default.Share,
+                            color = CatGreen,
+                            onClick = {
+                                if (workspace.secondaryUtilityOptions.isEmpty()) {
+                                    workspace.onSecondaryUtility?.invoke()
+                                } else {
+                                    showOptions = true
+                                }
+                            },
+                        )
+                        DropdownMenu(expanded = showOptions, onDismissRequest = { showOptions = false }) {
+                            workspace.secondaryUtilityOptions.forEach { (optionLabel, onPick) ->
+                                DropdownMenuItem(
+                                    text = { Text(optionLabel) },
+                                    onClick = {
+                                        showOptions = false
+                                        onPick()
+                                    },
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -1601,6 +1663,7 @@ fun WhitelistItem(
     entry: WhitelistEntry,
     onRemove: () -> Unit,
     onToggleEmergency: () -> Unit,
+    onEdit: () -> Unit = {},
     onSetRange: (Int) -> Unit = {},
 ) {
     val accent = if (entry.isEmergency) CatRed else CatGreen
@@ -1629,7 +1692,12 @@ fun WhitelistItem(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Text(PhoneFormatter.formatIsolated(entry.number), fontWeight = FontWeight.SemiBold, color = CatText)
+                if (entry.name.isNotBlank()) {
+                    Text(entry.name, fontWeight = FontWeight.SemiBold, color = CatText)
+                    Text(PhoneFormatter.formatIsolated(entry.number), style = MaterialTheme.typography.bodySmall, color = CatSubtext)
+                } else {
+                    Text(PhoneFormatter.formatIsolated(entry.number), fontWeight = FontWeight.SemiBold, color = CatText)
+                }
                 if (entry.description.isNotEmpty()) {
                     Text(entry.description, style = MaterialTheme.typography.bodySmall, color = CatSubtext)
                 }
@@ -1645,6 +1713,9 @@ fun WhitelistItem(
                 if (entry.canCoverRange) {
                     WhitelistRangeControl(entry, onSetRange)
                 }
+            }
+            IconButton(onClick = onEdit, modifier = Modifier.testTag(TRUSTED_EDIT_NAME_TAG)) {
+                Icon(Icons.Default.Edit, stringResource(R.string.trusted_edit_name), tint = CatSubtext)
             }
             IconButton(
                 onClick = onToggleEmergency,
@@ -2222,9 +2293,10 @@ fun AddWhitelistDialog(
     existingWildcardRules: List<WildcardRule> = emptyList(),
     existingHashWildcardRules: List<HashWildcardRule> = emptyList(),
     onDismiss: () -> Unit,
-    onAdd: (String, String, Boolean) -> Unit,
+    onAdd: (number: String, name: String, description: String, emergency: Boolean) -> Unit,
 ) {
     var number by rememberSaveable { mutableStateOf("") }
+    var name by rememberSaveable { mutableStateOf("") }
     var description by rememberSaveable { mutableStateOf("") }
     var emergency by rememberSaveable { mutableStateOf(false) }
     val normalizedNumber = remember(number) { normalizePhoneInput(number) }
@@ -2282,6 +2354,7 @@ fun AddWhitelistDialog(
                         ),
                 )
                 conflict?.let { RuleConflictWarning(it) }
+                TrustedNameField(name) { name = it }
                 androidx.compose.material3.OutlinedTextField(
                     value = description,
                     onValueChange = { description = it },
@@ -2294,7 +2367,7 @@ fun AddWhitelistDialog(
                     keyboardActions =
                         androidx.compose.foundation.text.KeyboardActions(
                             onDone = {
-                                if (canConfirm) onAdd(normalizedNumber, description.trim(), emergency)
+                                if (canConfirm) onAdd(normalizedNumber, name.trim(), description.trim(), emergency)
                             },
                         ),
                     colors =
@@ -2340,8 +2413,88 @@ fun AddWhitelistDialog(
                     },
                 icon = if (emergency) Icons.Default.PriorityHigh else Icons.Default.CheckCircle,
                 color = if (emergency) CatRed else CatGreen,
-                onClick = { onAdd(normalizedNumber, description.trim(), emergency) },
+                onClick = { onAdd(normalizedNumber, name.trim(), description.trim(), emergency) },
                 enabled = canConfirm,
+            )
+        },
+        dismissButton = {
+            androidx.compose.material3.TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.dialog_cancel), color = CatSubtext)
+            }
+        },
+    )
+}
+
+/** The private name a trusted caller shows under, capped as the repository stores it. */
+@Composable
+private fun TrustedNameField(
+    name: String,
+    onNameChange: (String) -> Unit,
+) {
+    androidx.compose.material3.OutlinedTextField(
+        value = name,
+        onValueChange = { onNameChange(it.take(CallerDisplayName.MAX_NAME_LENGTH)) },
+        label = { Text(stringResource(R.string.trusted_name_label)) },
+        supportingText = { Text(stringResource(R.string.trusted_name_supporting), color = CatSubtext) },
+        singleLine = true,
+        modifier = Modifier.testTag(TRUSTED_NAME_FIELD_TAG),
+        keyboardOptions =
+            androidx.compose.foundation.text.KeyboardOptions(
+                capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Words,
+                imeAction = androidx.compose.ui.text.input.ImeAction.Next,
+            ),
+        colors =
+            androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = CatGreen,
+                cursorColor = CatGreen,
+            ),
+    )
+}
+
+/** Edits a trusted entry's private name and note. Saving is immediate; the snackbar offers Undo. */
+@Composable
+internal fun EditTrustedNameDialog(
+    entry: WhitelistEntry,
+    onDismiss: () -> Unit,
+    onSave: (name: String, note: String) -> Unit,
+) {
+    var name by rememberSaveable(entry.id) { mutableStateOf(entry.name) }
+    var note by rememberSaveable(entry.id) { mutableStateOf(entry.description) }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = com.sysadmindoc.callshield.ui.theme.SurfaceBright,
+        title = { Text(stringResource(R.string.trusted_edit_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(PhoneFormatter.formatIsolated(entry.number), fontWeight = FontWeight.SemiBold, color = CatText)
+                TrustedNameField(name) { name = it }
+                androidx.compose.material3.OutlinedTextField(
+                    value = note,
+                    onValueChange = { note = it },
+                    label = { Text(stringResource(R.string.dialog_description)) },
+                    singleLine = true,
+                    keyboardOptions =
+                        androidx.compose.foundation.text.KeyboardOptions(
+                            imeAction = androidx.compose.ui.text.input.ImeAction.Done,
+                        ),
+                    keyboardActions =
+                        androidx.compose.foundation.text.KeyboardActions(
+                            onDone = { onSave(name.trim(), note.trim()) },
+                        ),
+                    colors =
+                        androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = CatGreen,
+                            cursorColor = CatGreen,
+                        ),
+                )
+            }
+        },
+        confirmButton = {
+            PremiumActionButton(
+                label = stringResource(R.string.settings_save),
+                icon = Icons.Default.Check,
+                color = CatGreen,
+                onClick = { onSave(name.trim(), note.trim()) },
             )
         },
         dismissButton = {

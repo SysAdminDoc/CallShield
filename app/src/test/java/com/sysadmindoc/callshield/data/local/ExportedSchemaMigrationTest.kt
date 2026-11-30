@@ -70,6 +70,26 @@ class ExportedSchemaMigrationTest {
         assertEquals("", failures.joinToString("\n"))
     }
 
+    @Test
+    fun `a trusted caller from before private names keeps its row, with no name yet`() {
+        val before = TRUSTED_NAME_VERSION - 1
+        context.deleteDatabase(TEST_DB)
+        createFromSchema(before, exportedSchemas().getValue(before))
+        val database =
+            AppDatabase
+                .builder(context, TEST_DB)
+                .setJournalMode(RoomDatabase.JournalMode.TRUNCATE)
+                .build()
+        try {
+            val sqlite = database.openHelper.writableDatabase
+            assertEquals("whitelist rows", "3", sqlite.single("SELECT COUNT(*) FROM whitelist"))
+            assertEquals("rows with an empty name", "3", sqlite.single("SELECT COUNT(*) FROM whitelist WHERE name = ''"))
+            assertEquals("seed", sqlite.single("SELECT description FROM whitelist WHERE id = 1"))
+        } finally {
+            database.close()
+        }
+    }
+
     private fun migrateFrom(
         version: Int,
         schema: JsonObject,
@@ -312,6 +332,9 @@ class ExportedSchemaMigrationTest {
         /** MIGRATION_14_15 adds reasonCode and backfills it from matchReason. */
         const val REASON_CODE_VERSION = 15
         const val SEEDED_MATCH_REASON = "heuristic"
+
+        /** MIGRATION_22_23 gives trusted entries a private name, empty for every existing row. */
+        const val TRUSTED_NAME_VERSION = 23
 
         /**
          * Identity hash of every schema version that has shipped. Add the new

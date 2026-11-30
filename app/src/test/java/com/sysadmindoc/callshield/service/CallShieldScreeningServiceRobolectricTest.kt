@@ -76,6 +76,7 @@ class CallShieldScreeningServiceRobolectricTest {
     private val outgoingWarnings = mutableListOf<OutgoingRiskWarning>()
     private val incomingOverlays = mutableListOf<Triple<String, Int, String>>()
     private val overlayLiveLookups = mutableListOf<Boolean>()
+    private val overlayIdentities = mutableListOf<CallerOverlayIdentity>()
     private val withdrawnOverlays = mutableListOf<String>()
 
     @Before
@@ -113,11 +114,13 @@ class CallShieldScreeningServiceRobolectricTest {
         outgoingWarnings.clear()
         incomingOverlays.clear()
         overlayLiveLookups.clear()
+        overlayIdentities.clear()
         OutgoingRiskPolicy.resetForTests()
         service.outgoingWarningLauncher = { _, warning -> outgoingWarnings += warning }
-        service.incomingOverlayLauncher = { _, number, confidence, reason, liveEnrichment ->
+        service.incomingOverlayLauncher = { _, number, confidence, reason, liveEnrichment, identity ->
             incomingOverlays += Triple(number, confidence, reason)
             overlayLiveLookups += liveEnrichment
+            overlayIdentities += identity
         }
         withdrawnOverlays.clear()
         service.incomingOverlayWithdrawer = { _, number -> withdrawnOverlays += number }
@@ -250,6 +253,33 @@ class CallShieldScreeningServiceRobolectricTest {
         } finally {
             SpamHeuristics.updateCommunityWatch(emptyList())
         }
+    }
+
+    @Test
+    fun `a trusted caller with a private name gets the popup with that name, even with no area code`() {
+        val trusted = "+33412345670"
+        runBlocking { repository.addToWhitelist(trusted, name = "Mom's caregiver") }
+
+        service.onScreenCall(callDetails(trusted))
+
+        assertFalse(awaitResponse().disallowCall)
+        assertEquals(listOf(Triple(trusted, 0, "")), incomingOverlays)
+        assertEquals(listOf(CallerOverlayIdentity(name = "Mom's caregiver")), overlayIdentities)
+    }
+
+    @Test
+    fun `a saved contact's name wins, so a private name never reaches the popup`() {
+        val trusted = "+33412345671"
+        runBlocking {
+            repository.setContactWhitelist(false)
+            repository.addToWhitelist(trusted, name = "Plumber")
+        }
+        service.contactLookup = { _, _, _ -> true }
+
+        service.onScreenCall(callDetails(trusted))
+
+        assertFalse(awaitResponse().disallowCall)
+        assertTrue(overlayIdentities.none { it.isNotEmpty() })
     }
 
     @Test

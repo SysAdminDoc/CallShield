@@ -94,8 +94,11 @@ internal class WhitelistChecker(
             ctx.lookupForms.firstNotNullOfOrNull { repo.findWhitelistEntryInternal(it) }
                 ?: repo.findWhitelistRangeEntryInternal(ctx.lookupForms)
                 ?: return null
+        // The private name rides in the description, so the overlay can name
+        // the caller without a second lookup inside the screening deadline.
         return BlockResult.allow(
             matchSource = if (entry.isEmergency) "emergency_contact" else "manual_whitelist",
+            description = entry.name,
             ruleId = entry.id,
         )
     }

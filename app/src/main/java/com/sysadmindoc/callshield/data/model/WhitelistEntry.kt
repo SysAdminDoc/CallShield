@@ -21,6 +21,11 @@ import androidx.room.PrimaryKey
  * from it only in its last 2 or 3 digits, for a practice or office that calls
  * from a block of lines. 0, the default, allows the exact number only.
  * Schema added in DB v19.
+ *
+ * [name] is the user's own private name for the caller ("Mom's caregiver",
+ * "Plumber"). It shows wherever the app names a caller, below a device
+ * contact name (see [com.sysadmindoc.callshield.data.CallerDisplayName]).
+ * [description] stays a free-form note. Schema added in DB v23.
  */
 @Entity(
     tableName = "whitelist",
@@ -37,6 +42,7 @@ data class WhitelistEntry(
     val isEmergency: Boolean = false,
     val expiresAt: Long? = null,
     val rangeDigits: Int = 0,
+    val name: String = "",
 ) {
     fun isExpired(now: Long = System.currentTimeMillis()): Boolean = expiresAt != null && expiresAt <= now
 

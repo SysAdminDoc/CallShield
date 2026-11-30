@@ -85,7 +85,8 @@ class ManageBlocklistUseCase
             description: String = "",
             isEmergency: Boolean = false,
             rangeDigits: Int? = null,
-        ) = repository.addToWhitelist(number, description, isEmergency, rangeDigits)
+            name: String? = null,
+        ) = repository.addToWhitelist(number, description, isEmergency, rangeDigits, name)
 
         suspend fun removeFromWhitelist(entry: WhitelistEntry) = repository.removeFromWhitelist(entry)
 

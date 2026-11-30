@@ -112,8 +112,8 @@ internal object CorruptionRescue {
                     BackupNumber(it.getString(0), it.getString(1), it.getString(2), it.longOrNull(3))
                 },
             whitelistNumbers =
-                readRows(db, "SELECT number, description, isEmergency, expiresAt, rangeDigits FROM whitelist") {
-                    BackupWhitelist(it.getString(0), it.getString(1), it.getInt(2) != 0, it.longOrNull(3), it.getInt(4))
+                readRows(db, "SELECT number, description, isEmergency, expiresAt, rangeDigits, ${whitelistNameColumn(db)} FROM whitelist") {
+                    BackupWhitelist(it.getString(0), it.getString(1), it.getInt(2) != 0, it.longOrNull(3), it.getInt(4), it.getString(5).orEmpty())
                 },
             wildcardRules =
                 readRows(
@@ -158,6 +158,14 @@ internal object CorruptionRescue {
         }
 
     private fun Cursor.longOrNull(column: Int): Long? = if (isNull(column)) null else getLong(column)
+
+    /** The private-name column, or an empty literal for a database from before v23 that has none. */
+    private fun whitelistNameColumn(db: SupportSQLiteDatabase): String {
+        val hasName =
+            readRows(db, "PRAGMA table_info(whitelist)") { it.getString(it.getColumnIndexOrThrow("name")) }
+                .contains("name")
+        return if (hasName) "name" else "''"
+    }
 
     private fun merge(
         first: Backup,

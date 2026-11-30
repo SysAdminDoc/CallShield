@@ -13,7 +13,7 @@ import com.sysadmindoc.callshield.data.PhoneIdentityCanonicalizer
 import com.sysadmindoc.callshield.data.model.*
 
 /** Single source of truth for the Room database version. */
-const val DB_VERSION = 22
+const val DB_VERSION = 23
 private const val DB_VERSION_9 = 9
 private const val DB_VERSION_10 = 10
 private const val DB_VERSION_11 = 11
@@ -28,6 +28,7 @@ private const val DB_VERSION_19 = 19
 private const val DB_VERSION_20 = 20
 private const val DB_VERSION_21 = 21
 private const val DB_VERSION_22 = 22
+private const val DB_VERSION_23 = 23
 
 /**
  * v5 → v6: Add `isEmergency INTEGER NOT NULL DEFAULT 0` to the whitelist
@@ -319,6 +320,14 @@ val MIGRATION_21_22 =
         }
     }
 
+/** v22 -> v23: a private name the user gives a trusted caller. */
+val MIGRATION_22_23 =
+    object : Migration(DB_VERSION_22, DB_VERSION_23) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE whitelist ADD COLUMN name TEXT NOT NULL DEFAULT ''")
+        }
+    }
+
 private fun reasonCodeSql(column: String): String =
     """
     CASE
@@ -432,6 +441,7 @@ abstract class AppDatabase : RoomDatabase() {
                     MIGRATION_19_20,
                     MIGRATION_20_21,
                     MIGRATION_21_22,
+                    MIGRATION_22_23,
                 )
 
         /** SQLite corruption messages that a rebuild can recover from. */

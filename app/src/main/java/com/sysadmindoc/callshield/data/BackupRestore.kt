@@ -57,6 +57,9 @@ import java.util.UUID
  *   older reader ignores those too. The settings block may also carry
  *   `callTimeLimit`, the call time limit and its trusted person; an older
  *   reader ignores it, and a backup without it leaves the phone's alone.
+ *   A whitelist entry may also carry `name`, the private name the user gave
+ *   the caller; an older reader ignores it, and an entry without it keeps
+ *   the name a local entry for the number already has.
  *   The reader accepts v1-v9; the writer emits v9.
  *   Older backups that don't carry schedule fields are restored with
  *   all-zeros — the Kotlin defaults on [WildcardRule] and
@@ -134,6 +137,7 @@ object BackupRestore {
         val isEmergency: Boolean = false,
         val expiresAt: Long? = null,
         val rangeDigits: Int = 0,
+        val name: String = "",
     )
 
     data class BackupWildcard(
@@ -466,7 +470,7 @@ object BackupRestore {
         val whitelist =
             if (BackupSection.WHITELIST in sections) {
                 dao.getAllWhitelist().first().map {
-                    BackupWhitelist(it.number, it.description, it.isEmergency, it.expiresAt, it.rangeDigits)
+                    BackupWhitelist(it.number, it.description, it.isEmergency, it.expiresAt, it.rangeDigits, it.name)
                 }
             } else {
                 emptyList()
@@ -958,6 +962,8 @@ object BackupRestore {
                                 // before: a block this restore just wrote doesn't count
                                 // as the phone's own.
                                 keepLocal = w.number !in blockedByRestore,
+                                // A backup from before names has none; that keeps a local one.
+                                name = w.name.takeIf { it.isNotBlank() },
                             )
                         if (applied) whitelistRestored++
                     }
@@ -1306,6 +1312,7 @@ object BackupRestore {
                 number = it,
                 description = description.trim(),
                 rangeDigits = rangeDigits.takeIf { digits -> digits in WhitelistEntry.RANGE_DIGIT_OPTIONS } ?: 0,
+                name = CallerDisplayName.sanitize(name),
             )
         }
     }

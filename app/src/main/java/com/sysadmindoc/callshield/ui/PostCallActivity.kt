@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
 import com.sysadmindoc.callshield.CallShieldApp
 import com.sysadmindoc.callshield.R
+import com.sysadmindoc.callshield.data.CallerDisplayName
 import com.sysadmindoc.callshield.data.PhoneFormatter
 import com.sysadmindoc.callshield.data.SpamRepository
 import com.sysadmindoc.callshield.service.SpamActionReceiver
@@ -66,6 +67,7 @@ import com.sysadmindoc.callshield.ui.theme.PremiumIconTile
 import com.sysadmindoc.callshield.util.filterAsciiDigits
 import com.sysadmindoc.callshield.util.normalizePhoneNumberInput
 import com.sysadmindoc.callshield.util.startActivitySafely
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -75,6 +77,7 @@ import kotlinx.coroutines.withContext
 class PostCallActivity : AppCompatActivity() {
     private lateinit var details: PostCallDetails
     private var appTheme by mutableStateOf(AppThemeMode.Amoled)
+    private var callerName by mutableStateOf<String?>(null)
     private var contentInstalled = false
 
     override fun attachBaseContext(newBase: Context) {
@@ -117,6 +120,16 @@ class PostCallActivity : AppCompatActivity() {
 
             installContent()
 
+            callerName =
+                try {
+                    withContext(Dispatchers.IO) { CallerDisplayName.resolve(applicationContext, repository, details.number) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w(TAG, "Unable to read the caller's name", e)
+                    null
+                }
+
             appTheme =
                 runCatching { AppThemeMode.fromStorage(repository.appTheme.first()) }
                     .onFailure { Log.w(TAG, "Unable to read app theme", it) }
@@ -131,6 +144,7 @@ class PostCallActivity : AppCompatActivity() {
             CallShieldTheme(themeMode = appTheme) {
                 PostCallScreen(
                     details = details,
+                    callerName = callerName,
                     onMarkSpam = ::markSpam,
                     onCallBack = ::callBack,
                     onAddContact = ::addContact,
@@ -303,6 +317,7 @@ internal object PostCallIntentParser {
 @Composable
 internal fun PostCallScreen(
     details: PostCallDetails,
+    callerName: String? = null,
     onMarkSpam: () -> Unit,
     onCallBack: () -> Unit,
     onAddContact: () -> Unit,
@@ -329,7 +344,7 @@ internal fun PostCallScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 PostCallHeader()
-                PostCallDetailsCard(details)
+                PostCallDetailsCard(details, callerName)
             }
             PostCallActions(onMarkSpam, onCallBack, onAddContact, onDismiss)
         }
@@ -337,7 +352,10 @@ internal fun PostCallScreen(
 }
 
 @Composable
-private fun PostCallDetailsCard(details: PostCallDetails) {
+private fun PostCallDetailsCard(
+    details: PostCallDetails,
+    callerName: String?,
+) {
     PremiumCard(accentColor = CatBlue, modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(14.dp),
@@ -348,6 +366,14 @@ private fun PostCallDetailsCard(details: PostCallDetails) {
                 style = MaterialTheme.typography.labelLarge,
                 color = CatSubtext,
             )
+            callerName?.let { name ->
+                Text(
+                    name,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = CatGreen,
+                )
+            }
             Text(
                 PhoneFormatter.formatIsolated(details.number),
                 style = MaterialTheme.typography.headlineSmall,

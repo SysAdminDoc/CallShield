@@ -25,6 +25,7 @@ import com.sysadmindoc.callshield.data.BlocklistExporter
 import com.sysadmindoc.callshield.data.CallCategory
 import com.sysadmindoc.callshield.data.CallTimeLimitPolicy
 import com.sysadmindoc.callshield.data.CallbackDetector
+import com.sysadmindoc.callshield.data.CallerDisplayName
 import com.sysadmindoc.callshield.data.CategoryCallAction
 import com.sysadmindoc.callshield.data.CommunityContributor
 import com.sysadmindoc.callshield.data.ContactGroup
@@ -45,6 +46,7 @@ import com.sysadmindoc.callshield.data.SpamHeuristics
 import com.sysadmindoc.callshield.data.SpamRepository
 import com.sysadmindoc.callshield.data.StandingRuleConflict
 import com.sysadmindoc.callshield.data.TimeSchedule
+import com.sysadmindoc.callshield.data.TrustedListTransfer
 import com.sysadmindoc.callshield.data.checker.PipelineTrace
 import com.sysadmindoc.callshield.data.model.BlockedCall
 import com.sysadmindoc.callshield.data.model.BlockedCallGroup
@@ -404,6 +406,13 @@ class MainViewModel
             repo
                 .getAllWhitelist()
                 .screenState(emptyList())
+
+        /** Stored number to the private name the user gave it, for the logs. */
+        val privateNames: StateFlow<Map<String, String>> =
+            repo
+                .getAllWhitelist()
+                .map(CallerDisplayName::namesByNumber)
+                .screenState(emptyMap())
 
         /** Numbers the user says never call them, newest first. */
         val inboundOnlyNumbers: StateFlow<List<InboundOnlyNumber>> =
@@ -1299,8 +1308,45 @@ class MainViewModel
             number: String,
             description: String = "",
             isEmergency: Boolean = false,
+            name: String? = null,
         ) {
-            viewModelScope.launch(actionFailed) { manageBlocklist.addToWhitelist(number, description, isEmergency) }
+            viewModelScope.launch(actionFailed) { manageBlocklist.addToWhitelist(number, description, isEmergency, name = name) }
+        }
+
+        /**
+         * Give a trusted entry a private name and note. Returns the entry as it
+         * was once the write lands, for the Undo; null when it's gone or failed.
+         */
+        suspend fun renameTrusted(
+            id: Long,
+            name: String,
+            note: String,
+        ): WhitelistEntry? =
+            try {
+                repo.setWhitelistName(id, name, note)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Naming a trusted caller failed", e)
+                Toast.makeText(appContext, appContext.getString(R.string.action_failed), Toast.LENGTH_LONG).show()
+                null
+            }
+
+        /** Undo [renameTrusted]: the name and note go back to what [previous] had. */
+        fun restoreTrustedName(previous: WhitelistEntry) =
+            launchUndo("a trusted name") { repo.setWhitelistName(previous.id, previous.name, previous.description) }
+
+        fun exportTrusted(format: String) {
+            launchExport {
+                val entries = repo.getPermanentWhitelist()
+                TrustedListTransfer.exportAndShare(appContext, entries, format)
+            }
+        }
+
+        fun importTrusted(uri: Uri) {
+            viewModelScope.launch(actionFailed) {
+                _importResult.value = TrustedListTransfer.importFromUri(appContext, repo, uri)
+            }
         }
 
         fun removeFromWhitelist(entry: WhitelistEntry) {

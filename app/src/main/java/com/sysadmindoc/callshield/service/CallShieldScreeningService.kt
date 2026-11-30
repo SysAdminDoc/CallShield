@@ -76,9 +76,9 @@ class CallShieldScreeningService : CallScreeningService() {
         }
 
     /** Kept injectable so the RTT contract can prove that no overlay is launched. */
-    internal var incomingOverlayLauncher: (android.content.Context, String, Int, String, Boolean) -> Unit =
-        { context, number, confidence, reason, liveEnrichment ->
-            CallerIdOverlayService.startIncoming(context, number, confidence, reason, liveEnrichment)
+    internal var incomingOverlayLauncher: (android.content.Context, String, Int, String, Boolean, CallerOverlayIdentity) -> Unit =
+        { context, number, confidence, reason, liveEnrichment, identity ->
+            CallerIdOverlayService.startIncoming(context, number, confidence, reason, liveEnrichment, identity)
         }
 
     /** Kept injectable so a test can see which calls take their overlay back. */
@@ -345,13 +345,15 @@ class CallShieldScreeningService : CallScreeningService() {
         } else {
             // Unknown non-contact caller — area-code-only caller ID overlay.
             // A number other users reported gets it even with no area code
-            // to name, since the popup is where its label shows.
+            // to name, since the popup is where its label shows, and so does
+            // a trusted caller the user gave a private name.
+            val identity = overlayIdentity(appContext, heuristics, number, result)
             val location =
                 AreaCodeLookup.lookup(number, PhoneIdentityCanonicalizer.cachedFromContext(appContext).homeRegionIso)
                     ?: "".takeIf { heuristics().communityWatchReporterCount(appContext, number) >= SpamHeuristics.COMMUNITY_WATCH_MIN_REPORTERS }
-            if (location != null) {
+            if (location != null || identity.isNotEmpty()) {
                 try {
-                    incomingOverlayLauncher(appContext, number, 0, location, false)
+                    incomingOverlayLauncher(appContext, number, 0, location.orEmpty(), false, identity)
                 } catch (_: Exception) {
                 }
             }
@@ -377,7 +379,7 @@ class CallShieldScreeningService : CallScreeningService() {
                                 ?.let(ContactGroupCatalog::preserveScope),
                         )
                     ) {
-                        NotificationHelper.notifyAfterCall(appContext, number)
+                        NotificationHelper.notifyAfterCall(appContext, number, repository.privateNameFor(number))
                     }
                 } catch (failure: CancellationException) {
                     throw failure
@@ -386,6 +388,25 @@ class CallShieldScreeningService : CallScreeningService() {
                 }
             }
         }
+    }
+
+    /**
+     * Who the overlay names besides the number. A trusted entry's private name
+     * comes with the check's result, so naming the caller costs no query. A
+     * saved contact's name wins (see CallerDisplayName): the dialer already
+     * shows it, so the private name stays off the overlay for a contact.
+     */
+    private fun overlayIdentity(
+        appContext: android.content.Context,
+        heuristics: SpamHeuristics,
+        number: String,
+        result: SpamCheckResult,
+    ): CallerOverlayIdentity {
+        val privateName =
+            result.description
+                .takeIf { result.matchSource in TRUSTED_MATCH_SOURCES && it.isNotBlank() }
+                ?.takeUnless { contactLookup?.invoke(appContext, number, null) ?: heuristics.isInContacts(appContext, number) }
+        return CallerOverlayIdentity(name = privateName.orEmpty())
     }
 
     private fun handleOutgoingCall(callDetails: Call.Details) {
@@ -760,6 +781,9 @@ class CallShieldScreeningService : CallScreeningService() {
 
     companion object {
         private const val TAG = "CallShieldScreening"
+
+        /** Allows that come from the user's trusted list, whose result carries the private name. */
+        private val TRUSTED_MATCH_SOURCES = setOf("manual_whitelist", "emergency_contact")
         private const val SCREENING_TIMEOUT_MS = 4_500L
 
         /** An uncontended queue write takes a few milliseconds. */

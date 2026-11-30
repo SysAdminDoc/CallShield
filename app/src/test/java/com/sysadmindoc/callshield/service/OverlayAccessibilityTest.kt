@@ -55,6 +55,7 @@ class OverlayAccessibilityTest {
     @Test
     fun `text is at least 14sp and only the number sets its own size`() {
         assertTrue(OVERLAY_TEXT_SP >= 14f)
+        assertTrue(OVERLAY_NAME_SP >= OVERLAY_TEXT_SP)
         assertTrue(OVERLAY_TOUCH_TARGET_DP >= 48f)
         val literalSizes = Regex("""textSize = (\d+(?:\.\d+)?)f""").findAll(source).map { it.groupValues[1].toFloat() }.toList()
         assertEquals("only the 24sp number may set a literal size", listOf(24f), literalSizes)

@@ -159,8 +159,9 @@ class SpamRepositoryAdapter(
         description: String,
         isEmergency: Boolean,
         rangeDigits: Int?,
+        name: String?,
     ) {
-        repository.addToWhitelist(number, description, isEmergency, rangeDigits = rangeDigits)
+        repository.addToWhitelist(number, description, isEmergency, rangeDigits = rangeDigits, name = name)
     }
 
     override suspend fun removeFromWhitelist(entry: WhitelistEntry) {

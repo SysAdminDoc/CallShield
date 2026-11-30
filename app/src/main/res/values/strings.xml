@@ -344,6 +344,9 @@
     <string name="whitelist_range_menu_title">Offices and practices often call from a block of lines that share all but the last digits.</string>
     <string name="whitelist_range_exact">This number only</string>
     <string name="whitelist_range_block">%1$s (%2$s numbers)</string>
+    <string name="trusted_edit_name">Edit name</string>
+    <string name="trusted_edit_title">Name this caller</string>
+    <string name="trusted_name_saved">Name saved</string>
     <string name="blocklist_empty_database">No spam database loaded</string>
     <string name="blocklist_empty_database_sub">Run a sync from Home to download the current spam feed before reviewing local database entries here.</string>
     <string name="database_filter_all_types">All types</string>
@@ -404,6 +407,17 @@
         <item quantity="one">Imported %d number</item>
         <item quantity="other">Imported %d numbers</item>
     </plurals>
+    <string name="trusted_export_subject">CallShield trusted callers</string>
+    <string name="trusted_export_chooser_title">Share trusted callers</string>
+    <string name="trusted_export_csv">As CSV, for spreadsheets</string>
+    <string name="trusted_export_json">As JSON</string>
+    <string name="trusted_import_could_not_read">Couldn\'t open that file</string>
+    <string name="trusted_import_empty">That file has no phone numbers in it</string>
+    <string name="trusted_import_unreadable">That file isn\'t a CSV or JSON list of numbers</string>
+    <plurals name="trusted_import_result">
+        <item quantity="one">Added or renamed %d trusted caller</item>
+        <item quantity="other">Added or renamed %d trusted callers</item>
+    </plurals>
 
     <!-- Add Number Dialog -->
     <string name="dialog_block_number">Block number</string>
@@ -446,6 +460,8 @@
     <string name="dialog_add_to_whitelist">Add trusted number</string>
     <string name="dialog_whitelist_note">Trusted numbers will never be blocked, even if they match spam rules.</string>
     <string name="dialog_whitelist">Trust</string>
+    <string name="trusted_name_label">Private name (optional)</string>
+    <string name="trusted_name_supporting">Shown in place of the number. A saved contact\'s name still comes first.</string>
 
     <!-- Add Keyword Dialog -->
     <string name="dialog_block_sms_keyword">Flag SMS keyword</string>
@@ -1821,6 +1837,8 @@
     <!-- After-call feedback -->
     <string name="feedback_title">Was this call spam?</string>
     <string name="feedback_text">You received a call from %s</string>
+    <string name="caller_name_with_number">%1$s (%2$s)</string>
+    <string name="caller_private_name_caption">Your private name for this number</string>
     <string name="feedback_spam">Spam</string>
     <string name="feedback_not_spam">Not spam</string>
     <string name="feedback_blocked">Number blocked and reported</string>

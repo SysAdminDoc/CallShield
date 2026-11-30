@@ -43,6 +43,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.sysadmindoc.callshield.R
+import com.sysadmindoc.callshield.data.CallerDisplayName
 import com.sysadmindoc.callshield.data.PhoneFormatter
 import com.sysadmindoc.callshield.data.SpamRepository
 import com.sysadmindoc.callshield.data.areacodes.AreaCodeLookup
@@ -86,7 +87,12 @@ data class RecentCall(
     val contactName: String? = null,
     /** The reason the number is flagged now, though this call wasn't blocked. */
     val flaggedSinceReason: String? = null,
-)
+    /** The private name the user gave the number on the trusted list. */
+    val privateName: String? = null,
+) {
+    /** The name the row shows: the contact's, then the private one (see CallerDisplayName). */
+    val displayName: String? get() = CallerDisplayName.pick(contactName, privateName)
+}
 
 /** A row from the phone's call log, before CallShield's verdict is added. */
 internal data class CallLogEntry(
@@ -124,6 +130,7 @@ internal suspend fun recentCallsWithVerdicts(
             .map { it.number }
             .distinct()
             .associateWith { repo.isSpam(it, realtimeCall = false).takeIf { result -> result.isSpam }?.matchSource }
+    val privateNames = repo.privateNamesFor(entries.map { it.number }.filter { contactNames[it] == null })
     return entries.zip(loggedBlocks) { entry, block ->
         RecentCall(
             number = entry.number,
@@ -134,6 +141,7 @@ internal suspend fun recentCallsWithVerdicts(
             spamReason = block?.matchReason.orEmpty(),
             contactName = contactNames[entry.number],
             flaggedSinceReason = if (block == null) flaggedNow[entry.number] else null,
+            privateName = privateNames[entry.number],
         )
     }
 }
@@ -480,7 +488,7 @@ fun RecentCallsScreen(
                             val allowReason = stringResource(R.string.recent_temporary_allow_reason)
                             val blockReason = stringResource(R.string.recent_temporary_block_reason)
                             SelectableRow(
-                                label = call.contactName ?: PhoneFormatter.formatIsolated(call.number),
+                                label = call.displayName ?: PhoneFormatter.formatIsolated(call.number),
                                 selecting = selecting,
                                 selected = call.number in selectedNumbers,
                                 onSelect = { togglePicked(call.number) },
@@ -626,9 +634,9 @@ fun RecentCallItem(
                     Column(modifier = Modifier.weight(1f)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(modifier = Modifier.weight(1f)) {
-                                if (call.contactName != null) {
+                                if (call.displayName != null) {
                                     Text(
-                                        call.contactName,
+                                        call.displayName.orEmpty(),
                                         fontWeight = FontWeight.Bold,
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = CatGreen,
@@ -637,13 +645,13 @@ fun RecentCallItem(
                                 Text(
                                     PhoneFormatter.formatIsolated(call.number),
                                     fontWeight =
-                                        if (call.contactName == null) {
+                                        if (call.displayName == null) {
                                             FontWeight.SemiBold
                                         } else {
                                             FontWeight.Normal
                                         },
                                     style =
-                                        if (call.contactName == null) {
+                                        if (call.displayName == null) {
                                             MaterialTheme.typography.bodyMedium
                                         } else {
                                             MaterialTheme.typography.bodySmall

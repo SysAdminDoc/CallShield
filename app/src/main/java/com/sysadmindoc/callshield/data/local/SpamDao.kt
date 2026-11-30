@@ -742,6 +742,26 @@ interface SpamDao {
     @Query("DELETE FROM whitelist WHERE expiresAt IS NOT NULL AND expiresAt <= :now")
     suspend fun deleteExpiredWhitelistEntries(now: Long): Int
 
+    @Query("UPDATE whitelist SET name = :name, description = :note WHERE id = :id")
+    suspend fun setWhitelistName(
+        id: Long,
+        name: String,
+        note: String,
+    ): Int
+
+    /** Live entries among [numbers] that carry a private name. */
+    @Query("SELECT * FROM whitelist WHERE number IN (:numbers) AND name != '' AND (expiresAt IS NULL OR expiresAt > :now)")
+    suspend fun findNamedWhitelistEntries(
+        numbers: List<String>,
+        now: Long,
+    ): List<WhitelistEntry>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM whitelist WHERE rangeDigits > 0 AND name != '' AND expiresAt IS NULL)")
+    suspend fun hasNamedWhitelistRange(): Boolean
+
+    @Query("SELECT * FROM whitelist WHERE expiresAt IS NULL ORDER BY isEmergency DESC, addedTimestamp DESC")
+    suspend fun getPermanentWhitelist(): List<WhitelistEntry>
+
     // Numbers that never call the user
     @Query("SELECT * FROM inbound_only_numbers ORDER BY addedAt DESC")
     fun observeInboundOnlyNumbers(): Flow<List<InboundOnlyNumber>>

@@ -54,11 +54,28 @@ private const val OVERLAY_DESIGN_DENSITY = 3f
 /** The overlay card's bottom corners, in dp, on the app's 0/4/6/8/10/12dp scale. */
 internal const val OVERLAY_CORNER_DP = 12f
 
-/** The smallest text the overlay draws, in sp; only the number itself is larger. */
+/** The smallest text the overlay draws, in sp; only the number and a private name are larger. */
 internal const val OVERLAY_TEXT_SP = 14f
+
+/** A trusted caller's private name, in sp: a step below the 24sp number it sits above. */
+internal const val OVERLAY_NAME_SP = 20f
 
 /** Every overlay button's minimum touch target, in dp. */
 internal const val OVERLAY_TOUCH_TARGET_DP = 48f
+
+/**
+ * What the incoming overlay says about who is calling, besides the number:
+ * the private name the user gave a trusted caller.
+ */
+internal data class CallerOverlayIdentity(
+    val name: String = "",
+) {
+    fun isNotEmpty(): Boolean = name.isNotBlank()
+
+    companion object {
+        val NONE = CallerOverlayIdentity()
+    }
+}
 
 /** The web search the overlay's Search button opens, in the phone's language. */
 internal fun overlaySearchUrl(
@@ -348,6 +365,7 @@ class CallerIdOverlayService : Service() {
         private const val EXTRA_NUMBER = "number"
         private const val EXTRA_CONFIDENCE = "confidence"
         private const val EXTRA_REASON = "reason"
+        private const val EXTRA_CALLER_NAME = "caller_name"
         private const val FAST_SPAM_HIT_TIMEOUT_MS = 1_500L
         private const val AUTO_DISMISS_MS = 20_000L
 
@@ -369,6 +387,7 @@ class CallerIdOverlayService : Service() {
             confidence: Int,
             reason: String,
             liveEnrichment: Boolean = false,
+            identity: CallerOverlayIdentity = CallerOverlayIdentity.NONE,
         ) {
             context.startService(
                 Intent(context, CallerIdOverlayService::class.java).apply {
@@ -376,6 +395,7 @@ class CallerIdOverlayService : Service() {
                     putExtra(EXTRA_CONFIDENCE, confidence)
                     putExtra(EXTRA_REASON, reason)
                     putExtra(EXTRA_LIVE_ENRICHMENT, liveEnrichment)
+                    putExtra(EXTRA_CALLER_NAME, identity.name)
                 },
             )
             incomingStartedFor = number
@@ -472,6 +492,7 @@ class CallerIdOverlayService : Service() {
         val confidence = intent?.getIntExtra(EXTRA_CONFIDENCE, 0) ?: 0
         val reason = intent?.getStringExtra(EXTRA_REASON) ?: ""
         val outgoingRiskWarning = intent?.getBooleanExtra(EXTRA_OUTGOING_RISK_WARNING, false) ?: false
+        val identity = CallerOverlayIdentity(name = intent?.getStringExtra(EXTRA_CALLER_NAME).orEmpty())
         val liveEnrichmentEnabled =
             !outgoingRiskWarning &&
                 shouldRunLiveCallerEnrichment(
@@ -506,7 +527,7 @@ class CallerIdOverlayService : Service() {
         }
 
         val sessionId =
-            showOverlay(number, confidence, reason, outgoingRiskWarning, liveEnrichmentEnabled, palette)
+            showOverlay(number, confidence, reason, outgoingRiskWarning, liveEnrichmentEnabled, palette, identity)
                 ?: return START_NOT_STICKY
         if (liveEnrichmentEnabled) {
             // Remote enrichment is explicit opt-in and only starts when the
@@ -586,6 +607,7 @@ class CallerIdOverlayService : Service() {
         outgoingRiskWarning: Boolean,
         liveEnrichmentEnabled: Boolean,
         palette: CallerIdOverlayPalette,
+        identity: CallerOverlayIdentity = CallerOverlayIdentity.NONE,
     ): Long? {
         if (!android.provider.Settings.canDrawOverlays(this)) {
             stopSelf()
@@ -644,6 +666,19 @@ class CallerIdOverlayService : Service() {
                         accessibilityLiveRegion = android.view.View.ACCESSIBILITY_LIVE_REGION_POLITE
                     }
                 addView(headerText)
+
+                // The private name the user gave a trusted caller, above its number.
+                if (identity.name.isNotBlank() && !outgoingRiskWarning) {
+                    addView(
+                        TextView(context).apply {
+                            text = identity.name
+                            setTextColor(palette.primary)
+                            textSize = OVERLAY_NAME_SP
+                            typeface = Typeface.DEFAULT_BOLD
+                            setPadding(0, context.overlayDp(8f), 0, 0)
+                        },
+                    )
+                }
 
                 // Number + location
                 addView(

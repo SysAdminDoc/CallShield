@@ -50,6 +50,7 @@ class CorruptionRescueTest {
         assertEquals(mapOf("+12125550101" to null, "+12125550102" to IN_A_WEEK), blocks)
         val allowed = runBlocking { dao.getAllWhitelist().first() }.single()
         assertEquals(Triple("+14155550100", "Dr. Patel's office", 2), Triple(allowed.number, allowed.description, allowed.rangeDigits))
+        assertEquals("Dr. Patel", allowed.name)
         val wildcard = runBlocking { dao.getAllWildcardRules().first() }.single()
         assertEquals(Triple("+1832555*", false, 0b0011111), Triple(wildcard.pattern, wildcard.enabled, wildcard.scheduleDays))
         assertEquals(listOf("gift card" to true), runBlocking { dao.getAllKeywordRules().first() }.map { it.keyword to it.caseSensitive })
@@ -133,7 +134,7 @@ class CorruptionRescueTest {
             val repository = damaged.repository
             assertTrue(repository.blockNumber("+12125550101", "robocall", "kept calling"))
             assertTrue(repository.temporaryBlockNumber("+12125550102", IN_A_WEEK))
-            assertTrue(repository.addToWhitelist("+14155550100", "Dr. Patel's office", rangeDigits = 2))
+            assertTrue(repository.addToWhitelist("+14155550100", "Dr. Patel's office", rangeDigits = 2, name = "Dr. Patel"))
             damaged.dao.insertWildcardRule(WildcardRule(pattern = "+1832555*", enabled = false, scheduleDays = 0b0011111))
             damaged.dao.insertKeywordRule(SmsKeywordRule(keyword = "gift card", caseSensitive = true))
             damaged.dao.insertHashWildcardRule(HashWildcardRule(pattern = "+1646555####"))

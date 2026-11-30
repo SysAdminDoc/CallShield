@@ -90,6 +90,7 @@ fun BlockedLogScreen(
     val resources = LocalResources.current
     val dateFormat = remember(context) { localizedDateTimeFormat(context) }
     val logCount by viewModel.logCount.collectAsStateWithLifecycle()
+    val privateNames by viewModel.privateNames.collectAsStateWithLifecycle()
     val availableReasonCodes by viewModel.logReasonCodes.collectAsStateWithLifecycle()
     var filterMode by rememberSaveable { mutableIntStateOf(0) }
     var selectedReasonCodeWire by rememberSaveable { mutableStateOf("") }
@@ -481,6 +482,7 @@ fun BlockedLogScreen(
                             GroupedCallItem(
                                 call = call,
                                 count = group.occurrences,
+                                callerName = privateNames[call.number],
                                 onTap = { viewModel.openNumberDetail(call.number) },
                                 onBlock = { viewModel.blockNumber(call.number) },
                                 onSelect = { togglePicked(call.number) },
@@ -647,6 +649,7 @@ fun BlockedLogScreen(
                                 ) {
                                     BlockedCallItem(
                                         call = call,
+                                        callerName = privateNames[call.number],
                                         onTap = { viewModel.openNumberDetail(call.number) },
                                         onTemporaryAllow = { temporaryDecision(call.number, allow = true, duration = it) },
                                         onTemporaryBlock = { temporaryDecision(call.number, allow = false, duration = it) },
@@ -692,6 +695,7 @@ private fun BlockedLogEmptyState(
 @Composable
 fun BlockedCallItem(
     call: BlockedCall,
+    callerName: String? = null,
     onTap: () -> Unit,
     onTemporaryAllow: (TemporaryDecisionDuration) -> Unit,
     onTemporaryBlock: (TemporaryDecisionDuration) -> Unit,
@@ -753,7 +757,7 @@ fun BlockedCallItem(
                 }
                 Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(PhoneFormatter.formatIsolated(call.number), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                    CallerNameAndNumber(callerName, call.number)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(dateFormat.format(Date(call.timestamp)), style = MaterialTheme.typography.bodySmall, color = CatSubtext)
                         if (location != null) Text(location, style = MaterialTheme.typography.labelSmall, color = CatOverlay)
@@ -928,6 +932,7 @@ private fun rememberCallerPlace(
 @Composable
 fun GroupedCallItem(
     call: BlockedCall,
+    callerName: String? = null,
     count: Int,
     onTap: () -> Unit,
     onBlock: () -> Unit,
@@ -985,7 +990,7 @@ fun GroupedCallItem(
             }
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(PhoneFormatter.formatIsolated(call.number), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                CallerNameAndNumber(callerName, call.number)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (location != null) Text(location, style = MaterialTheme.typography.bodySmall, color = CatOverlay)
                     Text(
@@ -1023,6 +1028,7 @@ private fun LogSearchResultsList(
     selectedNumbers: Set<String>,
     onSelect: (number: String) -> Unit,
 ) {
+    val privateNames by viewModel.privateNames.collectAsStateWithLifecycle()
     LazyColumn(
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 6.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -1037,6 +1043,7 @@ private fun LogSearchResultsList(
             ) {
                 BlockedCallItem(
                     call = call,
+                    callerName = privateNames[call.number],
                     onTap = { viewModel.openNumberDetail(call.number) },
                     onTemporaryAllow = { onTemporaryDecision(call.number, true, it) },
                     onTemporaryBlock = { onTemporaryDecision(call.number, false, it) },
@@ -1044,5 +1051,19 @@ private fun LogSearchResultsList(
                 )
             }
         }
+    }
+}
+
+/** A log row's caller: the private name the user gave the number above it, or the number alone. */
+@Composable
+private fun CallerNameAndNumber(
+    callerName: String?,
+    number: String,
+) {
+    if (callerName.isNullOrBlank()) {
+        Text(PhoneFormatter.formatIsolated(number), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+    } else {
+        Text(callerName, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = CatGreen)
+        Text(PhoneFormatter.formatIsolated(number), style = MaterialTheme.typography.bodySmall, color = CatSubtext)
     }
 }

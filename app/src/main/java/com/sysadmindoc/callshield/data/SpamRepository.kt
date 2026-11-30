@@ -1299,9 +1299,27 @@ class SpamRepository(
         expiresAt: Long? = null,
         rangeDigits: Int? = null,
         keepLocal: Boolean = false,
-    ) = blocklistRepository.addToWhitelist(number, description, isEmergency, expiresAt, rangeDigits, keepLocal)
+        name: String? = null,
+    ) = blocklistRepository.addToWhitelist(number, description, isEmergency, expiresAt, rangeDigits, keepLocal, name)
 
     suspend fun removeFromWhitelist(entry: WhitelistEntry) = blocklistRepository.removeFromWhitelist(entry)
+
+    /** Set a trusted entry's private name and note; returns the entry as it was, for an Undo. */
+    suspend fun setWhitelistName(
+        id: Long,
+        name: String,
+        note: String,
+    ): WhitelistEntry? = blocklistRepository.setWhitelistName(id, name, note)
+
+    /** The private name the user gave [number] on the trusted list, or null. See [CallerDisplayName]. */
+    suspend fun privateNameFor(number: String): String? = blocklistRepository.privateNameFor(number)
+
+    /** [privateNameFor] for many numbers, keyed by the number as given. */
+    suspend fun privateNamesFor(numbers: Collection<String>): Map<String, String> = blocklistRepository.privateNamesFor(numbers)
+
+    suspend fun getPermanentWhitelist(): List<WhitelistEntry> = blocklistRepository.getPermanentWhitelist()
+
+    suspend fun importTrustedEntries(entries: List<TrustedTransferEntry>) = blocklistRepository.importTrustedEntries(entries)
 
     /** Toggle emergency flag on an existing whitelist entry without deleting it. */
     suspend fun setWhitelistEmergency(

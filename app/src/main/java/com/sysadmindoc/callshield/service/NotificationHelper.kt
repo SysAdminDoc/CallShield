@@ -602,6 +602,17 @@ object NotificationHelper {
             context.getString(R.string.notif_flagged_text_title)
         }
 
+    /** The formatted number, after the caller's private name when there is one. */
+    private fun shownCaller(
+        context: Context,
+        number: String,
+        callerName: String?,
+    ): String {
+        val formatted = PhoneFormatter.formatIsolated(number)
+        val name = callerName?.takeIf { it.isNotBlank() } ?: return formatted
+        return context.getString(R.string.caller_name_with_number, PhoneFormatter.isolate(name), formatted)
+    }
+
     fun notifyBlocked(
         context: Context,
         number: String,
@@ -609,6 +620,8 @@ object NotificationHelper {
         isCall: Boolean,
         smsBody: String? = null,
         rowSource: String? = null,
+        // The caller's private name from the trusted list, shown beside the number.
+        callerName: String? = null,
     ) {
         // A meeting-mode silence says nothing against the caller, so no "blocked"
         // alert with Block and Report. Android's own missed-call notice covers it.
@@ -683,7 +696,7 @@ object NotificationHelper {
                 .setContentText(
                     context.getString(
                         R.string.notif_blocked_text,
-                        PhoneFormatter.formatIsolated(number),
+                        shownCaller(context, number, callerName),
                         displayReason,
                     ),
                 ).setContentIntent(openIntent)
@@ -1118,6 +1131,7 @@ object NotificationHelper {
     fun notifyAfterCall(
         context: Context,
         number: String,
+        callerName: String? = null,
     ) {
         // Don't show for very short numbers (short codes)
         if (filterAsciiDigits(number).length < 7) return
@@ -1154,7 +1168,7 @@ object NotificationHelper {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
 
-        val formatted = PhoneFormatter.formatIsolated(number)
+        val formatted = shownCaller(context, number, callerName)
         val openIntent =
             PendingIntent.getActivity(
                 context,

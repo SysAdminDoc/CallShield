@@ -80,6 +80,7 @@ interface BlocklistRepository {
         description: String,
         isEmergency: Boolean,
         rangeDigits: Int?,
+        name: String?,
     )
 
     suspend fun removeFromWhitelist(entry: WhitelistEntry)
