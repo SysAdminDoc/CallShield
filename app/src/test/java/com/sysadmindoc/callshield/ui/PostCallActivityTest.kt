@@ -1,7 +1,9 @@
 package com.sysadmindoc.callshield.ui
 
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.net.Uri
 import android.telecom.DisconnectCause
 import android.telecom.TelecomManager
@@ -9,6 +11,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.sysadmindoc.callshield.data.SpamRepository
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -76,6 +79,21 @@ class PostCallActivityTest {
         val activity = handlers.single { it.activityInfo.name == PostCallActivity::class.java.name }
         assertTrue(activity.activityInfo.exported)
         assertEquals(android.Manifest.permission.MODIFY_PHONE_STATE, activity.activityInfo.permission)
+    }
+
+    /**
+     * Telecom starts this screen with NEW_TASK. Sharing the app's task affinity,
+     * it joined CallShield's own task whenever one was open in the background,
+     * so closing it left the person on CallShield's Home screen instead of
+     * where they had been.
+     */
+    @Test
+    fun `post-call screen opens in a task of its own`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val info = context.packageManager.getActivityInfo(ComponentName(context, PostCallActivity::class.java), 0)
+
+        assertNotEquals(context.packageName, info.taskAffinity)
+        assertNotEquals(0, info.flags and ActivityInfo.FLAG_EXCLUDE_FROM_RECENTS)
     }
 
     @Test

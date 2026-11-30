@@ -124,11 +124,14 @@
                 android:resource="@xml/shortcuts" />
         </activity>
 
+        <!-- Telecom starts this with NEW_TASK. An affinity of its own keeps it out of
+             CallShield's task, so closing it goes back to where the person was. -->
         <activity
             android:name=".ui.PostCallActivity"
             android:excludeFromRecents="true"
             android:exported="true"
             android:permission="android.permission.MODIFY_PHONE_STATE"
+            android:taskAffinity=""
             android:theme="@style/Theme.CallShield">
             <intent-filter>
                 <action android:name="android.telecom.action.POST_CALL" />
