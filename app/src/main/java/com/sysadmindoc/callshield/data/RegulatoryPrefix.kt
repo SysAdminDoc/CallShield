@@ -6,9 +6,10 @@ import com.sysadmindoc.callshield.R
 /**
  * A number series a telecom regulator set aside, each behind its own setting.
  * A range either blocks (sales-call ranges) or rings through (a protected
- * series). Each is opt-in, except that a series the home country's regulator
- * bars call apps from flagging starts on for a phone in that country, and a
- * person can still turn it off.
+ * series). Each is opt-in, except that two kinds start on for a phone in the
+ * range's country: a series the regulator bars call apps from flagging, and a
+ * code the regulator makes mass callers use precisely so people can screen
+ * them (Brazil's 0303). A person can still turn either off.
  *
  * Matched in E.164 form and in the national form a caller ID keeps when
  * Android can't put it in E.164, which happens for a range newer than the
@@ -65,6 +66,10 @@ enum class RegulatoryPrefix(
         descriptionRes = R.string.reg_prefix_brazil_0303_match,
         titleRes = R.string.reg_prefix_brazil_0303,
         summaryRes = R.string.reg_prefix_brazil_0303_desc,
+        // ANATEL puts sales calls, and since April 2024 debt collection and
+        // donation calls, on 0303 so people can screen them (callers that
+        // sign their calls are exempt), and few found the switch (#52).
+        onByDefaultAtHome = true,
     ),
     INDIA_1600(
         key = SpamRepository.KEY_REG_INDIA_1600_ALLOW,

@@ -235,6 +235,23 @@ class RegulatoryCheckerTest {
             assertNull(india.check(ctx("+911401234567")))
         }
 
+    /** #52: most people with a Brazilian SIM never found the 0303 switch under Telemarketing ranges. */
+    @Test
+    fun `Brazil's 0303 telemarketing code is blocked on a Brazilian SIM before anyone sets it`() =
+        runBlocking {
+            val brazil = RegulatoryPrefixChecker(homeRegion = { "BR" })
+            assertTrue(brazil.isEnabled(ctx("+5530312345678")))
+            assertEquals(BlockReasonCode.REGULATORY_PREFIX, brazil.check(ctx("+5530312345678"))?.reasonCode)
+            assertNotNull(brazil.check(ctx("03031234567")))
+            assertNull(brazil.check(ctx("+5511912345678")))
+
+            val off = preferencesOf(SpamRepository.KEY_REG_BRAZIL_0303 to false)
+            assertNull(brazil.check(ctx("+5530312345678", off)))
+            listOf<String?>("US", "PT", null).forEach { region ->
+                assertNull(region, RegulatoryPrefixChecker(homeRegion = { region }).check(ctx("+5530312345678")))
+            }
+        }
+
     @Test
     fun `the allow never fires on a blocking range and the block never fires on the allow`() =
         runBlocking {

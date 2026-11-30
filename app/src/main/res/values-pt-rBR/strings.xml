@@ -1852,7 +1852,7 @@
     <string name="reg_prefix_india_140">Bloquear promocionais 140 da Índia</string>
     <string name="reg_prefix_india_140_desc">A Índia reserva a série 140 para chamadas promocionais e de telemarketing (TRAI).</string>
     <string name="reg_prefix_brazil_0303">Bloquear telemarketing 0303 do Brasil</string>
-    <string name="reg_prefix_brazil_0303_desc">As empresas de telemarketing no Brasil ligam do código 0303 que a ANATEL reservou para elas.</string>
+    <string name="reg_prefix_brazil_0303_desc">No Brasil, a ANATEL coloca as ligações de telemarketing e de cobrança no código 0303 para que dê para reconhecê-las. Ligado por padrão com um chip do Brasil.</string>
     <string name="reg_prefix_india_1600_allow">Proteger a série 1600 da Índia</string>
     <string name="reg_prefix_india_1600_allow_desc">A série 1600 da Índia pertence a bancos, seguradoras e órgãos do governo, então as chamadas dela tocam mesmo que estejam no banco de dados de spam. Ligado por padrão com um chip da Índia.</string>
     <string name="reg_prefix_india_1601_allow">Proteger a série 1601 da Índia</string>

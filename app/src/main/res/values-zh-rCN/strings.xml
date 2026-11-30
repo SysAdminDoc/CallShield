@@ -1339,7 +1339,7 @@
     <string name="reg_prefix_india_140">拦截印度 140 推广来电</string>
     <string name="reg_prefix_india_140_desc">印度将 140 号段保留给推广和电话营销来电（TRAI）。</string>
     <string name="reg_prefix_brazil_0303">拦截巴西 0303 电话营销</string>
-    <string name="reg_prefix_brazil_0303_desc">巴西的电话营销来电使用 ANATEL 为其指定的 0303 代码。</string>
+    <string name="reg_prefix_brazil_0303_desc">在巴西，ANATEL 让电话营销和催收来电使用 0303 代码，方便识别。使用巴西 SIM 卡时默认开启。</string>
     <string name="reg_prefix_india_1600_allow">保护印度 1600 号段</string>
     <string name="reg_prefix_india_1600_allow_desc">印度 1600 号段专供银行、保险公司和政府机构使用，来自该号段的来电不会被垃圾号码库拦截。使用印度 SIM 卡时默认开启。</string>
     <string name="reg_prefix_india_1601_allow">保护印度 1601 号段</string>
