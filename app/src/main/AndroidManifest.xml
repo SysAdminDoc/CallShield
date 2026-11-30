@@ -22,6 +22,10 @@
         android:name="android.permission.SCHEDULE_EXACT_ALARM"
         android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <!-- Senior care: the ringer floor can switch Silent back to ring only with
+         Do Not Disturb access, which the user grants. Its missed-call reminders
+         keep their interval in Doze with the exact alarms above. -->
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
 
     <uses-feature
         android:name="android.hardware.telephony"
@@ -242,6 +246,10 @@
 
         <receiver
             android:name=".service.SpamActionReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".service.senior.SeniorCareReceiver"
             android:exported="false" />
 
         <service

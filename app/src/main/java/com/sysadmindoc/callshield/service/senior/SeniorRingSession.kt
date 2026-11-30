@@ -1,0 +1,240 @@
+package com.sysadmindoc.callshield.service.senior
+
+import com.sysadmindoc.callshield.data.SeniorCareSettings
+import kotlin.math.ceil
+
+/**
+ * What senior care does while one call rings, a phone call or a WhatsApp,
+ * Telegram or Signal call: the louder ring, the spoken caller, the flash and
+ * the strong vibration. Main thread only.
+ *
+ * Android's own volume-key silence has to keep working. PhoneWindowManager
+ * answers a volume key during a ring by calling TelecomManager.silenceRinger()
+ * and eats the key, so the ring volume never moves; Telecom's Ringer just stops
+ * the ringtone. That's why the session watches for the ringtone player (an
+ * active USAGE_NOTIFICATION_RINGTONE player) instead of the volume: once it's
+ * been heard and goes away while the call still rings, the call was silenced.
+ * From then on nothing here makes a sound or raises a volume again. The
+ * vibration and the flash stay, as the request for this asked, since they're
+ * how this person notices a call at all. The same test keeps speech and the
+ * louder ring inside Android's quiet modes: with the ringer on Silent or
+ * Vibrate, or Do Not Disturb holding the call back, no ringtone plays, so
+ * nothing gets spoken or raised.
+ */
+@Suppress("LongParameterList", "TooManyFunctions")
+internal class SeniorRingSession(
+    private val settings: SeniorCareSettings,
+    private val scheduler: Scheduler,
+    private val clock: () -> Long,
+    private val audio: RingAudio,
+    private val memory: VolumeMemory,
+    private val speaker: Speaker? = null,
+    private val torch: Light? = null,
+    private val haptics: Haptics? = null,
+) {
+    internal interface Scheduler {
+        fun postDelayed(
+            delayMillis: Long,
+            task: () -> Unit,
+        )
+
+        fun cancelAll()
+    }
+
+    internal interface RingAudio {
+        /** Whether a ringtone plays now: Telecom's for a phone call, the app's own for a VoIP call. */
+        fun ringtonePlaying(): Boolean
+
+        fun doNotDisturb(): Boolean
+
+        fun ringVolume(): Int
+
+        fun maxRingVolume(): Int
+
+        fun setRingVolume(index: Int)
+    }
+
+    /** Where a raised ring volume is written down, so a process that dies mid-ring still puts it back. */
+    internal interface VolumeMemory {
+        fun save(
+            from: Int,
+            to: Int,
+        )
+
+        fun load(): Pair<Int, Int>?
+
+        fun clear()
+    }
+
+    internal interface Speaker {
+        /** Says [text] and calls [onDone] on the main thread when it's finished, failed or was stopped. */
+        fun speak(
+            text: String,
+            onDone: () -> Unit,
+        )
+
+        fun stop()
+
+        fun release()
+    }
+
+    internal interface Light {
+        fun start()
+
+        fun stop()
+    }
+
+    internal interface Haptics {
+        fun startRing()
+
+        fun stop()
+    }
+
+    private var startedAt = 0L
+    private var started = false
+    private var ended = false
+    private var heardRinging = false
+    private var silenced = false
+    private var announcement: String? = null
+    private var speaking = false
+    private var speechStartedAt = 0L
+    private var nextSpeechAt = 0L
+    private var lit = false
+    private var vibrating = false
+    private var escalatedFrom: Int? = null
+    private var escalatedTo: Int? = null
+    private var escalationStep = 1
+    private var escalationDone = false
+
+    val isSilenced: Boolean get() = silenced
+    val isEnded: Boolean get() = ended
+
+    fun start() {
+        if (started) return
+        started = true
+        startedAt = clock()
+        nextSpeechAt = startedAt + FIRST_SPEECH_DELAY_MS
+        if (haptics != null && settings.vibrateStrongly) {
+            // After Telecom's own ring vibration has started: a newer vibration of the same
+            // importance replaces the one playing, so ours is the one that keeps going.
+            scheduler.postDelayed(HAPTICS_DELAY_MS) {
+                if (!ended) {
+                    haptics.startRing()
+                    vibrating = true
+                }
+            }
+        }
+        tick()
+    }
+
+    /** What to say about the caller, once the name lookup is back. */
+    fun announce(text: String?) {
+        announcement = text?.takeIf { it.isNotBlank() }
+    }
+
+    fun end() {
+        if (ended) return
+        ended = true
+        scheduler.cancelAll()
+        speaker?.release()
+        speaking = false
+        if (lit) torch?.stop()
+        lit = false
+        if (vibrating) haptics?.stop()
+        vibrating = false
+        restore(audio, memory)
+    }
+
+    private fun tick() {
+        if (ended) return
+        val now = clock()
+        if (now - startedAt >= MAX_RING_MS) {
+            // A ring this long means the end never reached us.
+            end()
+            return
+        }
+        val playing = audio.ringtonePlaying()
+        if (playing) {
+            heardRinging = true
+        } else if (heardRinging && !silenced) {
+            silence()
+        }
+        if (!silenced && heardRinging) {
+            if (settings.ringLouder && !escalationDone && now - startedAt >= settings.escalateAfterSeconds * SECOND_MS) {
+                stepUp()
+            }
+            if (playing) maybeSpeak(now)
+        }
+        if (torch != null && settings.flash && !lit && (playing || !audio.doNotDisturb())) {
+            torch.start()
+            lit = true
+        }
+        scheduler.postDelayed(TICK_MS) { tick() }
+    }
+
+    private fun silence() {
+        silenced = true
+        if (speaking) speaker?.stop()
+        speaking = false
+    }
+
+    private fun maybeSpeak(now: Long) {
+        val speaker = speaker ?: return
+        val text = announcement ?: return
+        if (!settings.announceCaller) return
+        if (speaking && now - speechStartedAt < SPEECH_TIMEOUT_MS) return
+        if (now < nextSpeechAt) return
+        speaking = true
+        speechStartedAt = now
+        speaker.speak(text) {
+            if (!ended) {
+                speaking = false
+                nextSpeechAt = clock() + SPEECH_GAP_MS
+            }
+        }
+    }
+
+    private fun stepUp() {
+        val current = audio.ringVolume()
+        val max = audio.maxRingVolume()
+        if (escalatedFrom == null) {
+            // Nothing to raise from a muted ring, and nothing above the top.
+            if (current <= 0 || current >= max) {
+                escalationDone = true
+                return
+            }
+            escalatedFrom = current
+            escalationStep = ceil((max - current) / ESCALATION_STEPS.toDouble()).toInt().coerceAtLeast(1)
+        } else if (current != escalatedTo) {
+            // Someone else set the volume during the ring; theirs stands.
+            escalationDone = true
+            return
+        }
+        val next = (current + escalationStep).coerceAtMost(max)
+        audio.setRingVolume(next)
+        escalatedTo = next
+        memory.save(escalatedFrom ?: current, next)
+        if (next >= max) escalationDone = true
+    }
+
+    companion object {
+        const val TICK_MS = 500L
+        const val SECOND_MS = 1_000L
+        const val HAPTICS_DELAY_MS = 1_500L
+        const val FIRST_SPEECH_DELAY_MS = 2_000L
+        const val SPEECH_GAP_MS = 4_000L
+        const val SPEECH_TIMEOUT_MS = 15_000L
+        const val ESCALATION_STEPS = 6
+        const val MAX_RING_MS = 3 * 60_000L
+
+        /** Puts a ring volume this aid raised back where it was, unless someone has moved it since. */
+        fun restore(
+            audio: RingAudio,
+            memory: VolumeMemory,
+        ) {
+            val (from, to) = memory.load() ?: return
+            memory.clear()
+            if (audio.ringVolume() == to) audio.setRingVolume(from)
+        }
+    }
+}

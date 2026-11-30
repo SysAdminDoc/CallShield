@@ -5,11 +5,13 @@ import android.content.Context
 import android.content.Intent
 import android.telephony.TelephonyManager
 import android.util.Log
+import com.sysadmindoc.callshield.service.senior.SeniorCare
 
 /**
  * Forwards protected PHONE_STATE broadcasts to the pending answer-and-hang-up sequence, to
- * a microphone mute still to undo, which can outlive the process that set it, and to the
- * call time limit.
+ * a microphone mute still to undo, which can outlive the process that set it, to the call
+ * time limit, and to senior care, which works on a ringing call and looks for a missed one
+ * after it ends.
  */
 class AnswerHangUpReceiver : BroadcastReceiver() {
     @Suppress("DEPRECATION")
@@ -19,6 +21,17 @@ class AnswerHangUpReceiver : BroadcastReceiver() {
     ) {
         if (intent.action != TelephonyManager.ACTION_PHONE_STATE_CHANGED) return
         trackCallTimeLimit(context, intent)
+        try {
+            SeniorCare.onPhoneState(
+                context = context,
+                state = intent.getStringExtra(TelephonyManager.EXTRA_STATE),
+                number = intent.getStringExtra(TelephonyManager.EXTRA_INCOMING_NUMBER),
+                hasNumber = intent.hasExtra(TelephonyManager.EXTRA_INCOMING_NUMBER),
+                goAsync = ::goAsync,
+            )
+        } catch (e: RuntimeException) {
+            Log.w("AnswerHangUpReceiver", "Senior care couldn't follow the call", e)
+        }
         AnswerHangUpController.configure(context)
         if (!AnswerHangUpController.wantsPhoneState()) return
         AnswerHangUpController.onPhoneState(

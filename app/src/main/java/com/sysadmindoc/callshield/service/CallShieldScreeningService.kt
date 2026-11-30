@@ -29,6 +29,7 @@ import com.sysadmindoc.callshield.domain.model.CallerIdentity
 import com.sysadmindoc.callshield.domain.model.SpamCheckResult
 import com.sysadmindoc.callshield.domain.usecase.CheckSpamUseCase
 import com.sysadmindoc.callshield.permissions.CallShieldPermissions
+import com.sysadmindoc.callshield.service.senior.SeniorCareCallNotes
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -230,6 +231,8 @@ class CallShieldScreeningService : CallScreeningService() {
                                 CategoryCallPolicy.parseMatchSource(result.matchSource)?.action
                                     ?: CategoryCallAction.INHERIT
                             if (categoryAction == CategoryCallAction.ALLOW) {
+                                // Spam the user lets ring: senior care can still say "Possible spam".
+                                SeniorCareCallNotes.flagged(number)
                                 result.suspicion?.let { showSuspicion(number, it, prefs) }
                                 respondAllow(responseGate)
                                 CodeDuringCallWarning.onCallAllowed(applicationScope, appContext, number, result.matchSource)
@@ -921,6 +924,8 @@ class CallShieldScreeningService : CallScreeningService() {
         val unanswered = !responseGate.hasResponded
         responseGate.respond(response)
         if (unanswered && response.silenceCall) {
+            // Senior care stays quiet on a call CallShield silenced.
+            SeniorCareCallNotes.silenced(number)
             CodeDuringCallWarning.onCallAllowed(applicationScope, applicationContext, number, reason)
         }
         if (unanswered && response.disallowCall) {
@@ -939,6 +944,7 @@ class CallShieldScreeningService : CallScreeningService() {
         suspicion: CallSuspicion,
         prefs: androidx.datastore.preferences.core.Preferences,
     ) {
+        SeniorCareCallNotes.flagged(number)
         try {
             incomingOverlayLauncher(
                 applicationContext,

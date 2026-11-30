@@ -67,6 +67,7 @@ object NotificationHelper {
     const val CHANNEL_CODE_DURING_CALL = "code_during_call"
     const val CHANNEL_CALL_FORWARDING = "call_forwarding_code"
     const val CHANNEL_CALL_TIME_LIMIT = "call_time_limit"
+    const val CHANNEL_SENIOR_MISSED_CALL = "senior_missed_call"
     const val ACTION_BLOCK = "com.sysadmindoc.callshield.ACTION_BLOCK"
     const val ACTION_REPORT = "com.sysadmindoc.callshield.ACTION_REPORT"
     const val ACTION_SAFE = "com.sysadmindoc.callshield.ACTION_SAFE"
@@ -384,6 +385,19 @@ object NotificationHelper {
             ).apply {
                 description = context.getString(R.string.notif_channel_call_time_limit_desc)
                 enableVibration(true)
+            },
+        )
+        // Silent channel: senior care plays its own chime, speech and vibration
+        // on the reminder alarm, gated on the ringer mode and Do Not Disturb.
+        nm.createNotificationChannel(
+            NotificationChannel(
+                CHANNEL_SENIOR_MISSED_CALL,
+                context.getString(R.string.notif_channel_senior_missed_call),
+                NotificationManager.IMPORTANCE_HIGH,
+            ).apply {
+                description = context.getString(R.string.notif_channel_senior_missed_call_desc)
+                setSound(null, null)
+                enableVibration(false)
             },
         )
     }

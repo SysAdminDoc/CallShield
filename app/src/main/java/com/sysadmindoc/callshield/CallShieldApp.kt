@@ -37,8 +37,10 @@ import com.sysadmindoc.callshield.service.NotificationHelper
 import com.sysadmindoc.callshield.service.PendingBlockedCallLogWorker
 import com.sysadmindoc.callshield.service.ProtectionHealthWorker
 import com.sysadmindoc.callshield.service.SyncWorker
+import com.sysadmindoc.callshield.service.senior.SeniorCare
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -179,6 +181,18 @@ class CallShieldApp :
                 } catch (e: Exception) {
                     FeedMirror.loadFailed()
                     Log.w("CallShieldApp", "Failed to follow the feed mirror setting", e)
+                }
+            }
+
+            appScope.launch {
+                try {
+                    SpamRepository
+                        .getInstance(this@CallShieldApp)
+                        .seniorCare
+                        .distinctUntilChanged()
+                        .collect { SeniorCare.onSettings(this@CallShieldApp, it) }
+                } catch (e: Exception) {
+                    Log.w("CallShieldApp", "Failed to follow the senior care settings", e)
                 }
             }
 

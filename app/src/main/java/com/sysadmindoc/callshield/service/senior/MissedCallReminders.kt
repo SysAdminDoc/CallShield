@@ -1,0 +1,347 @@
+package com.sysadmindoc.callshield.service.senior
+
+import android.Manifest
+import android.app.AlarmManager
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.media.AudioManager
+import android.media.RingtoneManager
+import android.net.Uri
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.provider.CallLog
+import android.util.Log
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import com.sysadmindoc.callshield.R
+import com.sysadmindoc.callshield.data.SeniorCareSettings
+import com.sysadmindoc.callshield.permissions.CallShieldPermissions
+import com.sysadmindoc.callshield.service.NotificationHelper
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import java.util.concurrent.atomic.AtomicBoolean
+
+/**
+ * Missed-call reminders: a "Missed call from Daughter" notification that
+ * comes back every 1, 2 or 5 minutes with a chime and, if picked, a spoken
+ * reminder, for calls from a contact or a number on the allow list. They stop
+ * when the notification is tapped or swiped away, when the phone is unlocked,
+ * or an hour after the call.
+ *
+ * Scheduling: the reminder has to go off every minute or two with the screen
+ * off for up to an hour. WorkManager can't (periodic work runs every 15
+ * minutes at most, and one-time work waits out Doze), a Handler stops when the
+ * CPU sleeps, and a foreground service would hold the phone awake for an hour
+ * and can't be started from the background on Android 12 and later anyway. So
+ * it's an alarm that's allowed to fire in Doze. With "Alarms & reminders"
+ * (SCHEDULE_EXACT_ALARM) granted it's an exact one; AlarmManagerService lets an
+ * app fire 72 of those an hour in Doze, enough for a reminder every minute
+ * for the whole hour. Without the grant (Android 14 denies it by default to
+ * apps targeting 13 and later) it's an inexact while-idle alarm, which Doze
+ * holds to about one every 9 minutes, so Settings offers the grant.
+ * USE_EXACT_ALARM isn't asked for: Android reserves it for alarm clock and
+ * calendar apps.
+ */
+internal object MissedCallReminders {
+    private const val TAG = "MissedCallReminders"
+    private const val PREFS = "senior_missed_calls"
+    private const val KEY_CALLS = "calls"
+    private const val KEY_SCANNED_UNTIL = "scanned_until"
+    private const val ALARM_REQUEST = 5301
+    const val ACTION_REMIND = "com.sysadmindoc.callshield.senior.REMIND"
+    const val ACTION_DISMISSED = "com.sysadmindoc.callshield.senior.REMINDER_DISMISSED"
+    const val EXTRA_NUMBER = "number"
+    private val scanLock = Mutex()
+
+    /**
+     * Looks in the call log for missed calls since the last look. Returns
+     * whether the log has anything newer, which tells the caller the call
+     * that just ended has been written.
+     */
+    suspend fun scanCallLog(
+        context: Context,
+        settings: SeniorCareSettings,
+    ): Boolean =
+        scanLock.withLock {
+            val prefs = prefs(context)
+            val now = System.currentTimeMillis()
+            val since = prefs.getLong(KEY_SCANNED_UNTIL, 0L).coerceAtLeast(now - MissedCallFinder.LOOKBACK_MS)
+            val rows = queryCallLog(context, since) ?: return@withLock true
+            rows.maxOfOrNull { it.date }?.let { newest -> prefs.edit().putLong(KEY_SCANNED_UNTIL, newest).apply() }
+            MissedCallFinder.newMissed(rows, since, now).forEach { row ->
+                val name = SeniorCallers.forReminder(context, row.number, row.cachedName) ?: return@forEach
+                add(context, MissedCall(row.number, name, row.date), settings)
+            }
+            rows.isNotEmpty()
+        }
+
+    fun add(
+        context: Context,
+        call: MissedCall,
+        settings: SeniorCareSettings,
+    ) {
+        val calls = ReminderBook.add(load(context), call)
+        save(context, calls)
+        notify(context, call)
+        schedule(context, ReminderBook.nextAlarmAt(calls, System.currentTimeMillis(), settings.reminderMinutes))
+    }
+
+    /** The alarm went off: the calls to remind about now, with the next alarm already set. */
+    fun due(
+        context: Context,
+        settings: SeniorCareSettings,
+    ): List<MissedCall> {
+        if (!settings.remindMissedCalls) {
+            clear(context)
+            return emptyList()
+        }
+        val shown = shownIds(context)
+        val now = System.currentTimeMillis()
+        val due = ReminderBook.stillDue(load(context), now) { ReminderBook.notificationId(it.number) in shown }
+        save(context, due)
+        schedule(context, ReminderBook.nextAlarmAt(due, now, settings.reminderMinutes))
+        return due
+    }
+
+    /** Swiped away: that call's reminders stop. */
+    fun dismissed(
+        context: Context,
+        number: String,
+    ) {
+        val left = ReminderBook.remove(load(context), number)
+        save(context, left)
+        if (left.isEmpty()) schedule(context, null)
+    }
+
+    /** The phone was unlocked, so the person has the phone in hand. The notifications stay; the reminders stop. */
+    fun userPresent(context: Context) {
+        if (load(context).isEmpty()) return
+        save(context, emptyList())
+        schedule(context, null)
+    }
+
+    /** Reminders were turned off: the reminders and their notifications go. */
+    fun clear(context: Context) {
+        val calls = load(context)
+        if (calls.isEmpty()) return
+        save(context, emptyList())
+        schedule(context, null)
+        val manager = NotificationManagerCompat.from(context)
+        calls.forEach { manager.cancel(ReminderBook.notificationId(it.number)) }
+    }
+
+    fun canScheduleExact(context: Context): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+            context.getSystemService(AlarmManager::class.java)?.canScheduleExactAlarms() == true
+
+    private fun schedule(
+        context: Context,
+        at: Long?,
+    ) {
+        val alarms = context.getSystemService(AlarmManager::class.java) ?: return
+        val intent =
+            PendingIntent.getBroadcast(
+                context,
+                ALARM_REQUEST,
+                Intent(context, SeniorCareReceiver::class.java).setAction(ACTION_REMIND),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+        if (at == null) {
+            alarms.cancel(intent)
+            return
+        }
+        val trigger = SystemClock.elapsedRealtime() + (at - System.currentTimeMillis()).coerceAtLeast(0L)
+        try {
+            if (canScheduleExact(context)) {
+                alarms.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, trigger, intent)
+            } else {
+                alarms.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, trigger, intent)
+            }
+        } catch (e: SecurityException) {
+            // The exact-alarm grant went away between the check and the call.
+            Log.w(TAG, "Exact alarm refused; using an inexact one", e)
+            alarms.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, trigger, intent)
+        }
+    }
+
+    private fun notify(
+        context: Context,
+        call: MissedCall,
+    ) {
+        if (!CallShieldPermissions.hasNotificationPermission(context)) return
+        val id = ReminderBook.notificationId(call.number)
+        val callBack =
+            PendingIntent.getActivity(
+                context,
+                id,
+                Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", call.number, null)),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+        val swiped =
+            PendingIntent.getBroadcast(
+                context,
+                id,
+                Intent(context, SeniorCareReceiver::class.java)
+                    .setAction(ACTION_DISMISSED)
+                    .putExtra(EXTRA_NUMBER, call.number),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+        val builder =
+            NotificationCompat
+                .Builder(context, NotificationHelper.CHANNEL_SENIOR_MISSED_CALL)
+                .setSmallIcon(R.drawable.ic_launcher_monochrome)
+                .setContentTitle(context.getString(R.string.senior_missed_call_title, call.name))
+                .setContentText(context.getString(R.string.senior_missed_call_text))
+                .setContentIntent(callBack)
+                .setDeleteIntent(swiped)
+                .setAutoCancel(true)
+                .setCategory(NotificationCompat.CATEGORY_MISSED_CALL)
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setWhen(call.missedAt)
+                .setShowWhen(true)
+        try {
+            NotificationManagerCompat.from(context).notify(id, builder.build())
+        } catch (e: SecurityException) {
+            Log.w(TAG, "Couldn't post the reminder", e)
+        }
+    }
+
+    private fun shownIds(context: Context): Set<Int> =
+        try {
+            context
+                .getSystemService(NotificationManager::class.java)
+                ?.activeNotifications
+                .orEmpty()
+                .map { it.id }
+                .toSet()
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "Couldn't read the notifications", e)
+            emptySet()
+        }
+
+    private suspend fun queryCallLog(
+        context: Context,
+        since: Long,
+    ): List<MissedCallFinder.Row>? {
+        if (!CallShieldPermissions.isPermissionGranted(context, Manifest.permission.READ_CALL_LOG)) return null
+        return withContext(Dispatchers.IO) {
+            try {
+                context.contentResolver
+                    .query(
+                        CallLog.Calls.CONTENT_URI,
+                        arrayOf(CallLog.Calls.NUMBER, CallLog.Calls.DATE, CallLog.Calls.TYPE, CallLog.Calls.CACHED_NAME),
+                        "${CallLog.Calls.DATE} > ?",
+                        arrayOf(since.toString()),
+                        "${CallLog.Calls.DATE} DESC",
+                    )?.use { cursor ->
+                        val rows = mutableListOf<MissedCallFinder.Row>()
+                        while (cursor.moveToNext() && rows.size < ReminderBook.MAX_CALLS * 2) {
+                            rows +=
+                                MissedCallFinder.Row(
+                                    number = cursor.getString(0).orEmpty(),
+                                    date = cursor.getLong(1),
+                                    type = cursor.getInt(2),
+                                    cachedName = cursor.getString(3),
+                                )
+                        }
+                        rows
+                    } ?: emptyList()
+            } catch (e: RuntimeException) {
+                Log.w(TAG, "Couldn't read the call log", e)
+                null
+            }
+        }
+    }
+
+    private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    private fun load(context: Context): List<MissedCall> = ReminderBook.decode(prefs(context).getString(KEY_CALLS, null))
+
+    private fun save(
+        context: Context,
+        calls: List<MissedCall>,
+    ) {
+        prefs(context).edit().apply { if (calls.isEmpty()) remove(KEY_CALLS) else putString(KEY_CALLS, ReminderBook.encode(calls)) }.apply()
+    }
+}
+
+/**
+ * One reminder's alert: the ringer floor first, then a strong pulse and three
+ * blinks if those aids are on, then the chime and the spoken reminder. Sound
+ * only plays with the ringer on Normal and Do Not Disturb off; the pulse and
+ * the light follow their own rules (see [StrongVibration], [TorchBlinker]).
+ */
+internal object ReminderAlert {
+    private const val TAG = "ReminderAlert"
+    private const val CHIME_MS = 2_500L
+    private const val GIVE_UP_MS = 9_000L
+
+    /** Plays the alert on the main thread and calls [finished] once, when it's over or has taken too long. */
+    fun play(
+        context: Context,
+        calls: List<MissedCall>,
+        settings: SeniorCareSettings,
+        finished: () -> Unit,
+    ) {
+        val main = Handler(Looper.getMainLooper())
+        val once = AtomicBoolean(false)
+        var speaker: TtsSpeaker? = null
+        val finish = {
+            if (once.compareAndSet(false, true)) {
+                speaker?.release()
+                finished()
+            }
+        }
+        main.postDelayed(finish, GIVE_UP_MS)
+        try {
+            if (settings.keepRingerAudible) RingerFloor.apply(context, settings.ringerFloorPercent)
+            if (settings.vibrateStrongly) StrongVibration(context).pulse()
+            val doNotDisturb = RingerFloor.doNotDisturbOn(context.getSystemService(NotificationManager::class.java))
+            if (settings.flash && !doNotDisturb) TorchBlinker.forReminder(context)?.start()
+            val ringerNormal = context.getSystemService(AudioManager::class.java)?.ringerMode == AudioManager.RINGER_MODE_NORMAL
+            if (doNotDisturb || !ringerNormal) {
+                finish()
+                return
+            }
+            chime(context)
+            main.postDelayed({
+                if (settings.speakReminder && !once.get()) speaker = speak(context, calls, finish) else finish()
+            }, CHIME_MS)
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "The reminder alert failed", e)
+            finish()
+        }
+    }
+
+    private fun chime(context: Context) {
+        try {
+            val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION) ?: return
+            val ringtone = RingtoneManager.getRingtone(context, uri) ?: return
+            ringtone.audioAttributes = SeniorAudioAttributes.chime
+            ringtone.play()
+            Handler(Looper.getMainLooper()).postDelayed({ ringtone.stop() }, CHIME_MS)
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "Couldn't play the chime", e)
+        }
+    }
+
+    private fun speak(
+        context: Context,
+        calls: List<MissedCall>,
+        finish: () -> Unit,
+    ): TtsSpeaker {
+        val text =
+            calls.joinToString(" ") { call ->
+                // A number shown wrapped in direction marks is read without them.
+                val name = call.name.filterNot { Character.getType(it) == Character.FORMAT.toInt() }
+                context.getString(R.string.senior_say_missed_call, name)
+            }
+        return TtsSpeaker(context).also { it.speak(text, finish) }
+    }
+}

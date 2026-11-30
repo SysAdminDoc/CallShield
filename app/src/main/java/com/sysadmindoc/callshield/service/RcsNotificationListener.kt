@@ -10,6 +10,7 @@ import android.os.Build
 import android.os.Bundle
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import android.util.Log
 import androidx.datastore.preferences.core.Preferences
 import com.sysadmindoc.callshield.data.CallForwardingCode
 import com.sysadmindoc.callshield.data.MeetingModeRegistry
@@ -24,6 +25,7 @@ import com.sysadmindoc.callshield.data.remote.UrlSafetyChecker
 import com.sysadmindoc.callshield.data.repository.SpamRepositoryAdapter
 import com.sysadmindoc.callshield.domain.model.SpamCheckResult
 import com.sysadmindoc.callshield.domain.usecase.CheckSpamSmsUseCase
+import com.sysadmindoc.callshield.service.senior.SeniorCare
 import com.sysadmindoc.callshield.ui.joinSignalLabels
 import com.sysadmindoc.callshield.ui.reasonCodeLabelRes
 import com.sysadmindoc.callshield.ui.signalLabel
@@ -140,6 +142,12 @@ class RcsNotificationListener : NotificationListenerService() {
             sbn.id,
             sbn.notification?.extras?.getString(Notification.EXTRA_TEMPLATE),
         )
+        // A ringing WhatsApp, Telegram or Signal call is an ongoing notification too.
+        try {
+            SeniorCare.onCallNotification(this, sbn)
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "Senior care couldn't read a call notification", e)
+        }
         if (sbn.isOngoing) return // skip ongoing (media controls, etc.)
 
         // A3: Feed the push-alert registry for any allowlisted source app the
@@ -375,6 +383,11 @@ class RcsNotificationListener : NotificationListenerService() {
      */
     override fun onNotificationRemoved(sbn: StatusBarNotification) {
         MeetingModeRegistry.onRemoved(sbn.key)
+        try {
+            SeniorCare.onCallNotificationRemoved(this, sbn.key)
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "Senior care couldn't end a call ring", e)
+        }
     }
 
     override fun onListenerDisconnected() {
@@ -382,6 +395,7 @@ class RcsNotificationListener : NotificationListenerService() {
         // No removal callbacks arrive while disconnected; a meeting remembered
         // from before would keep silencing calls after it ended.
         MeetingModeRegistry.clear()
+        endSeniorCareRing()
         try {
             requestRebind(ComponentName(this, RcsNotificationListener::class.java))
         } catch (_: Exception) {
@@ -420,8 +434,18 @@ class RcsNotificationListener : NotificationListenerService() {
 
     override fun onDestroy() {
         MeetingModeRegistry.clear()
+        endSeniorCareRing()
         scope.cancel()
         super.onDestroy()
+    }
+
+    /** A VoIP ring's end can't reach senior care once the listener is gone. */
+    private fun endSeniorCareRing() {
+        try {
+            SeniorCare.onListenerDisconnected(this)
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "Senior care couldn't end a call ring", e)
+        }
     }
 
     companion object {
@@ -572,6 +596,7 @@ class RcsNotificationListener : NotificationListenerService() {
         }
 
         /** Longest body still treated as a possible encryption placeholder. */
+        private const val TAG = "RcsNotificationListener"
         private const val MAX_PLACEHOLDER_LEN = 48
         private const val AGGRESSIVE_CONTENT_THRESHOLD = 25
         private const val DEFAULT_CONTENT_THRESHOLD = 50

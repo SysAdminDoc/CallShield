@@ -1,0 +1,303 @@
+package com.sysadmindoc.callshield.service.senior
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.service.notification.StatusBarNotification
+import android.telephony.TelephonyManager
+import android.util.Log
+import androidx.core.content.ContextCompat
+import com.sysadmindoc.callshield.CallShieldApp
+import com.sysadmindoc.callshield.data.SeniorCareSettings
+import com.sysadmindoc.callshield.data.SpamRepository
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/**
+ * Where calls and settings reach senior care. A ringing phone call comes
+ * from the PHONE_STATE broadcast, a ringing WhatsApp, Telegram or Signal call
+ * from the notification listener; either one gets a [SeniorRingSession], one
+ * at a time. Ring and notification callbacks arrive on the main thread, and
+ * everything that touches the session stays there.
+ */
+internal object SeniorCare {
+    private const val TAG = "SeniorCare"
+    private const val CELLULAR = "cellular"
+
+    /** When to look in the call log after a call ends: Telecom writes the row a moment later. */
+    private val SCAN_DELAYS_MS = listOf(1_500L, 4_000L)
+
+    @Volatile
+    private var cached: SeniorCareSettings? = null
+    private val main = Handler(Looper.getMainLooper())
+    private var session: SeniorRingSession? = null
+    private var sessionKey: String? = null
+    private var announced = false
+    private var cellularState: String? = null
+    private var userPresentReceiver: BroadcastReceiver? = null
+
+    suspend fun settings(
+        context: Context,
+        fresh: Boolean = false,
+    ): SeniorCareSettings {
+        if (!fresh) cached?.let { return it }
+        val read = SeniorCareSettings.from(SpamRepository.getInstance(context).readPrefsSnapshot())
+        cached = read
+        return read
+    }
+
+    /** Every change to the settings, from CallShieldApp. Runs off the main thread. */
+    fun onSettings(
+        context: Context,
+        settings: SeniorCareSettings,
+    ) {
+        val app = context.applicationContext
+        cached = settings
+        guarded("ringer floor") {
+            if (settings.keepRingerAudible) {
+                SeniorCareWorker.schedule(app)
+                RingerFloor.apply(app, settings.ringerFloorPercent)
+            } else {
+                SeniorCareWorker.cancel(app)
+            }
+        }
+        guarded("reminders") { if (!settings.remindMissedCalls) MissedCallReminders.clear(app) }
+        main.post { guarded("unlock watch") { watchUnlocks(app, settings.remindMissedCalls) } }
+    }
+
+    /**
+     * A PHONE_STATE broadcast. [goAsync] is the receiver's, for work that outlives
+     * onReceive; it gives null when the receiver isn't in a real broadcast.
+     */
+    fun onPhoneState(
+        context: Context,
+        state: String?,
+        number: String?,
+        hasNumber: Boolean,
+        goAsync: () -> BroadcastReceiver.PendingResult?,
+    ) {
+        val app = context.applicationContext
+        cellularState = state
+        if (state == TelephonyManager.EXTRA_STATE_OFFHOOK || state == TelephonyManager.EXTRA_STATE_IDLE) endRing(app, CELLULAR)
+        // What screening noted belongs to the calls that just ended, never to the next one.
+        if (state == TelephonyManager.EXTRA_STATE_IDLE) SeniorCareCallNotes.clear()
+        if (state != TelephonyManager.EXTRA_STATE_RINGING && state != TelephonyManager.EXTRA_STATE_IDLE) return
+        val known = cached
+        if (known != null && !known.enabled) return
+        if (state == TelephonyManager.EXTRA_STATE_RINGING && known != null) {
+            startPhoneCall(app, known, number, hasNumber)
+            return
+        }
+        if (state == TelephonyManager.EXTRA_STATE_IDLE && known != null && !known.remindMissedCalls) return
+        val scope = CallShieldApp.appScope
+        val pending = goAsync()
+        scope.launch {
+            try {
+                val settings = settings(app)
+                if (state == TelephonyManager.EXTRA_STATE_RINGING) {
+                    withContext(Dispatchers.Main) {
+                        // A call answered or gone while the settings loaded gets nothing.
+                        if (cellularState == TelephonyManager.EXTRA_STATE_RINGING) startPhoneCall(app, settings, number, hasNumber)
+                    }
+                } else if (settings.remindMissedCalls) {
+                    scanAfterCall(app, settings)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Senior care couldn't handle the call", e)
+            } finally {
+                pending?.finish()
+            }
+        }
+    }
+
+    fun onCallNotification(
+        context: Context,
+        sbn: StatusBarNotification,
+    ) {
+        if (sbn.packageName !in SeniorVoipCalls.APPS) return
+        val app = context.applicationContext
+        // The app's settings collector fills this in as the process starts (after the
+        // first unlock); a ring before then goes by as it would without senior care.
+        val settings = cached ?: return
+        if (!settings.actsOnRing) return
+        if (!SeniorVoipCalls.isRinging(sbn)) {
+            endRing(app, sbn.key)
+            return
+        }
+        if (sessionKey != null) return
+        if (settings.keepRingerAudible) RingerFloor.apply(app, settings.ringerFloorPercent)
+        val started = startSession(app, settings, sbn.key)
+        val name = SeniorVoipCalls.callerName(sbn)
+        started.announce(SeniorCallers.announcement(app, if (name != null) SeniorCaller.Named(name) else SeniorCaller.Unknown))
+    }
+
+    fun onCallNotificationRemoved(
+        context: Context,
+        key: String,
+    ) = endRing(context.applicationContext, key)
+
+    /** The listener lost its connection, so a VoIP call's end can't reach us. */
+    fun onListenerDisconnected(context: Context) {
+        val key = sessionKey ?: return
+        if (key != CELLULAR) endRing(context.applicationContext, key)
+    }
+
+    private fun startPhoneCall(
+        app: Context,
+        settings: SeniorCareSettings,
+        number: String?,
+        hasNumber: Boolean,
+    ) {
+        if (!settings.actsOnRing) return
+        val note = SeniorCareCallNotes.find(number)
+        if (note?.silenced == true) {
+            // CallShield silenced this call; senior care stays out of it.
+            endRing(app, CELLULAR)
+            return
+        }
+        val current =
+            when (sessionKey) {
+                null -> {
+                    if (settings.keepRingerAudible) RingerFloor.apply(app, settings.ringerFloorPercent)
+                    startSession(app, settings, CELLULAR)
+                }
+
+                CELLULAR -> {
+                    session ?: return
+                }
+
+                else -> {
+                    return
+                }
+            }
+        if (announced || !settings.announceCaller) return
+        val flagged = note?.flagged == true
+        when {
+            hasNumber -> {
+                announced = true
+                CallShieldApp.appScope.launch {
+                    guardedSuspend("caller name") {
+                        val text = SeniorCallers.announcement(app, SeniorCallers.forCall(app, number.orEmpty(), flagged))
+                        withContext(Dispatchers.Main) { if (session === current) current.announce(text) }
+                    }
+                }
+            }
+
+            // Without call log access the number never comes; a flagged call can still be named.
+            flagged -> {
+                announced = true
+                current.announce(SeniorCallers.announcement(app, SeniorCaller.PossibleSpam))
+            }
+        }
+    }
+
+    private fun startSession(
+        app: Context,
+        settings: SeniorCareSettings,
+        key: String,
+    ): SeniorRingSession {
+        val started =
+            SeniorRingSession(
+                settings = settings,
+                scheduler = MainScheduler(),
+                clock = SystemClock::elapsedRealtime,
+                audio = SystemRingAudio(app),
+                memory = PrefsVolumeMemory(app),
+                speaker = if (settings.announceCaller) TtsSpeaker(app) else null,
+                torch = if (settings.flash) TorchBlinker.forCall(app) else null,
+                haptics = if (settings.vibrateStrongly) StrongVibration(app) else null,
+            )
+        session = started
+        sessionKey = key
+        announced = false
+        started.start()
+        return started
+    }
+
+    private fun endRing(
+        app: Context,
+        key: String,
+    ) {
+        when (sessionKey) {
+            key -> {
+                session?.end()
+                session = null
+                sessionKey = null
+                announced = false
+            }
+
+            // A ring volume raised by a process that died mid-ring.
+            null -> {
+                guarded("restore") { SeniorRingSession.restore(SystemRingAudio(app), PrefsVolumeMemory(app)) }
+            }
+        }
+    }
+
+    private suspend fun scanAfterCall(
+        app: Context,
+        settings: SeniorCareSettings,
+    ) {
+        for (wait in SCAN_DELAYS_MS) {
+            delay(wait)
+            if (MissedCallReminders.scanCallLog(app, settings)) return
+        }
+    }
+
+    private fun watchUnlocks(
+        app: Context,
+        wanted: Boolean,
+    ) {
+        val current = userPresentReceiver
+        if (wanted && current == null) {
+            val receiver =
+                object : BroadcastReceiver() {
+                    override fun onReceive(
+                        context: Context,
+                        intent: Intent,
+                    ) {
+                        if (intent.action == Intent.ACTION_USER_PRESENT) MissedCallReminders.userPresent(context.applicationContext)
+                    }
+                }
+            // USER_PRESENT can't reach a manifest receiver (implicit broadcast), so it's
+            // registered while the app runs. Reminders keep it running: each alarm starts it.
+            ContextCompat.registerReceiver(app, receiver, IntentFilter(Intent.ACTION_USER_PRESENT), ContextCompat.RECEIVER_NOT_EXPORTED)
+            userPresentReceiver = receiver
+        } else if (!wanted && current != null) {
+            app.unregisterReceiver(current)
+            userPresentReceiver = null
+        }
+    }
+
+    private inline fun guarded(
+        what: String,
+        block: () -> Unit,
+    ) {
+        try {
+            block()
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "Senior care: $what failed", e)
+        }
+    }
+
+    private suspend inline fun guardedSuspend(
+        what: String,
+        block: () -> Unit,
+    ) {
+        try {
+            block()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Senior care: $what failed", e)
+        }
+    }
+}
