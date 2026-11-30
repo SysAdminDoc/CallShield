@@ -542,6 +542,24 @@ class MainViewModel
             _lookupOutcome.value = LookupOutcome(number, result, trace)
         }
 
+        init {
+            // The card kept the verdict from before a rule changed under it: a
+            // number blocked from it went on reading "No risk detected" beside
+            // Block this number until the check was run again by hand.
+            // Nobody tapped anything, so a failed recheck only logs.
+            viewModelScope.launch(startupFailed) {
+                repo.observeRuleChanges().collectLatest { recheckLookupOutcome() }
+            }
+        }
+
+        private suspend fun recheckLookupOutcome() {
+            val shown = _lookupOutcome.value ?: return
+            val result = withContext(Dispatchers.IO) { repo.isSpam(shown.number, realtimeCall = false) }
+            val trace = withContext(Dispatchers.IO) { repo.traceRules(shown.number) }
+            // A check the person ran meanwhile, or a cleared card, stays as it is.
+            _lookupOutcome.compareAndSet(shown, LookupOutcome(shown.number, result, trace))
+        }
+
         // Settings
         val appTheme =
             repo.appTheme

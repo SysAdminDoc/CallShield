@@ -43,6 +43,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 
@@ -1238,6 +1239,23 @@ class SpamRepository(
     fun getAllSpamNumbers(): Flow<List<SpamNumber>> = blocklistRepository.getAllSpamNumbers()
 
     fun observeNumber(number: String): Flow<SpamNumber?> = blocklistRepository.observeNumber(number)
+
+    /**
+     * Emits each time one of the lists a number's verdict is read from changes:
+     * spam and block rows, the allow list, never-calls marks, and the prefix,
+     * wildcard and pattern rules. Nothing is emitted for the lists as they are now.
+     */
+    fun observeRuleChanges(): Flow<Unit> =
+        db.invalidationTracker
+            .createFlow(
+                "spam_numbers",
+                "spam_prefixes",
+                "whitelist",
+                "inbound_only_numbers",
+                "wildcard_rules",
+                "hash_wildcard_rules",
+                emitInitialState = false,
+            ).map { }
 
     fun pageSpamNumbers(
         type: DatabaseTypeFilter,
