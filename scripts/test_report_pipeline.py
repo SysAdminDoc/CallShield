@@ -1150,6 +1150,37 @@ def assert_pending_pool_listed_by_calling_code(data_dir: Path) -> None:
     ], lines[start : start + 10]
 
 
+def assert_brazilian_reports_publish_on_quorum(data_dir: Path) -> None:
+    """Issue #52: +55 reports reach the database the way +1 reports do, by the
+    same three-reporter quorum and with no FCC shortcut, mobiles, landlines
+    and the 0303 telemarketing code alike."""
+    write_json(
+        data_dir / "spam_numbers.json",
+        {"version": 1, "updated": BASE_DAY, "sources": ["community_reports"], "numbers": [], "prefixes": []},
+    )
+    mobile, landline, telemarketing = "+5511987654321", "+552134567890", "+5530312345678"
+    brazil = (mobile, landline, telemarketing)
+    for number in brazil:
+        for index in range(3):
+            write_report(data_dir, f"{number[1:]}-{index}.json", number, BUCKETS[index], f"{BASE_DAY}T0{index + 1}:00:00+00:00",
+                         report_type="telemarketer", device=f"00000000000d{index:04x}")
+    lone = "+5511912340000"
+    write_report(data_dir, "lone.json", lone, BUCKETS[0], f"{BASE_DAY}T01:00:00+00:00", report_type="telemarketer")
+    run_drain(data_dir)
+    for number in brazil:
+        assert row_for(data_dir, number) is None, f"{number} published on one day's reports"
+
+    for number in brazil:
+        write_report(data_dir, f"{number[1:]}-later.json", number, BUCKETS[3], f"{TODAY}T06:00:00+00:00",
+                     report_type="telemarketer", device="00000000000e0001")
+    run_drain(data_dir)
+    for number in brazil:
+        row = row_for(data_dir, number)
+        assert row is not None and row["reports"] == 4, f"{number} did not publish on quorum: {row}"
+    assert row_for(data_dir, lone) is None, "a single +55 report was published"
+    assert pending_reports_for(data_dir, lone) == 1
+
+
 def run_drain(data_dir: Path, flood_check: bool = False) -> None:
     # Each drain here leaves the derived feeds empty, which their collapse
     # guards refuse to publish without being told, and an empty feed has to be
@@ -2373,6 +2404,9 @@ def main() -> None:
 
     with tempfile.TemporaryDirectory() as tmp:
         assert_one_report_and_an_fcc_complaint_publish(Path(tmp) / "data")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        assert_brazilian_reports_publish_on_quorum(Path(tmp) / "data")
 
     with tempfile.TemporaryDirectory() as tmp:
         assert_not_spam_requires_review(Path(tmp) / "data")
