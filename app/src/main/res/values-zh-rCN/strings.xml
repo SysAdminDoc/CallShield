@@ -1600,7 +1600,7 @@
     <string name="reasoning_rule">规则：%1$s</string>
     <string name="reasoning_hash_wildcard_headline">此号码匹配了你的某个号段模式。</string>
     <string name="reasoning_pattern">模式：%1$s</string>
-    <string name="reasoning_regulatory_prefix_headline">此号码属于你选择拦截的电话营销号段。</string>
+    <string name="reasoning_regulatory_prefix_headline">此号码属于已设为拦截的电话营销号段。</string>
     <string name="reasoning_regulatory_prefix_detail">一些监管机构要求推销电话使用固定号段，便于区分。</string>
     <string name="reasoning_range">号段：%1$s</string>
     <string name="reasoning_region_block_headline">此号码不在你允许的地区内。</string>
@@ -1701,7 +1701,7 @@
     <string name="accessibility_message_reason_on_device_analysis">此消息被标记，因为设备端防护认为它可能是垃圾消息。</string>
     <string name="accessibility_message_reason_prefix">此消息被标记，因为发送者匹配已知的垃圾号码段。</string>
     <string name="accessibility_message_reason_recent_reports">此消息被标记，因为近期举报将发送者识别为垃圾。</string>
-    <string name="accessibility_message_reason_regulatory_prefix">此消息被标记，因为发送者位于您选择拦截的营销号码段中。</string>
+    <string name="accessibility_message_reason_regulatory_prefix">此消息被标记，因为发送者位于已设为拦截的营销号码段中。</string>
     <string name="accessibility_message_reason_saved_pattern">此消息被标记，因为发送者匹配您保存的号码模式之一。</string>
     <string name="accessibility_message_reason_suspicious_patterns">此消息被标记，因为发送者匹配了多个可疑模式。</string>
     <string name="accessibility_message_reason_system_block_list">此消息被标记，因为发送者在系统黑名单中。</string>
@@ -1739,7 +1739,7 @@
     <string name="accessibility_reason_recent_reports">此条目被拦截，因为近期举报将该号码识别为垃圾。</string>
     <string name="accessibility_reason_recently_dialed">此条目被放行，因为您最近拨打过这个号码。</string>
     <string name="accessibility_reason_regulatory_allow">此条目被放行，因为它来自监管机构保护的号码序列。</string>
-    <string name="accessibility_reason_regulatory_prefix">此条目被拦截，因为它来自您选择拦截的营销号码段。</string>
+    <string name="accessibility_reason_regulatory_prefix">此条目被拦截，因为它来自已设为拦截的营销号码段。</string>
     <string name="accessibility_reason_repeated_urgent">此条目被放行，因为来电者挂断后很快再次拨打。</string>
     <string name="accessibility_reason_saved_pattern">此条目被拦截，因为它匹配您保存的号码模式之一。</string>
     <string name="accessibility_reason_spam_website">此消息被标记，因为它包含与垃圾消息相关的网站链接。</string>

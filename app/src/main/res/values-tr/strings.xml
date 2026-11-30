@@ -904,7 +904,7 @@
     <string name="accessibility_reason_database_prefix">Bu öğe, bilinen bir spam numara aralığıyla eşleştiği için engellendi.</string>
     <string name="accessibility_reason_prefix">Bu öğe, bilinen bir spam numara aralığıyla eşleştiği için engellendi.</string>
     <string name="accessibility_reason_saved_pattern">Bu öğe, kaydettiğiniz numara desenlerinden biriyle eşleştiği için engellendi.</string>
-    <string name="accessibility_reason_regulatory_prefix">Bu öğe, engellemeyi seçtiğiniz pazarlama numara aralığından geldiği için engellendi.</string>
+    <string name="accessibility_reason_regulatory_prefix">Bu öğe, engellenecek şekilde ayarlı bir pazarlama numara aralığından geldiği için engellendi.</string>
     <string name="accessibility_reason_regulatory_allow">Bu öğe, düzenleyicinin koruduğu bir numara serisinden geldiği için izin verildi.</string>
     <string name="accessibility_reason_recently_dialed">Bu öğe, onu yakın zamanda siz aradığınız için izin verildi.</string>
     <string name="accessibility_reason_answered_caller">Bu öğe, bu arayanı daha önce cevapladığınız için izin verildi.</string>
@@ -932,7 +932,7 @@
     <string name="accessibility_reason_unknown">Bu öğe, bir CallShield koruma kuralı tarafından engellendi.</string>
     <string name="accessibility_message_reason_database">Bu mesaj, gönderen spam veritabanında olduğu için işaretlendi.</string>
     <string name="accessibility_message_reason_prefix">Bu mesaj, gönderen bilinen bir spam numara aralığıyla eşleştiği için işaretlendi.</string>
-    <string name="accessibility_message_reason_regulatory_prefix">Bu mesaj, gönderen engellemeyi seçtiğiniz pazarlama numara aralığından olduğu için işaretlendi.</string>
+    <string name="accessibility_message_reason_regulatory_prefix">Bu mesaj, gönderen engellenecek şekilde ayarlı bir pazarlama numara aralığında olduğu için işaretlendi.</string>
     <string name="accessibility_message_reason_recent_reports">Bu mesaj, son raporlar göndereni spam olarak belirlediği için işaretlendi.</string>
     <string name="accessibility_message_reason_user_rule">Bu mesaj, gönderen için bir kural kaydettiğiniz için işaretlendi.</string>
     <string name="accessibility_message_reason_saved_pattern">Bu mesaj, gönderen kaydettiğiniz numara desenlerinden biriyle eşleştiği için işaretlendi.</string>
@@ -1869,7 +1869,7 @@
     <string name="reasoning_rule">Kural: %1$s</string>
     <string name="reasoning_hash_wildcard_headline">Bu numara, aralık desenlerinizden biriyle eşleşti.</string>
     <string name="reasoning_pattern">Desen: %1$s</string>
-    <string name="reasoning_regulatory_prefix_headline">Bu numara, engellemeyi seçtiğiniz bir pazarlama aralığında.</string>
+    <string name="reasoning_regulatory_prefix_headline">Bu numara, engellenecek şekilde ayarlı bir pazarlama aralığında.</string>
     <string name="reasoning_regulatory_prefix_detail">Bazı düzenleyiciler, satış aramalarının belirli bir numara aralığından gelmesini sağlar; böylece kolayca ayırt edilirler.</string>
     <string name="reasoning_range">Aralık: %1$s</string>
     <string name="reasoning_region_block_headline">Bu numara, izin verdiğiniz bölgelerin dışında.</string>

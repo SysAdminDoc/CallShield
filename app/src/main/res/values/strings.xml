@@ -1923,7 +1923,7 @@
     <string name="accessibility_reason_database_prefix">This item was blocked because it matches a known spam number range.</string>
     <string name="accessibility_reason_prefix">This item was blocked because it matches a known spam number range.</string>
     <string name="accessibility_reason_saved_pattern">This item was blocked because it matches one of your saved number patterns.</string>
-    <string name="accessibility_reason_regulatory_prefix">This item was blocked because it comes from a telemarketing number range you chose to block.</string>
+    <string name="accessibility_reason_regulatory_prefix">This item was blocked because it comes from a telemarketing number range that\'s set to be blocked.</string>
     <string name="accessibility_reason_regulatory_allow">This item was allowed because it comes from a number series the regulator protects.</string>
     <string name="accessibility_reason_recently_dialed">This item was allowed because you called it recently.</string>
     <string name="accessibility_reason_answered_caller">This item was allowed because you have answered this caller before.</string>
@@ -1951,7 +1951,7 @@
     <string name="accessibility_reason_unknown">This item was blocked by a CallShield protection rule.</string>
     <string name="accessibility_message_reason_database">This message was flagged because the sender is in the spam database.</string>
     <string name="accessibility_message_reason_prefix">This message was flagged because the sender matches a known spam number range.</string>
-    <string name="accessibility_message_reason_regulatory_prefix">This message was flagged because the sender is in a telemarketing number range you chose to block.</string>
+    <string name="accessibility_message_reason_regulatory_prefix">This message was flagged because the sender is in a telemarketing number range that\'s set to be blocked.</string>
     <string name="accessibility_message_reason_recent_reports">This message was flagged because recent reports identified the sender as spam.</string>
     <string name="accessibility_message_reason_user_rule">This message was flagged because you saved a rule for the sender.</string>
     <string name="accessibility_message_reason_saved_pattern">This message was flagged because the sender matches one of your saved number patterns.</string>
@@ -2162,7 +2162,7 @@
     <string name="reasoning_rule">Rule: %1$s</string>
     <string name="reasoning_hash_wildcard_headline">This number matched one of your range patterns.</string>
     <string name="reasoning_pattern">Pattern: %1$s</string>
-    <string name="reasoning_regulatory_prefix_headline">This number is in a telemarketing range you chose to block.</string>
+    <string name="reasoning_regulatory_prefix_headline">This number is in a telemarketing range that\'s set to be blocked.</string>
     <string name="reasoning_regulatory_prefix_detail">Some regulators make sales calls come from a set number range, so they\'re easy to tell apart.</string>
     <string name="reasoning_range">Range: %1$s</string>
     <string name="reasoning_region_block_headline">This number is outside the regions you allow.</string>

@@ -1842,7 +1842,7 @@
     <string name="accessibility_reason_database_prefix">Este elemento se bloqueó porque coincide con un rango de números de spam conocido.</string>
     <string name="accessibility_reason_prefix">Este elemento se bloqueó porque coincide con un rango de números de spam conocido.</string>
     <string name="accessibility_reason_saved_pattern">Este elemento se bloqueó porque coincide con uno de tus patrones de número guardados.</string>
-    <string name="accessibility_reason_regulatory_prefix">Este elemento se bloqueó porque viene de un rango de números de telemarketing que elegiste bloquear.</string>
+    <string name="accessibility_reason_regulatory_prefix">Este elemento se bloqueó porque viene de un rango de números de telemarketing configurado para bloquearse.</string>
     <string name="accessibility_reason_regulatory_allow">Este elemento se permitió porque viene de una serie de números que protege el regulador.</string>
     <string name="accessibility_reason_recently_dialed">Este elemento se permitió porque lo llamaste hace poco.</string>
     <string name="accessibility_reason_answered_caller">Este elemento se permitió porque ya contestaste a esta persona antes.</string>
@@ -1870,7 +1870,7 @@
     <string name="accessibility_reason_unknown">Este elemento se bloqueó por una regla de protección de CallShield.</string>
     <string name="accessibility_message_reason_database">Este mensaje se marcó porque el remitente está en la base de datos de spam.</string>
     <string name="accessibility_message_reason_prefix">Este mensaje se marcó porque el remitente coincide con un rango de números de spam conocido.</string>
-    <string name="accessibility_message_reason_regulatory_prefix">Este mensaje se marcó porque el remitente está en un rango de números de telemarketing que elegiste bloquear.</string>
+    <string name="accessibility_message_reason_regulatory_prefix">Este mensaje se marcó porque el remitente está en un rango de números de telemarketing configurado para bloquearse.</string>
     <string name="accessibility_message_reason_recent_reports">Este mensaje se marcó porque reportes recientes identificaron al remitente como spam.</string>
     <string name="accessibility_message_reason_user_rule">Este mensaje se marcó porque guardaste una regla para el remitente.</string>
     <string name="accessibility_message_reason_saved_pattern">Este mensaje se marcó porque el remitente coincide con uno de tus patrones de número guardados.</string>
@@ -2074,7 +2074,7 @@
     <string name="reasoning_rule">Regla: %1$s</string>
     <string name="reasoning_hash_wildcard_headline">Este número coincidió con uno de tus patrones de rango.</string>
     <string name="reasoning_pattern">Patrón: %1$s</string>
-    <string name="reasoning_regulatory_prefix_headline">Este número está en un rango de telemarketing que elegiste bloquear.</string>
+    <string name="reasoning_regulatory_prefix_headline">Este número está en un rango de telemarketing configurado para bloquearse.</string>
     <string name="reasoning_regulatory_prefix_detail">Algunos reguladores obligan a que las llamadas de ventas salgan de un rango fijo, así que son fáciles de distinguir.</string>
     <string name="reasoning_range">Rango: %1$s</string>
     <string name="reasoning_region_block_headline">Este número está fuera de las regiones que permites.</string>

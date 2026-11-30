@@ -1842,7 +1842,7 @@
     <string name="accessibility_reason_database_prefix">Este item foi bloqueado porque corresponde a uma faixa de números de spam conhecida.</string>
     <string name="accessibility_reason_prefix">Este item foi bloqueado porque corresponde a uma faixa de números de spam conhecida.</string>
     <string name="accessibility_reason_saved_pattern">Este item foi bloqueado porque corresponde a um dos seus padrões de número salvos.</string>
-    <string name="accessibility_reason_regulatory_prefix">Este item foi bloqueado porque vem de uma faixa de números de telemarketing que você escolheu bloquear.</string>
+    <string name="accessibility_reason_regulatory_prefix">Este item foi bloqueado porque vem de uma faixa de números de telemarketing configurada para ser bloqueada.</string>
     <string name="accessibility_reason_regulatory_allow">Este item foi permitido porque vem de uma série de números protegida pelo órgão regulador.</string>
     <string name="accessibility_reason_recently_dialed">Este item foi permitido porque você ligou para ele recentemente.</string>
     <string name="accessibility_reason_answered_caller">Este item foi permitido porque você já atendeu este chamador antes.</string>
@@ -1870,7 +1870,7 @@
     <string name="accessibility_reason_unknown">Este item foi bloqueado por uma regra de proteção do CallShield.</string>
     <string name="accessibility_message_reason_database">Esta mensagem foi sinalizada porque o remetente está no banco de dados de spam.</string>
     <string name="accessibility_message_reason_prefix">Esta mensagem foi sinalizada porque o remetente corresponde a uma faixa de números de spam conhecida.</string>
-    <string name="accessibility_message_reason_regulatory_prefix">Esta mensagem foi sinalizada porque o remetente está em uma faixa de números de telemarketing que você escolheu bloquear.</string>
+    <string name="accessibility_message_reason_regulatory_prefix">Esta mensagem foi sinalizada porque o remetente está em uma faixa de números de telemarketing configurada para ser bloqueada.</string>
     <string name="accessibility_message_reason_recent_reports">Esta mensagem foi sinalizada porque denúncias recentes identificaram o remetente como spam.</string>
     <string name="accessibility_message_reason_user_rule">Esta mensagem foi sinalizada porque você salvou uma regra para o remetente.</string>
     <string name="accessibility_message_reason_saved_pattern">Esta mensagem foi sinalizada porque o remetente corresponde a um dos seus padrões de número salvos.</string>
@@ -2074,7 +2074,7 @@
     <string name="reasoning_rule">Regra: %1$s</string>
     <string name="reasoning_hash_wildcard_headline">Este número correspondeu a um dos seus padrões de faixa.</string>
     <string name="reasoning_pattern">Padrão: %1$s</string>
-    <string name="reasoning_regulatory_prefix_headline">Este número está em uma faixa de telemarketing que você escolheu bloquear.</string>
+    <string name="reasoning_regulatory_prefix_headline">Este número está em uma faixa de telemarketing configurada para ser bloqueada.</string>
     <string name="reasoning_regulatory_prefix_detail">Alguns órgãos reguladores exigem que as ligações de venda venham de uma faixa de números definida, o que facilita reconhecê-las.</string>
     <string name="reasoning_range">Faixa: %1$s</string>
     <string name="reasoning_region_block_headline">Este número está fora das regiões que você permite.</string>
