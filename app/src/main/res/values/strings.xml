@@ -824,6 +824,8 @@
     <string name="settings_call_time_limit_permissions_missing">Calls can\'t be ended until Phone and Call logs are allowed for CallShield. Tap to allow.</string>
     <string name="settings_call_time_limit_contacts_missing">Without Contacts access, every caller gets the limit, even your contacts. Tap to allow.</string>
     <string name="settings_call_time_limit_notifications_missing">Notifications are off, so calls end without the 30 second warning. Tap to turn them on.</string>
+    <string name="settings_call_time_limit_strict">No extending for unknown callers</string>
+    <string name="settings_call_time_limit_strict_desc">Calls from numbers not in your contacts end right at the limit. The warning only offers to call your trusted person instead.</string>
     <string name="settings_trusted_person">Trusted person</string>
     <string name="trusted_person_desc">The warning before a call ends offers to call this person instead. Picking a contact shares only that one number with CallShield.</string>
     <string name="trusted_person_pick">Pick from contacts</string>

@@ -292,6 +292,7 @@ class SpamRepository(
         val KEY_CALL_TIME_LIMIT = booleanPreferencesKey("call_time_limit_enabled")
         val KEY_CALL_TIME_LIMIT_MINUTES = intPreferencesKey("call_time_limit_minutes")
         val KEY_CALL_TIME_LIMIT_SCOPE = stringPreferencesKey("call_time_limit_scope")
+        val KEY_CALL_TIME_LIMIT_STRICT_UNKNOWN = booleanPreferencesKey("call_time_limit_strict_unknown")
         val KEY_TRUSTED_PERSON_NAME = stringPreferencesKey("trusted_person_name")
         val KEY_TRUSTED_PERSON_NUMBER = stringPreferencesKey("trusted_person_number")
 
@@ -614,6 +615,8 @@ class SpamRepository(
     suspend fun setCallTimeLimitMinutes(minutes: Int) = settingsRepository.setCallTimeLimitMinutes(minutes)
 
     suspend fun setCallTimeLimitScope(scope: CallTimeLimitPolicy.Scope) = settingsRepository.setCallTimeLimitScope(scope)
+
+    suspend fun setCallTimeLimitStrictUnknown(strict: Boolean) = settingsRepository.setCallTimeLimitStrictUnknown(strict)
 
     suspend fun setTrustedPerson(person: CallTimeLimitPolicy.TrustedPerson?) = settingsRepository.setTrustedPerson(person)
 

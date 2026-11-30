@@ -51,6 +51,8 @@ object CallTimeLimitPolicy {
         val minutes: Int = DEFAULT_MINUTES,
         val scope: Scope = Scope.NOT_IN_CONTACTS,
         val trustedPerson: TrustedPerson? = null,
+        /** "No extending for unknown callers": their calls end right at the limit. */
+        val strictUnknown: Boolean = false,
     ) {
         val limitMs: Long get() = minutes * 60_000L
     }
@@ -81,6 +83,17 @@ object CallTimeLimitPolicy {
         scope: Scope,
         known: Boolean,
     ): Boolean = scope == Scope.ALL_CALLS || !known
+
+    /**
+     * Whether the warning offers "Extend 5 min". With "No extending for
+     * unknown callers" on, a caller who isn't known can't be given more time,
+     * so the warning only offers the trusted person. A contact under "All
+     * calls" can still be extended.
+     */
+    fun canExtend(
+        settings: Settings,
+        known: Boolean,
+    ): Boolean = !settings.strictUnknown || known
 
     /**
      * The same phone number, allowing for a country code or trunk prefix on

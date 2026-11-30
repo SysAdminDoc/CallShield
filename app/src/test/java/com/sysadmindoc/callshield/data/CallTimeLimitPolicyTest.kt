@@ -42,6 +42,25 @@ class CallTimeLimitPolicyTest {
     }
 
     @Test
+    fun `with no extending for unknown callers only a known caller can get more time`() {
+        val strict = CallTimeLimitPolicy.Settings(enabled = true, strictUnknown = true)
+        assertFalse(CallTimeLimitPolicy.canExtend(strict, known = false))
+        assertTrue(CallTimeLimitPolicy.canExtend(strict, known = true))
+        assertTrue(CallTimeLimitPolicy.canExtend(strict.copy(strictUnknown = false), known = false))
+    }
+
+    @Test
+    fun `no extending for unknown callers is read back and carried by a backup`() {
+        val phone = mutablePreferencesOf()
+        assertFalse(phone.callTimeLimitSettings().strictUnknown)
+
+        BackupSettings(callTimeLimit = BackupCallTimeLimit(enabled = true, strictUnknown = true)).sanitized().writeTo(phone)
+
+        assertTrue(phone.callTimeLimitSettings().strictUnknown)
+        assertTrue(phone.toBackupSettings().callTimeLimit!!.strictUnknown)
+    }
+
+    @Test
     fun `numbers match across a country code but not on a short tail`() {
         assertTrue(CallTimeLimitPolicy.sameNumber("5551234567", "+15551234567"))
         assertTrue(CallTimeLimitPolicy.sameNumber("+1 (555) 123-4567", "5551234567"))

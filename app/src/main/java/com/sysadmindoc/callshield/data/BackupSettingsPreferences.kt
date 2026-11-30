@@ -152,6 +152,7 @@ internal fun Preferences.toBackupSettings(): BackupSettings =
                     scope = limit.scope.storageKey,
                     trustedPersonName = limit.trustedPerson?.name.orEmpty(),
                     trustedPersonNumber = limit.trustedPerson?.number.orEmpty(),
+                    strictUnknown = limit.strictUnknown,
                 )
             },
     )
@@ -384,6 +385,7 @@ internal fun BackupSettings.writeTo(preferences: MutablePreferences) {
         preferences[SpamRepository.KEY_CALL_TIME_LIMIT] = limit.enabled
         preferences[SpamRepository.KEY_CALL_TIME_LIMIT_MINUTES] = limit.minutes
         preferences[SpamRepository.KEY_CALL_TIME_LIMIT_SCOPE] = limit.scope
+        preferences[SpamRepository.KEY_CALL_TIME_LIMIT_STRICT_UNKNOWN] = limit.strictUnknown
         if (limit.trustedPersonNumber.isBlank()) {
             preferences.remove(SpamRepository.KEY_TRUSTED_PERSON_NAME)
             preferences.remove(SpamRepository.KEY_TRUSTED_PERSON_NUMBER)

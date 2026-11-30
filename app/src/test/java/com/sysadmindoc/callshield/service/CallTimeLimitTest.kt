@@ -215,6 +215,29 @@ class CallTimeLimitTest {
     }
 
     @Test
+    fun `with no extending for unknown callers a stranger's warning only offers the trusted person`() {
+        settings = settings.copy(trustedPerson = ANN, strictUnknown = true)
+        answer(STRANGER)
+        reachWarning()
+
+        assertEquals(listOf(context.getString(R.string.call_time_limit_call_instead, "Ann")), warning()!!.actions.map { it.title.toString() })
+        assertFalse("an Extend sent anyway adds no time", CallTimeLimit.extend(context))
+        reachLimit()
+        assertEquals(1, calls.endCalls)
+    }
+
+    @Test
+    fun `no extending for unknown callers still lets a contact have more time under All calls`() {
+        settings = settings.copy(scope = CallTimeLimitPolicy.Scope.ALL_CALLS, strictUnknown = true)
+        knownNumbers += FRIEND
+        answer(FRIEND)
+        reachWarning()
+
+        assertEquals(listOf(context.getString(R.string.call_time_limit_extend)), warning()!!.actions.map { it.title.toString() })
+        assertTrue(CallTimeLimit.extend(context))
+    }
+
+    @Test
     fun `at the limit the call is hung up and a quiet notice says why`() {
         answer(STRANGER)
         reachWarning()

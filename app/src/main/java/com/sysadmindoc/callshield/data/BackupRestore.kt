@@ -246,6 +246,7 @@ object BackupRestore {
         val scope: String = CallTimeLimitPolicy.Scope.NOT_IN_CONTACTS.storageKey,
         val trustedPersonName: String = "",
         val trustedPersonNumber: String = "",
+        val strictUnknown: Boolean = false,
     )
 
     /**

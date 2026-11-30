@@ -1669,6 +1669,8 @@ class MainViewModel
 
         fun setCallTimeLimitScope(scope: CallTimeLimitPolicy.Scope) = viewModelScope.launch(actionFailed) { repo.setCallTimeLimitScope(scope) }
 
+        fun setCallTimeLimitStrictUnknown(v: Boolean) = viewModelScope.launch(actionFailed) { repo.setCallTimeLimitStrictUnknown(v) }
+
         fun setTrustedPerson(person: CallTimeLimitPolicy.TrustedPerson?) = viewModelScope.launch(actionFailed) { repo.setTrustedPerson(person) }
 
         fun setPushAlert(v: Boolean) = viewModelScope.launch(actionFailed) { repo.setPushAlert(v) }

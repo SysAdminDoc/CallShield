@@ -192,7 +192,7 @@ object CallTimeLimit {
             standDown(context)
             return
         }
-        val canExtend = true
+        val canExtend = CallTimeLimitPolicy.canExtend(settings, known)
         val deadline =
             synchronized(lock) {
                 val prefs = prefs(context)

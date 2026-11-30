@@ -71,6 +71,7 @@ class SettingsRenderCoverageTest {
             "KEY_CALL_TIME_LIMIT" to Control(Tab.BASIC, R.string.settings_call_time_limit),
             "KEY_CALL_TIME_LIMIT_MINUTES" to Control(Tab.BASIC, R.string.settings_hang_up_delay),
             "KEY_CALL_TIME_LIMIT_SCOPE" to Control(Tab.BASIC, R.string.settings_call_time_limit_applies_to),
+            "KEY_CALL_TIME_LIMIT_STRICT_UNKNOWN" to Control(Tab.BASIC, R.string.settings_call_time_limit_strict),
             "KEY_TRUSTED_PERSON_NAME" to Control(Tab.BASIC, R.string.settings_trusted_person),
             "KEY_TRUSTED_PERSON_NUMBER" to Control(Tab.BASIC, R.string.settings_trusted_person),
             "KEY_CATEGORY_CALL_ACTIONS" to Control(Tab.ADVANCED, R.string.settings_category_actions),

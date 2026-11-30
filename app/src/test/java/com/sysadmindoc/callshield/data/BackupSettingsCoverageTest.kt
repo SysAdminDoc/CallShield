@@ -101,7 +101,7 @@ class BackupSettingsCoverageTest {
             appUpdateChecksEnabled = true,
             feedMirrorUrl = "https://mirror.example/callshield/",
             externalBlocklists = listOf(BackupRestore.BackupExternalBlocklist("https://lists.example/spam.txt", "Example")),
-            callTimeLimit = BackupRestore.BackupCallTimeLimit(true, 30, "all_calls", "Ann", "+15551234567"),
+            callTimeLimit = BackupRestore.BackupCallTimeLimit(true, 30, "all_calls", "Ann", "+15551234567", strictUnknown = true),
         ).writeTo(preferences)
         return preferences.asMap().keys
     }
@@ -192,7 +192,7 @@ class BackupSettingsCoverageTest {
                             catalogId = "example-co",
                         ),
                     ),
-                callTimeLimit = BackupRestore.BackupCallTimeLimit(true, 30, "all_calls", "Ann", "+15551234567"),
+                callTimeLimit = BackupRestore.BackupCallTimeLimit(true, 30, "all_calls", "Ann", "+15551234567", strictUnknown = true),
             )
         val written = mutablePreferencesOf().also { custom.sanitized().writeTo(it) }
         val restored = mutablePreferencesOf().also { written.toBackupSettings().sanitized().writeTo(it) }

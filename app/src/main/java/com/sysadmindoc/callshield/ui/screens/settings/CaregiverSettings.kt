@@ -51,6 +51,7 @@ import com.sysadmindoc.callshield.ui.theme.*
 import kotlinx.coroutines.launch
 
 internal const val CALL_TIME_LIMIT_TOGGLE_TAG = "call_time_limit_toggle"
+internal const val CALL_TIME_LIMIT_STRICT_TAG = "call_time_limit_strict"
 internal const val TRUSTED_PERSON_ROW_TAG = "trusted_person_row"
 internal const val TRUSTED_PERSON_NAME_TAG = "trusted_person_name"
 internal const val TRUSTED_PERSON_NUMBER_TAG = "trusted_person_number"
@@ -149,6 +150,14 @@ internal fun CaregiverSettings(
             if (limit.scope == CallTimeLimitPolicy.Scope.NOT_IN_CONTACTS && !contactsPermissionGranted) {
                 CaregiverNote(stringResource(R.string.settings_call_time_limit_contacts_missing), Icons.Default.Contacts, allowContacts)
             }
+            GradientDivider()
+            SettingsToggle(
+                title = stringResource(R.string.settings_call_time_limit_strict),
+                subtitle = stringResource(R.string.settings_call_time_limit_strict_desc),
+                icon = Icons.Default.TimerOff,
+                checked = limit.strictUnknown,
+                toggleTag = CALL_TIME_LIMIT_STRICT_TAG,
+            ) { viewModel.setCallTimeLimitStrictUnknown(it) }
             GradientDivider()
             SettingsLinkRow(
                 title = stringResource(R.string.settings_trusted_person),
