@@ -334,6 +334,9 @@
     <string name="whitelist_range_menu_title">Escritórios e consultórios costumam ligar de um bloco de linhas que só muda nos últimos dígitos.</string>
     <string name="whitelist_range_exact">Somente este número</string>
     <string name="whitelist_range_block">%1$s (%2$s números)</string>
+    <string name="trusted_edit_name">Editar nome</string>
+    <string name="trusted_edit_title">Dê um nome a este número</string>
+    <string name="trusted_name_saved">Nome salvo</string>
     <string name="blocklist_empty_database">Nenhum banco de dados de spam carregado</string>
     <string name="blocklist_empty_database_sub">Faça uma sincronização em Início para baixar a lista de spam atual antes de revisar aqui as entradas do banco de dados local.</string>
     <string name="database_filter_all_types">Todos os tipos</string>
@@ -394,6 +397,17 @@
         <item quantity="one">%d número importado</item>
         <item quantity="other">%d números importados</item>
     </plurals>
+    <string name="trusted_export_subject">Números confiáveis do CallShield</string>
+    <string name="trusted_export_chooser_title">Compartilhar números confiáveis</string>
+    <string name="trusted_export_csv">Como CSV, para planilhas</string>
+    <string name="trusted_export_json">Como JSON</string>
+    <string name="trusted_import_could_not_read">Não foi possível abrir esse arquivo</string>
+    <string name="trusted_import_empty">Esse arquivo não tem números de telefone</string>
+    <string name="trusted_import_unreadable">Esse arquivo não é uma lista de números em CSV ou JSON</string>
+    <plurals name="trusted_import_result">
+        <item quantity="one">%d número confiável adicionado ou renomeado</item>
+        <item quantity="other">%d números confiáveis adicionados ou renomeados</item>
+    </plurals>
     <string name="dialog_block_number">Bloquear número</string>
     <string name="rule_conflict_warning">Conflito: %1$s tem prioridade sobre %2$s para %3$s. A regra de menor prioridade não decidirá sobre este número.</string>
     <string name="rule_conflict_emergency_allow">Permissão de emergência</string>
@@ -430,6 +444,8 @@
     <string name="dialog_add_to_whitelist">Adicionar número confiável</string>
     <string name="dialog_whitelist_note">Números confiáveis nunca serão bloqueados, mesmo que correspondam a regras de spam.</string>
     <string name="dialog_whitelist">Confiar</string>
+    <string name="trusted_name_label">Nome particular (opcional)</string>
+    <string name="trusted_name_supporting">Aparece no lugar do número. O nome de um contato salvo continua tendo prioridade.</string>
     <string name="dialog_block_sms_keyword">Sinalizar palavra-chave de SMS</string>
     <string name="dialog_keyword">Palavra-chave</string>
     <string name="dialog_keyword_placeholder">ex.: vale-presente grátis</string>
@@ -670,7 +686,7 @@
     <string name="settings_senior_exact_alarms">Alarmes e lembretes</string>
     <string name="settings_senior_exact_alarms_note">Mantém os lembretes no horário mesmo com o telefone parado. Sem esse acesso, o Android pode atrasá-los em vários minutos.</string>
     <string name="settings_senior_notification_access_note">Necessário para chamadas do WhatsApp, Telegram e Signal.</string>
-    <string name="settings_senior_caller_access">Histórico de chamadas e contatos</string>
+    <string name="settings_senior_caller_access">Registros de chamadas e contatos</string>
     <string name="settings_senior_caller_access_note">Necessário para dizer quem está ligando e encontrar chamadas perdidas de pessoas que você conhece.</string>
     <string name="settings_senior_allow_in_app_info">Ative Registros de chamadas e Contatos em Informações do app, em Permissões.</string>
     <string name="senior_say_call_from">%1$s está ligando</string>
@@ -944,6 +960,25 @@
     <string name="settings_external_blocklist_last_synced">Última atualização: %1$s</string>
     <string name="settings_external_blocklist_undo">Desfazer</string>
     <string name="settings_external_blocklist_by_link">Ou adicione qualquer lista pelo link</string>
+    <string name="settings_external_list_kind_blocklist">Lista de bloqueio</string>
+    <string name="settings_external_list_kind_labels">Rótulos de números</string>
+    <string name="settings_caller_label_list_desc">Uma lista de rótulos dá nome aos números que ela contém. Quando um deles liga, a janela flutuante e a página do número mostram o rótulo. Os números que a lista marca como spam, golpe, telemarketing ou cobrança de dívidas também são bloqueados. Use CSV ou JSON com um número, um rótulo e uma categoria opcional em cada linha. Uma exportação do banco de dados do YACB (sia.zip) também funciona.</string>
+    <string name="settings_caller_label_list_url">Endereço da lista de rótulos</string>
+    <string name="settings_caller_label_import_file">Importar de um arquivo</string>
+    <plurals name="settings_caller_label_preview_summary">
+        <item quantity="one">Lista de rótulos %1$s: %2$d rótulo, +%3$d / -%4$d</item>
+        <item quantity="other">Lista de rótulos %1$s: %2$d rótulos, +%3$d / -%4$d</item>
+    </plurals>
+    <plurals name="settings_caller_label_preview_blocks">
+        <item quantity="one">%1$d número está marcado como spam, golpe, telemarketing ou cobrança de dívidas, então é bloqueado</item>
+        <item quantity="other">%1$d números estão marcados como spam, golpe, telemarketing ou cobrança de dívidas, então são bloqueados</item>
+    </plurals>
+    <string name="settings_caller_label_row_link">Rótulos de números de %1$s</string>
+    <string name="settings_caller_label_row_file">Rótulos de números de um arquivo</string>
+    <plurals name="settings_caller_label_list_stats">
+        <item quantity="one">%1$d rótulo, %2$d com bloqueio</item>
+        <item quantity="other">%1$d rótulos, %2$d com bloqueio</item>
+    </plurals>
     <string name="settings_list_catalog_title">Listas recomendadas</string>
     <string name="settings_list_catalog_desc">Listas mantidas por pessoas de outros países. Cada uma é baixada direto do próprio site, e nada é adicionado até você tocar em Adicionar.</string>
     <string name="settings_list_catalog_license_link">Licença de %1$s</string>
@@ -987,6 +1022,21 @@
     <string name="external_blocklist_refresh_too_many_rows">A lista agora tem mais de 20.000 linhas, então a cópia anterior continua em uso.</string>
     <string name="external_blocklist_refresh_unreadable">O último download não era uma lista que o CallShield consiga ler, então a cópia anterior continua em uso.</string>
     <string name="external_blocklist_refresh_certificate">Não foi possível verificar o certificado do servidor da lista, então a cópia anterior continua em uso.</string>
+    <string name="caller_label_list_refresh_too_large">A lista agora passa do limite das listas de rótulos, de %1$d MB ou 100.000 linhas, então a cópia anterior continua em uso.</string>
+    <plurals name="caller_label_list_previewed">
+        <item quantity="one">Prévia de %1$s: %2$d rótulo, %3$d com bloqueio</item>
+        <item quantity="other">Prévia de %1$s: %2$d rótulos, %3$d com bloqueio</item>
+    </plurals>
+    <plurals name="caller_label_list_applied">
+        <item quantity="one">%1$s adicionada: %2$d rótulo, %3$d com bloqueio</item>
+        <item quantity="other">%1$s adicionada: %2$d rótulos, %3$d com bloqueio</item>
+    </plurals>
+    <string name="caller_label_file_default_name">Lista de rótulos</string>
+    <string name="caller_label_file_import_again">%1$s veio de um arquivo. Importe o arquivo de novo para trazer os rótulos de volta.</string>
+    <string name="caller_label_file_refused">O CallShield não conseguiu ler %1$s como lista de rótulos. Cada linha precisa de um número de telefone e de um rótulo ou categoria, em CSV ou JSON, ou o arquivo precisa ser uma exportação do banco de dados do YACB (sia.zip).</string>
+    <string name="caller_label_file_too_big">%1$s é grande demais. Uma lista de rótulos pode ter até %2$d MB e 100.000 linhas, ou %3$d MB se for um banco de dados do YACB.</string>
+    <string name="caller_label_file_unreadable">Não foi possível abrir esse arquivo. Escolha de novo ou copie o arquivo para o telefone antes.</string>
+    <string name="caller_label_line">Rótulo: %1$s, da lista %2$s</string>
     <string name="external_blocklist_refresh_held">A última atualização trouxe menos da metade dos números (%1$d, contra %2$d), então a cópia anterior continua em uso. Desative e ative a lista de novo para aceitá-la.</string>
     <string name="settings_save">Salvar</string>
     <string name="settings_about_desc">Bloqueador de spam de código aberto. Sem assinaturas, sem rastreamento, sem chaves de API.</string>
@@ -1158,6 +1208,8 @@
     <string name="call_category_unknown">Desconhecido</string>
     <string name="call_category_wangiri">Golpe do toque único</string>
     <string name="call_category_survey">Pesquisa</string>
+    <string name="caller_label_category_spam">Spam</string>
+    <string name="caller_label_category_safe">Seguro</string>
     <string name="category_action_inherit">Herdar</string>
     <string name="category_action_allow">Permitir</string>
     <string name="category_action_silence">Correio de voz</string>
@@ -1744,6 +1796,8 @@
     <string name="digest_source_separator">" · "</string>
     <string name="feedback_title">Esta chamada era spam?</string>
     <string name="feedback_text">Você recebeu uma chamada de %s</string>
+    <string name="caller_name_with_number">%1$s (%2$s)</string>
+    <string name="caller_private_name_caption">Seu nome particular para este número</string>
     <string name="feedback_spam">Spam</string>
     <string name="feedback_not_spam">Não é spam</string>
     <string name="feedback_blocked">Número bloqueado e denunciado</string>

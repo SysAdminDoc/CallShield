@@ -246,6 +246,9 @@
     <string name="whitelist_range_menu_title">办公室和诊所常用一组只有最后几位不同的号码来电。</string>
     <string name="whitelist_range_exact">仅此号码</string>
     <string name="whitelist_range_block">%1$s（%2$s 个号码）</string>
+    <string name="trusted_edit_name">编辑备注名</string>
+    <string name="trusted_edit_title">为此号码设置备注名</string>
+    <string name="trusted_name_saved">备注名已保存</string>
     <string name="blocklist_empty_database">尚未加载垃圾号码库</string>
     <string name="blocklist_empty_database_sub">从主页运行同步以下载当前垃圾数据，再在此查看本地数据库条目。</string>
     <string name="database_filter_all_types">所有类型</string>
@@ -294,6 +297,16 @@
     <string name="blocklist_import_could_not_access">无法访问所选文件</string>
     <string name="blocklist_import_failed">导入失败：%s</string>
     <string name="blocklist_import_fallback_read_error">无法读取所选文件</string>
+    <string name="trusted_export_subject">CallShield 可信号码</string>
+    <string name="trusted_export_chooser_title">分享可信号码</string>
+    <string name="trusted_export_csv">CSV 格式，适用于电子表格</string>
+    <string name="trusted_export_json">JSON 格式</string>
+    <string name="trusted_import_could_not_read">无法打开该文件</string>
+    <string name="trusted_import_empty">该文件中没有电话号码</string>
+    <string name="trusted_import_unreadable">该文件不是 CSV 或 JSON 格式的号码列表</string>
+    <plurals name="trusted_import_result">
+        <item quantity="other">已添加或重命名 %d 个可信号码</item>
+    </plurals>
     <string name="dialog_block_number">拦截号码</string>
     <string name="rule_conflict_warning">冲突：%1$s 优先于 %2$s（针对 %3$s）。较低优先级的规则将不对此号码生效。</string>
     <string name="rule_conflict_emergency_allow">紧急放行</string>
@@ -319,6 +332,8 @@
     <string name="dialog_add_to_whitelist">添加可信号码</string>
     <string name="dialog_whitelist_note">可信号码即使匹配垃圾规则也绝不会被拦截。</string>
     <string name="dialog_whitelist">信任</string>
+    <string name="trusted_name_label">私人备注名（可选）</string>
+    <string name="trusted_name_supporting">代替号码显示。如果是已保存的联系人，仍优先显示联系人姓名。</string>
     <string name="dialog_block_sms_keyword">拦截短信关键词</string>
     <string name="dialog_keyword">关键词</string>
     <string name="dialog_keyword_placeholder">例如：免费礼品卡</string>
@@ -777,6 +792,22 @@
     <string name="settings_external_blocklist_last_synced">上次更新：%1$s</string>
     <string name="settings_external_blocklist_undo">撤销</string>
     <string name="settings_external_blocklist_by_link">或通过链接添加任意列表</string>
+    <string name="settings_external_list_kind_blocklist">拦截列表</string>
+    <string name="settings_external_list_kind_labels">号码标记</string>
+    <string name="settings_caller_label_list_desc">标记列表会为其中的号码标注名称。其中某个号码来电时，悬浮窗和号码详情页会显示它的标记。被标为垃圾、诈骗、电话推销或催收的号码也会被拦截。请使用 CSV 或 JSON，每行包含一个号码、一个标记和一个可选分类。也可以使用 YACB 数据库导出文件（sia.zip）。</string>
+    <string name="settings_caller_label_list_url">标记列表 URL</string>
+    <string name="settings_caller_label_import_file">从文件导入</string>
+    <plurals name="settings_caller_label_preview_summary">
+        <item quantity="other">%1$s 标记列表：%2$d 个标记，+%3$d / -%4$d</item>
+    </plurals>
+    <plurals name="settings_caller_label_preview_blocks">
+        <item quantity="other">%1$d 个号码被标为垃圾、诈骗、电话推销或催收，因此会被拦截</item>
+    </plurals>
+    <string name="settings_caller_label_row_link">来自 %1$s 的号码标记</string>
+    <string name="settings_caller_label_row_file">来自文件的号码标记</string>
+    <plurals name="settings_caller_label_list_stats">
+        <item quantity="other">%1$d 个标记，%2$d 个会被拦截</item>
+    </plurals>
     <string name="settings_list_catalog_title">推荐列表</string>
     <string name="settings_list_catalog_desc">由其他国家的用户维护的列表。每个列表都直接从它自己的网站下载，点“添加”之前不会添加任何内容。</string>
     <string name="settings_list_catalog_license_link">%1$s 许可</string>
@@ -806,6 +837,19 @@
     <string name="external_blocklist_refresh_too_many_rows">列表已超过 20,000 行，仍在使用之前的列表。</string>
     <string name="external_blocklist_refresh_unreadable">上次下载的内容不是 CallShield 能读取的列表，仍在使用之前的列表。</string>
     <string name="external_blocklist_refresh_certificate">无法验证列表服务器的证书，仍在使用之前的列表。</string>
+    <string name="caller_label_list_refresh_too_large">列表已超过标记列表 %1$d MB 或 100,000 行的上限，仍在使用之前的列表。</string>
+    <plurals name="caller_label_list_previewed">
+        <item quantity="other">已预览 %1$s：%2$d 个标记，其中 %3$d 个会被拦截</item>
+    </plurals>
+    <plurals name="caller_label_list_applied">
+        <item quantity="other">已添加 %1$s：%2$d 个标记，其中 %3$d 个会被拦截</item>
+    </plurals>
+    <string name="caller_label_file_default_name">标记列表</string>
+    <string name="caller_label_file_import_again">%1$s 来自文件。请重新导入该文件以恢复其中的标记。</string>
+    <string name="caller_label_file_refused">CallShield 无法将 %1$s 读取为标记列表。每行需要包含一个电话号码，以及一个标记或分类，格式为 CSV 或 JSON；或者该文件必须是 YACB 数据库导出文件（sia.zip）。</string>
+    <string name="caller_label_file_too_big">%1$s 太大。标记列表最多 %2$d MB、100,000 行；YACB 数据库最多 %3$d MB。</string>
+    <string name="caller_label_file_unreadable">无法打开该文件。请重新选择，或先将它复制到手机上。</string>
+    <string name="caller_label_line">标记：%1$s，来自列表 %2$s</string>
     <string name="external_blocklist_refresh_held">上次刷新得到的号码不到原来的一半（%1$d 个，原有 %2$d 个），因此仍在使用之前的列表。关闭后重新开启此列表即可接受新内容。</string>
     <string name="settings_save">保存</string>
     <string name="settings_about_desc">开源垃圾拦截器。无订阅、无追踪、无 API 密钥。</string>
@@ -961,6 +1005,8 @@
     <string name="call_category_unknown">未知</string>
     <string name="call_category_wangiri">一键回拨诈骗</string>
     <string name="call_category_survey">调查</string>
+    <string name="caller_label_category_spam">垃圾</string>
+    <string name="caller_label_category_safe">安全</string>
     <string name="category_action_inherit">继承</string>
     <string name="category_action_allow">放行</string>
     <string name="category_action_silence">语音信箱</string>
@@ -1324,6 +1370,8 @@
     <string name="digest_source_separator">、</string>
     <string name="feedback_title">这是垃圾电话吗？</string>
     <string name="feedback_text">你接到来自 %s 的来电</string>
+    <string name="caller_name_with_number">%1$s（%2$s）</string>
+    <string name="caller_private_name_caption">你为此号码设置的私人备注名</string>
     <string name="feedback_spam">垃圾</string>
     <string name="feedback_not_spam">非垃圾</string>
     <string name="feedback_blocked">号码已拦截并举报</string>

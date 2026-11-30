@@ -158,6 +158,8 @@
     <string name="dialog_add_to_whitelist">Güvenilir numara ekle</string>
     <string name="dialog_whitelist_note">Güvenilir numaralar asla engellenmez; spam kurallarıyla eşleşseler bile.</string>
     <string name="dialog_whitelist">Güvenilir</string>
+    <string name="trusted_name_label">Özel ad (isteğe bağlı)</string>
+    <string name="trusted_name_supporting">Numaranın yerine gösterilir. Kayıtlı bir kişinin adı yine önce gelir.</string>
     <string name="dialog_block_sms_keyword">SMS anahtar kelimesini işaretle</string>
     <string name="dialog_keyword">Anahtar kelime</string>
     <string name="dialog_keyword_placeholder">ör. ücretsiz hediye kartı</string>
@@ -396,6 +398,9 @@
     <string name="whitelist_range_menu_title">Ofisler ve muayenehaneler, son rakamları dışında aynı olan bir numara bloğundan arama yapar.</string>
     <string name="whitelist_range_exact">Yalnızca bu numara</string>
     <string name="whitelist_range_block">%1$s (%2$s numara)</string>
+    <string name="trusted_edit_name">Adı düzenle</string>
+    <string name="trusted_edit_title">Bu numaraya bir ad verin</string>
+    <string name="trusted_name_saved">Ad kaydedildi</string>
     <string name="database_filter_all_types">Tüm türler</string>
     <string name="database_filter_all_sources">Tüm kaynaklar</string>
     <string name="database_filter_source_database">Spam veritabanı</string>
@@ -481,6 +486,17 @@
     <plurals name="blocklist_imported_numbers">
         <item quantity="one">%d numara içe aktarıldı</item>
         <item quantity="other">%d numara içe aktarıldı</item>
+    </plurals>
+    <string name="trusted_export_subject">CallShield güvenilir numaraları</string>
+    <string name="trusted_export_chooser_title">Güvenilir numaraları paylaş</string>
+    <string name="trusted_export_csv">CSV olarak, elektronik tablolar için</string>
+    <string name="trusted_export_json">JSON olarak</string>
+    <string name="trusted_import_could_not_read">Bu dosya açılamadı</string>
+    <string name="trusted_import_empty">Bu dosyada telefon numarası yok</string>
+    <string name="trusted_import_unreadable">Bu dosya CSV veya JSON biçiminde bir numara listesi değil</string>
+    <plurals name="trusted_import_result">
+        <item quantity="one">%d güvenilir numara eklendi veya yeniden adlandırıldı</item>
+        <item quantity="other">%d güvenilir numara eklendi veya yeniden adlandırıldı</item>
     </plurals>
     <string name="blocklist_sort_newest">En yeniler önce</string>
     <string name="blocklist_sort_number">Numaraya göre</string>
@@ -587,6 +603,21 @@
     <string name="external_blocklist_refresh_too_many_rows">Liste artık 20.000 satırın üzerinde, bu nedenle önceki kopya kullanımda.</string>
     <string name="external_blocklist_refresh_unreadable">Son indirme, CallShield\'in okuyabileceği bir liste değildi, bu nedenle önceki kopya kullanımda.</string>
     <string name="external_blocklist_refresh_certificate">Listenin sunucu sertifikası doğrulanamadı, bu nedenle önceki kopya kullanımda.</string>
+    <string name="caller_label_list_refresh_too_large">Liste artık etiket listesi sınırı olan %1$d MB veya 100.000 satırın üzerinde, bu nedenle önceki kopya kullanımda.</string>
+    <plurals name="caller_label_list_previewed">
+        <item quantity="one">%1$s önizlendi: %2$d etiket, %3$d tanesi engelleniyor</item>
+        <item quantity="other">%1$s önizlendi: %2$d etiket, %3$d tanesi engelleniyor</item>
+    </plurals>
+    <plurals name="caller_label_list_applied">
+        <item quantity="one">%1$s eklendi: %2$d etiket, %3$d tanesi engelleniyor</item>
+        <item quantity="other">%1$s eklendi: %2$d etiket, %3$d tanesi engelleniyor</item>
+    </plurals>
+    <string name="caller_label_file_default_name">Etiket listesi</string>
+    <string name="caller_label_file_import_again">%1$s bir dosyadan geldi. Etiketlerini geri getirmek için dosyayı yeniden içe aktarın.</string>
+    <string name="caller_label_file_refused">CallShield, %1$s dosyasını etiket listesi olarak okuyamadı. Her satırda CSV veya JSON biçiminde bir telefon numarası ile bir etiket ya da kategori olmalı veya dosya bir YACB veritabanı dışa aktarımı (sia.zip) olmalıdır.</string>
+    <string name="caller_label_file_too_big">%1$s çok büyük. Bir etiket listesi en fazla %2$d MB ve 100.000 satır, YACB veritabanı ise en fazla %3$d MB olabilir.</string>
+    <string name="caller_label_file_unreadable">Bu dosya açılamadı. Yeniden seçin veya önce telefona kopyalayın.</string>
+    <string name="caller_label_line">Etiket: %1$s (liste: %2$s)</string>
     <string name="external_blocklist_refresh_held">Son yenileme, öncekinin yarısından az numara içeriyordu (%1$d, %2$d\'den düşüş), bu nedenle önceki kopya kullanımda. Kabul etmek için listeyi kapatıp yeniden açın.</string>
     <string name="sync_database_up_to_date">Veritabanı güncel</string>
     <string name="sync_success_counts">Eşitleme tamamlandı. Numaralar: %1$d, ön ekler: %2$d</string>
@@ -1086,6 +1117,8 @@
     <string name="call_category_unknown">Bilinmeyen</string>
     <string name="call_category_wangiri">Wangiri dolandırıcılığı</string>
     <string name="call_category_survey">Anket</string>
+    <string name="caller_label_category_spam">Spam</string>
+    <string name="caller_label_category_safe">Güvenli</string>
     <string name="detail_copied">Kopyalandı</string>
     <string name="detail_block_area_code">%s numaranın tamamını engelle</string>
     <string name="detail_statistics">İstatistikler</string>
@@ -1320,7 +1353,7 @@
     <string name="settings_senior_exact_alarms">Alarmlar ve hatırlatıcılar</string>
     <string name="settings_senior_exact_alarms_note">Telefon boşta beklerken hatırlatıcıların zamanında gelmesini sağlar. Bu izin olmadan Android onları birkaç dakika geciktirebilir.</string>
     <string name="settings_senior_notification_access_note">WhatsApp, Telegram ve Signal aramaları için gerekir.</string>
-    <string name="settings_senior_caller_access">Arama günlüğü ve kişiler</string>
+    <string name="settings_senior_caller_access">Arama günlükleri ve kişiler</string>
     <string name="settings_senior_caller_access_note">Arayanın kim olduğunu söylemek ve tanıdığınız kişilerden gelen cevapsız aramaları bulmak için gerekir.</string>
     <string name="settings_senior_allow_in_app_info">Uygulama bilgisi\'nde, İzinler altından Arama günlükleri ve Kişiler\'i açın.</string>
     <string name="senior_say_call_from">%1$s arıyor</string>
@@ -1552,6 +1585,25 @@
     <string name="settings_external_blocklist_last_synced">Son güncelleme: %1$s</string>
     <string name="settings_external_blocklist_undo">Geri al</string>
     <string name="settings_external_blocklist_by_link">Veya herhangi bir listeyi bağlantısıyla ekleyin</string>
+    <string name="settings_external_list_kind_blocklist">Engelleme listesi</string>
+    <string name="settings_external_list_kind_labels">Arayan etiketleri</string>
+    <string name="settings_caller_label_list_desc">Etiket listesi, içindeki numaralara ad verir. Bu numaralardan biri aradığında açılır pencere ve numaranın sayfası etiketini gösterir. Listenin spam, dolandırıcılık, telemarketing veya borç tahsilatçısı olarak işaretlediği numaralar da engellenir. Her satırda bir numara, bir etiket ve isteğe bağlı bir kategori bulunan CSV veya JSON kullanın. YACB veritabanı dışa aktarımı (sia.zip) da kullanılabilir.</string>
+    <string name="settings_caller_label_list_url">Etiket listesi URL\'si</string>
+    <string name="settings_caller_label_import_file">Bir dosyadan içe aktar</string>
+    <plurals name="settings_caller_label_preview_summary">
+        <item quantity="one">%1$s etiket listesi: %2$d etiket, +%3$d / -%4$d</item>
+        <item quantity="other">%1$s etiket listesi: %2$d etiket, +%3$d / -%4$d</item>
+    </plurals>
+    <plurals name="settings_caller_label_preview_blocks">
+        <item quantity="one">%1$d numara spam, dolandırıcılık, telemarketing veya borç tahsilatçısı olarak işaretli olduğu için engellenir</item>
+        <item quantity="other">%1$d numara spam, dolandırıcılık, telemarketing veya borç tahsilatçısı olarak işaretli olduğu için engellenir</item>
+    </plurals>
+    <string name="settings_caller_label_row_link">%1$s kaynaklı arayan etiketleri</string>
+    <string name="settings_caller_label_row_file">Dosyadan arayan etiketleri</string>
+    <plurals name="settings_caller_label_list_stats">
+        <item quantity="one">%1$d etiket, %2$d tanesi engelleniyor</item>
+        <item quantity="other">%1$d etiket, %2$d tanesi engelleniyor</item>
+    </plurals>
     <string name="settings_list_catalog_title">Önerilen listeler</string>
     <string name="settings_list_catalog_desc">Diğer ülkelerdeki kişilerin tuttuğu listeler. Her biri doğrudan kendi sitesinden indirilir ve Ekle\'ye dokunana kadar hiçbir şey eklenmez.</string>
     <string name="settings_list_catalog_license_link">%1$s lisansı</string>
@@ -2153,6 +2205,8 @@
     <string name="outgoing_hold_reason_flagged_text">%1$s tarihinde spam olarak işaretlenen bir mesajda geçti.</string>
     <string name="feedback_title">Bu arama spam mıydı?</string>
     <string name="feedback_text">%s sizi aradı</string>
+    <string name="caller_name_with_number">%1$s (%2$s)</string>
+    <string name="caller_private_name_caption">Bu numaraya verdiğiniz özel ad</string>
     <string name="feedback_spam">Spam</string>
     <string name="feedback_not_spam">Spam değil</string>
     <string name="feedback_blocked">Numara engellendi ve bildirildi</string>
