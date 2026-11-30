@@ -10,7 +10,7 @@ class AppLanguageTest {
     fun `release options contain only actual shipped locales`() {
         val options = AppLanguage.options(includePseudoLocales = false)
 
-        assertEquals(listOf("", "en", "zh-CN", "pt-BR", "es"), options.map { it.languageTag })
+        assertEquals(listOf("", "en", "zh-CN", "pt-BR", "es", "tr"), options.map { it.languageTag })
     }
 
     @Test
