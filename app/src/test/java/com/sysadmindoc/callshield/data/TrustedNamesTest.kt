@@ -144,7 +144,7 @@ class TrustedNamesTest {
 
                 val message = TrustedListTransfer.importFromUri(context, repository, Uri.fromFile(file))
 
-                assertEquals("Added or renamed 2 trusted callers", message)
+                assertEquals("Added or renamed 2 trusted numbers", message)
                 assertEquals("Dr. Lee", entry(OFFICE).name)
                 val missing = TrustedListTransfer.importFromUri(context, repository, Uri.fromFile(File(file.parentFile, "gone.csv")))
                 assertEquals(context.getString(com.sysadmindoc.callshield.R.string.trusted_import_could_not_read), missing)
