@@ -1,0 +1,15 @@
+{
+  "number": "+18555631592",
+  "type": "sms_spam",
+  "reported_at": "2026-12-01T17:55:34.166Z",
+  "source": "community_app",
+  "reporter_bucket": "3c605bde194d12b6",
+  "reporter_device": "ea8eb890f33a9cfb",
+  "report_id": "fc53d834-f444-416b-b96f-6bbc295d61f4",
+  "sms_domains": [
+    "us.fes.sh"
+  ],
+  "sms_url_indicators": [
+    "url_present"
+  ]
+}
