@@ -3,6 +3,7 @@ package com.sysadmindoc.callshield.ui
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.res.Resources
 import android.os.Build
 import android.os.Bundle
 import android.service.quicksettings.TileService
@@ -28,6 +29,7 @@ import com.sysadmindoc.callshield.CallShieldApp
 import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.ExpectingCall
 import com.sysadmindoc.callshield.data.SpamRepository
+import com.sysadmindoc.callshield.i18n.LanguageFileResourcesSlot
 import com.sysadmindoc.callshield.service.ExpectingCallController
 import com.sysadmindoc.callshield.service.ProtectionHold
 import com.sysadmindoc.callshield.ui.theme.AppThemeMode
@@ -45,10 +47,14 @@ import kotlinx.coroutines.withContext
  * of the app's own.
  */
 class PinGateActivity : AppCompatActivity() {
+    private val languageFileResources = LanguageFileResourcesSlot()
+
     override fun attachBaseContext(newBase: Context) {
         AppLanguage.keepSystemChosenLanguage(newBase)
         super.attachBaseContext(newBase)
     }
+
+    override fun getResources(): Resources = languageFileResources.wrap(super.getResources())
 
     override fun onCreate(savedInstanceState: Bundle?) {
         applyCachedWindowTheme(this)

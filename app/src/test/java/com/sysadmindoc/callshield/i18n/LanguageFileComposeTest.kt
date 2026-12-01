@@ -17,6 +17,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.test.core.app.ApplicationProvider
 import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.service.CallShieldTileService
+import com.sysadmindoc.callshield.ui.PinGateActivity
 import com.sysadmindoc.callshield.ui.PostCallActivity
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -92,5 +93,13 @@ class LanguageFileComposeTest {
         assertEquals("Язык", activity.getString(R.string.settings_language))
         assertEquals("Язык", activity.resources.getString(R.string.settings_language))
         assertEquals("Оформление", tile.getString(R.string.settings_appearance))
+    }
+
+    @Test
+    fun `the Settings PIN screen reads the file too`() {
+        val gate = Robolectric.buildActivity(PinGateActivity::class.java).get()
+
+        assertEquals("Язык", gate.getString(R.string.settings_language))
+        assertEquals("Оформление", gate.resources.getString(R.string.settings_appearance))
     }
 }
