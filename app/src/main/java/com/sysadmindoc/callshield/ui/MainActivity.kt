@@ -2,6 +2,7 @@ package com.sysadmindoc.callshield.ui
 
 import android.content.Context
 import android.content.Intent
+import android.content.res.Resources
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -50,6 +51,7 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import com.sysadmindoc.callshield.R
+import com.sysadmindoc.callshield.i18n.LanguageFileResourcesSlot
 import com.sysadmindoc.callshield.service.ProtectionHealthWorker
 import com.sysadmindoc.callshield.ui.screens.activity.ActivityScreen
 import com.sysadmindoc.callshield.ui.screens.details.NumberDetailScreen
@@ -73,11 +75,15 @@ data class LaunchRequest(
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
     private var launchRequest by mutableStateOf(LaunchRequest(id = 0))
+    private val languageFileResources = LanguageFileResourcesSlot()
 
     override fun attachBaseContext(newBase: Context) {
         AppLanguage.keepSystemChosenLanguage(newBase)
         super.attachBaseContext(newBase)
     }
+
+    // Compose's stringResource reads these through LocalContext.
+    override fun getResources(): Resources = languageFileResources.wrap(super.getResources())
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // The manifest theme pins a black WINDOW background; Compose's cached-

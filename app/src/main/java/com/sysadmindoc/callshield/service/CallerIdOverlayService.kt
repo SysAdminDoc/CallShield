@@ -4,6 +4,7 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
+import android.content.res.Resources
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.Typeface
@@ -32,6 +33,7 @@ import com.sysadmindoc.callshield.data.SpamRepository
 import com.sysadmindoc.callshield.data.remote.ExternalLookup
 import com.sysadmindoc.callshield.data.remote.RemoteLookupStatus
 import com.sysadmindoc.callshield.data.repository.BlocklistRepository
+import com.sysadmindoc.callshield.i18n.LanguageFileResourcesSlot
 import com.sysadmindoc.callshield.ui.spamTypeLabelRes
 import com.sysadmindoc.callshield.ui.theme.AppThemeMode
 import com.sysadmindoc.callshield.ui.theme.paletteFor
@@ -362,6 +364,10 @@ private fun Context.currentOverlayPalette(): CallerIdOverlayPalette {
  */
 @Suppress("DEPRECATION")
 class CallerIdOverlayService : Service() {
+    private val languageFileResources = LanguageFileResourcesSlot()
+
+    override fun getResources(): Resources = languageFileResources.wrap(super.getResources())
+
     companion object {
         internal const val EXTRA_OUTGOING_RISK_WARNING = "outgoing_risk_warning"
         internal const val EXTRA_LIVE_ENRICHMENT = "live_caller_enrichment"

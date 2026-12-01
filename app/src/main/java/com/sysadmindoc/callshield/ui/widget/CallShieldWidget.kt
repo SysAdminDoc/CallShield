@@ -12,6 +12,7 @@ import com.sysadmindoc.callshield.CallShieldApp
 import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.SpamRepository
 import com.sysadmindoc.callshield.data.local.AppDatabase
+import com.sysadmindoc.callshield.i18n.LanguageFiles
 import com.sysadmindoc.callshield.ui.MainActivity
 import com.sysadmindoc.callshield.util.relativeTimeSpan
 import kotlinx.coroutines.Job
@@ -196,6 +197,7 @@ class CallShieldWidget : AppWidgetProvider() {
         val locale = Locale.getDefault()
         val config = context.resources.configuration
         if (config.locales[0] == locale) return context
-        return context.createConfigurationContext(Configuration(config).apply { setLocale(locale) })
+        // A configuration context isn't the Application, so it needs the language file put over it.
+        return LanguageFiles.wrap(context.createConfigurationContext(Configuration(config).apply { setLocale(locale) }))
     }
 }

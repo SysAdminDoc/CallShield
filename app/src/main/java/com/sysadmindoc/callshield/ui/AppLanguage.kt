@@ -1,5 +1,6 @@
 package com.sysadmindoc.callshield.ui
 
+import android.app.Activity
 import android.app.LocaleManager
 import android.content.ComponentName
 import android.content.Context
@@ -10,6 +11,11 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
 import com.sysadmindoc.callshield.BuildConfig
 import com.sysadmindoc.callshield.R
+import com.sysadmindoc.callshield.i18n.LanguageFiles
+import com.sysadmindoc.callshield.i18n.LanguageTable
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.util.Locale
 
 data class AppLanguageOption(
     val languageTag: String,
@@ -40,10 +46,14 @@ object AppLanguage {
             }
         }
 
-    fun currentLanguageTag(): String = normalizeLanguageTag(AppCompatDelegate.getApplicationLocales().toLanguageTags().substringBefore(','))
+    /** The app language's option tag; [extraTag] is an installed language file's language, kept as is. */
+    fun currentLanguageTag(extraTag: String? = null): String = normalizeLanguageTag(AppCompatDelegate.getApplicationLocales().toLanguageTags().substringBefore(','), extraTag)
 
-    fun selectLanguage(languageTag: String) {
-        val normalized = normalizeLanguageTag(languageTag)
+    fun selectLanguage(
+        languageTag: String,
+        extraTag: String? = null,
+    ) {
+        val normalized = normalizeLanguageTag(languageTag, extraTag)
         val locales =
             if (normalized.isEmpty()) {
                 LocaleListCompat.getEmptyLocaleList()
@@ -51,6 +61,57 @@ object AppLanguage {
                 LocaleListCompat.forLanguageTags(normalized)
             }
         AppCompatDelegate.setApplicationLocales(locales)
+    }
+
+    /**
+     * After an import or Undo: shows the file, switching the app language to
+     * [languageTag] when it isn't showing.
+     *
+     * Language files (issue #53) and the app language. A file is text for one
+     * language, so it shows only while Android resolves the app's text in that
+     * language (LanguageTable.appliesTo): plural rules, number and date formats
+     * and text direction then match its words, where a Russian file over a
+     * German app language would count in German. Android's own per-app picker
+     * lists only locales_config.xml, the languages the app ships, and can't
+     * offer a file's. So the app moves the language itself: an import whose
+     * language isn't showing switches the app language to the file's, the
+     * in-app picker lists the file's language beside the shipped ones, and
+     * removing the file goes back to the language from before the import.
+     * Picking another language keeps the file installed for when its language
+     * is picked again, and a file for a shipped language (better zh-CN
+     * wording, say) needs no switch while that language shows.
+     */
+    suspend fun showLanguageFile(
+        activity: Activity,
+        languageTag: String,
+    ) {
+        if (LanguageTable.matches(Locale.forLanguageTag(languageTag), activity.resources.configuration.locales[0])) {
+            activity.recreate()
+            return
+        }
+        val current = AppCompatDelegate.getApplicationLocales().toLanguageTags()
+        withContext(Dispatchers.IO) { LanguageFiles.rememberPreviousLanguage(activity, current, languageTag) }
+        AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(languageTag))
+    }
+
+    /**
+     * After removing a file for [languageTag]: back to the language from
+     * before its import while the app language is still the file's (the
+     * system default when none was kept); otherwise the screen redraws in the
+     * language it has.
+     */
+    suspend fun leaveLanguageFile(
+        activity: Activity,
+        languageTag: String,
+    ) {
+        val current = AppCompatDelegate.getApplicationLocales().toLanguageTags()
+        val previous = withContext(Dispatchers.IO) { LanguageFiles.takePreviousLanguage(activity, current) }
+        val back = previous ?: SYSTEM_DEFAULT_TAG.takeIf { current.substringBefore(',').equals(languageTag, ignoreCase = true) }
+        if (back == null) {
+            activity.recreate()
+        } else {
+            AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(back))
+        }
     }
 
     /**
@@ -79,9 +140,15 @@ object AppLanguage {
     // AppCompatDelegate.APP_LOCALES_META_DATA_HOLDER_SERVICE_NAME, which is package-private.
     private const val APPCOMPAT_LOCALE_COPY_MARKER = "androidx.appcompat.app.AppLocalesMetadataHolderService"
 
-    internal fun normalizeLanguageTag(languageTag: String): String {
+    internal fun normalizeLanguageTag(
+        languageTag: String,
+        extraTag: String? = null,
+    ): String {
         val tag = languageTag.trim()
         return when {
+            // Checked first, so a file for es-MX isn't read as the shipped Spanish.
+            !extraTag.isNullOrEmpty() && tag.equals(extraTag, ignoreCase = true) -> extraTag
+
             tag == ENGLISH_TAG -> ENGLISH_TAG
 
             tag == CHINESE_SIMPLIFIED_TAG -> CHINESE_SIMPLIFIED_TAG

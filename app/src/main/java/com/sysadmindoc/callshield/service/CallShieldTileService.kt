@@ -1,11 +1,13 @@
 package com.sysadmindoc.callshield.service
 
+import android.content.res.Resources
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import android.widget.Toast
 import com.sysadmindoc.callshield.CallShieldApp
 import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.SpamRepository
+import com.sysadmindoc.callshield.i18n.LanguageFileResourcesSlot
 import com.sysadmindoc.callshield.ui.PinGateActivity
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
@@ -26,6 +28,9 @@ import kotlinx.coroutines.sync.withLock
 class CallShieldTileService : TileService() {
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private val toggleMutex = Mutex()
+    private val languageFileResources = LanguageFileResourcesSlot()
+
+    override fun getResources(): Resources = languageFileResources.wrap(super.getResources())
 
     /** Opens the Settings PIN for the tapped action. Replaced in tests. */
     internal var openPin: (String) -> Unit = { action -> PinGateActivity.openFromTile(this, action) }

@@ -3,13 +3,16 @@
      Cloud backup preserves settings but excludes the sensitive Room database.
      Direct device-to-device transfer keeps both because data stays in the
      user's local migration flow. Operational files and private no-backup
-     preferences remain excluded from both paths. -->
+     preferences remain excluded from both paths. An imported language file is
+     translated app text with no user data in it, so both paths keep it. -->
 <data-extraction-rules>
     <cloud-backup>
         <include domain="file" path="datastore/" />
+        <include domain="file" path="language_file/" />
     </cloud-backup>
     <device-transfer>
         <include domain="database" path="." />
         <include domain="file" path="datastore/" />
+        <include domain="file" path="language_file/" />
     </device-transfer>
 </data-extraction-rules>

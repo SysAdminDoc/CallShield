@@ -44,6 +44,14 @@ class AppLanguageTest {
     }
 
     @Test
+    fun `a language file's language is kept, others still fall back`() {
+        assertEquals("ru", AppLanguage.normalizeLanguageTag("ru", extraTag = "ru"))
+        assertEquals("es-MX", AppLanguage.normalizeLanguageTag("es-MX", extraTag = "es-MX"))
+        assertEquals("", AppLanguage.normalizeLanguageTag("de", extraTag = "ru"))
+        assertEquals("es", AppLanguage.normalizeLanguageTag("es-MX", extraTag = "ru"))
+    }
+
+    @Test
     fun `language selection round trips through AppCompat`() {
         try {
             AppLanguage.selectLanguage(AppLanguage.ENGLISH_TAG)

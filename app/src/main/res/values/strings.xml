@@ -743,6 +743,57 @@
     <string name="settings_language_pseudo_rtl">Pseudolocale: right-to-left</string>
     <string name="settings_language_dialog_title">Choose app language</string>
     <string name="settings_language_debug_only">Pseudolocales are available in debug builds for layout testing.</string>
+    <string name="settings_language_file">Language file</string>
+    <string name="settings_language_file_none">None. Import a JSON language file to show CallShield in a language it doesn\'t come with, or export a template to start one.</string>
+    <string name="settings_language_file_status">%1$s (%2$s) · %3$d of %4$d translated (%5$d%%)</string>
+    <string name="settings_language_file_not_showing">Shows when the app language is %1$s.</string>
+    <string name="settings_language_file_import">Import file</string>
+    <string name="settings_language_file_export_template">Export template</string>
+    <string name="settings_language_file_export">Export file</string>
+    <string name="settings_language_file_option">%1$s (language file)</string>
+    <string name="settings_language_file_removed">Language file removed</string>
+    <string name="settings_language_file_imported_title">Language file imported</string>
+    <string name="settings_language_file_refused_title">Language file not imported</string>
+    <string name="settings_language_file_error_format">This isn\'t a language file CallShield can read. Export a template to see the format.</string>
+    <string name="settings_language_file_error_read">CallShield couldn\'t open or store that file. Language files can be up to 4 MB.</string>
+    <string name="settings_language_file_error_language">The file needs a language_code for a language other than English, and a language_name.</string>
+    <string name="settings_language_file_template_instructions" translatable="false">Write each \"translation\" in the language named by language_code and leave \"original\" as it is. Keep every placeholder that starts with a percent sign written exactly as the English has it, though you can move it. For a plural, fill in every form listed. Leave an entry empty to keep the English. Entries marked needs_fix were skipped, and \"problem\" says why. Import the file in CallShield under Settings, Appearance, Language file.</string>
+    <plurals name="settings_language_file_applied">
+        <item quantity="one">%1$d translation applied.</item>
+        <item quantity="other">%1$d translations applied.</item>
+    </plurals>
+    <plurals name="settings_language_file_skipped_unknown_key">
+        <item quantity="one">%1$d entry skipped: this version of CallShield has no string with its key.</item>
+        <item quantity="other">%1$d entries skipped: this version of CallShield has no strings with their keys.</item>
+    </plurals>
+    <plurals name="settings_language_file_skipped_english_only">
+        <item quantity="one">%1$d entry skipped: it stays in English on every phone.</item>
+        <item quantity="other">%1$d entries skipped: they stay in English on every phone.</item>
+    </plurals>
+    <plurals name="settings_language_file_skipped_wrong_kind">
+        <item quantity="one">%1$d entry skipped: it has plural forms where CallShield has one string, or the other way around.</item>
+        <item quantity="other">%1$d entries skipped: they have plural forms where CallShield has one string, or the other way around.</item>
+    </plurals>
+    <plurals name="settings_language_file_skipped_bad_text">
+        <item quantity="one">%1$d entry skipped: it holds a control character or is longer than 4,000 characters.</item>
+        <item quantity="other">%1$d entries skipped: they hold control characters or are longer than 4,000 characters.</item>
+    </plurals>
+    <plurals name="settings_language_file_skipped_placeholders">
+        <item quantity="one">%1$d entry skipped: its placeholders don\'t match the English text.</item>
+        <item quantity="other">%1$d entries skipped: their placeholders don\'t match the English text.</item>
+    </plurals>
+    <plurals name="settings_language_file_skipped_plural_forms">
+        <item quantity="one">%1$d entry skipped: it\'s missing a plural form this language needs.</item>
+        <item quantity="other">%1$d entries skipped: they\'re missing plural forms this language needs.</item>
+    </plurals>
+    <plurals name="settings_language_file_skipped_malformed">
+        <item quantity="one">%1$d entry skipped: it isn\'t in the language file format.</item>
+        <item quantity="other">%1$d entries skipped: they aren\'t in the language file format.</item>
+    </plurals>
+    <plurals name="settings_language_file_more_keys">
+        <item quantity="one">and %1$d more</item>
+        <item quantity="other">and %1$d more</item>
+    </plurals>
     <string name="settings_blocking">Blocking</string>
     <string name="settings_when_blocked">When a call is blocked</string>
     <string name="settings_category_actions">Call handling by category</string>

@@ -3,6 +3,7 @@ package com.sysadmindoc.callshield
 import android.Manifest
 import android.app.Application
 import android.content.pm.PackageManager
+import android.content.res.Resources
 import android.database.ContentObserver
 import android.net.Uri
 import android.os.Build
@@ -26,6 +27,8 @@ import com.sysadmindoc.callshield.data.checker.CheckerDependencies
 import com.sysadmindoc.callshield.data.remote.FeedMirror
 import com.sysadmindoc.callshield.data.remote.StrictOffline
 import com.sysadmindoc.callshield.di.ApplicationScope
+import com.sysadmindoc.callshield.i18n.LanguageFileResourcesSlot
+import com.sysadmindoc.callshield.i18n.LanguageFiles
 import com.sysadmindoc.callshield.service.AppUpdateWorker
 import com.sysadmindoc.callshield.service.CrashReporter
 import com.sysadmindoc.callshield.service.DigestWorker
@@ -74,7 +77,14 @@ class CallShieldApp :
                 .build()
         }
 
+    private val languageFileResources = LanguageFileResourcesSlot()
+
+    // Text read through the application context (notifications, workers, toasts)
+    // gets an imported language file too.
+    override fun getResources(): Resources = languageFileResources.wrap(super.getResources())
+
     override fun onCreate() {
+        LanguageFiles.install(this)
         super.onCreate()
         if (BuildConfig.DEBUG) logImplicitUriGrants()
         appScope = applicationScope

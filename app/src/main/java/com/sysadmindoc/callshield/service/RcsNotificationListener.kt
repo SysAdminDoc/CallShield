@@ -25,6 +25,7 @@ import com.sysadmindoc.callshield.data.remote.UrlSafetyChecker
 import com.sysadmindoc.callshield.data.repository.SpamRepositoryAdapter
 import com.sysadmindoc.callshield.domain.model.SpamCheckResult
 import com.sysadmindoc.callshield.domain.usecase.CheckSpamSmsUseCase
+import com.sysadmindoc.callshield.i18n.LanguageFileResourcesSlot
 import com.sysadmindoc.callshield.service.senior.SeniorCare
 import com.sysadmindoc.callshield.ui.joinSignalLabels
 import com.sysadmindoc.callshield.ui.reasonCodeLabelRes
@@ -65,6 +66,9 @@ import kotlinx.coroutines.launch
  */
 class RcsNotificationListener : NotificationListenerService() {
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private val languageFileResources = LanguageFileResourcesSlot()
+
+    override fun getResources(): Resources = languageFileResources.wrap(super.getResources())
 
     // A3 toggle state, observed off the hot path so onNotificationPosted
     // can read it without suspending. `true` until the DataStore observer

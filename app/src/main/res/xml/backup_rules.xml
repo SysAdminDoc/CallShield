@@ -4,7 +4,9 @@
      can contain call history, phone numbers, and raw SMS bodies, so users must
      opt in explicitly through CallShield's portable backup flow instead of
      having that data uploaded automatically. Private preferences live under
-     noBackupFilesDir and are never included. -->
+     noBackupFilesDir and are never included. An imported language file is
+     translated app text with no user data in it, so it goes with the settings. -->
 <full-backup-content>
     <include domain="file" path="datastore/" />
+    <include domain="file" path="language_file/" />
 </full-backup-content>

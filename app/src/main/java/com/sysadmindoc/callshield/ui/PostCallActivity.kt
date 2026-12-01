@@ -5,6 +5,7 @@ package com.sysadmindoc.callshield.ui
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.content.res.Resources
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -51,6 +52,7 @@ import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.CallerDisplayName
 import com.sysadmindoc.callshield.data.PhoneFormatter
 import com.sysadmindoc.callshield.data.SpamRepository
+import com.sysadmindoc.callshield.i18n.LanguageFileResourcesSlot
 import com.sysadmindoc.callshield.service.SpamActionReceiver
 import com.sysadmindoc.callshield.ui.theme.AppThemeMode
 import com.sysadmindoc.callshield.ui.theme.Black
@@ -79,11 +81,14 @@ class PostCallActivity : AppCompatActivity() {
     private var appTheme by mutableStateOf(AppThemeMode.Amoled)
     private var callerName by mutableStateOf<String?>(null)
     private var contentInstalled = false
+    private val languageFileResources = LanguageFileResourcesSlot()
 
     override fun attachBaseContext(newBase: Context) {
         AppLanguage.keepSystemChosenLanguage(newBase)
         super.attachBaseContext(newBase)
     }
+
+    override fun getResources(): Resources = languageFileResources.wrap(super.getResources())
 
     override fun onCreate(savedInstanceState: Bundle?) {
         applyCachedWindowTheme(this)

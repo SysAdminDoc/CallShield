@@ -59,3 +59,8 @@
 
 # Keep widgets. Services and receivers are kept by the manifest, workers by WorkManager's own rules.
 -keep class com.sysadmindoc.callshield.ui.widget.** { *; }
+
+# Imported language files look strings and plurals up by resource name, reading
+# these R classes' fields by reflection (i18n/LanguageFileCatalog.kt).
+-keep class com.sysadmindoc.callshield.R$string { public static <fields>; }
+-keep class com.sysadmindoc.callshield.R$plurals { public static <fields>; }

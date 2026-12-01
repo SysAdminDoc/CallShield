@@ -1,5 +1,6 @@
 package com.sysadmindoc.callshield.service
 
+import android.content.res.Resources
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import android.text.format.DateFormat
@@ -7,6 +8,7 @@ import com.sysadmindoc.callshield.CallShieldApp
 import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.ExpectingCall
 import com.sysadmindoc.callshield.data.SpamRepository
+import com.sysadmindoc.callshield.i18n.LanguageFileResourcesSlot
 import com.sysadmindoc.callshield.ui.PinGateActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -20,6 +22,9 @@ import java.util.Date
 /** Quick Settings tile for "Expecting a call": a tap starts an hour, or ends the window that's running. */
 class ExpectingCallTileService : TileService() {
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private val languageFileResources = LanguageFileResourcesSlot()
+
+    override fun getResources(): Resources = languageFileResources.wrap(super.getResources())
 
     override fun onStartListening() {
         super.onStartListening()

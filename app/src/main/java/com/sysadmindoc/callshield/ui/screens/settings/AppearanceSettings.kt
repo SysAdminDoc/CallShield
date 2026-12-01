@@ -18,21 +18,28 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sysadmindoc.callshield.BuildConfig
 import com.sysadmindoc.callshield.R
+import com.sysadmindoc.callshield.i18n.LanguageFiles
 import com.sysadmindoc.callshield.ui.AppLanguage
 import com.sysadmindoc.callshield.ui.MainViewModel
 import com.sysadmindoc.callshield.ui.theme.*
 
-/** Theme and language. */
+/** Theme, language and language file. */
 @Composable
 internal fun AppearanceSettings(viewModel: MainViewModel) {
     val appTheme by viewModel.appTheme.collectAsStateWithLifecycle()
     var showThemeDialog by rememberSaveable { mutableStateOf(false) }
     var showLanguageDialog by rememberSaveable { mutableStateOf(false) }
+    val languageFile by LanguageFiles.info.collectAsStateWithLifecycle()
     val languageOptions = AppLanguage.options()
-    val currentLanguageTag = AppLanguage.currentLanguageTag()
-    val currentLanguage =
-        languageOptions.firstOrNull { it.languageTag == currentLanguageTag }
-            ?: languageOptions.first()
+    val currentLanguageTag = AppLanguage.currentLanguageTag(extraTag = languageFile?.languageTag)
+    // An installed file's language joins the list when the app doesn't ship it (AppLanguage.showLanguageFile).
+    val fileOption = languageFile?.takeIf { file -> languageOptions.none { it.languageTag.equals(file.languageTag, ignoreCase = true) } }
+    val currentLanguageLabel =
+        if (fileOption != null && currentLanguageTag == fileOption.languageTag) {
+            stringResource(R.string.settings_language_file_option, fileOption.languageName)
+        } else {
+            stringResource((languageOptions.firstOrNull { it.languageTag == currentLanguageTag } ?: languageOptions.first()).labelRes)
+        }
     SettingsCard(stringResource(R.string.settings_appearance)) {
         SettingsLinkRow(
             title = stringResource(R.string.settings_theme),
@@ -44,10 +51,12 @@ internal fun AppearanceSettings(viewModel: MainViewModel) {
         GradientDivider()
         SettingsLinkRow(
             title = stringResource(R.string.settings_language),
-            value = stringResource(currentLanguage.labelRes),
+            value = currentLanguageLabel,
             icon = Icons.Default.Language,
             onClick = { showLanguageDialog = true },
         )
+        GradientDivider()
+        LanguageFileSettings()
     }
 
     if (showThemeDialog) {
@@ -70,32 +79,24 @@ internal fun AppearanceSettings(viewModel: MainViewModel) {
             text = {
                 Column {
                     languageOptions.forEach { option ->
-                        Row(
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    // selectable (not clickable) so TalkBack
-                                    // announces the radio role and which
-                                    // language is currently active — matching
-                                    // the theme dialog above.
-                                    .selectable(
-                                        selected = option.languageTag == currentLanguageTag,
-                                        role = Role.RadioButton,
-                                        onClick = {
-                                            showLanguageDialog = false
-                                            AppLanguage.selectLanguage(option.languageTag)
-                                        },
-                                    ).padding(vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            RadioButton(
-                                selected = option.languageTag == currentLanguageTag,
-                                onClick = null,
-                                colors = RadioButtonDefaults.colors(selectedColor = CatBlue),
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text(stringResource(option.labelRes))
-                        }
+                        LanguageOptionRow(
+                            label = stringResource(option.labelRes),
+                            selected = option.languageTag == currentLanguageTag,
+                            onClick = {
+                                showLanguageDialog = false
+                                AppLanguage.selectLanguage(option.languageTag)
+                            },
+                        )
+                    }
+                    fileOption?.let { file ->
+                        LanguageOptionRow(
+                            label = stringResource(R.string.settings_language_file_option, file.languageName),
+                            selected = currentLanguageTag == file.languageTag,
+                            onClick = {
+                                showLanguageDialog = false
+                                AppLanguage.selectLanguage(file.languageTag, extraTag = file.languageTag)
+                            },
+                        )
                     }
                     if (BuildConfig.DEBUG) {
                         Text(
@@ -108,6 +109,37 @@ internal fun AppearanceSettings(viewModel: MainViewModel) {
             },
             confirmButton = {},
         )
+    }
+}
+
+@Composable
+private fun LanguageOptionRow(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                // selectable (not clickable) so TalkBack
+                // announces the radio role and which
+                // language is currently active — matching
+                // the theme dialog above.
+                .selectable(
+                    selected = selected,
+                    role = Role.RadioButton,
+                    onClick = onClick,
+                ).padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RadioButton(
+            selected = selected,
+            onClick = null,
+            colors = RadioButtonDefaults.colors(selectedColor = CatBlue),
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(label)
     }
 }
 
