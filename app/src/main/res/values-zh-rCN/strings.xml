@@ -534,6 +534,47 @@
     <string name="settings_language_pseudo_rtl">伪 locale：从右到左</string>
     <string name="settings_language_dialog_title">选择应用语言</string>
     <string name="settings_language_debug_only">伪 locale 仅在调试版中用于布局测试。</string>
+    <string name="settings_language_file">语言文件</string>
+    <string name="settings_language_file_none">无。导入 JSON 语言文件，就能用 CallShield 未自带的语言显示界面；也可以导出模板，开始制作一个。</string>
+    <string name="settings_language_file_status">%1$s（%2$s）· 已翻译 %3$d / %4$d 条（%5$d%%）</string>
+    <string name="settings_language_file_not_showing">应用语言为 %1$s 时显示。</string>
+    <string name="settings_language_file_import">导入文件</string>
+    <string name="settings_language_file_export_template">导出模板</string>
+    <string name="settings_language_file_export">导出文件</string>
+    <string name="settings_language_file_option">%1$s（语言文件）</string>
+    <string name="settings_language_file_removed">已移除语言文件</string>
+    <string name="settings_language_file_imported_title">已导入语言文件</string>
+    <string name="settings_language_file_refused_title">未导入语言文件</string>
+    <string name="settings_language_file_error_format">这不是 CallShield 能读取的语言文件。导出模板即可查看格式。</string>
+    <string name="settings_language_file_error_read">CallShield 无法打开或保存该文件。语言文件最大为 4 MB。</string>
+    <string name="settings_language_file_error_language">文件需要包含非英语语言的 language_code，以及 language_name。</string>
+    <plurals name="settings_language_file_applied">
+        <item quantity="other">已应用 %1$d 条翻译。</item>
+    </plurals>
+    <plurals name="settings_language_file_skipped_unknown_key">
+        <item quantity="other">已跳过 %1$d 个条目：此版本的 CallShield 中没有对应这些键的文本。</item>
+    </plurals>
+    <plurals name="settings_language_file_skipped_english_only">
+        <item quantity="other">已跳过 %1$d 个条目：这些文本在所有手机上都保持英文。</item>
+    </plurals>
+    <plurals name="settings_language_file_skipped_wrong_kind">
+        <item quantity="other">已跳过 %1$d 个条目：CallShield 中是单个文本的地方，条目却有复数形式，或者正好相反。</item>
+    </plurals>
+    <plurals name="settings_language_file_skipped_bad_text">
+        <item quantity="other">已跳过 %1$d 个条目：包含控制字符，或长度超过 4,000 个字符。</item>
+    </plurals>
+    <plurals name="settings_language_file_skipped_placeholders">
+        <item quantity="other">已跳过 %1$d 个条目：占位符与英文文本不一致。</item>
+    </plurals>
+    <plurals name="settings_language_file_skipped_plural_forms">
+        <item quantity="other">已跳过 %1$d 个条目：缺少此语言需要的复数形式。</item>
+    </plurals>
+    <plurals name="settings_language_file_skipped_malformed">
+        <item quantity="other">已跳过 %1$d 个条目：不符合语言文件格式。</item>
+    </plurals>
+    <plurals name="settings_language_file_more_keys">
+        <item quantity="other">还有 %1$d 个</item>
+    </plurals>
     <string name="settings_blocking">拦截</string>
     <string name="settings_when_blocked">来电被拦截时</string>
     <string name="settings_category_actions">按类别处理来电</string>

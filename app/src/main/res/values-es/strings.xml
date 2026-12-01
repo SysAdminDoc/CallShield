@@ -710,6 +710,56 @@
     <string name="settings_language_pseudo_rtl">Pseudolocalización: de derecha a izquierda</string>
     <string name="settings_language_dialog_title">Elegir idioma de la app</string>
     <string name="settings_language_debug_only">Las pseudolocalizaciones están disponibles en las versiones de depuración para probar el diseño.</string>
+    <string name="settings_language_file">Archivo de idioma</string>
+    <string name="settings_language_file_none">Ninguno. Importa un archivo de idioma JSON para ver CallShield en un idioma que no trae incluido, o exporta una plantilla para empezar uno.</string>
+    <string name="settings_language_file_status">%1$s (%2$s) · %3$d de %4$d textos traducidos (%5$d%%)</string>
+    <string name="settings_language_file_not_showing">Se muestra cuando el idioma de la app es %1$s.</string>
+    <string name="settings_language_file_import">Importar archivo</string>
+    <string name="settings_language_file_export_template">Exportar plantilla</string>
+    <string name="settings_language_file_export">Exportar archivo</string>
+    <string name="settings_language_file_option">%1$s (archivo de idioma)</string>
+    <string name="settings_language_file_removed">Archivo de idioma eliminado</string>
+    <string name="settings_language_file_imported_title">Archivo de idioma importado</string>
+    <string name="settings_language_file_refused_title">No se importó el archivo de idioma</string>
+    <string name="settings_language_file_error_format">Este no es un archivo de idioma que CallShield pueda leer. Exporta una plantilla para ver el formato.</string>
+    <string name="settings_language_file_error_read">CallShield no pudo abrir ni guardar ese archivo. Los archivos de idioma pueden tener hasta 4 MB.</string>
+    <string name="settings_language_file_error_language">El archivo necesita un language_code de un idioma que no sea inglés, y un language_name.</string>
+    <plurals name="settings_language_file_applied">
+        <item quantity="one">Se aplicó %1$d traducción.</item>
+        <item quantity="other">Se aplicaron %1$d traducciones.</item>
+    </plurals>
+    <plurals name="settings_language_file_skipped_unknown_key">
+        <item quantity="one">Se omitió %1$d entrada: esta versión de CallShield no tiene ningún texto con su clave.</item>
+        <item quantity="other">Se omitieron %1$d entradas: esta versión de CallShield no tiene textos con sus claves.</item>
+    </plurals>
+    <plurals name="settings_language_file_skipped_english_only">
+        <item quantity="one">Se omitió %1$d entrada: se queda en inglés en todos los teléfonos.</item>
+        <item quantity="other">Se omitieron %1$d entradas: se quedan en inglés en todos los teléfonos.</item>
+    </plurals>
+    <plurals name="settings_language_file_skipped_wrong_kind">
+        <item quantity="one">Se omitió %1$d entrada: tiene formas de plural donde CallShield tiene un solo texto, o al revés.</item>
+        <item quantity="other">Se omitieron %1$d entradas: tienen formas de plural donde CallShield tiene un solo texto, o al revés.</item>
+    </plurals>
+    <plurals name="settings_language_file_skipped_bad_text">
+        <item quantity="one">Se omitió %1$d entrada: contiene un carácter de control o tiene más de 4,000 caracteres.</item>
+        <item quantity="other">Se omitieron %1$d entradas: contienen caracteres de control o tienen más de 4,000 caracteres.</item>
+    </plurals>
+    <plurals name="settings_language_file_skipped_placeholders">
+        <item quantity="one">Se omitió %1$d entrada: sus marcadores de posición no coinciden con el texto en inglés.</item>
+        <item quantity="other">Se omitieron %1$d entradas: sus marcadores de posición no coinciden con el texto en inglés.</item>
+    </plurals>
+    <plurals name="settings_language_file_skipped_plural_forms">
+        <item quantity="one">Se omitió %1$d entrada: le falta una forma de plural que este idioma necesita.</item>
+        <item quantity="other">Se omitieron %1$d entradas: les faltan formas de plural que este idioma necesita.</item>
+    </plurals>
+    <plurals name="settings_language_file_skipped_malformed">
+        <item quantity="one">Se omitió %1$d entrada: no tiene el formato de archivo de idioma.</item>
+        <item quantity="other">Se omitieron %1$d entradas: no tienen el formato de archivo de idioma.</item>
+    </plurals>
+    <plurals name="settings_language_file_more_keys">
+        <item quantity="one">y %1$d más</item>
+        <item quantity="other">y %1$d más</item>
+    </plurals>
     <string name="settings_blocking">Bloqueo</string>
     <string name="settings_when_blocked">Cuando se bloquea una llamada</string>
     <string name="settings_category_actions">Manejo de llamadas por categoría</string>

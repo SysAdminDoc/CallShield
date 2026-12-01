@@ -407,8 +407,8 @@
         <item quantity="one">Imported %d number</item>
         <item quantity="other">Imported %d numbers</item>
     </plurals>
-    <string name="trusted_export_subject">CallShield trusted callers</string>
-    <string name="trusted_export_chooser_title">Share trusted callers</string>
+    <string name="trusted_export_subject">CallShield trusted numbers</string>
+    <string name="trusted_export_chooser_title">Share trusted numbers</string>
     <string name="trusted_export_csv">As CSV, for spreadsheets</string>
     <string name="trusted_export_json">As JSON</string>
     <string name="trusted_import_could_not_read">Couldn\'t open that file</string>

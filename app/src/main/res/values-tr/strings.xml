@@ -1686,6 +1686,56 @@
     <string name="settings_language_pseudo_accented">Sözde yerel ayar: vurgulu</string>
     <string name="settings_language_pseudo_rtl">Sözde yerel ayar: sağdan sola</string>
     <string name="settings_language_debug_only">Sözde yerel ayarlar, düzen testi için hata ayıklama derlemelerinde kullanılabilir.</string>
+    <string name="settings_language_file">Dil dosyası</string>
+    <string name="settings_language_file_none">Yok. CallShield\'i birlikte gelmediği bir dilde göstermek için bir JSON dil dosyası içe aktarın veya yeni bir dosyaya başlamak için bir şablon dışa aktarın.</string>
+    <string name="settings_language_file_status">%1$s (%2$s) · %4$d metnin %3$d tanesi çevrildi (%%%5$d)</string>
+    <string name="settings_language_file_not_showing">Uygulama dili %1$s olduğunda gösterilir.</string>
+    <string name="settings_language_file_import">Dosya içe aktar</string>
+    <string name="settings_language_file_export_template">Şablonu dışa aktar</string>
+    <string name="settings_language_file_export">Dosyayı dışa aktar</string>
+    <string name="settings_language_file_option">%1$s (dil dosyası)</string>
+    <string name="settings_language_file_removed">Dil dosyası kaldırıldı</string>
+    <string name="settings_language_file_imported_title">Dil dosyası içe aktarıldı</string>
+    <string name="settings_language_file_refused_title">Dil dosyası içe aktarılmadı</string>
+    <string name="settings_language_file_error_format">Bu, CallShield\'in okuyabileceği bir dil dosyası değil. Biçimi görmek için bir şablon dışa aktarın.</string>
+    <string name="settings_language_file_error_read">CallShield bu dosyayı açamadı veya kaydedemedi. Dil dosyaları en fazla 4 MB olabilir.</string>
+    <string name="settings_language_file_error_language">Dosyada İngilizce dışında bir dil için language_code ve bir language_name bulunmalıdır.</string>
+    <plurals name="settings_language_file_applied">
+        <item quantity="one">%1$d çeviri uygulandı.</item>
+        <item quantity="other">%1$d çeviri uygulandı.</item>
+    </plurals>
+    <plurals name="settings_language_file_skipped_unknown_key">
+        <item quantity="one">%1$d kayıt atlandı: CallShield\'in bu sürümünde bu anahtara sahip bir metin yok.</item>
+        <item quantity="other">%1$d kayıt atlandı: CallShield\'in bu sürümünde bu anahtarlara sahip metin yok.</item>
+    </plurals>
+    <plurals name="settings_language_file_skipped_english_only">
+        <item quantity="one">%1$d kayıt atlandı: her telefonda İngilizce kalır.</item>
+        <item quantity="other">%1$d kayıt atlandı: bunlar her telefonda İngilizce kalır.</item>
+    </plurals>
+    <plurals name="settings_language_file_skipped_wrong_kind">
+        <item quantity="one">%1$d kayıt atlandı: CallShield\'in tek bir metin kullandığı yerde çoğul biçimler içeriyor ya da tam tersi.</item>
+        <item quantity="other">%1$d kayıt atlandı: CallShield\'in tek bir metin kullandığı yerde çoğul biçimler içeriyor ya da tam tersi.</item>
+    </plurals>
+    <plurals name="settings_language_file_skipped_bad_text">
+        <item quantity="one">%1$d kayıt atlandı: kontrol karakteri içeriyor veya 4.000 karakterden uzun.</item>
+        <item quantity="other">%1$d kayıt atlandı: kontrol karakteri içeriyor veya 4.000 karakterden uzun.</item>
+    </plurals>
+    <plurals name="settings_language_file_skipped_placeholders">
+        <item quantity="one">%1$d kayıt atlandı: yer tutucuları İngilizce metinle eşleşmiyor.</item>
+        <item quantity="other">%1$d kayıt atlandı: yer tutucuları İngilizce metinle eşleşmiyor.</item>
+    </plurals>
+    <plurals name="settings_language_file_skipped_plural_forms">
+        <item quantity="one">%1$d kayıt atlandı: bu dilin gerektirdiği bir çoğul biçimi eksik.</item>
+        <item quantity="other">%1$d kayıt atlandı: bu dilin gerektirdiği çoğul biçimleri eksik.</item>
+    </plurals>
+    <plurals name="settings_language_file_skipped_malformed">
+        <item quantity="one">%1$d kayıt atlandı: dil dosyası biçiminde değil.</item>
+        <item quantity="other">%1$d kayıt atlandı: dil dosyası biçiminde değil.</item>
+    </plurals>
+    <plurals name="settings_language_file_more_keys">
+        <item quantity="one">ve %1$d tane daha</item>
+        <item quantity="other">ve %1$d tane daha</item>
+    </plurals>
     <plurals name="settings_answered_caller_threshold_value">
         <item quantity="one">%1$d cevaplanan arama</item>
         <item quantity="other">%1$d cevaplanan arama</item>
