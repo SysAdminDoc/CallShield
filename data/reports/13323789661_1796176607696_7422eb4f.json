@@ -1,0 +1,14 @@
+{
+  "number": "+13323789661",
+  "type": "sms_spam",
+  "reported_at": "2026-12-02T01:56:47.696Z",
+  "source": "community_app",
+  "reporter_bucket": "27f766de85e21b60",
+  "reporter_device": "56254ab46a07f582",
+  "sms_domains": [
+    "give.bcrf.org"
+  ],
+  "sms_url_indicators": [
+    "url_present"
+  ]
+}
