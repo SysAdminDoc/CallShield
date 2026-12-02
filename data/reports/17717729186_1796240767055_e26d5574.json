@@ -1,0 +1,14 @@
+{
+  "number": "+17717729186",
+  "type": "sms_spam",
+  "reported_at": "2026-12-02T19:46:07.055Z",
+  "source": "community_app",
+  "reporter_bucket": "27f766de85e21b60",
+  "reporter_device": "56254ab46a07f582",
+  "sms_domains": [
+    "unrefugees.org"
+  ],
+  "sms_url_indicators": [
+    "url_present"
+  ]
+}
