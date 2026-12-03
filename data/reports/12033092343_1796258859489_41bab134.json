@@ -1,0 +1,14 @@
+{
+  "number": "+12033092343",
+  "type": "sms_spam",
+  "reported_at": "2026-12-03T00:47:39.489Z",
+  "source": "community_app",
+  "reporter_bucket": "738b71af889d69d7",
+  "reporter_device": "2cdcc56a138caf31",
+  "sms_domains": [
+    "americares.org"
+  ],
+  "sms_url_indicators": [
+    "url_present"
+  ]
+}
