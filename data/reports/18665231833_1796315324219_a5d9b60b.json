@@ -1,0 +1,15 @@
+{
+  "number": "+18665231833",
+  "type": "sms_spam",
+  "reported_at": "2026-12-03T16:28:44.219Z",
+  "source": "community_app",
+  "reporter_bucket": "3d6aada847722746",
+  "reporter_device": "bff366b0dfd068db",
+  "report_id": "c31ecb7a-b421-4422-a2d6-d9681565d7c3",
+  "sms_domains": [
+    "elprme.com"
+  ],
+  "sms_url_indicators": [
+    "url_present"
+  ]
+}
