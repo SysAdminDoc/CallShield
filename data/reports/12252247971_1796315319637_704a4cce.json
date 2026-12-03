@@ -1,0 +1,15 @@
+{
+  "number": "+12252247971",
+  "type": "sms_spam",
+  "reported_at": "2026-12-03T16:28:39.637Z",
+  "source": "community_app",
+  "reporter_bucket": "3d6aada847722746",
+  "reporter_device": "bff366b0dfd068db",
+  "report_id": "0b8dcf75-74f9-41ce-8aee-12c36787a474",
+  "sms_domains": [
+    "chauna4la.com"
+  ],
+  "sms_url_indicators": [
+    "url_present"
+  ]
+}
