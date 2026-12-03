@@ -1,0 +1,15 @@
+{
+  "number": "+16812180635",
+  "type": "sms_spam",
+  "reported_at": "2026-12-03T22:56:20.141Z",
+  "source": "community_app",
+  "reporter_bucket": "e993a95e3d4bd228",
+  "reporter_device": "269d7a5f8bf32852",
+  "report_id": "1651a80d-1cc2-4b3a-82e0-fe99dde1e505",
+  "sms_domains": [
+    "ak.surveyttw.com"
+  ],
+  "sms_url_indicators": [
+    "url_present"
+  ]
+}
