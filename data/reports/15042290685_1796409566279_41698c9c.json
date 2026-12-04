@@ -1,0 +1,15 @@
+{
+  "number": "+15042290685",
+  "type": "sms_spam",
+  "reported_at": "2026-12-04T18:39:26.279Z",
+  "source": "community_app",
+  "reporter_bucket": "2fd5fb8ca7e1208a",
+  "reporter_device": "39972a2cfe27f19f",
+  "report_id": "0aa07a5f-98af-447c-a465-db117de771d9",
+  "sms_domains": [
+    "pat4c.com"
+  ],
+  "sms_url_indicators": [
+    "url_present"
+  ]
+}
