@@ -5,6 +5,7 @@ import android.app.AppOpsManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Process
 import android.provider.CallLog
 import android.provider.ContactsContract
@@ -89,6 +90,10 @@ data class RecentCall(
     val flaggedSinceReason: String? = null,
     /** The private name the user gave the number on the trusted list. */
     val privateName: String? = null,
+    /** CallLog.Calls.BLOCK_REASON for a blocked call. */
+    val blockReason: Int = CallLog.Calls.BLOCK_REASON_NOT_BLOCKED,
+    /** CallLog.Calls.MISSED_REASON bits, or null before Android 12, which has no such column. */
+    val missedReason: Long? = null,
 ) {
     /** The name the row shows: the contact's, then the private one (see CallerDisplayName). */
     val displayName: String? get() = CallerDisplayName.pick(contactName, privateName)
@@ -100,6 +105,8 @@ internal data class CallLogEntry(
     val type: Int,
     val date: Long,
     val duration: Int,
+    val blockReason: Int = CallLog.Calls.BLOCK_REASON_NOT_BLOCKED,
+    val missedReason: Long? = null,
 )
 
 /**
@@ -142,6 +149,8 @@ internal suspend fun recentCallsWithVerdicts(
             contactName = contactNames[entry.number],
             flaggedSinceReason = if (block == null) flaggedNow[entry.number] else null,
             privateName = privateNames[entry.number],
+            blockReason = entry.blockReason,
+            missedReason = entry.missedReason,
         )
     }
 }
@@ -590,6 +599,15 @@ fun RecentCallItem(
             else -> stringResource(R.string.stats_unknown_caller)
         }
 
+    // Why it ended without a conversation, from the call log row; null for a call that was answered.
+    val resources = LocalResources.current
+    val endReason =
+        remember(call.type, call.duration, call.blockReason, call.missedReason, resources) {
+            callEndReasons(call.type, call.duration, call.blockReason, call.missedReason)
+                .takeIf { it.isNotEmpty() }
+                ?.joinToString(resources.getString(R.string.digest_source_separator)) { resources.getString(it) }
+        }
+
     var expanded by rememberSaveable(call.number, call.date) { mutableStateOf(false) }
     val temporaryDurations = rememberTemporaryDecisionDurations()
     val copiedMessage = stringResource(R.string.recent_copied)
@@ -659,7 +677,7 @@ fun RecentCallItem(
                                 )
                             }
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(dateFormat.format(Date(call.date)), style = MaterialTheme.typography.bodySmall, color = CatSubtext)
                             if (call.duration > 0) {
                                 DurationTtsText(
@@ -667,6 +685,14 @@ fun RecentCallItem(
                                     durationSeconds = call.duration,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = CatOverlay,
+                                )
+                            }
+                            if (endReason != null) {
+                                Text(
+                                    endReason,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = typeColor,
+                                    modifier = Modifier.fillMaxWidth(),
                                 )
                             }
                         }
@@ -783,7 +809,7 @@ private suspend fun loadRecentCalls(context: Context): List<RecentCall> =
         val cursor =
             context.contentResolver.query(
                 CallLog.Calls.CONTENT_URI,
-                arrayOf(CallLog.Calls.NUMBER, CallLog.Calls.TYPE, CallLog.Calls.DATE, CallLog.Calls.DURATION),
+                callLogProjection(Build.VERSION.SDK_INT),
                 null,
                 null,
                 "${CallLog.Calls.DATE} DESC",
@@ -793,6 +819,8 @@ private suspend fun loadRecentCalls(context: Context): List<RecentCall> =
             val typeIdx = c.getColumnIndex(CallLog.Calls.TYPE)
             val dateIdx = c.getColumnIndex(CallLog.Calls.DATE)
             val durIdx = c.getColumnIndex(CallLog.Calls.DURATION)
+            val blockIdx = c.getColumnIndex(CallLog.Calls.BLOCK_REASON)
+            val missedIdx = c.getColumnIndex(CALL_LOG_MISSED_REASON)
             if (numIdx < 0) error("Call log provider did not return numbers")
 
             // First pass: collect raw call log entries
@@ -807,6 +835,8 @@ private suspend fun loadRecentCalls(context: Context): List<RecentCall> =
                         type = if (typeIdx >= 0) c.getInt(typeIdx) else 0,
                         date = if (dateIdx >= 0) c.getLong(dateIdx) else 0,
                         duration = if (durIdx >= 0) c.getInt(durIdx) else 0,
+                        blockReason = if (blockIdx >= 0) c.getInt(blockIdx) else CallLog.Calls.BLOCK_REASON_NOT_BLOCKED,
+                        missedReason = if (missedIdx >= 0) c.getLong(missedIdx) else null,
                     ),
                 )
             }
