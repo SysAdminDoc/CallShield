@@ -1,0 +1,15 @@
+{
+  "number": "+18337670509",
+  "type": "sms_spam",
+  "reported_at": "2026-12-05T00:07:05.070Z",
+  "source": "community_app",
+  "reporter_bucket": "3e30d7063483beb4",
+  "reporter_device": "68691c66d18caacf",
+  "report_id": "01ce52f7-bae4-4660-a16f-a6a01ebbdd4e",
+  "sms_domains": [
+    "m.onepay.com"
+  ],
+  "sms_url_indicators": [
+    "url_present"
+  ]
+}
