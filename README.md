@@ -280,6 +280,7 @@ A second set keeps the rules honest. Mishra and Soni's SMS Phishing Dataset (Men
 - Inline priority-conflict warnings name the whitelist, emergency allow, or block rule that wins before an overlapping rule is saved
 - A trusted number can also let its number block through, for an office or a practice that calls from a row of lines. Pick the numbers that differ only in the last 2 or 3 digits and the entry reads `(555) 234-56XX`. It's off until you pick it, and a number in the block that you blocked by itself stays blocked
 - Mark a bank's published line as one that never calls you (from the number's page, or the checkbox when you add a number). A call showing it is blocked even when it's saved in your contacts, since the real bank never calls from it. Calling it yourself still works, and its texts aren't touched
+- Give a trusted number a private name. It shows on the caller ID overlay, the number's page, notifications and the screen after a call. The trusted list exports and imports as CSV or JSON
 
 ### Statistics
 - Weekly bar chart with daily breakdown
@@ -300,6 +301,11 @@ A second set keeps the rules honest. Mishra and Soni's SMS Phishing Dataset (Men
 - FTC Do Not Call complaint filing
 - After-call "Was this spam?" feedback notification
 
+### Caregiver and Senior Care
+- A call time limit of 5 to 60 minutes, for numbers outside your contacts or for every call. Thirty seconds before the end a notice counts down and offers Extend 5 min, or hangs up and opens the dialer with a trusted person's number. No extending for unknown callers ends a stranger's call right at the limit
+- A Settings PIN of 4 to 8 digits in front of Settings and anything that lowers protection, the Quick Settings tiles included. It's stored hashed and never backed up
+- Senior care on the Basic tab: a floor for the ringer volume, a ring that gets louder, the caller's name spoken aloud, strong vibration and a blinking camera light. Missed calls from contacts chime again until they're seen, for up to an hour. WhatsApp, Telegram and Signal calls count too
+
 ### Home Screen Widget
 - Today's blocked count with a trend against yesterday, and the all-time total
 - How long ago the last block was
@@ -314,6 +320,7 @@ A second set keeps the rules honest. Mishra and Soni's SMS Phishing Dataset (Men
 - Selective backup/restore for rules, non-secret settings, and opt-in logs, plus CSV log export and auto-cleanup (7/14/30/90 days)
 - Database sync every 6 hours, a trending-feed check every 30 minutes, and a daily digest notification
 - External blocklist subscriptions (Settings > External blocklists) take HTTPS CSV, TXT or JSON number lists of up to 1 MB and 20,000 rows. Each list is fetched again once a day, or on the interval it declares in its header (`# Expires: 12 hours`, or `"expires": "12h"` in JSON), never more often than every six hours and at least weekly. A download that comes back empty or with under half the list's numbers isn't applied in the background. The list keeps its last good copy and says why on its row. Each row shows the list's name, the host it comes from, how many numbers it holds and when it last updated, and TalkBack reads it as one item. A row's switch turns its list off or on. Tapping the list's name does nothing. Removing a list takes its numbers out straight away, and Undo puts both back without downloading the list again
+- The same card takes caller label lists, from a link or a file. A label list names numbers instead of blocking them ("Label: X, from list Y" on the overlay and the number's page), a label in a spam category blocks the call too, and a YACB database (sia.zip) imports as one
 - The same card opens with Recommended lists for places the bundled database barely covers: OpenCallShield (Colombia, MIT), SpamChile (Chile, GPL-2.0), Turkish Spam Numbers (Turkey, GPL-3.0) and Lista Hũ (Paraguay, CC BY-NC-SA 4.0, reports since January 2025, since the whole list is past the size limit). Each row shows the country and a link to the license next to Add, and nothing is downloaded until you tap it. Adding one fetches it straight from its own repository. None of them is folded into CallShield's database. Each list declares its country's number plan, so a number written the local way (`3131918305`, `03395051735` or `00573390714583` in the Colombian list) is stored as +57 whatever country your phone is in. That holds for the same link typed in by hand, too. The catalog ships in the app and a signed copy is refreshed on every sync, so a list can be added between releases
 - If GitHub is blocked where you live, Settings > Feed mirror takes a second address for the protection data. CallShield asks GitHub first, then the mirror, then falls back to the copy bundled with the app. For ten minutes after GitHub couldn't be reached at all, the mirror goes first. One tap fills in jsDelivr (`https://cdn.jsdelivr.net/gh/SysAdminDoc/CallShield@master/`), which serves the same files and can run up to 12 hours behind. Mirrored files go through the same signature check, so a mirror can't alter the data, though it can hold back updates. [data/README.md](data/README.md#mirrors-and-recovery) covers running your own
 - Two Quick Settings tiles (protection on or off, and Expecting a call), app shortcuts and a home screen widget
@@ -401,7 +408,7 @@ scrape Nomorobo's restricted carrier feed.
 - **Network security config**. Cleartext traffic disabled in production
 - **Signing credentials**. Stored in `local.properties`, not hardcoded in build files
 - **Restricted FileProvider paths**. Shares only the export, backup and crash-report folders
-- **Scoped backup**. Cloud backup includes non-secret settings only. The
+- **Scoped backup**. Cloud backup includes non-secret settings and an imported language file only. The
   sensitive database is limited to direct device transfer and explicit
   user-created portable backups
 - **Damaged database recovery**. Android deletes a database the moment it finds a
@@ -631,7 +638,7 @@ Run tests, lint, release metadata checks, and artifact builds locally before pub
 
 ## Translations
 
-CallShield ships in English, Simplified Chinese, Brazilian Portuguese, Spanish and Turkish. A string that isn't translated yet falls back to English. The Portuguese and Spanish text hasn't had a native speaker's review, so corrections are welcome. Pick a language under Settings, or in Android's per-app language screen.
+CallShield ships in English, Simplified Chinese, Brazilian Portuguese, Spanish and Turkish. A string that isn't translated yet falls back to English. The Portuguese and Spanish text hasn't had a native speaker's review, so corrections are welcome. Pick a language under Settings, or in Android's per-app language screen. To use a language CallShield doesn't ship, export the template from Settings > Appearance > Language file, fill it in and import it. The app switches to it right away, with no new build.
 More translations are welcome. See
 [docs/TRANSLATING.md](docs/TRANSLATING.md) for the resource layout, the priority
 order for partial translations, and `scripts/check_translations.py`, which
