@@ -110,8 +110,9 @@ Allowed regions take two-letter US state and Canadian province codes (`NY`, `ON`
 |---------|-----|---------|
 | Block Spain 400 telemarketing | `reg_spain_400_enabled` | off |
 | Block India 140 promotional | `reg_india_140_enabled` | off |
-| Block Brazil 0303 telemarketing | `reg_brazil_0303_enabled` | off |
-| Protect India 1600 series | `reg_india_1600_allow_enabled` | off |
+| Block Brazil 0303 telemarketing | `reg_brazil_0303_enabled` | on with a Brazilian SIM, otherwise off |
+| Protect India 1600 series | `reg_india_1600_allow_enabled` | on with an Indian SIM, otherwise off |
+| Protect India 1601 series | `reg_india_1601_allow_enabled` | on with an Indian SIM, otherwise off |
 
 ### Detection engines
 
