@@ -647,7 +647,7 @@
     <string name="reg_prefix_india_140">Hindistan 140 tanıtım aramalarını engelle</string>
     <string name="reg_prefix_india_140_desc">Hindistan, 140 serisini tanıtım ve telemarketing aramaları için ayırmıştır (TRAI).</string>
     <string name="reg_prefix_brazil_0303">Brezilya 0303 pazarlamayı engelle</string>
-    <string name="reg_prefix_brazil_0303_desc">Brezilya\'da ANATEL, satış ve borç tahsilatı aramalarını tanınabilsinler diye 0303 koduna yönlendirir. Brezilya SIM ile varsayılan olarak açıktır.</string>
+    <string name="reg_prefix_brazil_0303_desc">Brezilya\'da birçok pazarlama araması, ANATEL\'in belirlediği 0303 kodunu kullanır. Brezilya SIM ile varsayılan olarak açıktır.</string>
     <string name="reg_prefix_india_1600_allow">Hindistan 1600 serisini koru</string>
     <string name="reg_prefix_india_1600_allow_desc">Hindistan\'ın 1600 serisi bankalara, sigortacılara ve devlet dairelerine aittir; bu seriden gelen aramalar spam veritabanını geçerek çalar. Hint SIM ile varsayılan olarak açıktır.</string>
     <string name="reg_prefix_india_1601_allow">Hindistan 1601 serisini koru</string>

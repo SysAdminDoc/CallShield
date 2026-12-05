@@ -2050,7 +2050,7 @@
     <string name="reg_prefix_india_140">Bloquear promocionales 140 de India</string>
     <string name="reg_prefix_india_140_desc">India reserva la serie 140 para llamadas promocionales y de telemarketing (TRAI).</string>
     <string name="reg_prefix_brazil_0303">Bloquear telemarketing 0303 de Brasil</string>
-    <string name="reg_prefix_brazil_0303_desc">En Brasil, ANATEL pone las llamadas de ventas y de cobranza en el código 0303 para que se puedan reconocer. Activado de forma predeterminada con una SIM de Brasil.</string>
+    <string name="reg_prefix_brazil_0303_desc">En Brasil, muchas llamadas de telemarketing usan el código 0303 que asigna ANATEL. Activado de forma predeterminada con una SIM de Brasil.</string>
     <string name="reg_prefix_india_1600_allow">Proteger la serie 1600 de India</string>
     <string name="reg_prefix_india_1600_allow_desc">La serie 1600 de India pertenece a bancos, aseguradoras y oficinas de gobierno, así que sus llamadas suenan sin pasar por la base de datos de spam. Activado de forma predeterminada con una SIM de India.</string>
     <string name="reg_prefix_india_1601_allow">Proteger la serie 1601 de India</string>
