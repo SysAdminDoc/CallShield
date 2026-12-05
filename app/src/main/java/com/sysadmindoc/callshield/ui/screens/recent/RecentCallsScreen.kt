@@ -543,7 +543,7 @@ fun RecentCallItem(
     onSelect: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
-    val dateFormat = remember(context) { localizedDateTimeFormat(context) }
+    val dateFormat = remember(context) { localizedDateTimeFormat(context, withSeconds = true) }
     val homeRegion = rememberHomeRegion()
     val location = remember(call.number, homeRegion) { AreaCodeLookup.lookup(call.number, homeRegion) }
 

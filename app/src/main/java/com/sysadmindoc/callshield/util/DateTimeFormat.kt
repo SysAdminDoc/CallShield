@@ -10,14 +10,22 @@ import java.util.Locale
  * conventions, instead of a hardcoded `h:mm a` that always forces AM/PM.
  *
  * @param withYear include the year (for detail views), else month/day + time.
+ * @param withSeconds show the seconds too, as the Activity tab's call lists do.
  */
 fun localizedDateTimeFormat(
     context: Context,
     withYear: Boolean = false,
+    withSeconds: Boolean = false,
 ): SimpleDateFormat {
     val locale = Locale.getDefault()
     val is24Hour = DateFormat.is24HourFormat(context)
-    val timeSkeleton = if (is24Hour) "Hm" else "hm a"
+    val timeSkeleton =
+        when {
+            is24Hour && withSeconds -> "Hms"
+            is24Hour -> "Hm"
+            withSeconds -> "hms a"
+            else -> "hm a"
+        }
     val skeleton = if (withYear) "MMMd yyyy $timeSkeleton" else "MMMd $timeSkeleton"
     return SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, skeleton), locale)
 }

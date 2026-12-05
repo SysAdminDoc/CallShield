@@ -702,7 +702,7 @@ fun BlockedCallItem(
     onSelect: () -> Unit,
 ) {
     val context = LocalContext.current
-    val dateFormat = remember(context) { localizedDateTimeFormat(context) }
+    val dateFormat = remember(context) { localizedDateTimeFormat(context, withSeconds = true) }
     val homeRegion = rememberHomeRegion()
     val location = rememberCallerPlace(call.number, homeRegion, call.isCall)
     var expanded by rememberSaveable(call.id) { mutableStateOf(false) }
