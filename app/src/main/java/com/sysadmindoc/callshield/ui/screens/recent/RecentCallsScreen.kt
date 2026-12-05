@@ -44,12 +44,13 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.sysadmindoc.callshield.R
+import com.sysadmindoc.callshield.data.CallRingTimes
 import com.sysadmindoc.callshield.data.CallerDisplayName
 import com.sysadmindoc.callshield.data.PhoneFormatter
 import com.sysadmindoc.callshield.data.SpamRepository
 import com.sysadmindoc.callshield.data.areacodes.AreaCodeLookup
 import com.sysadmindoc.callshield.permissions.CallShieldPermissions
-import com.sysadmindoc.callshield.ui.DurationTtsText
+import com.sysadmindoc.callshield.service.CallTimingLog
 import com.sysadmindoc.callshield.ui.MainViewModel
 import com.sysadmindoc.callshield.ui.NumberSelectionBar
 import com.sysadmindoc.callshield.ui.SelectableRow
@@ -90,6 +91,8 @@ data class RecentCall(
     val flaggedSinceReason: String? = null,
     /** The private name the user gave the number on the trusted list. */
     val privateName: String? = null,
+    /** How long it rang, from the phone-state changes CallShield saw; null when it didn't see the call. */
+    val ringSeconds: Int? = null,
     /** CallLog.Calls.BLOCK_REASON for a blocked call. */
     val blockReason: Int = CallLog.Calls.BLOCK_REASON_NOT_BLOCKED,
     /** CallLog.Calls.MISSED_REASON bits, or null before Android 12, which has no such column. */
@@ -105,6 +108,8 @@ internal data class CallLogEntry(
     val type: Int,
     val date: Long,
     val duration: Int,
+    /** Seconds it rang, matched from CallTimingLog; null when CallShield didn't see it. */
+    val ringSeconds: Int? = null,
     val blockReason: Int = CallLog.Calls.BLOCK_REASON_NOT_BLOCKED,
     val missedReason: Long? = null,
 )
@@ -149,6 +154,7 @@ internal suspend fun recentCallsWithVerdicts(
             contactName = contactNames[entry.number],
             flaggedSinceReason = if (block == null) flaggedNow[entry.number] else null,
             privateName = privateNames[entry.number],
+            ringSeconds = entry.ringSeconds,
             blockReason = entry.blockReason,
             missedReason = entry.missedReason,
         )
@@ -607,6 +613,7 @@ fun RecentCallItem(
                 .takeIf { it.isNotEmpty() }
                 ?.joinToString(resources.getString(R.string.digest_source_separator)) { resources.getString(it) }
         }
+    val callTimes = remember(call.ringSeconds, call.duration, resources) { recentCallTimes(resources, call.ringSeconds, call.duration) }
 
     var expanded by rememberSaveable(call.number, call.date) { mutableStateOf(false) }
     val temporaryDurations = rememberTemporaryDecisionDurations()
@@ -679,12 +686,12 @@ fun RecentCallItem(
                         }
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(dateFormat.format(Date(call.date)), style = MaterialTheme.typography.bodySmall, color = CatSubtext)
-                            if (call.duration > 0) {
-                                DurationTtsText(
-                                    text = stringResource(R.string.recent_duration, call.duration),
-                                    durationSeconds = call.duration,
+                            for (time in callTimes) {
+                                Text(
+                                    time.shown,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = CatOverlay,
+                                    modifier = Modifier.semantics { contentDescription = time.spoken },
                                 )
                             }
                             if (endReason != null) {
@@ -868,7 +875,14 @@ private suspend fun loadRecentCalls(context: Context): List<RecentCall> =
                     }
             }
 
-            recentCallsWithVerdicts(repo, rawCalls, contactCache)
+            // How long each call rang, from the phone-state changes CallShield noted as they happened.
+            val ringSeconds =
+                CallRingTimes.ringSeconds(
+                    rawCalls.map { CallRingTimes.LoggedCall(it.number, it.type, it.date, it.duration) },
+                    CallTimingLog.read(context),
+                )
+            val timedCalls = rawCalls.zip(ringSeconds) { entry, ring -> entry.copy(ringSeconds = ring) }
+            recentCallsWithVerdicts(repo, timedCalls, contactCache)
         }
     }
 

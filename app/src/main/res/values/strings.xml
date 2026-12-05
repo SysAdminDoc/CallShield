@@ -1609,6 +1609,26 @@
     <string name="recent_reason_blocked_private">Blocked, private number</string>
     <string name="recent_reason_blocked_pay_phone">Blocked, pay phone</string>
     <string name="recent_reason_blocked_not_in_contacts">Blocked, not in contacts</string>
+    <!-- How long a call in Recent rang before it was answered or ended. %1$s is a short time such as "4s" or "1m 5s". -->
+    <string name="recent_ring_time">Rang %1$s</string>
+    <!-- How long a call in Recent was connected. %1$s is a short time such as "45s" or "2m 5s". -->
+    <string name="recent_talk_time">Talked %1$s</string>
+    <!-- A short time of a minute or more: 2 minutes 5 seconds reads "2m 5s". -->
+    <string name="recent_duration_minutes">%1$dm %2$ds</string>
+    <!-- Read aloud by TalkBack. %1$s is a spelled-out time such as "4 seconds". -->
+    <string name="recent_ring_time_spoken">Rang for %1$s</string>
+    <!-- Read aloud by TalkBack. %1$s is a spelled-out time such as "2 minutes and 5 seconds". -->
+    <string name="recent_talk_time_spoken">Talked for %1$s</string>
+    <!-- Read aloud by TalkBack. %1$s is the minutes ("2 minutes"), %2$s the seconds ("5 seconds"). -->
+    <string name="recent_duration_spoken">%1$s and %2$s</string>
+    <plurals name="recent_duration_spoken_minutes">
+        <item quantity="one">%d minute</item>
+        <item quantity="other">%d minutes</item>
+    </plurals>
+    <plurals name="recent_duration_spoken_seconds">
+        <item quantity="one">%d second</item>
+        <item quantity="other">%d seconds</item>
+    </plurals>
     <string name="recent_google">Google</string>
     <string name="recent_copy">Copy</string>
     <string name="recent_copied">Copied</string>

@@ -10,8 +10,8 @@ import com.sysadmindoc.callshield.service.senior.SeniorCare
 /**
  * Forwards protected PHONE_STATE broadcasts to the pending answer-and-hang-up sequence, to
  * a microphone mute still to undo, which can outlive the process that set it, to the call
- * time limit, and to senior care, which works on a ringing call and looks for a missed one
- * after it ends.
+ * time limit, to senior care, which works on a ringing call and looks for a missed one
+ * after it ends, and to the call timing log behind Recent's ring times.
  */
 class AnswerHangUpReceiver : BroadcastReceiver() {
     @Suppress("DEPRECATION")
@@ -32,6 +32,7 @@ class AnswerHangUpReceiver : BroadcastReceiver() {
         } catch (e: RuntimeException) {
             Log.w("AnswerHangUpReceiver", "Senior care couldn't follow the call", e)
         }
+        recordCallTiming(context, intent)
         AnswerHangUpController.configure(context)
         if (!AnswerHangUpController.wantsPhoneState()) return
         AnswerHangUpController.onPhoneState(
@@ -61,6 +62,24 @@ class AnswerHangUpReceiver : BroadcastReceiver() {
         if (started) {
             val appContext = context.applicationContext
             CallTimeLimitReceiver.runAsync(goAsync()) { CallTimeLimit.arm(appContext) }
+        }
+    }
+
+    /** Notes when the call rang, went off hook and ended; it holds the broadcast only if nothing above did. */
+    @Suppress("DEPRECATION")
+    private fun recordCallTiming(
+        context: Context,
+        intent: Intent,
+    ) {
+        try {
+            CallTimingLog.onPhoneState(
+                context,
+                state = intent.getStringExtra(TelephonyManager.EXTRA_STATE),
+                number = intent.getStringExtra(TelephonyManager.EXTRA_INCOMING_NUMBER),
+                goAsync = ::goAsync,
+            )
+        } catch (e: RuntimeException) {
+            Log.w("CallTimingLog", "Couldn't note the call state", e)
         }
     }
 }

@@ -222,6 +222,20 @@
     <string name="recent_reason_blocked_private">Engellendi, gizli numara</string>
     <string name="recent_reason_blocked_pay_phone">Engellendi, ankesörlü telefon</string>
     <string name="recent_reason_blocked_not_in_contacts">Engellendi, kişilerde yok</string>
+    <string name="recent_ring_time">%1$s çaldı</string>
+    <string name="recent_talk_time">%1$s konuşuldu</string>
+    <string name="recent_duration_minutes">%1$d dk %2$d sn</string>
+    <string name="recent_ring_time_spoken">%1$s boyunca çaldı</string>
+    <string name="recent_talk_time_spoken">%1$s konuşuldu</string>
+    <string name="recent_duration_spoken">%1$s %2$s</string>
+    <plurals name="recent_duration_spoken_minutes">
+        <item quantity="one">%d dakika</item>
+        <item quantity="other">%d dakika</item>
+    </plurals>
+    <plurals name="recent_duration_spoken_seconds">
+        <item quantity="one">%d saniye</item>
+        <item quantity="other">%d saniye</item>
+    </plurals>
     <string name="recent_google">Google</string>
     <string name="recent_copy">Kopyala</string>
     <string name="recent_copied">Kopyalandı</string>
