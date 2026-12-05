@@ -2056,7 +2056,7 @@
     <string name="accessibility_reason_unknown">This item was blocked by a CallShield protection rule.</string>
     <string name="accessibility_message_reason_database">This message was flagged because the sender is in the spam database.</string>
     <string name="accessibility_message_reason_prefix">This message was flagged because the sender matches a known spam number range.</string>
-    <string name="accessibility_message_reason_regulatory_prefix">This message was flagged because the sender is in a telemarketing number range that\'s set to be blocked.</string>
+    <string name="accessibility_message_reason_regulatory_prefix">This message was flagged because the sender is in a telemarketing number range that\'s switched on in Settings.</string>
     <string name="accessibility_message_reason_recent_reports">This message was flagged because recent reports identified the sender as spam.</string>
     <string name="accessibility_message_reason_user_rule">This message was flagged because you saved a rule for the sender.</string>
     <string name="accessibility_message_reason_saved_pattern">This message was flagged because the sender matches one of your saved number patterns.</string>
