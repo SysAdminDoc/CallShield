@@ -8,6 +8,8 @@ import com.squareup.moshi.Types
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.model.SpamNumber
+import com.sysadmindoc.callshield.util.cleanPhoneText
+import com.sysadmindoc.callshield.util.filterAsciiDigits
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -236,10 +238,9 @@ object BlocklistExporter {
     }
 
     private fun normalizeImportedNumber(rawNumber: String): String? {
-        val trimmed = rawNumber.trim()
-        val digits =
-            com.sysadmindoc.callshield.util
-                .filterAsciiDigits(trimmed)
+        // A tel: link, invisible marks or fullwidth digits would otherwise cost the number its "+".
+        val trimmed = cleanPhoneText(rawNumber).trim()
+        val digits = filterAsciiDigits(trimmed)
         if (digits.length !in MIN_IMPORTED_DIGITS..15) {
             return null
         }

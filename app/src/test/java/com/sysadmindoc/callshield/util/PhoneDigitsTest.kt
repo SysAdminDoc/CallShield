@@ -16,12 +16,39 @@ class PhoneDigitsTest {
     }
 
     @Test
-    fun `manual block input keeps ascii digits and drops homoglyph digits`() {
+    fun `manual block input drops Arabic-Indic digits and reads fullwidth ones as plain`() {
         val mixed = "+1 (\u0662\u0661\u0662) 555-\uFF10\uFF11\uFF10\uFF11"
 
-        assertEquals("+1 () 555-", sanitizePhoneNumberInput(mixed))
-        assertEquals("+1555", normalizePhoneNumberInput(mixed))
-        assertFalse(hasMinAsciiDigits(normalizePhoneNumberInput(mixed)))
+        assertEquals("+1 () 555-0101", sanitizePhoneNumberInput(mixed))
+        assertEquals("+15550101", normalizePhoneNumberInput(mixed))
+
+        val arabicIndicOnly = "+1 (\u0662\u0661\u0662) 555-\u0660\u0661"
+        assertEquals("+1 () 555-", sanitizePhoneNumberInput(arabicIndicOnly))
+        assertEquals("+1555", normalizePhoneNumberInput(arabicIndicOnly))
+        assertFalse(hasMinAsciiDigits(normalizePhoneNumberInput(arabicIndicOnly)))
+    }
+
+    @Test
+    fun `a pasted tel link keeps its plus`() {
+        assertEquals("+78619913378", normalizePhoneNumberInput("tel:+7 861 991-33-78"))
+        assertEquals("+442079460018", normalizePhoneNumberInput("TEL://+44 20 7946 0018"))
+        assertEquals("+442079460018", normalizePhoneNumberInput(" tel:+44 20 7946 0018"))
+        assertEquals("+7 861 991-33-78", sanitizePhoneNumberInput("tel:+7 861 991-33-78"))
+    }
+
+    @Test
+    fun `a paste with fullwidth digits or invisible marks reads as the plain number`() {
+        val fullwidth = WORD_JOINER + fullwidth("+7 (861) 991-33-78")
+        assertEquals("+78619913378", normalizePhoneNumberInput(fullwidth))
+        assertEquals("+7 (861) 991-33-78", sanitizePhoneNumberInput(fullwidth))
+
+        val noBreak = "+7" + NO_BREAK_SPACE + "861" + NARROW_NO_BREAK_SPACE + "991-33-78"
+        assertEquals("+7 861 991-33-78", sanitizePhoneNumberInput(noBreak))
+        assertEquals("+78619913378", normalizePhoneNumberInput(noBreak))
+
+        val isolated = LEFT_TO_RIGHT_ISOLATE + "+44 20 7946 0018" + POP_DIRECTIONAL_ISOLATE
+        assertEquals("+442079460018", normalizePhoneNumberInput(isolated))
+        assertEquals("+44 20 7946 0018", sanitizePhoneNumberInput(isolated))
     }
 
     @Test
@@ -53,5 +80,17 @@ class PhoneDigitsTest {
         val formatted = " \u200E+1 (212) 555-0101"
 
         assertEquals("+12125550101", normalizePhoneNumberInput(formatted))
+    }
+
+    private fun fullwidth(text: String): String = text.map { Char(it.code + FULLWIDTH_OFFSET) }.joinToString("").replace(Char(' '.code + FULLWIDTH_OFFSET), ' ')
+
+    private companion object {
+        // U+FF01..U+FF5E are fullwidth forms of '!'..'~'.
+        const val FULLWIDTH_OFFSET = 0xFEE0
+        val WORD_JOINER = Char(0x2060).toString()
+        val NO_BREAK_SPACE = Char(0x00A0).toString()
+        val NARROW_NO_BREAK_SPACE = Char(0x202F).toString()
+        val LEFT_TO_RIGHT_ISOLATE = Char(0x2066).toString()
+        val POP_DIRECTIONAL_ISOLATE = Char(0x2069).toString()
     }
 }

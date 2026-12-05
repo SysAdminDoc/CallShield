@@ -65,6 +65,26 @@ class BlocklistExporterTest {
     }
 
     @Test
+    fun `parseImport keeps the plus of a tel link or a fullwidth number`() {
+        val fullwidthPlus = Char(0xFF0B)
+        val fullwidthLondon = "44 20 7946 0018".map { if (it == ' ') it else Char(it.code + 0xFEE0) }.joinToString("")
+        val parsed =
+            BlocklistExporter.parseImport(
+                listOf(
+                    "tel:+7 861 991-33-78",
+                    "tel://+1 212 555 0101",
+                    "$fullwidthPlus$fullwidthLondon",
+                    Char(0x2066) + "+49 30 1234567" + Char(0x2069),
+                ).joinToString("\n"),
+            )
+
+        assertEquals(
+            listOf("+78619913378", "+12125550101", "+442079460018", "+49301234567"),
+            parsed.map { it.number },
+        )
+    }
+
+    @Test
     fun `parseImport skips invalid values and de duplicates normalized numbers`() {
         val parsed =
             BlocklistExporter.parseImport(

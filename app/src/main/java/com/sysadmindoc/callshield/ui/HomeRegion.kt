@@ -15,3 +15,15 @@ fun rememberHomeRegion(): String? {
     val context = LocalContext.current
     return remember(context) { PhoneIdentityCanonicalizer.cachedFromContext(context).homeRegionIso }
 }
+
+/**
+ * [input] as the key the app matches and stores it under, the same one a
+ * call from that number gets: on a Russian phone "8 (861) 991-33-78" and
+ * "+7 861 991-33-78" both read as +78619913378. Empty when it holds no
+ * digits.
+ */
+@Composable
+fun rememberCanonicalNumber(input: String): String {
+    val context = LocalContext.current
+    return remember(context, input) { PhoneIdentityCanonicalizer.cachedFromContext(context).canonicalizePhone(input) }
+}

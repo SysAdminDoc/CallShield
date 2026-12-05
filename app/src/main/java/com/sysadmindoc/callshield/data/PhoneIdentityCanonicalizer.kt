@@ -3,6 +3,7 @@ package com.sysadmindoc.callshield.data
 import android.content.Context
 import android.telephony.PhoneNumberUtils
 import android.telephony.TelephonyManager
+import com.sysadmindoc.callshield.util.cleanPhoneText
 import java.util.Locale
 
 /** Region-aware canonical identity contract for phone numbers and SMS sender IDs. */
@@ -14,8 +15,16 @@ class PhoneIdentityCanonicalizer internal constructor(
 
     constructor(regionIso: String?) : this(regionIso, PhoneNumberUtils::formatNumberToE164)
 
+    /**
+     * The one key [raw] is matched and stored under, however it was typed,
+     * pasted or received: a `tel:` link, invisible marks, no-break spaces
+     * and fullwidth digits all read as the plain number (see
+     * [cleanPhoneText]). A number without a `+` becomes E.164 when
+     * libphonenumber accepts it in the home region; with no home region
+     * known it stays as digits, since no country is guessed.
+     */
     fun canonicalizePhone(raw: String): String {
-        val normalized = normalizePhoneNumber(raw)
+        val normalized = normalizePhoneNumber(cleanPhoneText(raw))
         val digitCount = normalized.count { it in '0'..'9' }
         val shouldFormat =
             normalized.isNotBlank() &&
@@ -31,7 +40,19 @@ class PhoneIdentityCanonicalizer internal constructor(
         return formatted
             ?.let(::normalizePhoneNumber)
             ?.takeIf { it.startsWith("+") }
+            ?: trunkPrefixFallback(normalized)
             ?: normalized
+    }
+
+    /**
+     * In Russia and Kazakhstan, 8 or 7 and then ten digits is a +7 number
+     * even where libphonenumber doesn't list the range (an unassigned or
+     * newer code, or a spoofed caller ID), and a call from it still arrives
+     * as +7. Anywhere else the digits stay as typed.
+     */
+    private fun trunkPrefixFallback(normalized: String): String? {
+        if (homeRegionIso !in TRUNK_EIGHT_REGIONS || !TRUNK_EIGHT_NATIONAL.matches(normalized)) return null
+        return "+7${normalized.substring(1)}"
     }
 
     /** [raw], written the way people write a number at home, as E.164 when it's a valid line in the home region, else null. */
@@ -45,14 +66,30 @@ class PhoneIdentityCanonicalizer internal constructor(
      * [canonical], [canonical] first. For a NANP number on a NANP home region
      * that's its +1 form plus whichever national spellings canonicalization
      * leaves without a "+" (only numbers libphonenumber rejects stay
-     * national, so a valid number has just the one form). Lookups and edits
-     * both go through this, so a block, an allow and its removal all see the
-     * same set of rows.
+     * national, so a valid number has just the one form). On a Russian or
+     * Kazakh phone a +7 number libphonenumber rejects also has the 8 and 7
+     * spellings rows were saved under before [trunkPrefixFallback] existed.
+     * Lookups and edits both go through this, so a block, an allow and its
+     * removal all see the same set of rows.
      */
     fun equivalentForms(canonical: String): List<String> {
+        legacyTrunkForms(canonical)?.let { return listOf(canonical) + it }
         val national = nanpNational(canonical, homeRegionIso) ?: return listOf(canonical)
         val storedNational = listOf(national, "1$national").filter { canonicalizePhone(it) == it }
         return (listOf(canonical, "+1$national") + storedNational).distinct()
+    }
+
+    /**
+     * The national spellings of a +7 [canonical] that this phone stored as
+     * typed before 8 and 7 plus ten digits read as +7: only ranges
+     * libphonenumber rejects stayed national, so a valid number gets none and
+     * costs no extra lookups. Null when the home region isn't Russia or
+     * Kazakhstan or [canonical] isn't such a number.
+     */
+    private fun legacyTrunkForms(canonical: String): List<String>? {
+        if (homeRegionIso !in TRUNK_EIGHT_REGIONS || !TRUNK_EIGHT_E164.matches(canonical)) return null
+        val national = canonical.substring(2)
+        return listOf("8$national", "7$national").filter { nationalToE164(it) == null }
     }
 
     fun canonicalizeIdentity(raw: String): String {
@@ -180,5 +217,10 @@ class PhoneIdentityCanonicalizer internal constructor(
         private val NANP_E164 = Regex("\\+1[2-9][0-9]{9}")
         private val NANP_NATIONAL = Regex("[2-9][0-9]{9}")
         private val NANP_WITH_TRUNK_PREFIX = Regex("1[2-9][0-9]{9}")
+
+        // Country code 7: trunk prefix 8, or the 7 itself without its "+".
+        private val TRUNK_EIGHT_REGIONS = setOf("RU", "KZ")
+        private val TRUNK_EIGHT_NATIONAL = Regex("[78][2-9][0-9]{9}")
+        private val TRUNK_EIGHT_E164 = Regex("\\+7[2-9][0-9]{9}")
     }
 }

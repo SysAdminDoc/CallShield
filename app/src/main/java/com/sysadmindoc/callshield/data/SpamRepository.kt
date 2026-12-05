@@ -38,6 +38,7 @@ import com.sysadmindoc.callshield.domain.model.LogFilter
 import com.sysadmindoc.callshield.domain.model.ScreeningDiagnostics
 import com.sysadmindoc.callshield.domain.model.SpamCheckResult
 import com.sysadmindoc.callshield.domain.model.SyncResult
+import com.sysadmindoc.callshield.util.isPhoneFormatControl
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -1476,7 +1477,7 @@ internal fun normalizePhoneNumber(number: String): String {
     var firstMeaningfulCharacter: Char? = null
     var hasTooManyDigits = false
     for (ch in number) {
-        if (ch.code !in PHONE_FORMAT_CONTROL_CODES && !ch.isWhitespace()) {
+        if (!ch.isPhoneFormatControl() && !ch.isWhitespace()) {
             firstMeaningfulCharacter = ch
             break
         }
@@ -1499,7 +1500,6 @@ internal fun normalizePhoneNumber(number: String): String {
 
 private const val MAX_E164_DIGITS = 15
 private const val MAX_RAW_PHONE_NUMBER_LENGTH = 256
-private val PHONE_FORMAT_CONTROL_CODES = setOf(0x200B, 0x200C, 0x200D, 0x200E, 0x200F, 0xFEFF)
 
 /**
  * Escape the SQL LIKE wildcard characters so user-typed `%` or `_` is

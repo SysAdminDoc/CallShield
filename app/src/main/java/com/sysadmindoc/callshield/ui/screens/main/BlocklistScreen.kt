@@ -149,6 +149,7 @@ import com.sysadmindoc.callshield.ui.SelectableRow
 import com.sysadmindoc.callshield.ui.accessibleSwipeActions
 import com.sysadmindoc.callshield.ui.firstPageFailed
 import com.sysadmindoc.callshield.ui.isStaleFor
+import com.sysadmindoc.callshield.ui.rememberCanonicalNumber
 import com.sysadmindoc.callshield.ui.singleChoiceChip
 import com.sysadmindoc.callshield.ui.spamTypeLabelRes
 import com.sysadmindoc.callshield.ui.theme.CatBlue
@@ -174,7 +175,6 @@ import com.sysadmindoc.callshield.ui.theme.hapticConfirm
 import com.sysadmindoc.callshield.ui.theme.hapticTick
 import com.sysadmindoc.callshield.ui.theme.isShortContent
 import com.sysadmindoc.callshield.util.hasMinAsciiDigits
-import com.sysadmindoc.callshield.util.normalizePhoneNumberInput
 import com.sysadmindoc.callshield.util.sanitizePhoneNumberInput
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
@@ -2038,7 +2038,7 @@ fun AddNumberDialog(
     var number by rememberSaveable { mutableStateOf("") }
     var description by rememberSaveable { mutableStateOf("") }
     var inboundOnly by rememberSaveable { mutableStateOf(false) }
-    val normalizedNumber = remember(number) { normalizePhoneInput(number) }
+    val normalizedNumber = rememberCanonicalNumber(number)
     val canConfirm = hasMinAsciiDigits(normalizedNumber)
     val conflict =
         remember(normalizedNumber, existingWhitelist, inboundOnly) {
@@ -2299,7 +2299,7 @@ fun AddWhitelistDialog(
     var name by rememberSaveable { mutableStateOf("") }
     var description by rememberSaveable { mutableStateOf("") }
     var emergency by rememberSaveable { mutableStateOf(false) }
-    val normalizedNumber = remember(number) { normalizePhoneInput(number) }
+    val normalizedNumber = rememberCanonicalNumber(number)
     val canConfirm = hasMinAsciiDigits(normalizedNumber)
     val conflict =
         remember(
@@ -2627,8 +2627,6 @@ private fun RuleConflictWarning(conflict: RuleConflict) {
 }
 
 private fun sanitizePhoneInput(input: String): String = sanitizePhoneNumberInput(input)
-
-private fun normalizePhoneInput(input: String): String = normalizePhoneNumberInput(input)
 
 // ─────────────────────────────────────────────────────────────────────
 // A5 — Hash wildcard ("range") rules UI

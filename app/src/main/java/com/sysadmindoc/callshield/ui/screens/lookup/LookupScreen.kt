@@ -108,6 +108,7 @@ import com.sysadmindoc.callshield.ui.blockAreaCodeWithUndo
 import com.sysadmindoc.callshield.ui.friendlyMatchReasonLabel
 import com.sysadmindoc.callshield.ui.friendlyPipelineCheckerLabel
 import com.sysadmindoc.callshield.ui.friendlySpamTypeLabel
+import com.sysadmindoc.callshield.ui.rememberCanonicalNumber
 import com.sysadmindoc.callshield.ui.rememberHomeRegion
 import com.sysadmindoc.callshield.ui.showReportOutcome
 import com.sysadmindoc.callshield.ui.theme.CatBlue
@@ -154,7 +155,8 @@ fun LookupScreen(viewModel: MainViewModel) {
     // as a side effect of merely opening the tab reads as surveillance for a
     // privacy app. The actual read happens on the explicit Paste tap below.
     val clipboardHasText = remember(context) { clipboardHasText(context) }
-    val normalizedNumber = remember(numberInput) { normalizeLookupNumber(numberInput) }
+    // The key the check runs on, the same one a call from this number gets.
+    val normalizedNumber = rememberCanonicalNumber(numberInput)
     val homeRegion = rememberHomeRegion()
     val previewLocation = remember(normalizedNumber, homeRegion) { AreaCodeLookup.lookup(normalizedNumber, homeRegion) }
     // Lookup outcomes live in the ViewModel so they survive tab switches and
