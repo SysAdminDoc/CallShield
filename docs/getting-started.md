@@ -41,7 +41,7 @@ A few things are off by default and worth a look:
 
 ## Settings reference
 
-Settings opens on **Basic**: Blocking, Safety, Notifications and Appearance. **Advanced** holds what happens to a blocked call, quiet hours, detection, lists, exports and backup. Each section below matches a card in the app, with the DataStore key and default of every setting it holds. Rows without a key open a list, a dialog or an Android screen.
+Settings opens on **Basic**: Blocking, Safety, Caregiver, Notifications, Senior care and Appearance. **Advanced** holds what happens to a blocked call, quiet hours, detection, lists, exports and backup. Each section below matches a card in the app, with the DataStore key and default of every setting it holds. Rows without a key open a list, a dialog or an Android screen.
 
 ### Protection level
 
@@ -72,6 +72,18 @@ Shows whether Phone & messages, Call screening, the caller ID overlay, notificat
 
 Allowed regions take two-letter US state and Canadian province codes (`NY`, `ON`), `TF` for toll-free, and `+` with a calling code for a country (`+39`). A Caribbean country that shares +1 goes in by each of its area codes, so the Dominican Republic is `+1809`, `+1829` and `+1849`. A bare `+1` isn't accepted.
 
+### Caregiver
+
+| Setting | Key | Default |
+|---------|-----|---------|
+| Call time limit | `call_time_limit_enabled`, `call_time_limit_scope` | off, numbers not in contacts |
+| Hang up after | `call_time_limit_minutes` | 10 minutes (5 to 60) |
+| No extending for unknown callers | `call_time_limit_strict_unknown` | off |
+| Trusted person | `trusted_person_name`, `trusted_person_number` | none |
+| Settings PIN | `settings_pin_hash` | none |
+
+Thirty seconds before the limit a notice counts down and offers Extend 5 min, or a button that hangs up and opens the dialer with the trusted person's number. Ending a call needs Android's Answer phone calls permission. The PIN is 4 to 8 digits and guards Settings and anything that lowers protection. After four wrong tries it locks for 30 seconds, doubling with each wrong try after that, up to an hour. It's stored salted and hashed and never goes into a backup.
+
 ### Notifications
 
 | Setting | Key | Default |
@@ -79,12 +91,28 @@ Allowed regions take two-letter US state and Canadian province codes (`NY`, `ON`
 | Android post-call screen | `post_call_screen_enabled` | off |
 | Notifications | Android's notification permission | asked during setup |
 
+### Senior care
+
+| Setting | Key | Default |
+|---------|-----|---------|
+| Make calls hard to miss | `senior_care_enabled` | off |
+| Keep the ringer loud enough | `senior_ringer_floor`, `senior_ringer_floor_percent` | off, 60% |
+| Ring louder if not answered | `senior_escalating_ring`, `senior_escalate_after_seconds` | off, after 10 seconds |
+| Say who's calling | `senior_speak_caller` | off |
+| Strong vibration | `senior_strong_vibration` | off |
+| Flash the light | `senior_flash_alerts` | off |
+| Remind about missed calls | `senior_missed_call_reminders`, `senior_reminder_minutes` | off, every 2 minutes |
+| Say the reminder out loud | `senior_spoken_reminder` | off |
+
+The rows for Do Not Disturb access, Call logs and contacts, Alarms and reminders and Android flash notifications open the matching Android screen. WhatsApp, Telegram and Signal calls count when notification access is on. Do Not Disturb is never turned off.
+
 ### Appearance
 
 | Setting | Key | Default |
 |---------|-----|---------|
 | Theme | `app_theme` | AMOLED black |
 | Language | Android's per-app language | System default |
+| Language file | an imported JSON translation | none |
 
 ### When a call is blocked
 
