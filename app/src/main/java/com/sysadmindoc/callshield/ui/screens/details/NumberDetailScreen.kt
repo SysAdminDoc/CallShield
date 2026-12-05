@@ -48,6 +48,7 @@ import com.sysadmindoc.callshield.ui.areaCodeBlock
 import com.sysadmindoc.callshield.ui.blockAreaCodeWithUndo
 import com.sysadmindoc.callshield.ui.friendlyMatchReasonLabel
 import com.sysadmindoc.callshield.ui.rememberHomeRegion
+import com.sysadmindoc.callshield.ui.rememberNumberPlace
 import com.sysadmindoc.callshield.ui.rememberPredictiveBack
 import com.sysadmindoc.callshield.ui.screens.lookup.SpamScoreGauge
 import com.sysadmindoc.callshield.ui.screens.lookup.detectionIcon
@@ -93,6 +94,7 @@ fun NumberDetailScreen(
     val dateFormat = remember(context) { localizedDateTimeFormat(context, withYear = true) }
     val homeRegion = rememberHomeRegion()
     val location = remember(number, homeRegion) { AreaCodeLookup.lookup(number, homeRegion) }
+    val numberPlace = rememberNumberPlace(number, homeRegion)
     val blockableAreaCode = remember(number, homeRegion) { areaCodeBlock(number, homeRegion) }
     val areaCode = blockableAreaCode?.label
     val copiedMessage = stringResource(R.string.detail_copied)
@@ -236,10 +238,14 @@ fun NumberDetailScreen(
                 color = CatText,
             )
             Text(
-                location ?: PhoneFormatter.formatWithCountryCodeIsolated(number),
+                numberPlace?.place ?: PhoneFormatter.formatWithCountryCodeIsolated(number),
                 style = MaterialTheme.typography.bodyLarge,
                 color = CatSubtext,
             )
+            numberPlace?.carrier?.let { firstCarrier ->
+                Text(stringResource(R.string.detail_original_carrier, firstCarrier), style = MaterialTheme.typography.bodyMedium, color = CatSubtext)
+                Text(stringResource(R.string.detail_original_carrier_note), style = MaterialTheme.typography.labelSmall, color = CatOverlay)
+            }
             callerLabel?.let { line ->
                 Text(line, style = MaterialTheme.typography.bodyMedium, color = CatMauve)
             }

@@ -30,10 +30,12 @@ import com.sysadmindoc.callshield.data.PhoneFormatter
 import com.sysadmindoc.callshield.data.PhoneIdentityCanonicalizer
 import com.sysadmindoc.callshield.data.SpamHeuristics
 import com.sysadmindoc.callshield.data.SpamRepository
+import com.sysadmindoc.callshield.data.areacodes.CallerPlaceLookup
 import com.sysadmindoc.callshield.data.remote.ExternalLookup
 import com.sysadmindoc.callshield.data.remote.RemoteLookupStatus
 import com.sysadmindoc.callshield.data.repository.BlocklistRepository
 import com.sysadmindoc.callshield.i18n.LanguageFileResourcesSlot
+import com.sysadmindoc.callshield.ui.oneLine
 import com.sysadmindoc.callshield.ui.spamTypeLabelRes
 import com.sysadmindoc.callshield.ui.theme.AppThemeMode
 import com.sysadmindoc.callshield.ui.theme.paletteFor
@@ -562,6 +564,7 @@ class CallerIdOverlayService : Service() {
         displayReason: String,
         outgoingRiskWarning: Boolean,
         palette: CallerIdOverlayPalette,
+        sessionId: Long,
     ) {
         // Where the caller dialed from, when that's another country.
         // A label only, like the carrier's "Overseas call".
@@ -577,14 +580,20 @@ class CallerIdOverlayService : Service() {
                     },
                 )
             }
-        if (displayReason.isNotEmpty() && (confidence <= 0 || outgoingRiskWarning)) {
-            addView(
+        // A clean caller's reason is the area code's place, or empty when
+        // there's none. The bundled place data may name a finer place or
+        // the number's first carrier, read after the popup is up.
+        val showsPlace = confidence <= 0 && !outgoingRiskWarning
+        if (showsPlace || (displayReason.isNotEmpty() && outgoingRiskWarning)) {
+            val reasonLine =
                 TextView(context).apply {
                     text = displayReason
                     setTextColor(palette.subtext)
                     textSize = OVERLAY_TEXT_SP
-                },
-            )
+                    visibility = goneIf(displayReason.isEmpty())
+                }
+            addView(reasonLine)
+            if (showsPlace) showNumberPlace(reasonLine, number, sessionId)
         }
         // Pending community reports are a label, never a verdict: the
         // watch list alone can't block, so this is the only place an
@@ -615,6 +624,39 @@ class CallerIdOverlayService : Service() {
                     textSize = OVERLAY_TEXT_SP
                 },
             )
+        }
+    }
+
+    /**
+     * Puts the bundled place data's place and original carrier for [number]
+     * on [line] when it has any, keeping the area code's place otherwise.
+     * The data is read here, off the main thread once the popup is up, and
+     * never on the screening path. The line changes on the main thread,
+     * after showOverlay has made the session current.
+     */
+    private fun showNumberPlace(
+        line: TextView,
+        number: String,
+        sessionId: Long,
+    ) {
+        val resources = line.context.resources
+        val language = resources.configuration.locales[0].language
+        serviceScope.launch {
+            val place =
+                try {
+                    CallerPlaceLookup.describe(applicationContext, number, language)?.oneLine(resources)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    android.util.Log.w("CallerIdOverlay", "Caller place lookup failed", e)
+                    null
+                } ?: return@launch
+            handler.post {
+                if (isCurrentSession(sessionId)) {
+                    line.text = place
+                    line.visibility = android.view.View.VISIBLE
+                }
+            }
         }
     }
 
@@ -720,7 +762,7 @@ class CallerIdOverlayService : Service() {
                         },
                     )
                 }
-                addCallerLabels(number, confidence, displayReason, outgoingRiskWarning, palette)
+                addCallerLabels(number, confidence, displayReason, outgoingRiskWarning, palette, sessionId)
 
                 // Score — updates live
                 scoreText =

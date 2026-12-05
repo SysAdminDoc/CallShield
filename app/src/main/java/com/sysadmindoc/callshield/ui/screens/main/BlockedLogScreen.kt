@@ -49,7 +49,6 @@ import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.CallerCountry
 import com.sysadmindoc.callshield.data.PhoneFormatter
 import com.sysadmindoc.callshield.data.SmsBodyRedactor
-import com.sysadmindoc.callshield.data.areacodes.AreaCodeLookup
 import com.sysadmindoc.callshield.data.model.BlockedCall
 import com.sysadmindoc.callshield.domain.model.BlockReasonCode
 import com.sysadmindoc.callshield.domain.model.BlockReasonGroup
@@ -70,6 +69,7 @@ import com.sysadmindoc.callshield.ui.firstPageFailed
 import com.sysadmindoc.callshield.ui.friendlyMatchReasonLabel
 import com.sysadmindoc.callshield.ui.isStaleFor
 import com.sysadmindoc.callshield.ui.rememberHomeRegion
+import com.sysadmindoc.callshield.ui.rememberNumberPlaceLine
 import com.sysadmindoc.callshield.ui.rememberTemporaryDecisionDurations
 import com.sysadmindoc.callshield.ui.singleChoiceChip
 import com.sysadmindoc.callshield.ui.theme.*
@@ -914,7 +914,7 @@ internal const val REPEAT_BADGE_TINT = 0.10f
 /**
  * Where [number] is from: "International call from Jamaica" (or "text"
  * when it isn't [isCall]) when that's another country than the SIM's, else
- * the area code's place, or null.
+ * the number's place and original carrier, or null.
  */
 @Composable
 private fun rememberCallerPlace(
@@ -923,7 +923,7 @@ private fun rememberCallerPlace(
     isCall: Boolean,
 ): String? {
     val abroad = remember(number, homeRegion) { CallerCountry.abroad(number, homeRegion) }
-    val location = remember(number, homeRegion) { AreaCodeLookup.lookup(number, homeRegion) }
+    val location = rememberNumberPlaceLine(number, homeRegion)
     val label = if (isCall) R.string.caller_abroad else R.string.caller_abroad_text
     return abroad?.let { stringResource(label, CallerCountry.displayName(it)) } ?: location
 }

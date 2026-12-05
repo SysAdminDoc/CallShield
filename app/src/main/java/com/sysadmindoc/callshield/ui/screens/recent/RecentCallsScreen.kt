@@ -48,7 +48,6 @@ import com.sysadmindoc.callshield.data.CallRingTimes
 import com.sysadmindoc.callshield.data.CallerDisplayName
 import com.sysadmindoc.callshield.data.PhoneFormatter
 import com.sysadmindoc.callshield.data.SpamRepository
-import com.sysadmindoc.callshield.data.areacodes.AreaCodeLookup
 import com.sysadmindoc.callshield.permissions.CallShieldPermissions
 import com.sysadmindoc.callshield.service.CallTimingLog
 import com.sysadmindoc.callshield.ui.MainViewModel
@@ -62,6 +61,7 @@ import com.sysadmindoc.callshield.ui.applyTemporaryDecision
 import com.sysadmindoc.callshield.ui.expandableStateSemantics
 import com.sysadmindoc.callshield.ui.friendlyMatchReasonLabel
 import com.sysadmindoc.callshield.ui.rememberHomeRegion
+import com.sysadmindoc.callshield.ui.rememberNumberPlaceLine
 import com.sysadmindoc.callshield.ui.rememberTemporaryDecisionDurations
 import com.sysadmindoc.callshield.ui.singleChoiceChip
 import com.sysadmindoc.callshield.ui.theme.*
@@ -560,7 +560,7 @@ fun RecentCallItem(
     val context = LocalContext.current
     val dateFormat = remember(context) { localizedDateTimeFormat(context, withSeconds = true) }
     val homeRegion = rememberHomeRegion()
-    val location = remember(call.number, homeRegion) { AreaCodeLookup.lookup(call.number, homeRegion) }
+    val location = rememberNumberPlaceLine(call.number, homeRegion)
 
     val typeIcon =
         when (call.type) {

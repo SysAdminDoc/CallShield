@@ -601,6 +601,9 @@
     <string name="overlay_reason_community_watch">Reported by other CallShield users</string>
     <string name="caller_abroad">International call from %1$s</string>
     <string name="caller_abroad_text">International text from %1$s</string>
+    <string name="caller_place_and_carrier" translatable="false">%1$s · %2$s</string>
+    <string name="detail_original_carrier">Original carrier: %1$s</string>
+    <string name="detail_original_carrier_note">A number that moved to another carrier still shows the one it started with.</string>
     <string name="overlay_official_line">This is a published %1$s number. Scammers copy it, so don\'t share codes or passwords on a call you didn\'t expect.</string>
     <string name="overlay_reason_toll_free">Toll-free caller</string>
     <string name="overlay_reason_neighbor_spoof">Possible neighbor spoofing</string>

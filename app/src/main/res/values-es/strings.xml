@@ -577,6 +577,8 @@
     <string name="overlay_reason_community_watch">Reportado por otros usuarios de CallShield</string>
     <string name="caller_abroad">Llamada internacional de %1$s</string>
     <string name="caller_abroad_text">SMS internacional de %1$s</string>
+    <string name="detail_original_carrier">Operador original: %1$s</string>
+    <string name="detail_original_carrier_note">Un número que se pasó a otro operador sigue mostrando el primero que tuvo.</string>
     <string name="overlay_official_line">Este es un número de %1$s publicado. Los estafadores lo copian, así que no compartas códigos ni contraseñas en una llamada que no esperabas.</string>
     <string name="overlay_reason_toll_free">Llamante de número gratuito</string>
     <string name="overlay_reason_neighbor_spoof">Posible suplantación de número cercano</string>

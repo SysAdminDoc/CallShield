@@ -110,6 +110,7 @@ import com.sysadmindoc.callshield.ui.friendlyPipelineCheckerLabel
 import com.sysadmindoc.callshield.ui.friendlySpamTypeLabel
 import com.sysadmindoc.callshield.ui.rememberCanonicalNumber
 import com.sysadmindoc.callshield.ui.rememberHomeRegion
+import com.sysadmindoc.callshield.ui.rememberNumberPlaceLine
 import com.sysadmindoc.callshield.ui.showReportOutcome
 import com.sysadmindoc.callshield.ui.theme.CatBlue
 import com.sysadmindoc.callshield.ui.theme.CatGreen
@@ -158,7 +159,7 @@ fun LookupScreen(viewModel: MainViewModel) {
     // The key the check runs on, the same one a call from this number gets.
     val normalizedNumber = rememberCanonicalNumber(numberInput)
     val homeRegion = rememberHomeRegion()
-    val previewLocation = remember(normalizedNumber, homeRegion) { AreaCodeLookup.lookup(normalizedNumber, homeRegion) }
+    val previewLocation = rememberNumberPlaceLine(normalizedNumber, homeRegion)
     // Lookup outcomes live in the ViewModel so they survive tab switches and
     // rotation, and so the verdict stays bound to the number that was actually
     // checked rather than to whatever is currently typed in the field.
@@ -500,7 +501,7 @@ fun LookupScreen(viewModel: MainViewModel) {
                                         style = MaterialTheme.typography.bodyLarge,
                                         color = CatText,
                                     )
-                                    AreaCodeLookup.lookup(resultNumber, homeRegion)?.let {
+                                    rememberNumberPlaceLine(resultNumber, homeRegion)?.let {
                                         Text(it, style = MaterialTheme.typography.bodyMedium, color = CatSubtext)
                                     }
                                 }

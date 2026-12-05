@@ -1127,6 +1127,8 @@
     <string name="lookup_message_offline">Çevrimdışı mod açık. Yalnızca bu telefonda kontrol edilir, hiçbir şey gönderilmez.</string>
     <string name="caller_abroad">%1$s kaynaklı uluslararası arama</string>
     <string name="caller_abroad_text">%1$s kaynaklı uluslararası mesaj</string>
+    <string name="detail_original_carrier">İlk operatör: %1$s</string>
+    <string name="detail_original_carrier_note">Başka bir operatöre geçen numara yine ilk operatörünü gösterir.</string>
     <string name="signal_oversized_body">Olağandışı uzun mesaj</string>
     <string name="signal_excessive_caps">Büyük ölçüde büyük harf</string>
     <string name="signal_callback_number">Geri arama numarası içeriyor</string>

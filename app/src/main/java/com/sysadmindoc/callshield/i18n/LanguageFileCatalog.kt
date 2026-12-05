@@ -31,12 +31,14 @@ internal object LanguageFileCatalog {
     /**
      * Never translated: every other language's own name in the picker, the
      * GitHub report form (the maintainer reads it), the language file
-     * template's instructions, and the QA build's label. Kept equal to the
+     * template's instructions, the dot that joins a number's place and
+     * carrier, and the QA build's label. Kept equal to the
      * translatable="false" resources by LanguageFileCatalogTest, since Android
      * can't tell at runtime.
      */
     val ENGLISH_ONLY: Set<String> =
         setOf(
+            "caller_place_and_carrier",
             "settings_language_chinese_simplified",
             "settings_language_portuguese_brazil",
             "settings_language_spanish",
