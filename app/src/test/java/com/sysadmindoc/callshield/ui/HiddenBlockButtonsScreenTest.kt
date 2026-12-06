@@ -142,7 +142,7 @@ class HiddenBlockButtonsScreenTest {
         // The Senior care setting arrives from the store on its own schedule.
         composeRule.waitUntil(TIMEOUT_MS) {
             shadowOf(Looper.getMainLooper()).idle()
-            viewModel.seniorCare.value.hidesBlockButtons
+            viewModel.hidesBlockButtons.value == true
         }
         composeRule.waitForIdle()
 

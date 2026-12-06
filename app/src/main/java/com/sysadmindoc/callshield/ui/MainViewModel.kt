@@ -697,6 +697,20 @@ class MainViewModel
         val postCallScreenEnabled =
             repo.postCallScreenEnabled.screenState(false)
         val seniorCare = repo.seniorCare.screenState(SeniorCareSettings())
+
+        /**
+         * Senior care's Hide block buttons, or null until the store has
+         * answered, so a screen never shows Block for a frame to someone who
+         * hides it (see rememberBlockButtons). A failed read falls back to
+         * the default, Block shown, as the screens did before.
+         */
+        val hidesBlockButtons: StateFlow<Boolean?> =
+            repo.seniorCare
+                .map<SeniorCareSettings, Boolean?> { it.hidesBlockButtons }
+                .catch { e ->
+                    Log.e(TAG, "Senior care read failed", e)
+                    emit(false)
+                }.screenState(null)
         val notificationScreeningPackages =
             repo.notificationScreeningPackages.screenState(
                 com.sysadmindoc.callshield.data.NotificationScreeningSources.defaultEnabledPackages,

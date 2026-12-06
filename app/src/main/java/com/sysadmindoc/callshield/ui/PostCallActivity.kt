@@ -81,9 +81,9 @@ class PostCallActivity : AppCompatActivity() {
     private var appTheme by mutableStateOf(AppThemeMode.Amoled)
     private var callerName by mutableStateOf<String?>(null)
 
-    // Hidden until senior care's setting is read, so the person it protects
-    // never sees Mark spam & block flash up first.
-    private var hideBlock by mutableStateOf(true)
+    // Null until senior care's setting is read: neither Mark spam & block nor
+    // Show block buttons draws until then, so nobody sees the wrong one flash.
+    private var hideBlock by mutableStateOf<Boolean?>(null)
     private var contentInstalled = false
     private val languageFileResources = LanguageFileResourcesSlot()
 
@@ -336,7 +336,7 @@ internal fun PostCallScreen(
     onCallBack: () -> Unit,
     onAddContact: () -> Unit,
     onDismiss: () -> Unit,
-    hideBlock: Boolean = false,
+    hideBlock: Boolean? = false,
 ) {
     Scaffold(containerColor = Black) { padding ->
         // Scaffold's content padding already carries the system-bar insets —
@@ -439,7 +439,7 @@ private fun PostCallActions(
     onCallBack: () -> Unit,
     onAddContact: () -> Unit,
     onDismiss: () -> Unit,
-    hideBlock: Boolean,
+    hideBlock: Boolean?,
 ) {
     val blockButtons = rememberBlockButtons(hideBlock)
     // A minimum height rather than a fixed one, so a two-line label at a

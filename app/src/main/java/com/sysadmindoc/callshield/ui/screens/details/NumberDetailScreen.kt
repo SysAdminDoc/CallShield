@@ -83,8 +83,8 @@ fun NumberDetailScreen(
         remember(number) { viewModel.observeSpamNumber(number) }
             .collectAsStateWithLifecycle(initialValue = null)
     val userBlocked by viewModel.userBlockedNumbers.collectAsStateWithLifecycle()
-    val seniorCare by viewModel.seniorCare.collectAsStateWithLifecycle()
-    val blockButtons = rememberBlockButtons(seniorCare.hidesBlockButtons)
+    val hidesBlockButtons by viewModel.hidesBlockButtons.collectAsStateWithLifecycle()
+    val blockButtons = rememberBlockButtons(hidesBlockButtons)
 
     val forms = remember(number) { viewModel.lookupForms(number) }
     val isBlocked = userBlocked.any { it.number in forms }

@@ -166,8 +166,8 @@ fun LookupScreen(viewModel: MainViewModel) {
     // rotation, and so the verdict stays bound to the number that was actually
     // checked rather than to whatever is currently typed in the field.
     val outcome by viewModel.lookupOutcome.collectAsStateWithLifecycle()
-    val seniorCare by viewModel.seniorCare.collectAsStateWithLifecycle()
-    val blockButtons = rememberBlockButtons(seniorCare.hidesBlockButtons)
+    val hidesBlockButtons by viewModel.hidesBlockButtons.collectAsStateWithLifecycle()
+    val blockButtons = rememberBlockButtons(hidesBlockButtons)
     val result = outcome?.result
     val trace = outcome?.trace
     val checkedNumber = outcome?.number

@@ -94,8 +94,8 @@ fun BlockedLogScreen(
     val dateFormat = remember(context) { localizedDateTimeFormat(context) }
     val logCount by viewModel.logCount.collectAsStateWithLifecycle()
     val privateNames by viewModel.privateNames.collectAsStateWithLifecycle()
-    val seniorCare by viewModel.seniorCare.collectAsStateWithLifecycle()
-    val blockButtons = rememberBlockButtons(seniorCare.hidesBlockButtons)
+    val hidesBlockButtons by viewModel.hidesBlockButtons.collectAsStateWithLifecycle()
+    val blockButtons = rememberBlockButtons(hidesBlockButtons)
     val availableReasonCodes by viewModel.logReasonCodes.collectAsStateWithLifecycle()
     var filterMode by rememberSaveable { mutableIntStateOf(0) }
     var selectedReasonCodeWire by rememberSaveable { mutableStateOf("") }

@@ -178,8 +178,8 @@ fun RecentCallsScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
     val snackbarHost = remember { SnackbarHostState() }
-    val seniorCare by viewModel.seniorCare.collectAsStateWithLifecycle()
-    val blockButtons = rememberBlockButtons(seniorCare.hidesBlockButtons)
+    val hidesBlockButtons by viewModel.hidesBlockButtons.collectAsStateWithLifecycle()
+    val blockButtons = rememberBlockButtons(hidesBlockButtons)
     var calls by remember { mutableStateOf<List<RecentCall>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
     var refreshing by remember { mutableStateOf(false) }

@@ -4,6 +4,7 @@ import android.app.Application
 import android.provider.CallLog
 import android.telecom.DisconnectCause
 import android.telecom.TelecomManager
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -54,6 +55,33 @@ class BlockButtonsTest {
 
         composeRule.onNodeWithText(MARK_SPAM).assertExists()
         assertEquals(0, count(SHOW))
+    }
+
+    @Test
+    fun `the post-call screen shows neither Mark spam nor Show block buttons until the setting is read`() {
+        val hide = mutableStateOf<Boolean?>(null)
+        showPostCall { hide.value }
+
+        assertEquals(0, count(MARK_SPAM))
+        assertEquals(0, count(SHOW))
+        composeRule.onNodeWithText("Call back").assertExists()
+
+        hide.value = false
+        composeRule.waitForIdle()
+        assertEquals(1, count(MARK_SPAM))
+        assertEquals(0, count(SHOW))
+    }
+
+    @Test
+    fun `someone who hides Block never sees it while the setting loads`() {
+        val hide = mutableStateOf<Boolean?>(null)
+        showPostCall { hide.value }
+        assertEquals(0, count(MARK_SPAM))
+
+        hide.value = true
+        composeRule.waitForIdle()
+        assertEquals(0, count(MARK_SPAM))
+        assertEquals(1, count(SHOW))
     }
 
     @Test
@@ -154,6 +182,10 @@ class BlockButtonsTest {
     }
 
     private fun showPostCall(hideBlock: Boolean) {
+        showPostCall { hideBlock }
+    }
+
+    private fun showPostCall(hideBlock: () -> Boolean?) {
         composeRule.setContent {
             CallShieldTheme {
                 PostCallScreen(
@@ -162,7 +194,7 @@ class BlockButtonsTest {
                     onCallBack = {},
                     onAddContact = {},
                     onDismiss = {},
-                    hideBlock = hideBlock,
+                    hideBlock = hideBlock(),
                 )
             }
         }
