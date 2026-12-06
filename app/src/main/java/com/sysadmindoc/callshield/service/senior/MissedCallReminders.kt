@@ -18,6 +18,8 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.sysadmindoc.callshield.R
+import com.sysadmindoc.callshield.data.PhoneFormatter
+import com.sysadmindoc.callshield.data.PrivateText
 import com.sysadmindoc.callshield.data.SeniorCareSettings
 import com.sysadmindoc.callshield.permissions.CallShieldPermissions
 import com.sysadmindoc.callshield.service.NotificationHelper
@@ -86,11 +88,32 @@ internal object MissedCallReminders {
         call: MissedCall,
         settings: SeniorCareSettings,
     ) {
-        val calls = ReminderBook.add(load(context), call)
+        // The name can be a trusted caller's private name, so the stored
+        // reminder keeps it sealed, as the trusted list does.
+        val calls = ReminderBook.add(load(context), call.copy(name = sealedName(call.name)))
         save(context, calls)
         notify(context, call)
         schedule(context, ReminderBook.nextAlarmAt(calls, System.currentTimeMillis(), settings.reminderMinutes))
     }
+
+    /**
+     * [calls] as [due] returned them, with their names opened for the reminder
+     * to say. A name that won't open (or couldn't be sealed) is looked up again.
+     */
+    suspend fun withNames(
+        context: Context,
+        calls: List<MissedCall>,
+    ): List<MissedCall> =
+        calls.map { call ->
+            val name =
+                PrivateText.open(call.name).ifBlank {
+                    SeniorCallers.forReminder(context, call.number, null) ?: PhoneFormatter.formatIsolated(call.number)
+                }
+            call.copy(name = name)
+        }
+
+    /** [name] sealed, or "" when it can't be sealed right now, so a stored reminder never holds a name in plain text. */
+    private fun sealedName(name: String): String = PrivateText.seal(name).takeIf { PrivateText.isSealed(it) }.orEmpty()
 
     /** The alarm went off: the calls to remind about now, with the next alarm already set. */
     fun due(

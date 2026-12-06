@@ -43,7 +43,8 @@ class SeniorCareReceiver : BroadcastReceiver() {
                 val settings = SeniorCare.settings(app)
                 val due = MissedCallReminders.due(app, settings)
                 if (due.isNotEmpty()) {
-                    withContext(Dispatchers.Main) { ReminderAlert.play(app, due, settings) { pending.finish() } }
+                    val named = MissedCallReminders.withNames(app, due)
+                    withContext(Dispatchers.Main) { ReminderAlert.play(app, named, settings) { pending.finish() } }
                     handedOff = true
                 }
             } catch (e: CancellationException) {
