@@ -77,6 +77,7 @@ class CallShieldScreeningServiceRobolectricTest {
     private val incomingOverlays = mutableListOf<Triple<String, Int, String>>()
     private val overlayLiveLookups = mutableListOf<Boolean>()
     private val overlayIdentities = mutableListOf<CallerOverlayIdentity>()
+    private val overlayHideBlocks = mutableListOf<Boolean>()
     private val withdrawnOverlays = mutableListOf<String>()
 
     @Before
@@ -115,12 +116,14 @@ class CallShieldScreeningServiceRobolectricTest {
         incomingOverlays.clear()
         overlayLiveLookups.clear()
         overlayIdentities.clear()
+        overlayHideBlocks.clear()
         OutgoingRiskPolicy.resetForTests()
         service.outgoingWarningLauncher = { _, warning -> outgoingWarnings += warning }
-        service.incomingOverlayLauncher = { _, number, confidence, reason, liveEnrichment, identity ->
+        service.incomingOverlayLauncher = { _, number, confidence, reason, liveEnrichment, identity, hideBlock ->
             incomingOverlays += Triple(number, confidence, reason)
             overlayLiveLookups += liveEnrichment
             overlayIdentities += identity
+            overlayHideBlocks += hideBlock
         }
         withdrawnOverlays.clear()
         service.incomingOverlayWithdrawer = { _, number -> withdrawnOverlays += number }
@@ -265,6 +268,39 @@ class CallShieldScreeningServiceRobolectricTest {
         assertFalse(awaitResponse().disallowCall)
         assertEquals(listOf(Triple(trusted, 0, "")), incomingOverlays)
         assertEquals(listOf(CallerOverlayIdentity(name = "Mom's caregiver")), overlayIdentities)
+        assertEquals(listOf(false), overlayHideBlocks)
+    }
+
+    @Test
+    fun `senior care's Hide block buttons reaches the popup for a trusted caller`() {
+        val trusted = "+33412345673"
+        runBlocking {
+            repository.setSeniorCareEnabled(true)
+            repository.updateSeniorCare { it.copy(hideBlockButtons = true) }
+            repository.addToWhitelist(trusted, name = "Mom's caregiver")
+        }
+
+        service.onScreenCall(callDetails(trusted))
+
+        assertFalse(awaitResponse().disallowCall)
+        assertEquals(listOf(Triple(trusted, 0, "")), incomingOverlays)
+        assertEquals(listOf(true), overlayHideBlocks)
+    }
+
+    @Test
+    fun `senior care's Hide block buttons reaches the Possible spam popup`() {
+        val number = "+12125550196"
+        midBandSuspicion()
+        runBlocking {
+            repository.setSeniorCareEnabled(true)
+            repository.updateSeniorCare { it.copy(hideBlockButtons = true) }
+        }
+
+        service.onScreenCall(callDetails(number))
+
+        assertFalse(awaitResponse().disallowCall)
+        assertEquals(listOf(Triple(number, 35, "hot_campaign_range")), incomingOverlays)
+        assertEquals(listOf(true), overlayHideBlocks)
     }
 
     @Test

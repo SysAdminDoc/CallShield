@@ -374,6 +374,7 @@ class CallerIdOverlayService : Service() {
     companion object {
         internal const val EXTRA_OUTGOING_RISK_WARNING = "outgoing_risk_warning"
         internal const val EXTRA_LIVE_ENRICHMENT = "live_caller_enrichment"
+        internal const val EXTRA_HIDE_BLOCK = "hide_block"
         private const val EXTRA_NUMBER = "number"
         private const val EXTRA_CONFIDENCE = "confidence"
         private const val EXTRA_REASON = "reason"
@@ -402,6 +403,7 @@ class CallerIdOverlayService : Service() {
             reason: String,
             liveEnrichment: Boolean = false,
             identity: CallerOverlayIdentity = CallerOverlayIdentity.NONE,
+            hideBlock: Boolean = false,
         ) {
             context.startService(
                 Intent(context, CallerIdOverlayService::class.java).apply {
@@ -409,6 +411,7 @@ class CallerIdOverlayService : Service() {
                     putExtra(EXTRA_CONFIDENCE, confidence)
                     putExtra(EXTRA_REASON, reason)
                     putExtra(EXTRA_LIVE_ENRICHMENT, liveEnrichment)
+                    putExtra(EXTRA_HIDE_BLOCK, hideBlock)
                     putExtra(EXTRA_CALLER_NAME, identity.name)
                     putExtra(EXTRA_CALLER_LABEL, identity.label)
                     putExtra(EXTRA_CALLER_LABEL_LIST, identity.listName)
@@ -508,6 +511,7 @@ class CallerIdOverlayService : Service() {
         val confidence = intent?.getIntExtra(EXTRA_CONFIDENCE, 0) ?: 0
         val reason = intent?.getStringExtra(EXTRA_REASON) ?: ""
         val outgoingRiskWarning = intent?.getBooleanExtra(EXTRA_OUTGOING_RISK_WARNING, false) ?: false
+        val hideBlock = intent?.getBooleanExtra(EXTRA_HIDE_BLOCK, false) ?: false
         val identity =
             CallerOverlayIdentity(
                 // Screening passes the trusted name sealed, so the call never
@@ -550,7 +554,7 @@ class CallerIdOverlayService : Service() {
         }
 
         val sessionId =
-            showOverlay(number, confidence, reason, outgoingRiskWarning, liveEnrichmentEnabled, palette, identity)
+            showOverlay(number, confidence, reason, outgoingRiskWarning, liveEnrichmentEnabled, palette, identity, hideBlock)
                 ?: return START_NOT_STICKY
         if (liveEnrichmentEnabled) {
             // Remote enrichment is explicit opt-in and only starts when the
@@ -671,6 +675,7 @@ class CallerIdOverlayService : Service() {
         liveEnrichmentEnabled: Boolean,
         palette: CallerIdOverlayPalette,
         identity: CallerOverlayIdentity = CallerOverlayIdentity.NONE,
+        hideBlock: Boolean = false,
     ): Long? {
         if (!android.provider.Settings.canDrawOverlays(this)) {
             stopSelf()
@@ -807,7 +812,7 @@ class CallerIdOverlayService : Service() {
                 addView(statusText)
 
                 // Buttons — row 1
-                addView(actionRowView(context, palette, number, digits, outgoingRiskWarning, sessionId))
+                addView(actionRowView(context, palette, number, digits, outgoingRiskWarning, hideBlock, sessionId))
 
                 // Buttons — row 2: SIT tone
                 addView(sitToneButtonView(context, palette, outgoingRiskWarning))
@@ -874,6 +879,7 @@ class CallerIdOverlayService : Service() {
         number: String,
         digits: String,
         outgoingRiskWarning: Boolean,
+        hideBlock: Boolean,
         sessionId: Long,
     ): LinearLayout =
         LinearLayout(context).apply {
@@ -896,16 +902,28 @@ class CallerIdOverlayService : Service() {
 
             addView(android.view.View(context).apply { layoutParams = LinearLayout.LayoutParams(0, 1, 1f) })
 
-            // Block button
-            addView(
+            // Block button. Senior care can hide it, and Show block buttons
+            // then takes its place. The popup closes within 20 s, inside the
+            // 30 s a reveal lasts on the app's screens, so nothing hides it again.
+            val blockButton =
                 context.overlayButton(R.string.overlay_action_block, palette.error, palette.surfaceVariant, 8f).apply {
-                    visibility = goneIf(outgoingRiskWarning)
+                    visibility = goneIf(outgoingRiskWarning || hideBlock)
                     setOnClickListener {
                         isEnabled = false
                         blockFromOverlay(number, sessionId)
                     }
-                },
-            )
+                }
+            addView(blockButton)
+            if (hideBlock && !outgoingRiskWarning) {
+                addView(
+                    context.overlayButton(R.string.show_block_buttons, palette.error, palette.surfaceVariant, 8f).apply {
+                        setOnClickListener {
+                            visibility = android.view.View.GONE
+                            blockButton.visibility = android.view.View.VISIBLE
+                        }
+                    },
+                )
+            }
 
             addView(android.view.View(context).apply { layoutParams = LinearLayout.LayoutParams(0, 1, 1f) })
 

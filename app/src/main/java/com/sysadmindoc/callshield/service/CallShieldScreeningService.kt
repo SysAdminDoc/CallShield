@@ -80,9 +80,9 @@ class CallShieldScreeningService : CallScreeningService() {
         }
 
     /** Kept injectable so the RTT contract can prove that no overlay is launched. */
-    internal var incomingOverlayLauncher: (android.content.Context, String, Int, String, Boolean, CallerOverlayIdentity) -> Unit =
-        { context, number, confidence, reason, liveEnrichment, identity ->
-            CallerIdOverlayService.startIncoming(context, number, confidence, reason, liveEnrichment, identity)
+    internal var incomingOverlayLauncher: (android.content.Context, String, Int, String, Boolean, CallerOverlayIdentity, Boolean) -> Unit =
+        { context, number, confidence, reason, liveEnrichment, identity, hideBlock ->
+            CallerIdOverlayService.startIncoming(context, number, confidence, reason, liveEnrichment, identity, hideBlock)
         }
 
     /** Kept injectable so a test can see which calls take their overlay back. */
@@ -358,7 +358,7 @@ class CallShieldScreeningService : CallScreeningService() {
                     ?: "".takeIf { heuristics().communityWatchReporterCount(appContext, number) >= SpamHeuristics.COMMUNITY_WATCH_MIN_REPORTERS }
             if (location != null || identity.isNotEmpty()) {
                 try {
-                    incomingOverlayLauncher(appContext, number, 0, location.orEmpty(), false, identity)
+                    incomingOverlayLauncher(appContext, number, 0, location.orEmpty(), false, identity, hidesBlockButtons(prefs))
                 } catch (_: Exception) {
                 }
             }
@@ -1017,11 +1017,16 @@ class CallShieldScreeningService : CallScreeningService() {
                 suspicion.reason,
                 prefs[SpamRepository.KEY_LIVE_CALLER_ENRICHMENT] ?: false,
                 identity,
+                hidesBlockButtons(prefs),
             )
         } catch (_: Exception) {
             // The overlay is best effort.
         }
     }
+
+    /** Senior care's Hide block buttons, from the call's prefs snapshot: no store read on the way. */
+    private fun hidesBlockButtons(prefs: androidx.datastore.preferences.core.Preferences): Boolean =
+        SeniorCareSettings.from(prefs).hidesBlockButtons
 
     /**
      * Lets a call ring that the checks never looked at: blocking is off, the
