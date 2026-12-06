@@ -139,6 +139,8 @@
     <string name="shortcut_scan_long">Arama günlüğünü tara</string>
     <string name="shortcut_scan_sms">SMS tara</string>
     <string name="shortcut_scan_sms_long">SMS gelen kutusunu tara</string>
+    <string name="shortcut_private_contacts">Özel kişiler</string>
+    <string name="shortcut_private_contacts_long">Özel kişileri aç</string>
     <string name="dialog_block_number">Numarayı engelle</string>
     <string name="dialog_phone_number">Telefon numarası</string>
     <string name="dialog_phone_placeholder">+1234567890</string>
@@ -438,6 +440,9 @@
     <string name="trusted_edit_name">Adı düzenle</string>
     <string name="trusted_edit_title">Bu numaraya bir ad verin</string>
     <string name="trusted_name_saved">Ad kaydedildi</string>
+    <string name="trusted_private_note">Adlar ve notlar bu telefonda şifrelenir ve başka uygulamalarla paylaşılmaz. Telefondan telefona aktarım bunları taşımaz, bu yüzden telefon değiştirmeden önce bu listeyi dışa aktarın.</string>
+    <string name="trusted_search_hint">Ad, numara ve notlarda ara</string>
+    <string name="trusted_search_none">\"%1$s\" ile eşleşen güvenilir numara yok</string>
     <string name="database_filter_all_types">Tüm türler</string>
     <string name="database_filter_all_sources">Tüm kaynaklar</string>
     <string name="database_filter_source_database">Spam veritabanı</string>
@@ -1248,6 +1253,7 @@
     <string name="post_call_duration_long">2 dakikadan uzun</string>
     <string name="post_call_duration_unknown">Süre bilinmiyor</string>
     <string name="post_call_mark_spam">Spam işaretle ve engelle</string>
+    <string name="show_block_buttons">Engelleme düğmelerini göster</string>
     <string name="post_call_call_back">Geri ara</string>
     <string name="post_call_add_contact">Kişilere ekle</string>
     <string name="post_call_done">Şimdi değil</string>
@@ -1375,6 +1381,8 @@
     <string name="settings_senior_speak_caller_desc">Telefon çalarken kişinin adını sesli söyler ya da arayanın bilinmeyen biri veya olası spam olduğunu bildirir. Ses, telefonun dilinde hoparlörden ve takılı kulaklıktan gelir; arama cevaplandığında veya sessize alındığında durur.</string>
     <string name="settings_senior_strong_vibration">Güçlü titreşim</string>
     <string name="settings_senior_strong_vibration_desc">Telefon çalarken ve her hatırlatıcıda uzun, güçlü bir titreşim. Sessiz mod ve Android\'in titreşim ayarları bunu yine de kapatabilir.</string>
+    <string name="settings_senior_hide_block_buttons">Engelleme düğmelerini gizle</string>
+    <string name="settings_senior_hide_block_buttons_desc">Engelle düğmesini bildirimlerden ve arama ekranlarından kaldırır, böylece arayan kişi yanlışlıkla engellenmez. Engeli kaldır ve Spam değil yerinde kalır. Engelleme düğmelerini göster, Engelle düğmesini 30 saniyeliğine geri getirir.</string>
     <string name="settings_senior_flash">Işığı yakıp söndür</string>
     <string name="settings_senior_flash_desc">Telefon çalarken ve her hatırlatıcıda kamera ışığını yakıp söndürür. Işığı başka bir uygulama kullanıyorsa ışığa dokunulmaz.</string>
     <string name="settings_senior_flash_notifications">Android flaş bildirimleri</string>

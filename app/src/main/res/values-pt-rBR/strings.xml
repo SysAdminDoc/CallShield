@@ -7,6 +7,8 @@
     <string name="shortcut_scan_long">Analisar histórico de chamadas</string>
     <string name="shortcut_scan_sms">Analisar SMS</string>
     <string name="shortcut_scan_sms_long">Analisar caixa de entrada de SMS</string>
+    <string name="shortcut_private_contacts">Contatos privados</string>
+    <string name="shortcut_private_contacts_long">Abrir contatos privados</string>
     <string name="dashboard_enable_call_screening">Ativar filtragem de chamadas</string>
     <string name="dashboard_review_permissions">Revisar permissões</string>
     <string name="dashboard_live_protection">Proteção em tempo real</string>
@@ -337,6 +339,9 @@
     <string name="trusted_edit_name">Editar nome</string>
     <string name="trusted_edit_title">Dê um nome a este número</string>
     <string name="trusted_name_saved">Nome salvo</string>
+    <string name="trusted_private_note">Nomes e notas ficam criptografados neste telefone e não são compartilhados com outros apps. Uma transferência de um telefone para outro não leva esses dados, então exporte esta lista antes de trocar de telefone.</string>
+    <string name="trusted_search_hint">Buscar nomes, números e notas</string>
+    <string name="trusted_search_none">Nenhum número confiável corresponde a \"%1$s\"</string>
     <string name="blocklist_empty_database">Nenhum banco de dados de spam carregado</string>
     <string name="blocklist_empty_database_sub">Faça uma sincronização em Início para baixar a lista de spam atual antes de revisar aqui as entradas do banco de dados local.</string>
     <string name="database_filter_all_types">Todos os tipos</string>
@@ -671,6 +676,8 @@
     <string name="settings_senior_speak_caller_desc">Fala o nome do contato enquanto o telefone toca, ou avisa que quem liga é desconhecido ou possível spam. A voz sai pelo alto-falante e por qualquer fone conectado, no idioma do telefone, e para quando a chamada é atendida ou silenciada.</string>
     <string name="settings_senior_strong_vibration">Vibração forte</string>
     <string name="settings_senior_strong_vibration_desc">Uma vibração longa e forte enquanto o telefone toca e a cada lembrete. O modo silencioso e as configurações de vibração do Android ainda podem desativá-la.</string>
+    <string name="settings_senior_hide_block_buttons">Ocultar botões de bloqueio</string>
+    <string name="settings_senior_hide_block_buttons_desc">Tira Bloquear das notificações e das telas de chamada, para que ninguém bloqueie quem liga por engano. Desbloquear e Não é spam continuam, e Mostrar botões de bloqueio traz Bloquear de volta por 30 segundos.</string>
     <string name="settings_senior_flash">Piscar a luz</string>
     <string name="settings_senior_flash_desc">Pisca a luz da câmera enquanto o telefone toca e a cada lembrete. Se outro app estiver usando a luz, ela fica como está.</string>
     <string name="settings_senior_flash_notifications">Notificações com flash do Android</string>
@@ -1907,6 +1914,7 @@
     <string name="post_call_duration_long">Mais de 2 minutos</string>
     <string name="post_call_duration_unknown">Duração indisponível</string>
     <string name="post_call_mark_spam">Marcar como spam e bloquear</string>
+    <string name="show_block_buttons">Mostrar botões de bloqueio</string>
     <string name="post_call_call_back">Ligar de volta</string>
     <string name="post_call_add_contact">Adicionar aos contatos</string>
     <string name="post_call_done">Agora não</string>

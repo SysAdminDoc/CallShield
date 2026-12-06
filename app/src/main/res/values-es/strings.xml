@@ -7,6 +7,8 @@
     <string name="shortcut_scan_long">Analizar historial de llamadas</string>
     <string name="shortcut_scan_sms">Analizar SMS</string>
     <string name="shortcut_scan_sms_long">Analizar bandeja de SMS</string>
+    <string name="shortcut_private_contacts">Contactos privados</string>
+    <string name="shortcut_private_contacts_long">Abrir contactos privados</string>
     <string name="dashboard_enable_call_screening">Activar filtrado de llamadas</string>
     <string name="dashboard_review_permissions">Revisar permisos</string>
     <string name="dashboard_live_protection">Protección en tiempo real</string>
@@ -337,6 +339,9 @@
     <string name="trusted_edit_name">Editar nombre</string>
     <string name="trusted_edit_title">Ponle un nombre a este número</string>
     <string name="trusted_name_saved">Nombre guardado</string>
+    <string name="trusted_private_note">Los nombres y las notas están cifrados en este teléfono y no se comparten con otras apps. Una transferencia de un teléfono a otro no los lleva, así que exporta esta lista antes de cambiar de teléfono.</string>
+    <string name="trusted_search_hint">Buscar nombres, números y notas</string>
+    <string name="trusted_search_none">Ningún número de confianza coincide con \"%1$s\"</string>
     <string name="blocklist_empty_database">No hay una base de datos de spam cargada</string>
     <string name="blocklist_empty_database_sub">Sincroniza desde Inicio para descargar la lista de spam actual antes de revisar aquí los registros de la base de datos local.</string>
     <string name="database_filter_all_types">Todos los tipos</string>
@@ -671,6 +676,8 @@
     <string name="settings_senior_speak_caller_desc">Dice en voz alta el nombre del contacto mientras suena el teléfono, o avisa si quien llama es desconocido o posible spam. Se oye por el altavoz y por cualquier auricular conectado, en el idioma del teléfono, y se detiene al contestar o silenciar la llamada.</string>
     <string name="settings_senior_strong_vibration">Vibración fuerte</string>
     <string name="settings_senior_strong_vibration_desc">Una vibración larga e intensa mientras suena el teléfono y con cada recordatorio. El modo silencio y los ajustes de vibración de Android aún pueden desactivarla.</string>
+    <string name="settings_senior_hide_block_buttons">Ocultar botones de bloqueo</string>
+    <string name="settings_senior_hide_block_buttons_desc">Quita Bloquear de las notificaciones y las pantallas de llamada, para que nadie bloquee por error a quien llama. Desbloquear y No es spam se quedan, y Mostrar botones de bloqueo trae Bloquear de vuelta durante 30 segundos.</string>
     <string name="settings_senior_flash">Hacer parpadear la luz</string>
     <string name="settings_senior_flash_desc">Hace parpadear la luz de la cámara mientras suena el teléfono y con cada recordatorio. Si otra app está usando la luz, no la toca.</string>
     <string name="settings_senior_flash_notifications">Notificaciones con flash de Android</string>
@@ -1907,6 +1914,7 @@
     <string name="post_call_duration_long">Más de 2 minutos</string>
     <string name="post_call_duration_unknown">Duración no disponible</string>
     <string name="post_call_mark_spam">Marcar como spam y bloquear</string>
+    <string name="show_block_buttons">Mostrar botones de bloqueo</string>
     <string name="post_call_call_back">Devolver llamada</string>
     <string name="post_call_add_contact">Agregar a contactos</string>
     <string name="post_call_done">Ahora no</string>

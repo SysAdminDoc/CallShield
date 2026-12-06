@@ -8,6 +8,8 @@
     <string name="shortcut_scan_long">扫描通话记录</string>
     <string name="shortcut_scan_sms">扫描短信</string>
     <string name="shortcut_scan_sms_long">扫描短信收件箱</string>
+    <string name="shortcut_private_contacts">私密联系人</string>
+    <string name="shortcut_private_contacts_long">打开私密联系人</string>
     <string name="dashboard_enable_call_screening">开启来电筛查</string>
     <string name="dashboard_review_permissions">查看权限</string>
     <string name="dashboard_protection_active">防护已开启</string>
@@ -249,6 +251,9 @@
     <string name="trusted_edit_name">编辑备注名</string>
     <string name="trusted_edit_title">为此号码设置备注名</string>
     <string name="trusted_name_saved">备注名已保存</string>
+    <string name="trusted_private_note">备注名和备注在这部手机上加密保存，不会分享给其他应用。手机之间的迁移不会带上它们，所以换手机前请先导出这个列表。</string>
+    <string name="trusted_search_hint">搜索备注名、号码和备注</string>
+    <string name="trusted_search_none">没有与“%1$s”匹配的可信号码</string>
     <string name="blocklist_empty_database">尚未加载垃圾号码库</string>
     <string name="blocklist_empty_database_sub">从主页运行同步以下载当前垃圾数据，再在此查看本地数据库条目。</string>
     <string name="database_filter_all_types">所有类型</string>
@@ -496,6 +501,8 @@
     <string name="settings_senior_speak_caller_desc">手机响铃时读出联系人的名字，或提示来电者未知或疑似垃圾来电。语音使用手机的语言，从扬声器和已连接的耳机播放，接听或静音后停止。</string>
     <string name="settings_senior_strong_vibration">强力振动</string>
     <string name="settings_senior_strong_vibration_desc">手机响铃时和每次提醒时都会长时间强烈振动。静音模式和 Android 的振动设置仍可将其关闭。</string>
+    <string name="settings_senior_hide_block_buttons">隐藏拦截按钮</string>
+    <string name="settings_senior_hide_block_buttons_desc">从通知和通话界面去掉“拦截”，以免误拦来电者。“取消拦截”和“非垃圾”会保留，点“显示拦截按钮”可让“拦截”回来 30 秒。</string>
     <string name="settings_senior_flash">闪光灯提醒</string>
     <string name="settings_senior_flash_desc">手机响铃时和每次提醒时闪烁相机闪光灯。如果其他应用正在使用闪光灯，则不会去动它。</string>
     <string name="settings_senior_flash_notifications">Android 闪光通知</string>
@@ -1468,6 +1475,7 @@
     <string name="post_call_duration_long">超过 2 分钟</string>
     <string name="post_call_duration_unknown">时长不可用</string>
     <string name="post_call_mark_spam">标记为垃圾并拦截</string>
+    <string name="show_block_buttons">显示拦截按钮</string>
     <string name="post_call_call_back">回拨</string>
     <string name="post_call_add_contact">加入联系人</string>
     <string name="post_call_done">暂不</string>
