@@ -1724,7 +1724,7 @@
         <item quantity="other">Seen %d times</item>
     </plurals>
     <string name="detail_report_issue_unseen" translatable="false">Looked up in CallShield. No calls or texts from this number are in the app\'s log yet.</string>
-    <string name="confidence_suffix"> (%d%%)</string>
+    <string name="confidence_suffix">" (%d%%)"</string>
     <plurals name="detail_reports_count_plural">
         <item quantity="one">%d report</item>
         <item quantity="other">%d reports</item>
@@ -1859,8 +1859,8 @@
     <string name="redress_export_subject">CallShield blocked-call redress list</string>
     <string name="redress_export_chooser_title">Export blocked calls for redress</string>
     <string name="share_spam_warning_text">Spam alert: %1$s%2$s is a known spam number.%3$s Blocked by CallShield.</string>
-    <string name="share_spam_warning_location"> (%s)</string>
-    <string name="share_spam_warning_type"> Type: %s.</string>
+    <string name="share_spam_warning_location">" (%s)"</string>
+    <string name="share_spam_warning_type">" Type: %s."</string>
     <string name="share_spam_warning_subject">Spam number warning: %s</string>
     <string name="share_spam_warning_chooser_title">Share spam warning</string>
 

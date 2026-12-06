@@ -2282,7 +2282,7 @@
     <string name="changelog_older_subtitle">Daha önceki her sürüm ve getirdiği değişiklikler</string>
     <string name="changelog_about_title">CallShield hakkında</string>
     <string name="changelog_about_body">CallShield bu telefonda aramaları ve mesajları kontrol eder. Bir numara veya bağlantı, yalnızca çevrimiçi bir kontrolü açtığınızda veya rapor gönderdiğinizde cihazdan çıkar.</string>
-    <string name="confidence_suffix"> (%d%%)</string>
+    <string name="confidence_suffix">" (%d%%)"</string>
     <string name="activity_intro">Son aramaları ve CallShield\'in durdurduğu aramaları gözden geçirin.</string>
     <string name="activity_tab_recent">Son</string>
     <string name="activity_tab_blocked">Engellenen</string>
@@ -2291,8 +2291,8 @@
     <string name="redress_export_subject">CallShield engellenen arama başvuru listesi</string>
     <string name="redress_export_chooser_title">Engellenen aramaları başvuru için dışa aktar</string>
     <string name="share_spam_warning_text">Spam uyarısı: %1$s%2$s bilinen bir spam numarasıdır.%3$s CallShield tarafından engellendi.</string>
-    <string name="share_spam_warning_location"> (%s)</string>
-    <string name="share_spam_warning_type"> Tür: %s.</string>
+    <string name="share_spam_warning_location">" (%s)"</string>
+    <string name="share_spam_warning_type">" Tür: %s."</string>
     <string name="share_spam_warning_subject">Spam numara uyarısı: %s</string>
     <string name="share_spam_warning_chooser_title">Spam uyarısını paylaş</string>
     <string name="outgoing_hold_reason_blocklist">Engelleme listenizde.</string>

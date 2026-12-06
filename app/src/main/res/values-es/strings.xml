@@ -1652,7 +1652,7 @@
     <string name="detail_blocked_from_report">Bloqueado al reportarlo</string>
     <string name="detail_report_blocked">Bloqueado en este teléfono. %1$s</string>
     <string name="detail_whitelisted_from_detail">De confianza desde la pantalla de detalle</string>
-    <string name="confidence_suffix"> (%d%%)</string>
+    <string name="confidence_suffix">" (%d%%)"</string>
     <plurals name="detail_reports_count_plural">
         <item quantity="one">%d reporte</item>
         <item quantity="other">%d reportes</item>
@@ -1780,8 +1780,8 @@
     <string name="redress_export_subject">Lista de llamadas bloqueadas de CallShield para reclamación</string>
     <string name="redress_export_chooser_title">Exportar llamadas bloqueadas para reclamación</string>
     <string name="share_spam_warning_text">Alerta de spam: %1$s%2$s es un número de spam conocido.%3$s Bloqueado por CallShield.</string>
-    <string name="share_spam_warning_location"> (%s)</string>
-    <string name="share_spam_warning_type"> Tipo: %s.</string>
+    <string name="share_spam_warning_location">" (%s)"</string>
+    <string name="share_spam_warning_type">" Tipo: %s."</string>
     <string name="share_spam_warning_subject">Aviso de número de spam: %s</string>
     <string name="share_spam_warning_chooser_title">Compartir aviso de spam</string>
     <string name="notif_channel_blocked">Llamadas bloqueadas y SMS marcados</string>
