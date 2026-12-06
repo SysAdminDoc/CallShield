@@ -1,7 +1,9 @@
 package com.sysadmindoc.callshield.i18n
 
 import android.app.Application
+import android.app.LocaleManager
 import android.content.res.Resources
+import android.os.LocaleList
 import androidx.test.core.app.ApplicationProvider
 import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.i18n.LanguageFileException.Problem
@@ -167,6 +169,23 @@ class LanguageFilesTest {
         assertEquals("Language", resources.getString(R.string.settings_language))
         assertEquals("de", LanguageFiles.info.value?.languageTag)
         assertFalse(LanguageFiles.activeTable()!!.appliesTo(app.resources.configuration))
+    }
+
+    @Test
+    fun `a file for a language the app doesn't ship shows once it's the app language`() {
+        // Android puts the closest shipped language first in the configuration (en-US for
+        // Esperanto); the "ru" configuration here stands in for that reordered list.
+        val localeManager = app.getSystemService(LocaleManager::class.java)
+        try {
+            localeManager.applicationLocales = LocaleList.forLanguageTags("eo")
+
+            LanguageFiles.importBytes(app, languageFile(mapOf("settings_language" to "Lingvo"), code = "eo", name = "Esperanto"))
+
+            assertEquals("Lingvo", resources.getString(R.string.settings_language))
+            assertTrue(LanguageFiles.activeTable()!!.appliesTo(app.resources.configuration))
+        } finally {
+            localeManager.applicationLocales = LocaleList.getEmptyLocaleList()
+        }
     }
 
     @Test

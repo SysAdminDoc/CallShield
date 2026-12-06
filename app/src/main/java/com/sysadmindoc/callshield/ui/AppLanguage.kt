@@ -85,7 +85,8 @@ object AppLanguage {
         activity: Activity,
         languageTag: String,
     ) {
-        if (LanguageTable.matches(Locale.forLanguageTag(languageTag), activity.resources.configuration.locales[0])) {
+        val shown = LanguageFiles.shownLocale(activity.resources.configuration)
+        if (shown != null && LanguageTable.matches(Locale.forLanguageTag(languageTag), shown)) {
             activity.recreate()
             return
         }

@@ -38,6 +38,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -94,7 +95,8 @@ internal fun LanguageFileSettings() {
     val info by LanguageFiles.info.collectAsStateWithLifecycle()
     val report by LanguageFiles.report.collectAsStateWithLifecycle()
     val undo by LanguageFiles.undo.collectAsStateWithLifecycle()
-    val shownLocale = LocalConfiguration.current.locales[0]
+    val configuration = LocalConfiguration.current
+    val shownLocale = remember(configuration) { LanguageFiles.shownLocale(configuration) }
     LaunchedEffect(Unit) { withContext(Dispatchers.IO) { LanguageFiles.activeTable() } }
 
     val importLauncher =
@@ -159,11 +161,11 @@ internal fun LanguageFileSettings() {
 @Composable
 private fun statusText(
     info: LanguageFileInfo,
-    shown: Locale,
+    shown: Locale?,
 ): String {
     val status =
         stringResource(R.string.settings_language_file_status, info.languageName, info.languageTag, info.applied, info.total, info.coverage)
-    if (LanguageTable.matches(Locale.forLanguageTag(info.languageTag), shown)) return status
+    if (shown != null && LanguageTable.matches(Locale.forLanguageTag(info.languageTag), shown)) return status
     return status + "\n" + stringResource(R.string.settings_language_file_not_showing, info.languageName)
 }
 

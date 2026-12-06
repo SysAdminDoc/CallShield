@@ -28,7 +28,9 @@ class LanguageTable internal constructor(
      * language, so plural rules, number formats and layout direction match the
      * text. LanguageFiles switches the app language to the file's on import.
      */
-    fun appliesTo(configuration: Configuration): Boolean = configuration.locales.size() > 0 && matches(locale, configuration.locales[0])
+    fun appliesTo(configuration: Configuration): Boolean = showsFor(LanguageFiles.shownLocale(configuration))
+
+    internal fun showsFor(shown: Locale?): Boolean = shown != null && matches(locale, shown)
 
     fun info(): LanguageFileInfo = LanguageFileInfo(languageTag, languageName, applied, total)
 

@@ -24,10 +24,9 @@ import java.util.Locale
 internal class LanguageFileResources(
     val base: Resources,
     val table: LanguageTable,
+    /** The language the text shows in, for plural rules and number formats (LanguageFiles.shownLocale). */
+    private val shownLocale: Locale,
 ) : Resources(base.assets, base.displayMetrics, base.configuration) {
-    /** [base]'s configuration when this was built; a later change means a new wrapper. */
-    val configurationAtBuild = Configuration(base.configuration)
-    private val shownLocale: Locale = base.configuration.locales[0]
     private val pluralRules: PluralRules = PluralRules.forLocale(shownLocale)
 
     override fun getText(id: Int): CharSequence = table.string(id) ?: base.getText(id)
@@ -90,17 +89,28 @@ internal class LanguageFileResources(
  * and returns [wrap] from getResources().
  */
 internal class LanguageFileResourcesSlot {
+    /** The answer for one base, file and configuration, refusals included: the per-app language is a binder call. */
+    private class Decision(
+        val base: Resources,
+        val table: LanguageTable,
+        val configuration: Configuration,
+        val resources: Resources,
+    )
+
     @Volatile
-    private var cached: LanguageFileResources? = null
+    private var decided: Decision? = null
 
     fun wrap(base: Resources): Resources {
         val table = LanguageFiles.activeTable() ?: return base
-        val current = cached
-        if (current != null && current.base === base && current.table === table && current.configurationAtBuild == base.configuration) {
-            return current
+        val last = decided
+        if (last != null && last.base === base && last.table === table && last.configuration == base.configuration) {
+            return last.resources
         }
-        if (!table.appliesTo(base.configuration)) return base
-        return LanguageFileResources(base, table).also { cached = it }
+        val configuration = Configuration(base.configuration)
+        val shown = LanguageFiles.shownLocale(configuration)
+        val resources = if (shown != null && table.showsFor(shown)) LanguageFileResources(base, table, shown) else base
+        decided = Decision(base, table, configuration, resources)
+        return resources
     }
 }
 

@@ -1,13 +1,18 @@
 package com.sysadmindoc.callshield.i18n
 
+import android.app.LocaleManager
 import android.content.Context
 import android.content.ContextWrapper
+import android.content.res.Configuration
 import android.content.res.Resources
 import android.net.Uri
+import android.os.Build
 import android.os.SystemClock
 import android.os.UserManager
 import android.util.Log
 import androidx.annotation.VisibleForTesting
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.os.LocaleListCompat
 import com.sysadmindoc.callshield.BuildConfig
 import com.sysadmindoc.callshield.R
 import kotlinx.coroutines.Dispatchers
@@ -146,6 +151,27 @@ object LanguageFiles {
             val current = loaded
             if (current != null) current.table else loadLocked(context)
         }
+    }
+
+    /**
+     * The language the app's text is meant to be in: the per-app language
+     * when one is picked, else [configuration]'s first locale. Resources moves
+     * the closest language the app ships to the front of the list whenever it
+     * has more than one, so with a per-app language only a file has text for
+     * (Esperanto, say) the first locale is en-US, never the file's.
+     */
+    fun shownLocale(configuration: Configuration): Locale? = requestedLocale() ?: configuration.locales.takeIf { it.size() > 0 }?.get(0)
+
+    // AppCompat keeps the choice below API 33; it reads empty until an AppCompat activity has started.
+    private fun requestedLocale(): Locale? {
+        val locales =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                val manager = appContext?.getSystemService(LocaleManager::class.java) ?: return null
+                LocaleListCompat.wrap(manager.applicationLocales)
+            } else {
+                AppCompatDelegate.getApplicationLocales()
+            }
+        return if (locales.isEmpty) null else locales[0]
     }
 
     // Under lock, with nothing loaded yet.
