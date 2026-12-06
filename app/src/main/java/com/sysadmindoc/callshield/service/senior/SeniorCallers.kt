@@ -21,7 +21,7 @@ internal sealed interface SeniorCaller {
         val name: String,
     ) : SeniorCaller
 
-    /** On the allow list with no description to read out. */
+    /** On the allow list with no private name to read out. */
     data object Trusted : SeniorCaller
 
     /** CallShield flagged the call but let it ring. */
@@ -30,7 +30,11 @@ internal sealed interface SeniorCaller {
     data object Unknown : SeniorCaller
 
     companion object {
-        /** A contact's name first, then the allow-list description, then CallShield's verdict. */
+        /**
+         * A contact's name first, then the trusted number's private name, then
+         * CallShield's verdict. The note stays private: it's never read out,
+         * the same as the caller popup, which shows only the name.
+         */
         fun pick(
             contactName: String?,
             trusted: WhitelistEntry?,
@@ -38,13 +42,13 @@ internal sealed interface SeniorCaller {
         ): SeniorCaller =
             when {
                 !contactName.isNullOrBlank() -> Named(contactName.trim())
-                trusted != null && trusted.description.isNotBlank() -> Named(trusted.description.trim())
+                trusted != null && trusted.name.isNotBlank() -> Named(trusted.name.trim())
                 trusted != null -> Trusted
                 flagged -> PossibleSpam
                 else -> Unknown
             }
 
-        /** Who a missed-call reminder names: a contact or an allow-listed number, or nobody (no reminder). */
+        /** Who a missed-call reminder names: a contact or a trusted number, or nobody (no reminder). */
         fun forReminder(
             contactName: String?,
             trusted: WhitelistEntry?,
@@ -52,7 +56,7 @@ internal sealed interface SeniorCaller {
         ): String? =
             when {
                 !contactName.isNullOrBlank() -> contactName.trim()
-                trusted != null && trusted.description.isNotBlank() -> trusted.description.trim()
+                trusted != null && trusted.name.isNotBlank() -> trusted.name.trim()
                 trusted != null -> number
                 else -> null
             }
