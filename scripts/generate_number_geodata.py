@@ -7,6 +7,10 @@ in English plus Russian where phonenumbers has it, into
 app/src/main/assets/number_geodata.bin so the app can say where a caller is
 from without any network.
 
+The data is Google's libphonenumber (https://github.com/google/libphonenumber,
+Apache License 2.0), read through David Drysdale's phonenumbers port
+(https://github.com/daviddrysdale/python-phonenumbers).
+
 A ported number keeps its range's carrier here, which is why the app calls it
 the original carrier.
 

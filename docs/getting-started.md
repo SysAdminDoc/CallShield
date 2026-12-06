@@ -103,6 +103,7 @@ Thirty seconds before the limit a notice counts down and offers Extend 5 min, or
 | Flash the light | `senior_flash_alerts` | off |
 | Remind about missed calls | `senior_missed_call_reminders`, `senior_reminder_minutes` | off, every 2 minutes |
 | Say the reminder out loud | `senior_spoken_reminder` | off |
+| Hide block buttons | `senior_hide_block_buttons` | off |
 
 The rows for Do Not Disturb access, Call logs and contacts, Alarms and reminders and Android flash notifications open the matching Android screen. WhatsApp, Telegram and Signal calls count when notification access is on. Do Not Disturb is never turned off.
 

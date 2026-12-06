@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://github.com/SysAdminDoc/CallShield/releases/latest"><img src="https://img.shields.io/github/v/release/SysAdminDoc/CallShield?style=flat-square&color=a6e3a1" alt="Release"></a>
   <img src="https://img.shields.io/badge/Spam%20Numbers-51%2C673-f38ba8?style=flat-square" alt="51,673 Numbers">
-  <img src="https://img.shields.io/badge/JVM%20unit%20tests-2535-94e2d5?style=flat-square" alt="2535 JVM unit tests">
+  <img src="https://img.shields.io/badge/JVM%20unit%20tests-2651-94e2d5?style=flat-square" alt="2651 JVM unit tests">
   <img src="https://img.shields.io/badge/Android-10%2B-89b4fa?style=flat-square" alt="Android 10+">
   <img src="https://img.shields.io/badge/License-MIT-cba6f7?style=flat-square" alt="MIT License">
   <img src="https://img.shields.io/badge/API%20Keys-None-fab387?style=flat-square" alt="No required API keys">
@@ -261,6 +261,8 @@ A second set keeps the rules honest. Mishra and Soni's SMS Phishing Dataset (Men
 
 ### Recent Calls & Blocked Log
 - Recent calls with contact names, risk indicators, call type icons and filter chips (All, Incoming, Outgoing, Missed, Spam)
+- Each call in Recent shows how long it rang and how long you talked, and an unanswered one says why (Not answered, Declined by you, Do Not Disturb was on and more, Android 12 and newer). Times in Recent and the Blocked log include seconds
+- Where a number is from, for any country, and the carrier its range was first given to. The place data ships in the app, so nothing is looked up online
 - Blocked log with swipe-to-dismiss and Undo, a Clear log button that offers Undo, grouping with severity-scaled accent bars, and Calls, Texts and Reason filters.
   Swipe actions also have equivalent TalkBack/switch-access actions and 48dp touch targets
 - Long-press a call in Recent or the Blocked log to pick it, tap others to add them, then Block, Report or Not spam them all at once. One Undo takes back the whole batch, and Report still sends each number at most once a day
@@ -280,7 +282,7 @@ A second set keeps the rules honest. Mishra and Soni's SMS Phishing Dataset (Men
 - Inline priority-conflict warnings name the whitelist, emergency allow, or block rule that wins before an overlapping rule is saved
 - A trusted number can also let its number block through, for an office or a practice that calls from a row of lines. Pick the numbers that differ only in the last 2 or 3 digits and the entry reads `(555) 234-56XX`. It's off until you pick it, and a number in the block that you blocked by itself stays blocked
 - Mark a bank's published line as one that never calls you (from the number's page, or the checkbox when you add a number). A call showing it is blocked even when it's saved in your contacts, since the real bank never calls from it. Calling it yourself still works, and its texts aren't touched
-- Give a trusted number a private name. It shows on the caller ID overlay, the number's page, notifications and the screen after a call. The trusted list exports and imports as CSV or JSON
+- Give a trusted number a private name. It shows on the caller ID overlay, the number's page, notifications and the screen after a call. Names and notes are stored encrypted with a key Android's Keystore holds. The trusted list has a search box, a Private contacts shortcut on the app icon opens it, and it exports and imports as CSV or JSON
 
 ### Statistics
 - Weekly bar chart with daily breakdown
@@ -305,6 +307,7 @@ A second set keeps the rules honest. Mishra and Soni's SMS Phishing Dataset (Men
 - A call time limit of 5 to 60 minutes, for numbers outside your contacts or for every call. Thirty seconds before the end a notice counts down and offers Extend 5 min, or hangs up and opens the dialer with a trusted person's number. No extending for unknown callers ends a stranger's call right at the limit
 - A Settings PIN of 4 to 8 digits in front of Settings and anything that lowers protection, the Quick Settings tiles included. It's stored hashed and never backed up
 - Senior care on the Basic tab: a floor for the ringer volume, a ring that gets louder, the caller's name spoken aloud, strong vibration and a blinking camera light. Missed calls from contacts chime again until they're seen, for up to an hour. WhatsApp, Telegram and Signal calls count too
+- Hide block buttons in Senior care takes Block off notifications, the caller popup and the call screens, so nobody gets blocked by mistake. Show block buttons brings it back for 30 seconds
 
 ### Home Screen Widget
 - Today's blocked count with a trend against yesterday, and the all-time total
@@ -402,6 +405,9 @@ scrape Nomorobo's restricted carrier feed.
 | **Local spam-domain list** | Checks known spam domains on the phone |
 | **PhishTank** | Optional link lookup. It receives only the site's base domain |
 | **OpenPhish** | Optional feed, checked for updates after six hours of use. Matches stay on the phone |
+
+### Number Place Data (bundled)
+The place a number belongs to and its range's original carrier come from Google's [libphonenumber](https://github.com/google/libphonenumber) geocoder and carrier tables (Apache License 2.0), read through David Drysdale's [phonenumbers](https://github.com/daviddrysdale/python-phonenumbers) port. `scripts/generate_number_geodata.py` packs them into `app/src/main/assets/number_geodata.bin`.
 
 ## Security
 
@@ -619,12 +625,12 @@ RELEASE_KEY_PASSWORD=...
 ## Testing
 
 ```bash
-./gradlew testDebugUnitTest   # 2535 tests
+./gradlew testDebugUnitTest   # 2651 tests
 ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.sysadmindoc.callshield.platform.TargetSdkBehaviorSmokeTest
 ./gradlew verifyPipelineTests # Cloudflare Worker (node) + data-pipeline and translation checks (python)
 ```
 
-The suite is **2535 total JVM unit tests**, run with Robolectric wherever a screen, a service or the database is involved.
+The suite is **2651 total JVM unit tests**, run with Robolectric wherever a screen, a service or the database is involved.
 
 Two GitHub workflows run without building the app. **Validation** runs the Worker and
 pipeline suites on every push except report-only ones (`run-pipeline-tests.ps1 -CorrectnessOnly`),
@@ -661,8 +667,8 @@ language in [issue #7](https://github.com/SysAdminDoc/CallShield/issues/7).
 | Community API | Cloudflare Workers |
 | URL Safety | Local spam-domain data, with optional PhishTank and OpenPhish |
 | Verification | Local Gradle, lint, and release-artifact checks |
-| Tests | 2535 JVM unit tests (JUnit) |
-| Strings | 2006 string resources and 83 plural groups (translation-ready) |
+| Tests | 2651 JVM unit tests (JUnit) |
+| Strings | 2046 string resources and 85 plural groups (translation-ready) |
 | Accessibility | 100+ content descriptions, 48dp touch targets |
 | Min SDK | 29 (Android 10) |
 | Target SDK | 36 |
