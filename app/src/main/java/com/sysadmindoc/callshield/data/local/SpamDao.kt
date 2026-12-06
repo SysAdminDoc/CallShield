@@ -750,6 +750,22 @@ interface SpamDao {
         note: String,
     ): Int
 
+    /**
+     * Sets a trusted entry's name and note only while it still holds
+     * [oldName] and [oldNote], so an edit made in the meantime wins.
+     */
+    @Query(
+        """UPDATE whitelist SET name = :name, description = :note
+              WHERE id = :id AND name = :oldName AND description = :oldNote""",
+    )
+    suspend fun replaceWhitelistText(
+        id: Long,
+        name: String,
+        note: String,
+        oldName: String,
+        oldNote: String,
+    ): Int
+
     /** Live entries among [numbers] that carry a private name. */
     @Query("SELECT * FROM whitelist WHERE number IN (:numbers) AND name != '' AND (expiresAt IS NULL OR expiresAt > :now)")
     suspend fun findNamedWhitelistEntries(

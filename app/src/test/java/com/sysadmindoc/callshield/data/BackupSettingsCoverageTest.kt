@@ -33,6 +33,8 @@ class BackupSettingsCoverageTest {
             "KEY_DB_VERSION" to "sync state of this phone's copy of the database",
             "KEY_DISMISSED_RULE_CONFLICTS" to "notices this phone already showed",
             "KEY_EVIDENCE_EXPIRY_RULE_APPLIED" to "a one-time fix to this phone's copy of the database",
+            "KEY_TRUSTED_TEXT_ENCRYPTED" to
+                "a one-time fix to this phone's copy of the database; the key that sealed the names never leaves the phone",
             "KEY_FEED_TRUST_FAILED_AT" to "sync state of this phone's feeds",
             "KEY_FEED_TRUST_FAILED_VERSION" to "sync state of this phone's feeds",
             "KEY_FEED_TRUST_NOTICE_VERSION" to "a notice this phone already showed",

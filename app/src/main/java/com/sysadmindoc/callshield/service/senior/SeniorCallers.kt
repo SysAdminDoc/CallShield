@@ -7,6 +7,7 @@ import android.provider.ContactsContract
 import android.util.Log
 import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.SpamRepository
+import com.sysadmindoc.callshield.data.openedPrivateFields
 import com.sysadmindoc.callshield.data.model.WhitelistEntry
 import com.sysadmindoc.callshield.permissions.CallShieldPermissions
 import com.sysadmindoc.callshield.data.PhoneFormatter
@@ -124,7 +125,8 @@ internal object SeniorCallers {
             if (normalized.isBlank()) {
                 null
             } else {
-                repo.lookupForms(normalized).firstNotNullOfOrNull { repo.activeWhitelistEntry(it) }
+                // Runs after the call is answered or left ringing, so opening the sealed name here is off the screening path.
+                repo.lookupForms(normalized).firstNotNullOfOrNull { repo.activeWhitelistEntry(it) }?.openedPrivateFields()
             }
         } catch (e: CancellationException) {
             throw e

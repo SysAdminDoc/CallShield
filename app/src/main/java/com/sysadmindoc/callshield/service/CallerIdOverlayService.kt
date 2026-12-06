@@ -28,6 +28,7 @@ import com.sysadmindoc.callshield.data.OfficialLines
 import com.sysadmindoc.callshield.data.OutgoingRiskWarning
 import com.sysadmindoc.callshield.data.PhoneFormatter
 import com.sysadmindoc.callshield.data.PhoneIdentityCanonicalizer
+import com.sysadmindoc.callshield.data.PrivateText
 import com.sysadmindoc.callshield.data.SpamHeuristics
 import com.sysadmindoc.callshield.data.SpamRepository
 import com.sysadmindoc.callshield.data.areacodes.CallerPlaceLookup
@@ -509,7 +510,9 @@ class CallerIdOverlayService : Service() {
         val outgoingRiskWarning = intent?.getBooleanExtra(EXTRA_OUTGOING_RISK_WARNING, false) ?: false
         val identity =
             CallerOverlayIdentity(
-                name = intent?.getStringExtra(EXTRA_CALLER_NAME).orEmpty(),
+                // Screening passes the trusted name sealed, so the call never
+                // waits on the Keystore; it opens here, off the screening path.
+                name = PrivateText.open(intent?.getStringExtra(EXTRA_CALLER_NAME).orEmpty()),
                 label = intent?.getStringExtra(EXTRA_CALLER_LABEL).orEmpty(),
                 listName = intent?.getStringExtra(EXTRA_CALLER_LABEL_LIST).orEmpty(),
             )

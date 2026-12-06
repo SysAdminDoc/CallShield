@@ -499,8 +499,11 @@ object BackupRestore {
             }
         val whitelist =
             if (BackupSection.WHITELIST in sections) {
-                dao.getAllWhitelist().first().map {
-                    BackupWhitelist(it.number, it.description, it.isEmergency, it.expiresAt, it.rangeDigits, it.name)
+                // The user's own backup holds names and notes plain: another phone
+                // has another key. A restore seals them again.
+                dao.getAllWhitelist().first().map { stored ->
+                    val entry = stored.openedPrivateFields()
+                    BackupWhitelist(entry.number, entry.description, entry.isEmergency, entry.expiresAt, entry.rangeDigits, entry.name)
                 }
             } else {
                 emptyList()
@@ -1411,7 +1414,9 @@ object BackupRestore {
                 number = it,
                 description = description.trim(),
                 rangeDigits = rangeDigits.takeIf { digits -> digits in WhitelistEntry.RANGE_DIGIT_OPTIONS } ?: 0,
-                name = CallerDisplayName.sanitize(name),
+                // A database rescue carries names still sealed; trimming one to a
+                // name's length would leave it unopenable.
+                name = if (PrivateText.isSealed(name)) name else CallerDisplayName.sanitize(name),
             )
         }
     }

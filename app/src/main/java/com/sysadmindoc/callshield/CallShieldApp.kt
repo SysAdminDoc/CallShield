@@ -247,6 +247,15 @@ class CallShieldApp :
                 }
             }
 
+            // Trusted names and notes saved before they were kept encrypted get sealed once.
+            appScope.launch {
+                try {
+                    SpamRepository.getInstance(this@CallShieldApp).encryptTrustedNames()
+                } catch (e: Exception) {
+                    Log.w("CallShieldApp", "Failed to encrypt saved trusted names", e)
+                }
+            }
+
             appScope.launch {
                 try {
                     SpamRepository.getInstance(this@CallShieldApp).clearEndedExpectingCall(System.currentTimeMillis())

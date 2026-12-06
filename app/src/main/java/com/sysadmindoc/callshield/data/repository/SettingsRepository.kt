@@ -381,6 +381,12 @@ class SettingsRepository(
         dataStore.edit { it[SpamRepository.KEY_EVIDENCE_EXPIRY_RULE_APPLIED] = true }
     }
 
+    suspend fun isTrustedTextEncrypted(): Boolean = dataStore.data.first()[SpamRepository.KEY_TRUSTED_TEXT_ENCRYPTED] == true
+
+    suspend fun markTrustedTextEncrypted() {
+        dataStore.edit { it[SpamRepository.KEY_TRUSTED_TEXT_ENCRYPTED] = true }
+    }
+
     val feedMirrorUrl: Flow<String?> = dataStore.data.map { it[SpamRepository.KEY_FEED_MIRROR_URL] }.distinctUntilChanged()
 
     /**

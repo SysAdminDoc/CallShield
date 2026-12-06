@@ -7,6 +7,7 @@ import com.sysadmindoc.callshield.data.EmergencyNumberFloor
 import com.sysadmindoc.callshield.data.IMPORT_TRANSACTION_CHUNK
 import com.sysadmindoc.callshield.data.KeywordPreset
 import com.sysadmindoc.callshield.data.PhoneIdentityCanonicalizer
+import com.sysadmindoc.callshield.data.PrivateText
 import com.sysadmindoc.callshield.data.SmsContentAnalyzer
 import com.sysadmindoc.callshield.data.SpamNumberWhitelistResolution
 import com.sysadmindoc.callshield.data.TimeSchedule
@@ -26,6 +27,7 @@ import com.sysadmindoc.callshield.data.model.SpamNumber
 import com.sysadmindoc.callshield.data.model.SpamPrefix
 import com.sysadmindoc.callshield.data.model.WhitelistEntry
 import com.sysadmindoc.callshield.data.model.WildcardRule
+import com.sysadmindoc.callshield.data.openedPrivateFields
 import com.sysadmindoc.callshield.data.resolveSpamNumberForWhitelist
 import com.sysadmindoc.callshield.domain.model.BlockReasonCode
 import com.sysadmindoc.callshield.domain.model.LogFilter
@@ -33,11 +35,14 @@ import com.sysadmindoc.callshield.service.NotificationHelper
 import com.sysadmindoc.callshield.ui.widget.CallShieldWidget
 import com.sysadmindoc.callshield.util.filterAsciiDigits
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 /** Both screening paths see one text within seconds; a minute covers a slow listener. */
 internal const val TEXT_DUPLICATE_WINDOW_MS = 60_000L
@@ -910,17 +915,22 @@ class BlocklistRepository(
         return escapeLikeQuery(query) to digitsQuery
     }
 
+    /** Live trusted entries with their private names and notes opened, for screens. */
     fun getAllWhitelist(): Flow<List<WhitelistEntry>> =
-        dao.getAllWhitelist().map { rows ->
-            val now = System.currentTimeMillis()
-            rows.filterNot { it.isExpired(now) }
-        }
+        dao
+            .getAllWhitelist()
+            .map { rows ->
+                val now = System.currentTimeMillis()
+                rows.filterNot { it.isExpired(now) }.map { it.openedPrivateFields() }
+            }.flowOn(Dispatchers.IO)
 
     fun getEmergencyContacts(): Flow<List<WhitelistEntry>> =
-        dao.getEmergencyContacts().map { rows ->
-            val now = System.currentTimeMillis()
-            rows.filterNot { it.isExpired(now) }
-        }
+        dao
+            .getEmergencyContacts()
+            .map { rows ->
+                val now = System.currentTimeMillis()
+                rows.filterNot { it.isExpired(now) }.map { it.openedPrivateFields() }
+            }.flowOn(Dispatchers.IO)
 
     /**
      * @param rangeDigits the number block a permanent entry covers (see
@@ -945,6 +955,9 @@ class BlocklistRepository(
     ): Boolean {
         val normalized = normalizeNumber(number)
         if (normalized.isBlank()) return false
+        // Sealed before the transaction, so no Keystore call holds the database.
+        val storedNote = storedNote(description)
+        val storedName = name?.let(::storedName)
         // Atomic check-then-act — see blockNumber. Prevents a half-applied trust
         // change on process death and interleaving with a concurrent block.
         var whitelisted = false
@@ -964,12 +977,12 @@ class BlocklistRepository(
                 clearBlocksForAllow(existingSpam, expiresAt)
                 val range = rangeDigits ?: dao.findWhitelistEntry(normalized)?.takeIf { it.expiresAt == null }?.rangeDigits ?: 0
                 val keptName =
-                    name?.let(CallerDisplayName::sanitize)
+                    storedName
                         ?: equivalentForms(normalized).firstNotNullOfOrNull { dao.findWhitelistEntry(it) }?.name.orEmpty()
                 val entry =
                     WhitelistEntry(
                         number = normalized,
-                        description = description.trim(),
+                        description = storedNote,
                         isEmergency = isEmergency && expiresAt == null,
                         expiresAt = expiresAt,
                         name = keptName,
@@ -979,7 +992,7 @@ class BlocklistRepository(
             } else if (keptHere) {
                 // The allow already on this phone stays as it is, but a name it
                 // doesn't have yet comes from the backup.
-                val restoredName = name?.let(CallerDisplayName::sanitize).orEmpty()
+                val restoredName = storedName.orEmpty()
                 if (restoredName.isNotBlank()) {
                     equivalentForms(normalized)
                         .mapNotNull { dao.findWhitelistEntry(it) }
@@ -1000,30 +1013,35 @@ class BlocklistRepository(
      * so the number is never left both allowed and blocked.
      */
     suspend fun restoreWhitelistEntry(entry: WhitelistEntry) {
+        // The row comes back from a screen, opened; it goes back sealed.
+        val stored = entry.copy(name = storedName(entry.name), description = storedNote(entry.description))
         runInTransaction {
-            val existingSpam = equivalentForms(entry.number).mapNotNull { dao.findByNumber(it) }
+            val existingSpam = equivalentForms(stored.number).mapNotNull { dao.findByNumber(it) }
             val permanentUserBlock = existingSpam.any { it.isUserBlocked && it.expiresAt == null }
-            if (!(entry.expiresAt != null && permanentUserBlock)) {
-                clearBlocksForAllow(existingSpam, entry.expiresAt)
-                dao.insertWhitelistEntry(entry)
+            if (!(stored.expiresAt != null && permanentUserBlock)) {
+                clearBlocksForAllow(existingSpam, stored.expiresAt)
+                dao.insertWhitelistEntry(stored)
             }
         }
     }
 
     /**
      * Sets a trusted entry's private name and note. Returns the entry as it
-     * was, for an Undo, or null when it's gone.
+     * was (still sealed, which this takes back as it is), for an Undo, or
+     * null when it's gone.
      */
     suspend fun setWhitelistName(
         id: Long,
         name: String,
         note: String,
     ): WhitelistEntry? {
+        val storedName = storedName(name)
+        val storedNote = storedNote(note)
         var previous: WhitelistEntry? = null
         runInTransaction {
             val entry = dao.findWhitelistEntryById(id)
             if (entry != null) {
-                dao.setWhitelistName(id, CallerDisplayName.sanitize(name), note.trim())
+                dao.setWhitelistName(id, storedName, storedNote)
                 previous = entry
             }
         }
@@ -1033,20 +1051,19 @@ class BlocklistRepository(
     /**
      * The private name for [number]: an entry for the number in any stored
      * spelling, else a permanent entry covering it as part of its block.
+     * Opened, so it's for showing; a name this phone can't open counts as none.
      */
     suspend fun privateNameFor(number: String): String? {
         val normalized = normalizeNumber(number)
         if (normalized.isBlank()) return null
         val forms = equivalentForms(normalized)
-        dao
-            .findNamedWhitelistEntries(forms, System.currentTimeMillis())
-            .minByOrNull { forms.indexOf(it.number) }
-            ?.let { return it.name }
-        if (!dao.hasNamedWhitelistRange()) return null
-        return forms
-            .firstNotNullOfOrNull { dao.findWhitelistRangeEntry(it) }
-            ?.name
-            ?.takeIf { it.isNotBlank() }
+        val stored =
+            dao
+                .findNamedWhitelistEntries(forms, System.currentTimeMillis())
+                .minByOrNull { forms.indexOf(it.number) }
+                ?.name
+                ?: if (dao.hasNamedWhitelistRange()) forms.firstNotNullOfOrNull { dao.findWhitelistRangeEntry(it) }?.name else null
+        return stored?.let(PrivateText::open)?.takeIf { it.isNotBlank() }
     }
 
     /** [privateNameFor] for many numbers at once, keyed by the number as given; numbers without a name are left out. */
@@ -1062,7 +1079,8 @@ class BlocklistRepository(
                 .distinct()
                 .chunked(MAX_TRENDING_FILTER)
                 .flatMap { chunk -> dao.findNamedWhitelistEntries(chunk, now) }
-                .associate { it.number to it.name }
+                .associate { it.number to PrivateText.open(it.name) }
+                .filterValues { it.isNotBlank() }
         val names = mutableMapOf<String, String>()
         formsByNumber.forEach { (number, forms) -> forms.firstNotNullOfOrNull { nameByForm[it] }?.let { names[number] = it } }
         if (names.size < formsByNumber.size && dao.hasNamedWhitelistRange()) {
@@ -1072,6 +1090,7 @@ class BlocklistRepository(
                     forms
                         .firstNotNullOfOrNull { dao.findWhitelistRangeEntry(it) }
                         ?.name
+                        ?.let(PrivateText::open)
                         ?.takeIf { it.isNotBlank() }
                         ?.let { names[number] = it }
                 }
@@ -1079,8 +1098,37 @@ class BlocklistRepository(
         return names
     }
 
-    /** Permanent trusted entries, for an export. */
-    suspend fun getPermanentWhitelist(): List<WhitelistEntry> = dao.getPermanentWhitelist()
+    /** Permanent trusted entries, opened for an export the user makes. */
+    suspend fun getPermanentWhitelist(): List<WhitelistEntry> =
+        withContext(Dispatchers.IO) { dao.getPermanentWhitelist().map { it.openedPrivateFields() } }
+
+    /**
+     * Seals every trusted name and note still stored plain: rows from before
+     * encryption, or ones written while the Keystore couldn't seal. One row
+     * at a time and only while the row still says what was read, so a long
+     * list never holds the database and an edit made meanwhile wins. True
+     * when nothing is left plain.
+     */
+    suspend fun sealPlainTrustedFields(): Boolean {
+        var allSealed = true
+        for (row in dao.getAllWhitelist().first()) {
+            val name = PrivateText.seal(row.name)
+            val note = PrivateText.seal(row.description)
+            if (name != row.name || note != row.description) {
+                if (dao.replaceWhitelistText(row.id, name, note, row.name, row.description) == 0) allSealed = false
+            }
+            if (!isStoredSealed(name) || !isStoredSealed(note)) allSealed = false
+        }
+        return allSealed
+    }
+
+    private fun isStoredSealed(stored: String) = stored.isEmpty() || PrivateText.isSealed(stored)
+
+    /** A private name as stored: sanitized and sealed, or kept as it is when it's already sealed. */
+    private fun storedName(name: String): String = if (PrivateText.isSealed(name)) name else PrivateText.seal(CallerDisplayName.sanitize(name))
+
+    /** A private note as stored: trimmed and sealed, or kept as it is when it's already sealed. */
+    private fun storedNote(note: String): String = if (PrivateText.isSealed(note)) note else PrivateText.seal(note.trim())
 
     /** What [importTrustedEntries] did. */
     data class TrustedImportCounts(
@@ -1100,8 +1148,10 @@ class BlocklistRepository(
         var updated = 0
         var skipped = 0
         for (chunk in entries.chunked(IMPORT_TRANSACTION_CHUNK)) {
+            // An import brings plain text; it's sealed here, before the transaction.
+            val sealed = chunk.map { (number, name, note) -> Triple(number, storedName(name), storedNote(note)) }
             runInTransaction {
-                for ((number, name, note) in chunk) {
+                for ((number, name, note) in sealed) {
                     val normalized = normalizeNumber(number)
                     val existing =
                         normalized
@@ -1115,13 +1165,13 @@ class BlocklistRepository(
                         existing != null && existing.expiresAt == null -> {
                             dao.setWhitelistName(
                                 existing.id,
-                                CallerDisplayName.sanitize(name).ifBlank { existing.name },
-                                note.trim().ifBlank { existing.description },
+                                name.ifBlank { existing.name },
+                                note.ifBlank { existing.description },
                             )
                             updated++
                         }
 
-                        addToWhitelist(normalized, note.trim(), name = CallerDisplayName.sanitize(name).ifBlank { null }) -> {
+                        addToWhitelist(normalized, note, name = name.ifBlank { null }) -> {
                             added++
                         }
 

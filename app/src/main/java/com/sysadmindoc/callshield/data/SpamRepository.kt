@@ -348,6 +348,12 @@ class SpamRepository(
 
         /** Set once stored rows carry the latest-evidence expiry; see SyncRepository.applyLatestEvidenceExpiryRule. */
         internal val KEY_EVIDENCE_EXPIRY_RULE_APPLIED = booleanPreferencesKey("evidence_expiry_rule_applied")
+
+        /** Set once every trusted name and note is stored encrypted; see [encryptTrustedNames]. */
+        internal val KEY_TRUSTED_TEXT_ENCRYPTED = booleanPreferencesKey("trusted_text_encrypted")
+
+        /** Match sources whose description is a trusted entry's private name (see WhitelistChecker). */
+        private val PRIVATE_NAME_SOURCES = setOf("manual_whitelist", "emergency_contact")
         val KEY_APP_UPDATE_CHECKS = booleanPreferencesKey("app_update_checks_enabled")
 
         /** The newest release the signed feed announced, and the one Home's card was last dismissed for. */
@@ -605,6 +611,16 @@ class SpamRepository(
 
     suspend fun applyLatestEvidenceExpiryRule(): Int = syncRepository.applyLatestEvidenceExpiryRule()
 
+    /**
+     * Once per install: seals the trusted names and notes saved before they
+     * were kept encrypted. Marked done only when none is left plain, so a
+     * Keystore that fails today gets another try at the next start.
+     */
+    suspend fun encryptTrustedNames() {
+        if (settingsRepository.isTrustedTextEncrypted()) return
+        if (blocklistRepository.sealPlainTrustedFields()) settingsRepository.markTrustedTextEncrypted()
+    }
+
     suspend fun setMlScorer(enabled: Boolean) = settingsRepository.setMlScorer(enabled)
 
     suspend fun setRcsFilter(enabled: Boolean) = settingsRepository.setRcsFilter(enabled)
@@ -839,6 +855,9 @@ class SpamRepository(
      * @param prefsSnapshot caller-supplied prefs read. Pass a pre-loaded
      *   snapshot to avoid repeating the DataStore read when the caller has
      *   already taken one (e.g. CallShieldScreeningService).
+     *   A trusted number's result carries its private name in the description:
+     *   sealed for a live call, which never waits on the Keystore, and opened
+     *   otherwise, for Lookup and the number's screen to show.
      */
     suspend fun isSpam(
         number: String,
@@ -846,14 +865,18 @@ class SpamRepository(
         realtimeCall: Boolean = true,
         prefsSnapshot: Preferences? = null,
         callerIdentity: CallerIdentity? = null,
-    ): SpamCheckResult =
-        spamRepositoryImpl.isSpam(
-            number = number,
-            smsBody = smsBody,
-            realtimeCall = realtimeCall,
-            prefsSnapshot = prefsSnapshot,
-            callerIdentity = callerIdentity,
-        )
+    ): SpamCheckResult {
+        val result =
+            spamRepositoryImpl.isSpam(
+                number = number,
+                smsBody = smsBody,
+                realtimeCall = realtimeCall,
+                prefsSnapshot = prefsSnapshot,
+                callerIdentity = callerIdentity,
+            )
+        if (realtimeCall || result.matchSource !in PRIVATE_NAME_SOURCES) return result
+        return result.copy(description = PrivateText.open(result.description))
+    }
 
     // ── SMS-specific check ─────────────────────────────────────────────
 

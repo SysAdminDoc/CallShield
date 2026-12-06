@@ -96,6 +96,8 @@ internal class WhitelistChecker(
                 ?: return null
         // The private name rides in the description, so the overlay can name
         // the caller without a second lookup inside the screening deadline.
+        // It stays sealed here (no Keystore call before respondToCall); the
+        // overlay service opens it once the call has been let through.
         return BlockResult.allow(
             matchSource = if (entry.isEmergency) "emergency_contact" else "manual_whitelist",
             description = entry.name,
