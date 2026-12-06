@@ -33,4 +33,15 @@
             android:targetPackage="com.sysadmindoc.callshield"
             android:targetClass="com.sysadmindoc.callshield.ui.MainActivity" />
     </shortcut>
+    <shortcut
+        android:shortcutId="private_contacts"
+        android:enabled="true"
+        android:shortcutShortLabel="@string/shortcut_private_contacts"
+        android:shortcutLongLabel="@string/shortcut_private_contacts_long"
+        android:icon="@drawable/ic_callshield_brand">
+        <intent
+            android:action="com.sysadmindoc.callshield.PRIVATE_CONTACTS"
+            android:targetPackage="com.sysadmindoc.callshield"
+            android:targetClass="com.sysadmindoc.callshield.ui.MainActivity" />
+    </shortcut>
 </shortcuts>

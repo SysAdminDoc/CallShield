@@ -164,7 +164,7 @@ fun CallShieldRoot(
             "com.sysadmindoc.callshield.SCAN_SMS" -> viewModel.scanSmsInbox()
 
             // An open number detail replaces the tab shell, which would hide the log.
-            ACTION_OPEN_BLOCKED_LOG -> viewModel.closeNumberDetail()
+            ACTION_OPEN_BLOCKED_LOG, ACTION_OPEN_PRIVATE_CONTACTS -> viewModel.closeNumberDetail()
         }
     }
 
@@ -207,6 +207,7 @@ fun CallShieldRoot(
                                 startTab = initialTab,
                                 tabRequestId = launchRequest.id.takeIf { launchRequest.shortcutAction != null },
                                 blockedLogRequestId = launchRequest.blockedLogRequestId(),
+                                trustedListRequestId = launchRequest.trustedListRequestId(),
                             )
                         }
                     }
@@ -246,6 +247,7 @@ fun CallShieldApp(
     startTab: Int = 0,
     tabRequestId: Int? = null,
     blockedLogRequestId: Int? = null,
+    trustedListRequestId: Int? = null,
 ) {
     var selectedTab by rememberSaveable { mutableIntStateOf(startTab) }
     var showSearch by rememberSaveable { mutableStateOf(false) }
@@ -372,6 +374,7 @@ fun CallShieldApp(
                     moreView = moreView,
                     onMoreViewChange = { moreView = it },
                     blockedLogRequestId = blockedLogRequestId,
+                    trustedListRequestId = trustedListRequestId,
                 )
             }
         }
@@ -394,6 +397,7 @@ private fun ShellContent(
     moreView: Int,
     onMoreViewChange: (Int) -> Unit,
     blockedLogRequestId: Int?,
+    trustedListRequestId: Int?,
 ) {
     Box(modifier = Modifier.padding(padding)) {
         if (showSearch) {
@@ -446,7 +450,7 @@ private fun ShellContent(
                         }
 
                         3 -> {
-                            BlocklistScreen(viewModel)
+                            BlocklistScreen(viewModel, trustedListRequestId = trustedListRequestId)
                         }
 
                         4 -> {
@@ -1079,13 +1083,20 @@ internal fun Intent?.toLaunchRequest(nextId: Int): LaunchRequest {
 /** Opens Activity on its Blocked tab. The blocked-summary notification sends it. */
 internal const val ACTION_OPEN_BLOCKED_LOG = "com.sysadmindoc.callshield.BLOCKED_LOG"
 
-/** The bottom-bar tab a launch opens on: Lookup, Activity for the blocked log, else Home. */
+/** The bottom-bar tab a launch opens on: Lookup, Activity for the blocked log, Rules for private contacts, else Home. */
 internal fun launchTab(shortcutAction: String?): Int =
     when (shortcutAction) {
         "com.sysadmindoc.callshield.LOOKUP" -> 2
         ACTION_OPEN_BLOCKED_LOG -> 1
+        ACTION_OPEN_PRIVATE_CONTACTS -> 3
         else -> 0
     }
+
+/** Opens Rules on the trusted list. The Private contacts launcher shortcut sends it. */
+internal const val ACTION_OPEN_PRIVATE_CONTACTS = "com.sysadmindoc.callshield.PRIVATE_CONTACTS"
+
+/** This request's id when it asks for private contacts, so Rules can switch to the trusted list once. */
+internal fun LaunchRequest.trustedListRequestId(): Int? = id.takeIf { shortcutAction == ACTION_OPEN_PRIVATE_CONTACTS }
 
 /** This request's id when it asks for the blocked log, so Activity can switch to it once. */
 internal fun LaunchRequest.blockedLogRequestId(): Int? = id.takeIf { shortcutAction == ACTION_OPEN_BLOCKED_LOG }
@@ -1120,6 +1131,7 @@ private val KNOWN_SHORTCUT_ACTIONS =
         "com.sysadmindoc.callshield.SCAN",
         "com.sysadmindoc.callshield.SCAN_SMS",
         ACTION_OPEN_BLOCKED_LOG,
+        ACTION_OPEN_PRIVATE_CONTACTS,
     )
 
 // Stable SaveableStateHolder keys for the two top-level branches. They must not

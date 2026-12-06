@@ -7,6 +7,8 @@
     <string name="shortcut_scan_long">Scan call log</string>
     <string name="shortcut_scan_sms">Scan SMS</string>
     <string name="shortcut_scan_sms_long">Scan SMS inbox</string>
+    <string name="shortcut_private_contacts">Private contacts</string>
+    <string name="shortcut_private_contacts_long">Open private contacts</string>
 
     <!-- Dashboard Screen -->
     <string name="dashboard_enable_call_screening">Enable call screening</string>
@@ -347,6 +349,9 @@
     <string name="trusted_edit_name">Edit name</string>
     <string name="trusted_edit_title">Name this caller</string>
     <string name="trusted_name_saved">Name saved</string>
+    <string name="trusted_private_note">Names and notes are encrypted on this phone and aren\'t shared with other apps. A phone-to-phone transfer won\'t bring them along, so export this list before you switch phones.</string>
+    <string name="trusted_search_hint">Search names, numbers and notes</string>
+    <string name="trusted_search_none">No trusted callers match \"%1$s\"</string>
     <string name="blocklist_empty_database">No spam database loaded</string>
     <string name="blocklist_empty_database_sub">Run a sync from Home to download the current spam feed before reviewing local database entries here.</string>
     <string name="database_filter_all_types">All types</string>

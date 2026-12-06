@@ -48,6 +48,7 @@ import androidx.compose.material.icons.filled.FilterAlt
 import androidx.compose.material.icons.filled.PhoneDisabled
 import androidx.compose.material.icons.filled.PriorityHigh
 import androidx.compose.material.icons.filled.RemoveCircleOutline
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
@@ -174,6 +175,7 @@ import com.sysadmindoc.callshield.ui.theme.SurfaceBright
 import com.sysadmindoc.callshield.ui.theme.hapticConfirm
 import com.sysadmindoc.callshield.ui.theme.hapticTick
 import com.sysadmindoc.callshield.ui.theme.isShortContent
+import com.sysadmindoc.callshield.util.filterAsciiDigits
 import com.sysadmindoc.callshield.util.hasMinAsciiDigits
 import com.sysadmindoc.callshield.util.sanitizePhoneNumberInput
 import kotlinx.coroutines.launch
@@ -192,6 +194,7 @@ internal const val BLOCKLIST_SNACKBAR_HOST_TAG = "blocklist_snackbar_host"
 internal const val WHITELIST_RANGE_TAG = "whitelist_range"
 internal const val TRUSTED_EDIT_NAME_TAG = "trusted_edit_name"
 internal const val TRUSTED_NAME_FIELD_TAG = "trusted_name_field"
+internal const val TRUSTED_SEARCH_TAG = "trusted_search"
 internal const val BLOCKLIST_SELECTABLE_ROW_TAG = "blocklist_selectable_row"
 internal const val BLOCKLIST_SELECTION_BAR_TAG = "blocklist_selection_bar"
 
@@ -212,7 +215,10 @@ private data class BlocklistWorkspaceModel(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BlocklistScreen(viewModel: MainViewModel) {
+fun BlocklistScreen(
+    viewModel: MainViewModel,
+    trustedListRequestId: Int? = null,
+) {
     val context = LocalContext.current
     val userBlocked by viewModel.userBlockedNumbers.collectAsStateWithLifecycle()
     val blocklistSort by viewModel.blocklistSort.collectAsStateWithLifecycle()
@@ -233,7 +239,20 @@ fun BlocklistScreen(viewModel: MainViewModel) {
     var showRangeDialog by rememberSaveable { mutableStateOf(false) }
     var showWhitelistDialog by rememberSaveable { mutableStateOf(false) }
     var showKeywordDialog by rememberSaveable { mutableStateOf(false) }
-    var tabIndex by rememberSaveable { mutableStateOf(BLOCKLIST_TAB_BLOCKED) }
+    // The Private contacts shortcut opens straight on the trusted list.
+    var tabIndex by rememberSaveable {
+        mutableStateOf(if (trustedListRequestId != null) BLOCKLIST_TAB_WHITELIST else BLOCKLIST_TAB_BLOCKED)
+    }
+    // Once per request, so coming back to Rules later keeps the tab the user picked.
+    var handledTrustedListRequest by rememberSaveable { mutableStateOf(trustedListRequestId) }
+    LaunchedEffect(trustedListRequestId) {
+        if (trustedListRequestId != null && trustedListRequestId != handledTrustedListRequest) {
+            handledTrustedListRequest = trustedListRequestId
+            tabIndex = BLOCKLIST_TAB_WHITELIST
+        }
+    }
+    var trustedQuery by rememberSaveable { mutableStateOf("") }
+    val shownTrusted = remember(whitelistEntries, trustedQuery) { filterTrusted(whitelistEntries, trustedQuery) }
     // Rows picked with a long press; switching tabs drops the selection.
     var selectedIds by rememberSaveable(tabIndex) { mutableStateOf(emptySet<Long>()) }
     val snackbarHost = remember { SnackbarHostState() }
@@ -245,7 +264,7 @@ fun BlocklistScreen(viewModel: MainViewModel) {
             BLOCKLIST_TAB_WILDCARDS -> wildcardRules.map { it.id }
             BLOCKLIST_TAB_RANGES -> hashWildcardRules.map { it.id }
             BLOCKLIST_TAB_KEYWORDS -> keywordRules.map { it.id }
-            BLOCKLIST_TAB_WHITELIST -> whitelistEntries.map { it.id }
+            BLOCKLIST_TAB_WHITELIST -> shownTrusted.map { it.id }
             else -> emptyList()
         }
     // A selected row that left the list (another screen unblocked it) no longer counts.
@@ -846,7 +865,20 @@ fun BlocklistScreen(viewModel: MainViewModel) {
                                 contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 104.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
-                                items(whitelistEntries, key = { it.id }) { entry ->
+                                item(key = "trusted_header") {
+                                    TrustedListHeader(query = trustedQuery, onQueryChange = { trustedQuery = it })
+                                }
+                                if (shownTrusted.isEmpty()) {
+                                    item(key = "trusted_none") {
+                                        Text(
+                                            stringResource(R.string.trusted_search_none, trustedQuery.trim()),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = CatSubtext,
+                                            modifier = Modifier.padding(vertical = 12.dp),
+                                        )
+                                    }
+                                }
+                                items(shownTrusted, key = { it.id }) { entry ->
                                     SelectableRuleRow(
                                         label = entry.name.ifBlank { PhoneFormatter.formatIsolated(entry.number) },
                                         selecting = selecting,
@@ -1655,6 +1687,54 @@ internal fun InboundOnlyItem(
                 Icon(Icons.Default.RemoveCircleOutline, stringResource(R.string.cd_remove), tint = CatOverlay)
             }
         }
+    }
+}
+
+/**
+ * What the trusted list shows for [query]: entries whose name or note holds
+ * it, or whose number holds its digits. The names are only readable in
+ * memory (the database keeps them sealed), so this can't be a query.
+ */
+internal fun filterTrusted(
+    entries: List<WhitelistEntry>,
+    query: String,
+): List<WhitelistEntry> {
+    val wanted = query.trim()
+    if (wanted.isEmpty()) return entries
+    val digits = filterAsciiDigits(wanted)
+    return entries.filter { entry ->
+        entry.name.contains(wanted, ignoreCase = true) ||
+            entry.description.contains(wanted, ignoreCase = true) ||
+            (digits.isNotEmpty() && filterAsciiDigits(entry.number).contains(digits))
+    }
+}
+
+/** The trusted list's privacy line and search box. */
+@Composable
+private fun TrustedListHeader(
+    query: String,
+    onQueryChange: (String) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(bottom = 4.dp)) {
+        Text(
+            stringResource(R.string.trusted_private_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = CatSubtext,
+        )
+        OutlinedTextField(
+            value = query,
+            onValueChange = onQueryChange,
+            placeholder = { Text(stringResource(R.string.trusted_search_hint)) },
+            leadingIcon = { Icon(Icons.Default.Search, null, tint = CatSubtext) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            colors =
+                OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = CatGreen,
+                    cursorColor = CatGreen,
+                ),
+            modifier = Modifier.fillMaxWidth().testTag(TRUSTED_SEARCH_TAG),
+        )
     }
 }
 
