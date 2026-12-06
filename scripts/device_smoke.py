@@ -76,14 +76,20 @@ def catalog_names(catalog: Path = REPO / "data" / "list_catalog.json") -> list[s
 
 
 class Phone:
-    def __init__(self, adb: str, serial: str):
-        self.adb, self.serial = adb, serial
+    def __init__(self, adb: str, serial: str, user: int | None = None):
+        self.adb, self.serial, self.user = adb, serial, user
         size = re.search(r"(\d+)x(\d+)", self.shell("wm", "size"))
         self.width, self.height = (int(size.group(1)), int(size.group(2))) if size else (1080, 2340)
 
     def shell(self, *args: str) -> str:
         out = subprocess.run([self.adb, "-s", self.serial, "shell", *args], capture_output=True, check=False)
         return out.stdout.decode("utf-8", "replace")
+
+    def launch(self) -> None:
+        # A plain am start opens the current user's copy; a test install can
+        # live only in a work profile.
+        user = ["--user", str(self.user)] if self.user is not None else []
+        self.shell("am", "start", *user, "-n", ACTIVITY)
 
     def nodes(self) -> list[Node]:
         # A dump that fails leaves the old file behind, and its labels would
@@ -138,7 +144,7 @@ class Phone:
             if attempt < 3:
                 self.back()
             else:
-                self.shell("am", "start", "-n", ACTIVITY)
+                self.launch()
                 time.sleep(2)
         raise StepFailed("couldn't get back to the tab bar")
 
@@ -335,12 +341,13 @@ def main() -> int:
     parser.add_argument("--adb", default="adb", help="path to adb")
     parser.add_argument("--report", metavar="NUMBER", help="also check that Report blocks NUMBER here (sends a real report)")
     parser.add_argument("--database-number", default="+13152328257", help="a number in the shared database, for Not spam")
+    parser.add_argument("--user", type=int, help="Android user that has the app installed, such as a work profile's 10")
     args = parser.parse_args()
 
-    phone = Phone(args.adb, args.serial)
+    phone = Phone(args.adb, args.serial, args.user)
     version = app_version()
     phone.shell("input", "keyevent", "KEYCODE_WAKEUP")
-    phone.shell("am", "start", "-n", ACTIVITY)
+    phone.launch()
     time.sleep(2)
 
     steps = [

@@ -47,6 +47,19 @@ class DeviceSmokeTest(unittest.TestCase):
         self.assertEqual(("rm", "-f", device_smoke.DUMP), calls[0])
         self.assertEqual("uiautomator", calls[1][0])
 
+    def test_the_app_opens_in_the_user_that_has_it(self):
+        calls = []
+        phone = device_smoke.Phone.__new__(device_smoke.Phone)
+        phone.shell = lambda *args: calls.append(args) or ""
+
+        phone.user = None
+        phone.launch()
+        phone.user = 10
+        phone.launch()
+
+        self.assertEqual(("am", "start", "-n", device_smoke.ACTIVITY), calls[0])
+        self.assertEqual(("am", "start", "--user", "10", "-n", device_smoke.ACTIVITY), calls[1])
+
     def test_the_expected_version_and_lists_come_from_the_repo(self):
         self.assertRegex(device_smoke.app_version(), r"^\d+\.\d+\.\d+$")
         self.assertIn("Lista Hũ", device_smoke.catalog_names())

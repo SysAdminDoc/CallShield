@@ -4,6 +4,8 @@ All notable changes to CallShield will be documented in this file.
 
 ## Unreleased
 
+- `scripts/device_smoke.py` takes `--user` for a phone whose test copy of CallShield lives in a work profile. A plain launch only opened the phone owner's own copy.
+
 ## v1.15.0 (2026-12-05)
 
 - The report service now takes one report of a number from one network a day, counted as spam or as not spam. It used to hold a repeat for five minutes, and it kept each spam type apart, so one address could send the same number every few minutes and every copy was committed. On November 24 a single address sent five numbers 34 times in two hours that way. The merge already counted an address once a day per number, so nothing it counts is lost. If a second phone on the same Wi-Fi reports the same number that day, the app queues it and it goes out after midnight UTC.
