@@ -189,6 +189,12 @@ class LanguageFilesTest {
     }
 
     @Test
+    @Config(qualifiers = "en-rUS")
+    fun `a template with no language to aim at is named once`() {
+        assertEquals("callshield-language-template.json", LanguageFiles.exportTemplate(app).name)
+    }
+
+    @Test
     fun `removing goes back to the app's own text and undo brings the file back`() {
         LanguageFiles.importBytes(app, languageFile(RUSSIAN))
 

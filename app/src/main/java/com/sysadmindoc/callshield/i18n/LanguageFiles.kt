@@ -314,8 +314,9 @@ object LanguageFiles {
     /** [templateJson] in the share provider's export directory. */
     fun exportTemplate(context: Context): File {
         val base = baseContext(context)
-        val name = activeTable()?.languageTag ?: shownNonEnglishLocale(base)?.toLanguageTag() ?: "template"
-        return writeExport(base, "$EXPORT_PREFIX$name$TEMPLATE_SUFFIX", templateJson(context).toByteArray(Charsets.UTF_8))
+        val language = activeTable()?.languageTag ?: shownNonEnglishLocale(base)?.toLanguageTag()
+        val name = if (language == null) "${EXPORT_PREFIX}template.json" else "$EXPORT_PREFIX$language$TEMPLATE_SUFFIX"
+        return writeExport(base, name, templateJson(context).toByteArray(Charsets.UTF_8))
     }
 
     /** The installed file as it was imported, in the share provider's export directory, or null with none. */
