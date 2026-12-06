@@ -1104,8 +1104,7 @@ class BlocklistRepository(
     }
 
     /** Permanent trusted entries, opened for an export the user makes. */
-    suspend fun getPermanentWhitelist(): List<WhitelistEntry> =
-        withContext(Dispatchers.IO) { dao.getPermanentWhitelist().map { it.openedPrivateFields() } }
+    suspend fun getPermanentWhitelist(): List<WhitelistEntry> = withContext(Dispatchers.IO) { dao.getPermanentWhitelist().map { it.openedPrivateFields() } }
 
     /**
      * Seals every trusted name and note still stored plain: rows from before

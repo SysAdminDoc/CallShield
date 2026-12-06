@@ -96,7 +96,11 @@ internal class PrefsVolumeMemory(
         from: Int,
         to: Int,
     ) {
-        prefs.edit().putInt(KEY_FROM, from).putInt(KEY_TO, to).apply()
+        prefs
+            .edit()
+            .putInt(KEY_FROM, from)
+            .putInt(KEY_TO, to)
+            .apply()
     }
 
     override fun load(): Pair<Int, Int>? {
@@ -105,7 +109,11 @@ internal class PrefsVolumeMemory(
     }
 
     override fun clear() {
-        prefs.edit().remove(KEY_FROM).remove(KEY_TO).apply()
+        prefs
+            .edit()
+            .remove(KEY_FROM)
+            .remove(KEY_TO)
+            .apply()
     }
 
     private companion object {

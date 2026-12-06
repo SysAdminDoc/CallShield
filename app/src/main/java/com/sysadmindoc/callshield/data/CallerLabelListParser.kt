@@ -216,7 +216,7 @@ internal object CallerLabelListParser {
         } catch (e: ExternalBlocklistValidationException) {
             throw e
         } catch (e: Exception) {
-            throw ExternalBlocklistValidationException(ExternalBlocklistFailureReason.INVALID_FORMAT, "Label list JSON is invalid: ${e.message.orEmpty()}")
+            throw ExternalBlocklistValidationException(ExternalBlocklistFailureReason.INVALID_FORMAT, "Label list JSON is invalid: ${e.message.orEmpty()}", e)
         }
 
     private fun readArray(reader: JsonReader): List<Triple<String, String, String>> {
@@ -254,9 +254,7 @@ internal object CallerLabelListParser {
         return rows
     }
 
-    private fun tooManyRows(): Nothing =
-        throw ExternalBlocklistValidationException(ExternalBlocklistFailureReason.ROW_LIMIT, "Label list has more than $MAX_LABEL_LIST_ROWS rows")
+    private fun tooManyRows(): Nothing = throw ExternalBlocklistValidationException(ExternalBlocklistFailureReason.ROW_LIMIT, "Label list has more than $MAX_LABEL_LIST_ROWS rows")
 
-    private fun invalid(): Nothing =
-        throw ExternalBlocklistValidationException(ExternalBlocklistFailureReason.INVALID_FORMAT, "Label list JSON has no rows")
+    private fun invalid(): Nothing = throw ExternalBlocklistValidationException(ExternalBlocklistFailureReason.INVALID_FORMAT, "Label list JSON has no rows")
 }

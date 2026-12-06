@@ -155,7 +155,8 @@ class PinGateActivity : AppCompatActivity() {
                             PendingIntent.getActivity(tile, action.hashCode(), intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT),
                         )
                     } else {
-                        @Suppress("DEPRECATION")
+                        // Before Android 14 the Intent overload is the only one.
+                        @Suppress("DEPRECATION", "StartActivityAndCollapseDeprecated")
                         tile.startActivityAndCollapse(intent)
                     }
                 }

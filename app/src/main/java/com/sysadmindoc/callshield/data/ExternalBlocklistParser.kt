@@ -20,7 +20,8 @@ internal enum class ExternalBlocklistFailureReason {
 internal class ExternalBlocklistValidationException(
     val reason: ExternalBlocklistFailureReason,
     message: String,
-) : IllegalArgumentException(message)
+    cause: Throwable? = null,
+) : IllegalArgumentException(message, cause)
 
 internal data class ParsedExternalBlocklist(
     val id: String,

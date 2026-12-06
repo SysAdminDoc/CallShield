@@ -198,7 +198,11 @@ object CallTimeLimit {
                 val prefs = prefs(context)
                 val latest = readSession(context, prefs) ?: return
                 if (latest.deadline == 0L || latest.exempt) return
-                prefs.edit().putBoolean(KEY_WARNED, true).putBoolean(KEY_CAN_EXTEND, canExtend).commit()
+                prefs
+                    .edit()
+                    .putBoolean(KEY_WARNED, true)
+                    .putBoolean(KEY_CAN_EXTEND, canExtend)
+                    .commit()
                 latest.deadline
             }
         val callInstead = settings.trustedPerson?.takeIf { CallTimeLimitPolicy.offersCallInstead(it, session.number) }
@@ -250,7 +254,11 @@ object CallTimeLimit {
             val session = readSession(context, prefs) ?: return false
             if (session.deadline == 0L || session.exempt || !session.warned || !session.canExtend) return false
             val deadline = maxOf(session.deadline, clock()) + CallTimeLimitPolicy.EXTEND_MS
-            prefs.edit().putLong(KEY_DEADLINE, deadline).putBoolean(KEY_WARNED, false).commit()
+            prefs
+                .edit()
+                .putLong(KEY_DEADLINE, deadline)
+                .putBoolean(KEY_WARNED, false)
+                .commit()
             scheduleLocked(context, deadline)
         }
         NotificationHelper.cancelCallTimeLimitWarning(context)
@@ -270,7 +278,11 @@ object CallTimeLimit {
     private fun hangUp(context: Context): Boolean {
         synchronized(lock) {
             val prefs = prefs(context)
-            prefs.edit().putLong(KEY_DEADLINE, 0L).putBoolean(KEY_WARNED, false).commit()
+            prefs
+                .edit()
+                .putLong(KEY_DEADLINE, 0L)
+                .putBoolean(KEY_WARNED, false)
+                .commit()
             alarms.cancel(context, ACTION_WARN)
             alarms.cancel(context, ACTION_END)
         }
@@ -298,7 +310,11 @@ object CallTimeLimit {
         synchronized(lock) {
             val prefs = prefs(context)
             if (readSession(context, prefs) == null) return
-            prefs.edit().putBoolean(KEY_EXEMPT, true).putLong(KEY_DEADLINE, 0L).commit()
+            prefs
+                .edit()
+                .putBoolean(KEY_EXEMPT, true)
+                .putLong(KEY_DEADLINE, 0L)
+                .commit()
             alarms.cancel(context, ACTION_WARN)
             alarms.cancel(context, ACTION_END)
         }

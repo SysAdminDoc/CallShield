@@ -85,5 +85,10 @@ internal object YacbArchives {
     private fun little(
         size: Int,
         write: ByteBuffer.() -> Unit,
-    ): ByteArray = ByteBuffer.allocate(size).order(ByteOrder.LITTLE_ENDIAN).apply(write).array()
+    ): ByteArray =
+        ByteBuffer
+            .allocate(size)
+            .order(ByteOrder.LITTLE_ENDIAN)
+            .apply(write)
+            .array()
 }

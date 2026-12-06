@@ -108,11 +108,9 @@ internal class TorchBlinker(
         const val CALL_OFF_MS = 500L
         const val REMINDER_BLINKS = 3
 
-        fun forCall(context: Context): TorchBlinker? =
-            CameraTorch.create(context)?.let { TorchBlinker(MainScheduler(), it) }
+        fun forCall(context: Context): TorchBlinker? = CameraTorch.create(context)?.let { TorchBlinker(MainScheduler(), it) }
 
-        fun forReminder(context: Context): TorchBlinker? =
-            CameraTorch.create(context)?.let { TorchBlinker(MainScheduler(), it, times = REMINDER_BLINKS) }
+        fun forReminder(context: Context): TorchBlinker? = CameraTorch.create(context)?.let { TorchBlinker(MainScheduler(), it, times = REMINDER_BLINKS) }
     }
 }
 

@@ -1360,8 +1360,7 @@ class MainViewModel
             }
 
         /** Undo [renameTrusted]: the name and note go back to what [previous] had. */
-        fun restoreTrustedName(previous: WhitelistEntry) =
-            launchUndo("a trusted name") { repo.setWhitelistName(previous.id, previous.name, previous.description) }
+        fun restoreTrustedName(previous: WhitelistEntry) = launchUndo("a trusted name") { repo.setWhitelistName(previous.id, previous.name, previous.description) }
 
         fun exportTrusted(format: String) {
             launchExport {
@@ -1745,8 +1744,7 @@ class MainViewModel
         /** The senior care master switch; the first time it's on, it turns on the recommended aids. */
         fun setSeniorCare(enabled: Boolean) = viewModelScope.launch(actionFailed) { repo.setSeniorCareEnabled(enabled) }
 
-        fun updateSeniorCare(change: (SeniorCareSettings) -> SeniorCareSettings) =
-            viewModelScope.launch(actionFailed) { repo.updateSeniorCare(change) }
+        fun updateSeniorCare(change: (SeniorCareSettings) -> SeniorCareSettings) = viewModelScope.launch(actionFailed) { repo.updateSeniorCare(change) }
 
         fun setNotificationScreeningPackage(
             packageName: String,

@@ -63,8 +63,11 @@ class LanguageFileComposeTest {
                 val host = LocalContext.current
                 CompositionLocalProvider(LocalContext provides remember { LanguageFiles.wrap(host) }) {
                     Column {
+                        // Read through the context on purpose: code that does so must get the file too.
+                        @Suppress("LocalContextGetResourceValueCall")
+                        val viaContext = LocalContext.current.getString(R.string.settings_appearance)
                         Text(stringResource(R.string.settings_language))
-                        Text(LocalContext.current.getString(R.string.settings_appearance))
+                        Text(viaContext)
                         Text(pluralStringResource(R.plurals.dashboard_scan_unique_numbers_scanned, 5, "5"))
                         Text(stringResource(R.string.settings_category_actions_summary, 2))
                     }

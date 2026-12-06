@@ -71,8 +71,7 @@ class MissedCallReminderPrivacyTest {
         assertEquals("", ReminderBook.decode(stored).single().name)
     }
 
-    private fun storedReminders(): String =
-        context.getSharedPreferences("senior_missed_calls", Context.MODE_PRIVATE).getString("calls", null).orEmpty()
+    private fun storedReminders(): String = context.getSharedPreferences("senior_missed_calls", Context.MODE_PRIVATE).getString("calls", null).orEmpty()
 
     private companion object {
         const val NUMBER = "+15551234567"

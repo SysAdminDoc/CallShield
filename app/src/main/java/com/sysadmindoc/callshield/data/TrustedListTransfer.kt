@@ -30,7 +30,8 @@ internal data class TrustedTransferParse(
 /** A file that isn't a trusted list this app can read. */
 internal class TrustedTransferFormatException(
     message: String,
-) : IllegalArgumentException(message)
+    cause: Throwable? = null,
+) : IllegalArgumentException(message, cause)
 
 /**
  * Moves trusted callers and their private names in and out of the app.
@@ -239,7 +240,7 @@ object TrustedListTransfer {
         } catch (e: TrustedTransferFormatException) {
             throw e
         } catch (e: Exception) {
-            throw TrustedTransferFormatException("Invalid JSON: ${e.message.orEmpty()}")
+            throw TrustedTransferFormatException("Invalid JSON: ${e.message.orEmpty()}", e)
         }
 
     private fun readEntries(reader: JsonReader): List<TrustedTransferEntry> {

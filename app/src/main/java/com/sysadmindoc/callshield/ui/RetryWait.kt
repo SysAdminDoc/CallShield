@@ -26,10 +26,17 @@ private const val MINUTES_SHOWN_UP_TO = 90
 internal fun roundedWait(seconds: Int): RoundedWait {
     val wait = seconds.coerceAtLeast(1)
     return when {
-        wait < SECONDS_PER_MINUTE -> RoundedWait(WaitUnit.SECONDS, wait)
-        wait <= MINUTES_SHOWN_UP_TO * SECONDS_PER_MINUTE ->
+        wait < SECONDS_PER_MINUTE -> {
+            RoundedWait(WaitUnit.SECONDS, wait)
+        }
+
+        wait <= MINUTES_SHOWN_UP_TO * SECONDS_PER_MINUTE -> {
             RoundedWait(WaitUnit.MINUTES, (wait + SECONDS_PER_MINUTE - 1) / SECONDS_PER_MINUTE)
-        else -> RoundedWait(WaitUnit.HOURS, (wait + SECONDS_PER_HOUR - 1) / SECONDS_PER_HOUR)
+        }
+
+        else -> {
+            RoundedWait(WaitUnit.HOURS, (wait + SECONDS_PER_HOUR - 1) / SECONDS_PER_HOUR)
+        }
     }
 }
 

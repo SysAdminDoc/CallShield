@@ -76,7 +76,12 @@ class CallerLabelListParserTest {
     fun `a label is kept to one short line`() {
         val text = """[{"number": "+12125550101", "label": "Line one\nline two ${"x".repeat(200)}", "category": "spam"}]"""
 
-        val label = CallerLabelListParser.parse(text, SOURCE, normalize).labels.single().label
+        val label =
+            CallerLabelListParser
+                .parse(text, SOURCE, normalize)
+                .labels
+                .single()
+                .label
 
         assertEquals(CallerLabelListParser.MAX_LABEL_LENGTH, label.length)
         assertFalse(label.contains('\n'))
@@ -96,8 +101,7 @@ class CallerLabelListParserTest {
 
     @Test
     fun `an empty, broken or oversized list is refused`() {
-        fun reason(text: String) =
-            assertThrows(ExternalBlocklistValidationException::class.java) { CallerLabelListParser.parse(text, SOURCE, normalize) }.reason
+        fun reason(text: String) = assertThrows(ExternalBlocklistValidationException::class.java) { CallerLabelListParser.parse(text, SOURCE, normalize) }.reason
 
         assertEquals(ExternalBlocklistFailureReason.EMPTY, reason("number,label\n,nothing\n"))
         assertEquals(ExternalBlocklistFailureReason.INVALID_FORMAT, reason("[{\"number\": "))

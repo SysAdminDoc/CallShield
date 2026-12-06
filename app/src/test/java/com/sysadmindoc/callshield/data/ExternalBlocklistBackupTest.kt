@@ -247,7 +247,14 @@ class ExternalBlocklistBackupTest {
         assertEquals(ExternalBlocklistSubscription.KIND_LABELS, list.kind)
         assertEquals(2, list.lastLabelCount)
         assertEquals(1, list.lastNumberCount)
-        assertEquals("file:$id", phone.toBackupSettings().externalBlocklists?.single()?.key)
+        assertEquals(
+            "file:$id",
+            phone
+                .toBackupSettings()
+                .externalBlocklists
+                ?.single()
+                ?.key,
+        )
     }
 
     @Test

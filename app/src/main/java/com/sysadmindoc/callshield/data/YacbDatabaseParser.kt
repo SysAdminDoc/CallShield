@@ -113,7 +113,7 @@ internal object YacbDatabaseParser {
                 var entries = 0
                 while (true) {
                     val entry = zip.nextEntry ?: break
-                    if (++entries > limits.entries) throw invalid("more than ${limits.entries} files in the archive")
+                    if (++entries > limits.entries) refuse("more than ${limits.entries} files in the archive")
                     val name = entry.name.substringAfterLast('/').substringAfterLast('\\')
                     val counted = CountingStream(NonClosing(zip), ByteBudget(limits.entryBytes), total)
                     val stream = DataInputStream(BufferedInputStream(counted, READ_BUFFER_BYTES))
@@ -137,11 +137,11 @@ internal object YacbDatabaseParser {
         } catch (e: ExternalBlocklistValidationException) {
             throw e
         } catch (e: EOFException) {
-            throw invalid("a slice ends early")
+            refuse("a slice ends early", e)
         } catch (e: ZipException) {
-            throw invalid("not a zip archive: ${e.message.orEmpty()}")
+            refuse("not a zip archive: ${e.message.orEmpty()}", e)
         }
-        if (slices == 0) throw invalid("no YACB slices in the archive")
+        if (slices == 0) refuse("no YACB slices in the archive")
         return rows(blocking, other, names, maxRows)
     }
 
@@ -153,6 +153,7 @@ internal object YacbDatabaseParser {
     ): List<Triple<String, String, String>> {
         val rows = ArrayList<Triple<String, String, String>>()
         val used = HashSet<Long>()
+
         fun add(
             number: Long,
             category: String,
@@ -190,13 +191,13 @@ internal object YacbDatabaseParser {
         other: MutableMap<Long, Rated>,
         maxRows: Int,
     ): Int {
-        if (stream.ascii(4).uppercase() !in communityHeaders) throw invalid("unknown community slice header")
+        if (stream.ascii(4).uppercase() !in communityHeaders) refuse("unknown community slice header")
         stream.readUnsignedByte()
         stream.int32()
         stream.ascii(2)
         stream.int32()
         val count = stream.int32()
-        if (count < 0 || count > budget) throw invalid("community slice claims $count items")
+        if (count < 0 || count > budget) refuse("community slice claims $count items")
         repeat(count) {
             val number = stream.int64()
             val positive = stream.readUnsignedByte()
@@ -219,15 +220,15 @@ internal object YacbDatabaseParser {
                 }
             }
         }
-        if (stream.ascii(2) != "CP") throw invalid("community slice has no divider")
+        if (stream.ascii(2) != "CP") refuse("community slice has no divider")
         val deletes = stream.int32()
-        if (deletes < 0 || deletes > MAX_DELETES) throw invalid("community slice claims $deletes deletions")
+        if (deletes < 0 || deletes > MAX_DELETES) refuse("community slice claims $deletes deletions")
         repeat(deletes) {
             val number = stream.int64()
             blocking.remove(number)
             other.remove(number)
         }
-        if (stream.ascii(6).uppercase() !in endMarks) throw invalid("community slice has no end mark")
+        if (stream.ascii(6).uppercase() !in endMarks) refuse("community slice has no end mark")
         return count
     }
 
@@ -237,22 +238,22 @@ internal object YacbDatabaseParser {
         names: MutableMap<Long, String>,
         maxRows: Int,
     ): Int {
-        if (stream.ascii(4).uppercase() !in featuredHeaders) throw invalid("unknown featured slice header")
+        if (stream.ascii(4).uppercase() !in featuredHeaders) refuse("unknown featured slice header")
         stream.int32()
         val count = stream.int32()
-        if (count < 0 || count > budget) throw invalid("featured slice claims $count items")
+        if (count < 0 || count > budget) refuse("featured slice claims $count items")
         val buffer = ByteArray(MAX_NAME_BYTES)
         repeat(count) {
             val number = stream.int64()
             val length = stream.int32()
-            if (length < 0 || length > MAX_NAME_BYTES) throw invalid("featured name of $length bytes")
+            if (length < 0 || length > MAX_NAME_BYTES) refuse("featured name of $length bytes")
             stream.readFully(buffer, 0, length)
             val name = String(buffer, 0, length, Charsets.UTF_8)
             if (isUsableNumber(number) && name.isNotBlank() && (names.size < maxRows || number in names)) names[number] = name
         }
-        if (stream.ascii(2) != "CP") throw invalid("featured slice has no divider")
-        if (stream.int32() != 0) throw invalid("featured slice has extra data")
-        if (stream.ascii(6).uppercase() !in endMarks) throw invalid("featured slice has no end mark")
+        if (stream.ascii(2) != "CP") refuse("featured slice has no divider")
+        if (stream.int32() != 0) refuse("featured slice has extra data")
+        if (stream.ascii(6).uppercase() !in endMarks) refuse("featured slice has no end mark")
         return count
     }
 
@@ -273,7 +274,10 @@ internal object YacbDatabaseParser {
         while (read(sink) >= 0) Unit
     }
 
-    private fun invalid(message: String) = ExternalBlocklistValidationException(ExternalBlocklistFailureReason.INVALID_FORMAT, "YACB database: $message")
+    private fun refuse(
+        message: String,
+        cause: Throwable? = null,
+    ): Nothing = throw ExternalBlocklistValidationException(ExternalBlocklistFailureReason.INVALID_FORMAT, "YACB database: $message", cause)
 
     /** Bytes allowed through; fails once more than [limit] have come. */
     private class ByteBudget(

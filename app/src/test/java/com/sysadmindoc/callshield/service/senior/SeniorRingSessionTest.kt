@@ -145,8 +145,7 @@ class SeniorRingSessionTest {
     private val light = FakeLight()
     private val haptics = FakeHaptics()
 
-    private fun session(settings: SeniorCareSettings = all) =
-        SeniorRingSession(settings, scheduler, { now }, audio, memory, speaker, light, haptics)
+    private fun session(settings: SeniorCareSettings = all) = SeniorRingSession(settings, scheduler, { now }, audio, memory, speaker, light, haptics)
 
     @Test
     fun `the caller is announced once the ringtone is heard and again after a pause`() {

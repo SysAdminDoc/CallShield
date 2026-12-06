@@ -1248,8 +1248,7 @@ object BackupRestore {
             format = format,
         )
 
-    private fun BackupExternalBlocklist.fileLabels(): List<CallerLabel> =
-        labels.orEmpty().map { CallerLabel(number = it.number, label = it.label, category = it.category, source = "") }
+    private fun BackupExternalBlocklist.fileLabels(): List<CallerLabel> = labels.orEmpty().map { CallerLabel(number = it.number, label = it.label, category = it.category, source = "") }
 
     private fun Backup.rawItemCount(): Long =
         blockedNumbers.size.toLong() +

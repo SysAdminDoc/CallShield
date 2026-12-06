@@ -98,7 +98,12 @@ class LookupFollowsRuleChangesTest {
         tap("Block this number")
 
         awaitButton("Remove my rule")
-        assertEquals(true, viewModel.lookupOutcome.value?.result?.isSpam)
+        assertEquals(
+            true,
+            viewModel.lookupOutcome.value
+                ?.result
+                ?.isSpam,
+        )
         assertEquals(0, composeRule.onAllNodes(hasText("No risk detected")).fetchSemanticsNodes().size)
     }
 
@@ -111,7 +116,12 @@ class LookupFollowsRuleChangesTest {
         tap("Remove my rule")
 
         awaitButton("Block this number")
-        assertEquals(false, viewModel.lookupOutcome.value?.result?.isSpam)
+        assertEquals(
+            false,
+            viewModel.lookupOutcome.value
+                ?.result
+                ?.isSpam,
+        )
     }
 
     @Test

@@ -6,11 +6,11 @@ import android.net.Uri
 import android.provider.ContactsContract
 import android.util.Log
 import com.sysadmindoc.callshield.R
-import com.sysadmindoc.callshield.data.SpamRepository
-import com.sysadmindoc.callshield.data.openedPrivateFields
-import com.sysadmindoc.callshield.data.model.WhitelistEntry
-import com.sysadmindoc.callshield.permissions.CallShieldPermissions
 import com.sysadmindoc.callshield.data.PhoneFormatter
+import com.sysadmindoc.callshield.data.SpamRepository
+import com.sysadmindoc.callshield.data.model.WhitelistEntry
+import com.sysadmindoc.callshield.data.openedPrivateFields
+import com.sysadmindoc.callshield.permissions.CallShieldPermissions
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext

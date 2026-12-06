@@ -92,9 +92,9 @@ class PrivateTextTest {
     fun `a key store that fails keeps the name as typed instead of losing it`() {
         PrivateText.useCipherForTest(
             object : PrivateFieldCipher {
-                override fun encrypt(plain: ByteArray): ByteArray = throw IllegalStateException("no key store")
+                override fun encrypt(plain: ByteArray): ByteArray = error("no key store")
 
-                override fun decrypt(sealed: ByteArray): ByteArray = throw IllegalStateException("no key store")
+                override fun decrypt(sealed: ByteArray): ByteArray = error("no key store")
             },
         )
 

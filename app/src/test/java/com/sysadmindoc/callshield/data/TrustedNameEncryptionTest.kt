@@ -116,9 +116,9 @@ class TrustedNameEncryptionTest {
             fixture.dao.insertWhitelistEntry(WhitelistEntry(number = CAREGIVER, description = "", name = "Rosa"))
             PrivateText.useCipherForTest(
                 object : PrivateFieldCipher {
-                    override fun encrypt(plain: ByteArray): ByteArray = throw IllegalStateException("key store busy")
+                    override fun encrypt(plain: ByteArray): ByteArray = error("key store busy")
 
-                    override fun decrypt(sealed: ByteArray): ByteArray = throw IllegalStateException("key store busy")
+                    override fun decrypt(sealed: ByteArray): ByteArray = error("key store busy")
                 },
             )
 
@@ -206,7 +206,11 @@ class TrustedNameEncryptionTest {
                 CorruptionRescue.save(context, fixture.sqlite)
                 assertTrue(CorruptionRescue.importPending(context, rebuilt.dao, rebuilt.repository))
 
-                val after = rebuilt.dao.getAllWhitelist().first().single()
+                val after =
+                    rebuilt.dao
+                        .getAllWhitelist()
+                        .first()
+                        .single()
                 assertEquals(before.name to before.description, after.name to after.description)
                 assertEquals("Dr. Lee", rebuilt.repository.privateNameFor(OFFICE))
             }

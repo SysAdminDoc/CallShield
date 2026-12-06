@@ -147,13 +147,14 @@ object PrivateText {
         val bytes =
             try {
                 Base64.getDecoder().decode(stored.substring(PREFIX.length))
-            } catch (e: IllegalArgumentException) {
+            } catch (ignored: IllegalArgumentException) {
+                // Not Base64, so not something this app sealed; it reads as empty for good.
                 remember(stored, "")
                 return ""
             }
         return try {
             String(cipher().decrypt(bytes), Charsets.UTF_8).also { remember(stored, it) }
-        } catch (e: AEADBadTagException) {
+        } catch (ignored: AEADBadTagException) {
             // Sealed under another key or damaged; that won't change, so don't try again.
             remember(stored, "")
             ""

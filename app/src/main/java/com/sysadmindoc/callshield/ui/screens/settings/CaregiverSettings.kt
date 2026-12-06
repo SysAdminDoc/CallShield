@@ -233,11 +233,9 @@ internal fun CaregiverSettings(
     }
 }
 
-internal fun hasCallTimeLimitPermissions(context: Context): Boolean =
-    CALL_TIME_LIMIT_PERMISSIONS.all { CallShieldPermissions.isPermissionGranted(context, it) }
+internal fun hasCallTimeLimitPermissions(context: Context): Boolean = CALL_TIME_LIMIT_PERMISSIONS.all { CallShieldPermissions.isPermissionGranted(context, it) }
 
-private fun trustedPersonSummary(person: CallTimeLimitPolicy.TrustedPerson): String =
-    if (person.name.isBlank()) person.number else "${person.name}, ${person.number}"
+private fun trustedPersonSummary(person: CallTimeLimitPolicy.TrustedPerson): String = if (person.name.isBlank()) person.number else "${person.name}, ${person.number}"
 
 /** "Not in contacts" or "All calls". */
 @Composable

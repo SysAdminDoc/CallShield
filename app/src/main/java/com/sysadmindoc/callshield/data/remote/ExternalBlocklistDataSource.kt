@@ -136,11 +136,11 @@ internal fun externalBlocklistBodyBytes(
     body: ResponseBody,
     maxBytes: Long,
 ): ByteArray {
-    if (body.contentLength() > maxBytes) throw oversizeList(maxBytes)
+    if (body.contentLength() > maxBytes) refuseOversizeList(maxBytes)
     val buffer = Buffer()
     val source = body.source()
     while (source.read(buffer, BODY_READ_CHUNK_BYTES) != -1L) {
-        if (buffer.size > maxBytes) throw oversizeList(maxBytes)
+        if (buffer.size > maxBytes) refuseOversizeList(maxBytes)
     }
     if (buffer.size == 0L) {
         throw ExternalBlocklistValidationException(
@@ -151,8 +151,8 @@ internal fun externalBlocklistBodyBytes(
     return buffer.readByteArray()
 }
 
-private fun oversizeList(maxBytes: Long) =
-    ExternalBlocklistValidationException(
+private fun refuseOversizeList(maxBytes: Long): Nothing =
+    throw ExternalBlocklistValidationException(
         ExternalBlocklistFailureReason.OVERSIZE,
         "External list exceeded $maxBytes byte cap",
     )

@@ -1025,8 +1025,7 @@ class CallShieldScreeningService : CallScreeningService() {
     }
 
     /** Senior care's Hide block buttons, from the call's prefs snapshot: no store read on the way. */
-    private fun hidesBlockButtons(prefs: androidx.datastore.preferences.core.Preferences): Boolean =
-        SeniorCareSettings.from(prefs).hidesBlockButtons
+    private fun hidesBlockButtons(prefs: androidx.datastore.preferences.core.Preferences): Boolean = SeniorCareSettings.from(prefs).hidesBlockButtons
 
     /**
      * Lets a call ring that the checks never looked at: blocking is off, the

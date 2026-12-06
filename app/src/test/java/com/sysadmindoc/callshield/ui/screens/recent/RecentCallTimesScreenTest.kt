@@ -56,7 +56,12 @@ class RecentCallTimesScreenTest {
         assertTrue(composeRule.onAllNodesWithText("Talked", substring = true).fetchSemanticsNodes().isEmpty())
         // The row TalkBack reads holds the reason and the spoken ring time.
         val row = composeRule.onNode(hasClickAction() and hasText(reason)).fetchSemanticsNode()
-        assertTrue(row.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().contains("Rang for 2 seconds"))
+        assertTrue(
+            row.config
+                .getOrNull(SemanticsProperties.ContentDescription)
+                .orEmpty()
+                .contains("Rang for 2 seconds"),
+        )
     }
 
     @Test

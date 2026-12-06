@@ -51,7 +51,7 @@ private fun reportableSmsIndicators(
         SmsContentAnalyzer.SmsReportIndicators()
     }
 
-@Suppress("TooManyFunctions")
+@Suppress("LargeClass", "TooManyFunctions")
 object NotificationHelper {
     const val CHANNEL_BLOCKED = "blocked_calls"
     const val CHANNEL_RATING = "spam_rating"

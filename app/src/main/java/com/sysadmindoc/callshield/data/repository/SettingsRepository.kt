@@ -534,14 +534,11 @@ class SettingsRepository(
 
     suspend fun setCallTimeLimitEnabled(enabled: Boolean) = dataStore.edit { it[SpamRepository.KEY_CALL_TIME_LIMIT] = enabled }
 
-    suspend fun setCallTimeLimitMinutes(minutes: Int) =
-        dataStore.edit { it[SpamRepository.KEY_CALL_TIME_LIMIT_MINUTES] = CallTimeLimitPolicy.clampMinutes(minutes) }
+    suspend fun setCallTimeLimitMinutes(minutes: Int) = dataStore.edit { it[SpamRepository.KEY_CALL_TIME_LIMIT_MINUTES] = CallTimeLimitPolicy.clampMinutes(minutes) }
 
-    suspend fun setCallTimeLimitScope(scope: CallTimeLimitPolicy.Scope) =
-        dataStore.edit { it[SpamRepository.KEY_CALL_TIME_LIMIT_SCOPE] = scope.storageKey }
+    suspend fun setCallTimeLimitScope(scope: CallTimeLimitPolicy.Scope) = dataStore.edit { it[SpamRepository.KEY_CALL_TIME_LIMIT_SCOPE] = scope.storageKey }
 
-    suspend fun setCallTimeLimitStrictUnknown(strict: Boolean) =
-        dataStore.edit { it[SpamRepository.KEY_CALL_TIME_LIMIT_STRICT_UNKNOWN] = strict }
+    suspend fun setCallTimeLimitStrictUnknown(strict: Boolean) = dataStore.edit { it[SpamRepository.KEY_CALL_TIME_LIMIT_STRICT_UNKNOWN] = strict }
 
     /** Saves who "Call <name> instead" dials; null forgets them. */
     suspend fun setTrustedPerson(person: CallTimeLimitPolicy.TrustedPerson?) =
@@ -768,8 +765,7 @@ class SettingsRepository(
 
     suspend fun setSeniorCareEnabled(enabled: Boolean) = dataStore.edit { SeniorCareSettings.setEnabled(it, enabled) }
 
-    suspend fun updateSeniorCare(change: (SeniorCareSettings) -> SeniorCareSettings) =
-        dataStore.edit { change(SeniorCareSettings.from(it)).writeTo(it) }
+    suspend fun updateSeniorCare(change: (SeniorCareSettings) -> SeniorCareSettings) = dataStore.edit { change(SeniorCareSettings.from(it)).writeTo(it) }
 
     suspend fun clearEndedExpectingCall(now: Long) =
         dataStore.edit {
