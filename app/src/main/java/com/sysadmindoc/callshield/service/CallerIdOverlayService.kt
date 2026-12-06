@@ -85,6 +85,28 @@ internal data class CallerOverlayIdentity(
     }
 }
 
+/**
+ * True when screening opened the popup only for a trusted caller's name and
+ * that name doesn't open on this phone. Without it the caller is like any
+ * other, and screening gives any other caller a popup only for a suspicion, a
+ * place to name or community reports, so this one gets none either rather
+ * than a popup with a blank where the name was.
+ */
+internal fun overlayLostItsOnlyReason(
+    sentName: String,
+    identity: CallerOverlayIdentity,
+    confidence: Int,
+    reason: String,
+    outgoingRiskWarning: Boolean,
+    watchReporters: () -> Int,
+): Boolean =
+    sentName.isNotBlank() &&
+        !identity.isNotEmpty() &&
+        !outgoingRiskWarning &&
+        confidence <= 0 &&
+        reason.isEmpty() &&
+        watchReporters() < SpamHeuristics.COMMUNITY_WATCH_MIN_REPORTERS
+
 /** The web search the overlay's Search button opens, in the phone's language. */
 internal fun overlaySearchUrl(
     context: Context,
@@ -512,11 +534,12 @@ class CallerIdOverlayService : Service() {
         val reason = intent?.getStringExtra(EXTRA_REASON) ?: ""
         val outgoingRiskWarning = intent?.getBooleanExtra(EXTRA_OUTGOING_RISK_WARNING, false) ?: false
         val hideBlock = intent?.getBooleanExtra(EXTRA_HIDE_BLOCK, false) ?: false
+        val sentName = intent?.getStringExtra(EXTRA_CALLER_NAME).orEmpty()
         val identity =
             CallerOverlayIdentity(
                 // Screening passes the trusted name sealed, so the call never
                 // waits on the Keystore; it opens here, off the screening path.
-                name = PrivateText.open(intent?.getStringExtra(EXTRA_CALLER_NAME).orEmpty()),
+                name = PrivateText.open(sentName),
                 label = intent?.getStringExtra(EXTRA_CALLER_LABEL).orEmpty(),
                 listName = intent?.getStringExtra(EXTRA_CALLER_LABEL_LIST).orEmpty(),
             )
@@ -539,6 +562,15 @@ class CallerIdOverlayService : Service() {
             } else if (number == activeNumber) {
                 dismiss(activeSessionId)
             }
+            return START_NOT_STICKY
+        }
+
+        // A name this phone can't open (restored from another phone, or its
+        // key is gone) leaves the caller as any other: no popup unless the
+        // number has something else to show.
+        val watchReporters = { SpamHeuristics.communityWatchReporterCount(this, number) }
+        if (overlayLostItsOnlyReason(sentName, identity, confidence, reason, outgoingRiskWarning, watchReporters)) {
+            if (!isOverlayActive) stopSelf(startId)
             return START_NOT_STICKY
         }
 

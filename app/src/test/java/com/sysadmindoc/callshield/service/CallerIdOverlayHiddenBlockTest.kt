@@ -6,7 +6,10 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.Button
+import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
+import com.sysadmindoc.callshield.data.FakeFieldCipher
+import com.sysadmindoc.callshield.data.PrivateText
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -22,7 +25,11 @@ import org.robolectric.shadow.api.Shadow
 import org.robolectric.shadows.ShadowSettings
 import org.robolectric.shadows.ShadowWindowManagerImpl
 
-/** #55: senior care's Hide block buttons covers the caller ID popup too. */
+/**
+ * #55: senior care's Hide block buttons covers the caller ID popup too, and a
+ * trusted name this phone can't open never leaves the popup with a blank
+ * where the name was.
+ */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class CallerIdOverlayHiddenBlockTest {
@@ -33,12 +40,14 @@ class CallerIdOverlayHiddenBlockTest {
     @Before
     fun setUp() {
         ShadowSettings.setCanDrawOverlays(true)
+        PrivateText.useCipherForTest(FakeFieldCipher())
         controller = Robolectric.buildService(CallerIdOverlayService::class.java).create()
     }
 
     @After
     fun tearDown() {
         controller.destroy()
+        PrivateText.useCipherForTest(null)
     }
 
     @Test
@@ -66,6 +75,49 @@ class CallerIdOverlayHiddenBlockTest {
         assertTrue(buttons().none { it.text.toString() == SHOW })
     }
 
+    @Test
+    fun `a trusted name that opens shows on the popup`() {
+        CallerIdOverlayService.startIncoming(application, CALLER, 0, "", identity = CallerOverlayIdentity(name = PrivateText.seal("Rosa")))
+        deliverNextStart()
+
+        assertTrue(texts().toString(), "Rosa" in texts())
+    }
+
+    @Test
+    fun `a name this phone can't open, with nothing else to show, opens no popup`() {
+        CallerIdOverlayService.startIncoming(application, CALLER, 0, "", identity = CallerOverlayIdentity(name = sealedElsewhere("Rosa")))
+        deliverNextStart()
+
+        assertTrue(overlayViews().isEmpty())
+        assertTrue(shadowOf(controller.get()).isStoppedBySelf)
+    }
+
+    @Test
+    fun `a name this phone can't open leaves the popup an untrusted caller gets`() {
+        CallerIdOverlayService.startIncoming(application, CALLER, 0, PLACE)
+        deliverNextStart()
+        val untrusted = texts()
+        assertTrue(untrusted.toString(), untrusted.any { "0142" in it } && PLACE in untrusted.joinToString())
+        controller.destroy()
+        assertTrue(overlayViews().isEmpty())
+
+        controller = Robolectric.buildService(CallerIdOverlayService::class.java).create()
+        CallerIdOverlayService.startIncoming(application, CALLER, 0, PLACE, identity = CallerOverlayIdentity(name = sealedElsewhere("Rosa")))
+        deliverNextStart()
+
+        assertEquals(untrusted, texts())
+    }
+
+    /** A name sealed under another phone's key, as a restored backup carries it. */
+    private fun sealedElsewhere(name: String): String {
+        PrivateText.useCipherForTest(FakeFieldCipher(key = 0x11))
+        val sealed = PrivateText.seal(name)
+        PrivateText.useCipherForTest(FakeFieldCipher())
+        assertTrue(PrivateText.isSealed(sealed))
+        assertEquals("", PrivateText.open(sealed))
+        return sealed
+    }
+
     private fun deliverNextStart() {
         val intent = shadowOf(application).nextStartedService ?: error("no service start was sent")
         controller.get().onStartCommand(intent, 0, ++startId)
@@ -78,14 +130,26 @@ class CallerIdOverlayHiddenBlockTest {
 
     private fun button(label: String): Button = buttons().single { it.text.toString() == label }
 
-    private fun viewsIn(view: View): List<View> =
-        when (view) {
-            is ViewGroup -> listOf(view) + (0 until view.childCount).flatMap { viewsIn(view.getChildAt(it)) }
+    /** Every line of text the popup shows, buttons included. */
+    private fun texts(): List<String> =
+        overlayViews()
+            .flatMap { viewsIn(it, visibleOnly = true) }
+            .filterIsInstance<TextView>()
+            .map { it.text.toString() }
+
+    private fun viewsIn(
+        view: View,
+        visibleOnly: Boolean = false,
+    ): List<View> =
+        when {
+            visibleOnly && view.visibility != View.VISIBLE -> emptyList()
+            view is ViewGroup -> listOf(view) + (0 until view.childCount).flatMap { viewsIn(view.getChildAt(it), visibleOnly) }
             else -> listOf(view)
         }
 
     private companion object {
         const val CALLER = "+12025550142"
+        const val PLACE = "Washington, DC"
         const val BLOCK = "Block"
         const val SHOW = "Show block buttons"
     }
