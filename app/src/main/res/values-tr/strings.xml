@@ -203,8 +203,8 @@
     <string name="recent_duration">%ds</string>
     <string name="recent_reason_missed">Cevapsız</string>
     <string name="recent_reason_not_answered">Cevaplanmadı</string>
-    <string name="recent_reason_short_ring">Arayan kısa bir çalıştan sonra kapattı</string>
-    <string name="recent_reason_never_rang">Çalmadan sona erdi</string>
+    <string name="recent_reason_short_ring">Arayan kısa bir çalma sonrasında kapattı</string>
+    <string name="recent_reason_never_rang">Hiç çalmadan sona erdi</string>
     <string name="recent_reason_dnd">Rahatsız Etmeyin açıktı</string>
     <string name="recent_reason_low_volume">Zil sesi düşüktü</string>
     <string name="recent_reason_no_vibrate">Titreşim kapalıydı</string>
@@ -219,7 +219,7 @@
     <string name="recent_reason_blocked">Engellendi</string>
     <string name="recent_reason_blocked_screening">Bir arama filtreleme uygulaması engelledi</string>
     <string name="recent_reason_blocked_voicemail">Kişi ayarı nedeniyle sesli mesaja gönderildi</string>
-    <string name="recent_reason_blocked_number">Telefonun engellenen numaralarında</string>
+    <string name="recent_reason_blocked_number">Telefonun engellenen numaralar listesinde</string>
     <string name="recent_reason_blocked_unknown">Engellendi, arayan kimliği yok</string>
     <string name="recent_reason_blocked_private">Engellendi, gizli numara</string>
     <string name="recent_reason_blocked_pay_phone">Engellendi, ankesörlü telefon</string>
@@ -1382,7 +1382,7 @@
     <string name="settings_senior_strong_vibration">Güçlü titreşim</string>
     <string name="settings_senior_strong_vibration_desc">Telefon çalarken ve her hatırlatıcıda uzun, güçlü bir titreşim. Sessiz mod ve Android\'in titreşim ayarları bunu yine de kapatabilir.</string>
     <string name="settings_senior_hide_block_buttons">Engelleme düğmelerini gizle</string>
-    <string name="settings_senior_hide_block_buttons_desc">Engelle düğmesini bildirimlerden ve arama ekranlarından kaldırır, böylece arayan kişi yanlışlıkla engellenmez. Engeli kaldır ve Spam değil yerinde kalır. Engelleme düğmelerini göster, Engelle düğmesini 30 saniyeliğine geri getirir.</string>
+    <string name="settings_senior_hide_block_buttons_desc">Engelle düğmesini bildirimlerden ve arama ekranlarından kaldırır, böylece arayan kişi yanlışlıkla engellenmez. Engeli kaldır ve Spam değil seçenekleri yerinde kalır. Engelleme düğmelerini göster, Engelle düğmesini 30 saniyeliğine geri getirir.</string>
     <string name="settings_senior_flash">Işığı yakıp söndür</string>
     <string name="settings_senior_flash_desc">Telefon çalarken ve her hatırlatıcıda kamera ışığını yakıp söndürür. Işığı başka bir uygulama kullanıyorsa ışığa dokunulmaz.</string>
     <string name="settings_senior_flash_notifications">Android flaş bildirimleri</string>
@@ -1913,7 +1913,7 @@
     <string name="protection_test_wangiri_fail">Wangiri tespiti devre dışı olabilir</string>
     <string name="protection_test_sms_pass">Spam SMS doğru şekilde tespit edildi (%s)</string>
     <string name="protection_test_sms_fail">SMS analizi devre dışı olabilir</string>
-    <string name="protection_test_ml_pass">Rakamları spam gibi görünen test numarası doğru şekilde işaretlendi</string>
+    <string name="protection_test_ml_pass">Rakamları spam gibi görünen bir test numarası doğru şekilde işaretlendi</string>
     <string name="protection_test_ml_fail">ML puanlayıcısı devre dışı olabilir veya ağırlıklar yüklenmemiş olabilir</string>
     <string name="protection_test_ml_fp_pass">Normal numara doğru şekilde geçti</string>
     <string name="protection_test_ml_fp_fail">Yanlış pozitif. Eşik çok düşük olabilir.</string>
