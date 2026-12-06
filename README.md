@@ -78,6 +78,17 @@ Version highlights for each release are in [CHANGELOG.md](CHANGELOG.md).
 5. **Callback-aware.** It won't block a number you recently called or keep answering, a callback after a local emergency call, or a caller who tries twice in five minutes.
 6. **Community-driven.** One-tap anonymous reports go through a Cloudflare Worker, and the maintainer merges them into the database.
 
+## v1.15.0 Highlights
+
+Help for someone who misses calls or picks up the wrong ones, and Recent tells you more about every call.
+
+- **Caregiver limits.** Put a 5 to 60 minute limit on calls from numbers outside your contacts, or on every call. Thirty seconds before the end you can add 5 minutes, or hang up and call a trusted person in one tap.
+- **Senior care.** It keeps the ringer from going too low, rings louder when nobody answers, says who's calling, flashes the camera light and chimes about a missed call from a contact. Hide block buttons takes Block off the call screens so nobody gets blocked by mistake.
+- **A Settings PIN.** Four to eight digits guard Settings and every switch that lowers protection. Turning protection on never asks for it.
+- **More about each call.** Recent shows how long a call rang and how long you talked, why an unanswered call ended, and times to the second. Numbers from any country show their place and the carrier they started with, from data that ships inside the app.
+- **Private trusted contacts.** Names and notes on trusted numbers are encrypted on the phone. The list has a search box, a shortcut on the app icon, and CSV or JSON export.
+- **Around the app.** Turkish joins the languages, and you can load your own translation from a JSON file. Brazilian SIMs block 0303 telemarketing calls by default, external blocklists can carry caller labels (YACB's sia.zip too), and the ML check stopped flagging numbers for their area code alone.
+
 ## v1.14.0 Highlights
 
 Two new languages, and a switch that keeps the app off the network entirely.
@@ -111,20 +122,9 @@ Reports from other users now show before a number is confirmed, and Report on a 
 - **Smarter suggestions.** Home spots a campaign that calls from a new number in one exchange every day or so and offers to block that exchange. A number's screen offers its area code outside North America too, like +33 1 for Paris.
 - **Around the app.** Permission buttons open App info once Android stops asking, backups carry your subscribed blocklists, a call from abroad is labeled with its country, and times read the way your language says them.
 
-## v1.11.0 Highlights
-
-Better at the calls and texts scams lead to, and your own lists survive a damaged database.
-
-- **Calling back a scam text.** The outgoing call check holds a call to a number that appeared in a text CallShield flagged as spam in the last 30 days, and the notice says which day the text came.
-- **Codes during a call.** A one-time code that arrives while someone who isn't a contact is on the line, or in the 10 minutes after, brings up a warning not to read it out.
-- **Text checks.** "Hi mum, this is my new number" and other reply bait is caught in a dozen languages, and look-alike letters and invisible characters no longer hide spam. In aggressive mode a business's opt-out footer alone doesn't block its text any more.
-- **Your lists are safer.** Your blocks, allow list and rules survive a damaged database, and a phone restored from a cloud backup downloads the whole spam list again.
-- **Trusted number blocks.** A doctor's office that calls from a different line each time can be allowed by its last 2 or 3 digits.
-- **Around the app.** Home shows a card when a new release is out. Clearing the log or blocking an area code happens at once, with Undo. Outside North America, a ten-digit number the phone couldn't place isn't scored by North American rules, and Settings lists recommended blocklists for Colombia, Chile and Turkey.
-
 Earlier releases are in [CHANGELOG.md](CHANGELOG.md).
 
-## Detection Pipeline (v1.14.0)
+## Detection Pipeline (v1.15.0)
 
 All detection layers implement a shared `IChecker` interface and run in priority order through `CheckerPipeline.run`. The first layer with a verdict wins, and each layer is tested on its own. Priorities are stable numbers, and the ladder below is the live order.
 

@@ -55,18 +55,18 @@ fun ChangelogScreen() {
         SectionHeader(stringResource(R.string.changelog_latest_release), CatGreen)
         Spacer(Modifier.height(12.dp))
         VersionEntry(
-            "1.14.0",
-            "New languages, an offline switch and room on tablets",
+            "1.15.0",
+            "Caregiver tools, Senior care and more about each call",
             isLatest = true,
-            date = "November 16, 2026",
-            summary = "Spanish and Brazilian Portuguese join the language picker, a strict offline switch stops every network request, and a tablet held sideways shows a number next to the tabs.",
+            date = "December 5, 2026",
+            summary = "A Caregiver card limits how long calls last, Senior care helps someone who misses calls, and Recent shows ring time, talk time and why a call went unanswered.",
             changes =
                 listOf(
-                    "Spanish and Brazilian Portuguese are in the app, and the language picker lists Simplified Chinese too",
-                    "A strict offline switch under Advanced stops every network request, and blocking keeps using the database you have",
-                    "Long-press calls in Recent or the Blocked log to block, report or mark several as not spam at once",
-                    "Mark a number that never calls you, like the one on your bank card, and a call faking it is blocked even from your contacts",
-                    "Texts that ask you to dial a call forwarding code get a warning, and Statistics has a map and a Last 30 days card",
+                    "Caregiver puts a 5 to 60 minute limit on calls, with Extend 5 min or a button that calls a trusted person",
+                    "Senior care keeps the ringer loud, says who's calling, chimes about missed calls and can hide the block buttons",
+                    "A Settings PIN guards Settings and every switch that lowers protection",
+                    "Recent shows ring and talk time and why a call went unanswered, and numbers from any country show where they're from",
+                    "Trusted numbers keep private names encrypted on the phone, Turkish is in the app, and Brazilian SIMs block 0303 calls",
                 ),
         )
         Spacer(Modifier.height(14.dp))
@@ -108,6 +108,20 @@ fun ChangelogScreen() {
         }
         AnimatedVisibility(visible = showHistory) {
             Column(modifier = Modifier.padding(top = 14.dp)) {
+                VersionEntry(
+                    "1.14.0",
+                    "New languages, an offline switch and room on tablets",
+                    date = "November 16, 2026",
+                    summary = "Spanish and Brazilian Portuguese join the language picker, a strict offline switch stops every network request, and a tablet held sideways shows a number next to the tabs.",
+                    changes =
+                        listOf(
+                            "Spanish and Brazilian Portuguese are in the app, and the language picker lists Simplified Chinese too",
+                            "A strict offline switch under Advanced stops every network request, and blocking keeps using the database you have",
+                            "Long-press calls in Recent or the Blocked log to block, report or mark several as not spam at once",
+                            "Mark a number that never calls you, like the one on your bank card, and a call faking it is blocked even from your contacts",
+                            "Texts that ask you to dial a call forwarding code get a warning, and Statistics has a map and a Last 30 days card",
+                        ),
+                )
                 VersionEntry(
                     "1.13.0",
                     "Reports that block, and a Rules screen that sorts",

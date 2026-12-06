@@ -387,6 +387,8 @@ class ExportedSchemaMigrationTest {
                 20 to "1bec3d5a7db5168099a811da0a063511",
                 21 to "cf6f34ae44b5dc7da641b257e09d930f",
                 22 to "0f7cabb01a94c9fbdddfdac5a9c64c0c",
+                23 to "9945ff907ebeca3d524e668b32b3082f",
+                24 to "0c9d7dca8374d1f8983a08715539f628",
             )
     }
 }
