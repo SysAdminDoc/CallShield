@@ -110,13 +110,14 @@ class SeniorCareSettingsTest {
                 flashAlerts = true,
                 speakCaller = false,
                 strongVibration = true,
+                hideBlockButtons = true,
             )
         val prefs = mutablePreferencesOf()
 
         settings.writeTo(prefs)
 
         assertEquals(settings, SeniorCareSettings.from(prefs))
-        assertEquals(11, prefs.asMap().size)
+        assertEquals(12, prefs.asMap().size)
     }
 
     @Test

@@ -103,11 +103,13 @@ import com.sysadmindoc.callshield.data.areacodes.AreaCodeLookup
 import com.sysadmindoc.callshield.domain.model.BlockReasonCode
 import com.sysadmindoc.callshield.domain.model.SpamCheckResult
 import com.sysadmindoc.callshield.ui.MainViewModel
+import com.sysadmindoc.callshield.ui.ShowBlockButtonsButton
 import com.sysadmindoc.callshield.ui.areaCodeBlock
 import com.sysadmindoc.callshield.ui.blockAreaCodeWithUndo
 import com.sysadmindoc.callshield.ui.friendlyMatchReasonLabel
 import com.sysadmindoc.callshield.ui.friendlyPipelineCheckerLabel
 import com.sysadmindoc.callshield.ui.friendlySpamTypeLabel
+import com.sysadmindoc.callshield.ui.rememberBlockButtons
 import com.sysadmindoc.callshield.ui.rememberCanonicalNumber
 import com.sysadmindoc.callshield.ui.rememberHomeRegion
 import com.sysadmindoc.callshield.ui.rememberNumberPlaceLine
@@ -164,6 +166,8 @@ fun LookupScreen(viewModel: MainViewModel) {
     // rotation, and so the verdict stays bound to the number that was actually
     // checked rather than to whatever is currently typed in the field.
     val outcome by viewModel.lookupOutcome.collectAsStateWithLifecycle()
+    val seniorCare by viewModel.seniorCare.collectAsStateWithLifecycle()
+    val blockButtons = rememberBlockButtons(seniorCare.hidesBlockButtons)
     val result = outcome?.result
     val trace = outcome?.trace
     val checkedNumber = outcome?.number
@@ -559,53 +563,62 @@ fun LookupScreen(viewModel: MainViewModel) {
                                 )
                             }
                             GradientDivider(color = resultAccent)
-                            PremiumActionButton(
-                                label =
-                                    when {
-                                        userRule -> stringResource(R.string.lookup_remove_my_rule)
-                                        lookupResult.isSpam -> stringResource(R.string.lookup_not_spam)
-                                        else -> stringResource(R.string.lookup_block_this_number)
-                                    },
-                                icon =
-                                    when {
-                                        userRule -> Icons.Default.Remove
-                                        lookupResult.isSpam -> Icons.Default.ThumbUp
-                                        else -> Icons.Default.Block
-                                    },
-                                color = if (lookupResult.isSpam) CatGreen else CatRed,
-                                onClick = {
-                                    when {
-                                        userRule -> {
-                                            // By number, so a block saved in another spelling of it goes too.
-                                            if (lookupResult.reasonCode == BlockReasonCode.INBOUND_ONLY) {
-                                                viewModel.unmarkInboundOnly(resultNumber)
-                                            } else {
-                                                viewModel.unblockByNumber(resultNumber)
+                            // Remove my rule and Not spam stay; only Block this number hides.
+                            if (!userRule && !lookupResult.isSpam && !blockButtons.visible) {
+                                ShowBlockButtonsButton(blockButtons, CatRed, Modifier.fillMaxWidth())
+                            } else {
+                                PremiumActionButton(
+                                    label =
+                                        when {
+                                            userRule -> stringResource(R.string.lookup_remove_my_rule)
+                                            lookupResult.isSpam -> stringResource(R.string.lookup_not_spam)
+                                            else -> stringResource(R.string.lookup_block_this_number)
+                                        },
+                                    icon =
+                                        when {
+                                            userRule -> Icons.Default.Remove
+                                            lookupResult.isSpam -> Icons.Default.ThumbUp
+                                            else -> Icons.Default.Block
+                                        },
+                                    color = if (lookupResult.isSpam) CatGreen else CatRed,
+                                    onClick = {
+                                        when {
+                                            userRule -> {
+                                                // By number, so a block saved in another spelling of it goes too.
+                                                if (lookupResult.reasonCode == BlockReasonCode.INBOUND_ONLY) {
+                                                    viewModel.unmarkInboundOnly(resultNumber)
+                                                } else {
+                                                    viewModel.unblockByNumber(resultNumber)
+                                                }
+                                                hapticTick(context)
+                                                scope.launch {
+                                                    snackbarHostState.showSnackbar(resources.getString(R.string.lookup_rule_removed))
+                                                }
                                             }
-                                            hapticTick(context)
-                                            scope.launch {
-                                                snackbarHostState.showSnackbar(resources.getString(R.string.lookup_rule_removed))
+
+                                            lookupResult.isSpam -> {
+                                                markNotSpam(resultNumber)
+                                            }
+
+                                            else -> {
+                                                viewModel.blockNumber(resultNumber, lookupResult.type.ifEmpty { "spam" }, lookupBlockNote(lookupResult))
+                                                hapticConfirm(context)
+                                                scope.launch { snackbarHostState.showSnackbar(numberBlockedMessage) }
                                             }
                                         }
-
-                                        lookupResult.isSpam -> {
-                                            markNotSpam(resultNumber)
-                                        }
-
-                                        else -> {
-                                            viewModel.blockNumber(resultNumber, lookupResult.type.ifEmpty { "spam" }, lookupBlockNote(lookupResult))
-                                            hapticConfirm(context)
-                                            scope.launch { snackbarHostState.showSnackbar(numberBlockedMessage) }
-                                        }
-                                    }
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                                outlined = true,
-                            )
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    outlined = true,
+                                )
+                            }
                             // The same offer as the number's screen, which sat two
                             // scrolls down behind Open full detail.
                             val location = remember(resultNumber, homeRegion) { AreaCodeLookup.lookup(resultNumber, homeRegion) }
-                            remember(resultNumber, homeRegion) { areaCodeBlock(resultNumber, homeRegion) }?.let { areaCode ->
+                            val blockableAreaCode = remember(resultNumber, homeRegion) { areaCodeBlock(resultNumber, homeRegion) }
+                            if (blockableAreaCode != null && !blockButtons.visible && userRule && !lookupResult.isSpam) {
+                                ShowBlockButtonsButton(blockButtons, CatYellow, Modifier.fillMaxWidth())
+                            }
+                            blockableAreaCode?.takeIf { blockButtons.visible }?.let { areaCode ->
                                 val description =
                                     if (location != null) {
                                         stringResource(R.string.detail_block_area_code_description_location, areaCode.label, location)
@@ -636,7 +649,9 @@ fun LookupScreen(viewModel: MainViewModel) {
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        if (lookupResult.isSpam) {
+                        if (lookupResult.isSpam && !blockButtons.visible) {
+                            ShowBlockButtonsButton(blockButtons, CatRed, Modifier.weight(1f))
+                        } else if (lookupResult.isSpam) {
                             PremiumActionButton(
                                 label = stringResource(R.string.lookup_block),
                                 icon = Icons.Default.Block,

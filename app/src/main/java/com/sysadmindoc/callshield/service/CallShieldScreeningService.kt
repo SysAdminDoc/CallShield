@@ -17,6 +17,7 @@ import com.sysadmindoc.callshield.data.HardBlockStyle
 import com.sysadmindoc.callshield.data.OutgoingRiskPolicy
 import com.sysadmindoc.callshield.data.OutgoingRiskWarning
 import com.sysadmindoc.callshield.data.PhoneIdentityCanonicalizer
+import com.sysadmindoc.callshield.data.SeniorCareSettings
 import com.sysadmindoc.callshield.data.SpamHeuristics
 import com.sysadmindoc.callshield.data.SpamRepository
 import com.sysadmindoc.callshield.data.StirShakenParser
@@ -38,6 +39,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -366,7 +368,8 @@ class CallShieldScreeningService : CallScreeningService() {
         logPipelineDiagnostic(repository, number, result.screeningDiagnostics?.toWireValue())
 
         if (repeatedUrgentAllow) {
-            NotificationHelper.notifyRepeatedUrgentAllowed(appContext, number)
+            // From the call's prefs snapshot: no store read on the way.
+            NotificationHelper.notifyRepeatedUrgentAllowed(appContext, number, hideBlock = SeniorCareSettings.from(prefs).hidesBlockButtons)
         } else if (!suppressFeedback) {
             // After-call feedback notification, deferred. Must run on
             // appScope since the service is typically unbound by the
@@ -382,7 +385,12 @@ class CallShieldScreeningService : CallScreeningService() {
                                 ?.let(ContactGroupCatalog::preserveScope),
                         )
                     ) {
-                        NotificationHelper.notifyAfterCall(appContext, number, repository.privateNameFor(number))
+                        NotificationHelper.notifyAfterCall(
+                            appContext,
+                            number,
+                            repository.privateNameFor(number),
+                            hideBlock = repository.seniorCare.first().hidesBlockButtons,
+                        )
                     }
                 } catch (failure: CancellationException) {
                     throw failure

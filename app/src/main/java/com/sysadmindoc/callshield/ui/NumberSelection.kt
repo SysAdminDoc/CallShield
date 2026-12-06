@@ -172,6 +172,7 @@ internal fun NumberSelectionBar(
     onCancel: () -> Unit,
     onAction: (SelectionAction) -> Unit,
     modifier: Modifier = Modifier,
+    blockButtons: BlockButtons = BlockButtons.Shown,
 ) {
     Surface(
         modifier = modifier.testTag(NUMBER_SELECTION_BAR_TAG),
@@ -196,18 +197,21 @@ internal fun NumberSelectionBar(
                     fontWeight = FontWeight.SemiBold,
                     style = MaterialTheme.typography.titleSmall,
                 )
+                if (!blockButtons.visible) ShowBlockButtonsButton(blockButtons, CatRed)
             }
             Row(
                 modifier = Modifier.fillMaxWidth().padding(start = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                PremiumActionButton(
-                    label = stringResource(R.string.detail_block),
-                    icon = Icons.Default.Block,
-                    color = CatRed,
-                    onClick = { onAction(SelectionAction.BLOCK) },
-                    modifier = Modifier.weight(1f),
-                )
+                if (blockButtons.visible) {
+                    PremiumActionButton(
+                        label = stringResource(R.string.detail_block),
+                        icon = Icons.Default.Block,
+                        color = CatRed,
+                        onClick = { onAction(SelectionAction.BLOCK) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
                 PremiumActionButton(
                     label = stringResource(R.string.detail_report),
                     icon = Icons.Default.Flag,

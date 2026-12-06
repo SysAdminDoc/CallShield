@@ -80,6 +80,10 @@ class PostCallActivity : AppCompatActivity() {
     private lateinit var details: PostCallDetails
     private var appTheme by mutableStateOf(AppThemeMode.Amoled)
     private var callerName by mutableStateOf<String?>(null)
+
+    // Hidden until senior care's setting is read, so the person it protects
+    // never sees Mark spam & block flash up first.
+    private var hideBlock by mutableStateOf(true)
     private var contentInstalled = false
     private val languageFileResources = LanguageFileResourcesSlot()
 
@@ -122,6 +126,10 @@ class PostCallActivity : AppCompatActivity() {
                 finishAndRemoveTask()
                 return@launch
             }
+            hideBlock =
+                runCatching { repository.seniorCare.first().hidesBlockButtons }
+                    .onFailure { Log.w(TAG, "Unable to read senior care settings", it) }
+                    .getOrDefault(false)
 
             installContent()
 
@@ -154,6 +162,7 @@ class PostCallActivity : AppCompatActivity() {
                     onCallBack = ::callBack,
                     onAddContact = ::addContact,
                     onDismiss = ::finishAndRemoveTask,
+                    hideBlock = hideBlock,
                 )
             }
         }
@@ -327,6 +336,7 @@ internal fun PostCallScreen(
     onCallBack: () -> Unit,
     onAddContact: () -> Unit,
     onDismiss: () -> Unit,
+    hideBlock: Boolean = false,
 ) {
     Scaffold(containerColor = Black) { padding ->
         // Scaffold's content padding already carries the system-bar insets —
@@ -351,7 +361,7 @@ internal fun PostCallScreen(
                 PostCallHeader()
                 PostCallDetailsCard(details, callerName)
             }
-            PostCallActions(onMarkSpam, onCallBack, onAddContact, onDismiss)
+            PostCallActions(onMarkSpam, onCallBack, onAddContact, onDismiss, hideBlock)
         }
     }
 }
@@ -429,17 +439,23 @@ private fun PostCallActions(
     onCallBack: () -> Unit,
     onAddContact: () -> Unit,
     onDismiss: () -> Unit,
+    hideBlock: Boolean,
 ) {
+    val blockButtons = rememberBlockButtons(hideBlock)
     // A minimum height rather than a fixed one, so a two-line label at a
     // large font size grows the button instead of being cut off.
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        PremiumActionButton(
-            label = stringResource(R.string.post_call_mark_spam),
-            icon = Icons.Default.Block,
-            color = CatRed,
-            onClick = onMarkSpam,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
-        )
+        if (blockButtons.visible) {
+            PremiumActionButton(
+                label = stringResource(R.string.post_call_mark_spam),
+                icon = Icons.Default.Block,
+                color = CatRed,
+                onClick = onMarkSpam,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
+            )
+        } else {
+            ShowBlockButtonsButton(blockButtons, CatRed, Modifier.fillMaxWidth().heightIn(min = 54.dp))
+        }
         PremiumActionButton(
             label = stringResource(R.string.post_call_call_back),
             icon = Icons.Default.Call,

@@ -622,6 +622,7 @@ object NotificationHelper {
         rowSource: String? = null,
         // The caller's private name from the trusted list, shown beside the number.
         callerName: String? = null,
+        hideBlock: Boolean = false,
     ) {
         // A meeting-mode silence says nothing against the caller, so no "blocked"
         // alert with Block and Report. Android's own missed-call notice covers it.
@@ -708,7 +709,9 @@ object NotificationHelper {
                 .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_SUMMARY)
         // A day's allow can't outrank the user's own rules, so a call they
         // blocked themselves gets no Not spam that promises it will ring.
-        if (!isCall || notSpamCanAllow(number, BlockReasonCode.fromMatchSource(reason))) {
+        // Senior care's Hide block buttons leaves Block forever off a text.
+        val offerFirstAction = if (isCall) notSpamCanAllow(number, BlockReasonCode.fromMatchSource(reason)) else !hideBlock
+        if (offerFirstAction) {
             builder.addAction(
                 if (isCall) android.R.drawable.ic_menu_call else android.R.drawable.ic_menu_close_clear_cancel,
                 context.getString(if (isCall) R.string.notif_action_not_spam else R.string.notif_action_block_forever),
@@ -1132,6 +1135,7 @@ object NotificationHelper {
         context: Context,
         number: String,
         callerName: String? = null,
+        hideBlock: Boolean = false,
     ) {
         // Don't show for very short numbers (short codes)
         if (filterAsciiDigits(number).length < 7) return
@@ -1187,10 +1191,11 @@ object NotificationHelper {
                 .setContentTitle(context.getString(R.string.feedback_title))
                 .setContentText(context.getString(R.string.feedback_text, formatted))
                 .setContentIntent(openIntent)
-                .addAction(0, context.getString(R.string.feedback_spam), spamPending)
-                .addAction(0, context.getString(R.string.feedback_not_spam), notSpamPending)
                 .setAutoCancel(true)
                 .setPriority(NotificationCompat.PRIORITY_LOW)
+        // Spam blocks the number, so Senior care's Hide block buttons leaves it off.
+        if (!hideBlock) builder.addAction(0, context.getString(R.string.feedback_spam), spamPending)
+        builder.addAction(0, context.getString(R.string.feedback_not_spam), notSpamPending)
         val watchReporters = SpamHeuristics.communityWatchReporterCount(context, number)
         if (watchReporters >= SpamHeuristics.COMMUNITY_WATCH_MIN_REPORTERS) {
             val label =
@@ -1270,6 +1275,7 @@ object NotificationHelper {
     fun notifyRepeatedUrgentAllowed(
         context: Context,
         number: String,
+        hideBlock: Boolean = false,
     ) {
         val digits = filterAsciiDigitsLast(number, 10)
         if (digits.length < 7) return
@@ -1323,8 +1329,10 @@ object NotificationHelper {
                 ).setContentIntent(openIntent)
                 .setAutoCancel(true)
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-                .addAction(android.R.drawable.ic_menu_close_clear_cancel, context.getString(R.string.notif_action_block_forever), blockIntent)
-                .addAction(android.R.drawable.ic_menu_save, context.getString(R.string.notif_repeated_urgent_action_safe), safeIntent)
+        if (!hideBlock) {
+            builder.addAction(android.R.drawable.ic_menu_close_clear_cancel, context.getString(R.string.notif_action_block_forever), blockIntent)
+        }
+        builder.addAction(android.R.drawable.ic_menu_save, context.getString(R.string.notif_repeated_urgent_action_safe), safeIntent)
 
         safeNotify(context, nid, builder)
     }

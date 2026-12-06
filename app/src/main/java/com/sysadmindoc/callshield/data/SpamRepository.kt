@@ -250,6 +250,9 @@ class SpamRepository(
         val KEY_SENIOR_SPEAK_CALLER = booleanPreferencesKey("senior_speak_caller")
         val KEY_SENIOR_STRONG_VIBRATION = booleanPreferencesKey("senior_strong_vibration")
 
+        /** Senior care: quick Block actions stay off the screens and notifications until revealed. */
+        val KEY_SENIOR_HIDE_BLOCK_BUTTONS = booleanPreferencesKey("senior_hide_block_buttons")
+
         // "Expecting a call": unknown callers ring until this wall-clock time (0 = off).
         val KEY_EXPECTING_CALL_UNTIL = longPreferencesKey("expecting_call_until")
 

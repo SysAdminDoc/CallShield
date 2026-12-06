@@ -30,6 +30,7 @@ import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.permissions.CallShieldPermissions
 import com.sysadmindoc.callshield.ui.MainViewModel
 import com.sysadmindoc.callshield.ui.rememberPermissionRequest
+import com.sysadmindoc.callshield.ui.rememberSettingsPinGuard
 import com.sysadmindoc.callshield.ui.theme.*
 import com.sysadmindoc.callshield.util.startActivitySafely
 import com.sysadmindoc.callshield.data.SeniorCareSettings as Aids
@@ -62,6 +63,9 @@ internal fun SeniorCareSettings(
     val requestCallerAccess =
         rememberPermissionRequest(R.string.settings_senior_allow_in_app_info) { access = SeniorAccess.read(context) }
     val update: ((Aids) -> Aids) -> Unit = { change -> viewModel.updateSeniorCare(change) }
+    // Bringing the Block buttons back asks for the Settings PIN when one is set,
+    // whether that's this switch or the master switch while it's on.
+    val pinGuard = rememberSettingsPinGuard(viewModel)
 
     SettingsCard(stringResource(R.string.settings_senior_care)) {
         SettingsToggle(
@@ -69,8 +73,7 @@ internal fun SeniorCareSettings(
             stringResource(R.string.settings_senior_care_toggle_desc),
             Icons.Default.Elderly,
             aids.enabled,
-            onCheckedChange = viewModel::setSeniorCare,
-        )
+        ) { on -> if (!on && aids.hidesBlockButtons) pinGuard { viewModel.setSeniorCare(false) } else viewModel.setSeniorCare(on) }
         if (!aids.enabled) return@SettingsCard
         Text(
             stringResource(R.string.settings_senior_dnd_note),
@@ -99,6 +102,12 @@ internal fun SeniorCareSettings(
             Icons.Default.FlashlightOn,
             aids.flashAlerts,
         ) { on -> update { it.copy(flashAlerts = on) } }
+        SettingsToggle(
+            stringResource(R.string.settings_senior_hide_block_buttons),
+            stringResource(R.string.settings_senior_hide_block_buttons_desc),
+            Icons.Default.VisibilityOff,
+            aids.hideBlockButtons,
+        ) { on -> if (on) update { it.copy(hideBlockButtons = true) } else pinGuard { update { it.copy(hideBlockButtons = false) } } }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             // Android's own screen and camera flash for notifications lives under
             // Accessibility, with no public action that opens it directly.

@@ -705,6 +705,8 @@
     <string name="settings_senior_speak_caller_desc">Speaks the contact\'s name while the phone rings, or says the caller is unknown or possible spam. It plays on the speaker and any headset in the phone\'s language, and stops when the call is answered or silenced.</string>
     <string name="settings_senior_strong_vibration">Strong vibration</string>
     <string name="settings_senior_strong_vibration_desc">A long, heavy buzz while the phone rings and with each reminder. Silent mode and Android\'s vibration settings can still turn it off.</string>
+    <string name="settings_senior_hide_block_buttons">Hide block buttons</string>
+    <string name="settings_senior_hide_block_buttons_desc">Takes Block off notifications and call screens, so a caller isn\'t blocked by mistake. Unblock and Not spam stay, and Show block buttons brings Block back for 30 seconds.</string>
     <string name="settings_senior_flash">Flash the light</string>
     <string name="settings_senior_flash_desc">Blinks the camera light while the phone rings and with each reminder. If another app is using the light, it\'s left alone.</string>
     <string name="settings_senior_flash_notifications">Android flash notifications</string>
@@ -1998,6 +2000,7 @@
     <string name="post_call_duration_long">Over 2 minutes</string>
     <string name="post_call_duration_unknown">Duration unavailable</string>
     <string name="post_call_mark_spam">Mark spam &amp; block</string>
+    <string name="show_block_buttons">Show block buttons</string>
     <string name="post_call_call_back">Call back</string>
     <string name="post_call_add_contact">Add to contacts</string>
     <string name="post_call_done">Not now</string>

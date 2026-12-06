@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.CallRingTimes
 import com.sysadmindoc.callshield.data.CallerDisplayName
@@ -50,6 +51,7 @@ import com.sysadmindoc.callshield.data.PhoneFormatter
 import com.sysadmindoc.callshield.data.SpamRepository
 import com.sysadmindoc.callshield.permissions.CallShieldPermissions
 import com.sysadmindoc.callshield.service.CallTimingLog
+import com.sysadmindoc.callshield.ui.BlockButtons
 import com.sysadmindoc.callshield.ui.MainViewModel
 import com.sysadmindoc.callshield.ui.NumberSelectionBar
 import com.sysadmindoc.callshield.ui.SelectableRow
@@ -60,6 +62,7 @@ import com.sysadmindoc.callshield.ui.applySelectionAction
 import com.sysadmindoc.callshield.ui.applyTemporaryDecision
 import com.sysadmindoc.callshield.ui.expandableStateSemantics
 import com.sysadmindoc.callshield.ui.friendlyMatchReasonLabel
+import com.sysadmindoc.callshield.ui.rememberBlockButtons
 import com.sysadmindoc.callshield.ui.rememberHomeRegion
 import com.sysadmindoc.callshield.ui.rememberNumberPlaceLine
 import com.sysadmindoc.callshield.ui.rememberTemporaryDecisionDurations
@@ -175,6 +178,8 @@ fun RecentCallsScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
     val snackbarHost = remember { SnackbarHostState() }
+    val seniorCare by viewModel.seniorCare.collectAsStateWithLifecycle()
+    val blockButtons = rememberBlockButtons(seniorCare.hidesBlockButtons)
     var calls by remember { mutableStateOf<List<RecentCall>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
     var refreshing by remember { mutableStateOf(false) }
@@ -523,6 +528,7 @@ fun RecentCallsScreen(
                                         }
                                     },
                                     onSelect = { togglePicked(call.number) },
+                                    blockButtons = blockButtons,
                                 )
                             }
                         }
@@ -536,6 +542,7 @@ fun RecentCallsScreen(
                 onCancel = { selectedNumbers = emptySet() },
                 onAction = ::applyToPicked,
                 modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                blockButtons = blockButtons,
             )
         }
         SnackbarHost(snackbarHost, modifier = Modifier.align(Alignment.BottomCenter))
@@ -556,6 +563,7 @@ fun RecentCallItem(
     onTemporaryAllow: (TemporaryDecisionDuration) -> Unit,
     onTemporaryBlock: (TemporaryDecisionDuration) -> Unit,
     onSelect: (() -> Unit)? = null,
+    blockButtons: BlockButtons = BlockButtons.Shown,
 ) {
     val context = LocalContext.current
     val dateFormat = remember(context) { localizedDateTimeFormat(context, withSeconds = true) }
@@ -780,13 +788,21 @@ fun RecentCallItem(
                             durations = temporaryDurations,
                             onSelect = onTemporaryAllow,
                         )
-                        TemporaryDecisionMenu(
-                            label = stringResource(R.string.temporary_decision_block),
-                            icon = Icons.Default.Block,
-                            color = CatYellow,
-                            durations = temporaryDurations,
-                            onSelect = onTemporaryBlock,
-                        )
+                        if (blockButtons.visible) {
+                            TemporaryDecisionMenu(
+                                label = stringResource(R.string.temporary_decision_block),
+                                icon = Icons.Default.Block,
+                                color = CatYellow,
+                                durations = temporaryDurations,
+                                onSelect = onTemporaryBlock,
+                            )
+                        } else {
+                            RecentActionButton(
+                                icon = Icons.Default.Visibility,
+                                label = stringResource(R.string.show_block_buttons),
+                                color = CatYellow,
+                            ) { blockButtons.reveal() }
+                        }
                     }
                 }
             }

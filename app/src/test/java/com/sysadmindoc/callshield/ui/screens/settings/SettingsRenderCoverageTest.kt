@@ -97,6 +97,7 @@ class SettingsRenderCoverageTest {
             "KEY_SENIOR_FLASH" to Control(Tab.BASIC, R.string.settings_senior_flash),
             "KEY_SENIOR_SPEAK_CALLER" to Control(Tab.BASIC, R.string.settings_senior_speak_caller),
             "KEY_SENIOR_STRONG_VIBRATION" to Control(Tab.BASIC, R.string.settings_senior_strong_vibration),
+            "KEY_SENIOR_HIDE_BLOCK_BUTTONS" to Control(Tab.BASIC, R.string.settings_senior_hide_block_buttons),
             "KEY_TIME_BLOCK" to Control(Tab.ADVANCED, R.string.settings_quiet_hours_toggle),
             "KEY_TIME_BLOCK_START" to Control(Tab.ADVANCED, R.string.settings_time_start),
             "KEY_TIME_BLOCK_END" to Control(Tab.ADVANCED, R.string.settings_time_end),

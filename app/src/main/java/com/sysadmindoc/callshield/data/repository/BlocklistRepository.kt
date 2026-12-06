@@ -509,8 +509,12 @@ class BlocklistRepository(
             smsBody,
             databaseRowSource(number, matchReason),
             callerNameFor(number),
+            hidesBlockButtons(),
         )
     }
+
+    /** Senior care's Hide block buttons, read after the call or text was already answered. */
+    private suspend fun hidesBlockButtons(): Boolean = settingsRepository.seniorCare.first().hidesBlockButtons
 
     /** The name a blocked alert shows: the contact's, else the private one (see [CallerDisplayName]). */
     private suspend fun callerNameFor(number: String): String? =
@@ -752,6 +756,7 @@ class BlocklistRepository(
                         smsBody = pendingLog.smsBody,
                         rowSource = databaseRowSource(pendingLog.number, pendingLog.matchReason),
                         callerName = callerNameFor(pendingLog.number),
+                        hideBlock = hidesBlockButtons(),
                     )
                 }
                 consumed++

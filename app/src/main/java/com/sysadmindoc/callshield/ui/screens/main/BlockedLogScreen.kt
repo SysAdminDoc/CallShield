@@ -53,10 +53,12 @@ import com.sysadmindoc.callshield.data.model.BlockedCall
 import com.sysadmindoc.callshield.domain.model.BlockReasonCode
 import com.sysadmindoc.callshield.domain.model.BlockReasonGroup
 import com.sysadmindoc.callshield.domain.model.LogFilter
+import com.sysadmindoc.callshield.ui.BlockButtons
 import com.sysadmindoc.callshield.ui.MainViewModel
 import com.sysadmindoc.callshield.ui.NumberSelectionBar
 import com.sysadmindoc.callshield.ui.SelectableRow
 import com.sysadmindoc.callshield.ui.SelectionAction
+import com.sysadmindoc.callshield.ui.ShowBlockButtonsIcon
 import com.sysadmindoc.callshield.ui.TemporaryDecisionDuration
 import com.sysadmindoc.callshield.ui.TemporaryDecisionMenu
 import com.sysadmindoc.callshield.ui.accessibleSwipeActions
@@ -68,6 +70,7 @@ import com.sysadmindoc.callshield.ui.expandableStateSemantics
 import com.sysadmindoc.callshield.ui.firstPageFailed
 import com.sysadmindoc.callshield.ui.friendlyMatchReasonLabel
 import com.sysadmindoc.callshield.ui.isStaleFor
+import com.sysadmindoc.callshield.ui.rememberBlockButtons
 import com.sysadmindoc.callshield.ui.rememberHomeRegion
 import com.sysadmindoc.callshield.ui.rememberNumberPlaceLine
 import com.sysadmindoc.callshield.ui.rememberTemporaryDecisionDurations
@@ -91,6 +94,8 @@ fun BlockedLogScreen(
     val dateFormat = remember(context) { localizedDateTimeFormat(context) }
     val logCount by viewModel.logCount.collectAsStateWithLifecycle()
     val privateNames by viewModel.privateNames.collectAsStateWithLifecycle()
+    val seniorCare by viewModel.seniorCare.collectAsStateWithLifecycle()
+    val blockButtons = rememberBlockButtons(seniorCare.hidesBlockButtons)
     val availableReasonCodes by viewModel.logReasonCodes.collectAsStateWithLifecycle()
     var filterMode by rememberSaveable { mutableIntStateOf(0) }
     var selectedReasonCodeWire by rememberSaveable { mutableStateOf("") }
@@ -204,6 +209,7 @@ fun BlockedLogScreen(
                     onCancel = { selectedNumbers = emptySet() },
                     onAction = ::applyToPicked,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                    blockButtons = blockButtons,
                 )
             }
         },
@@ -411,6 +417,7 @@ fun BlockedLogScreen(
                         selecting = selecting,
                         selectedNumbers = selectedNumbers,
                         onSelect = ::togglePicked,
+                        blockButtons = blockButtons,
                     )
                 }
             } else if (firstPageFailed(activeRefreshState, stale, activeItemCount)) {
@@ -486,6 +493,7 @@ fun BlockedLogScreen(
                                 onTap = { viewModel.openNumberDetail(call.number) },
                                 onBlock = { viewModel.blockNumber(call.number) },
                                 onSelect = { togglePicked(call.number) },
+                                blockButtons = blockButtons,
                             )
                         }
                     }
@@ -564,15 +572,20 @@ fun BlockedLogScreen(
                                 }
                             }
 
+                            // With Senior care hiding Block, neither TalkBack nor a swipe offers it.
                             val swipeActions =
-                                listOf(
+                                listOfNotNull(
                                     CustomAccessibilityAction(deleteActionLabel) {
                                         deleteEntryWithUndo()
                                         true
                                     },
-                                    CustomAccessibilityAction(blockActionLabel) {
-                                        blockEntryWithUndo()
-                                        true
+                                    if (blockButtons.visible) {
+                                        CustomAccessibilityAction(blockActionLabel) {
+                                            blockEntryWithUndo()
+                                            true
+                                        }
+                                    } else {
+                                        null
                                     },
                                 )
                             LaunchedEffect(dismissState.currentValue) {
@@ -615,6 +628,7 @@ fun BlockedLogScreen(
                                 SwipeToDismissBox(
                                     state = dismissState,
                                     modifier = Modifier.accessibleSwipeActions(swipeActions),
+                                    enableDismissFromStartToEnd = blockButtons.visible,
                                     backgroundContent = {
                                         val direction = dismissState.dismissDirection
                                         val color =
@@ -654,6 +668,7 @@ fun BlockedLogScreen(
                                         onTemporaryAllow = { temporaryDecision(call.number, allow = true, duration = it) },
                                         onTemporaryBlock = { temporaryDecision(call.number, allow = false, duration = it) },
                                         onSelect = { togglePicked(call.number) },
+                                        blockButtons = blockButtons,
                                     )
                                 }
                             }
@@ -700,6 +715,7 @@ fun BlockedCallItem(
     onTemporaryAllow: (TemporaryDecisionDuration) -> Unit,
     onTemporaryBlock: (TemporaryDecisionDuration) -> Unit,
     onSelect: () -> Unit,
+    blockButtons: BlockButtons = BlockButtons.Shown,
 ) {
     val context = LocalContext.current
     val dateFormat = remember(context) { localizedDateTimeFormat(context, withSeconds = true) }
@@ -885,13 +901,19 @@ fun BlockedCallItem(
                         durations = temporaryDurations,
                         onSelect = onTemporaryAllow,
                     )
-                    TemporaryDecisionMenu(
-                        label = stringResource(R.string.temporary_decision_block),
-                        icon = Icons.Default.Block,
-                        color = CatYellow,
-                        durations = temporaryDurations,
-                        onSelect = onTemporaryBlock,
-                    )
+                    if (blockButtons.visible) {
+                        TemporaryDecisionMenu(
+                            label = stringResource(R.string.temporary_decision_block),
+                            icon = Icons.Default.Block,
+                            color = CatYellow,
+                            durations = temporaryDurations,
+                            onSelect = onTemporaryBlock,
+                        )
+                    } else {
+                        SmallActionButton(Icons.Default.Visibility, stringResource(R.string.show_block_buttons), CatYellow) {
+                            blockButtons.reveal()
+                        }
+                    }
                 }
             }
         }
@@ -937,6 +959,7 @@ fun GroupedCallItem(
     onTap: () -> Unit,
     onBlock: () -> Unit,
     onSelect: (() -> Unit)? = null,
+    blockButtons: BlockButtons = BlockButtons.Shown,
 ) {
     val homeRegion = rememberHomeRegion()
     val location = rememberCallerPlace(call.number, homeRegion, call.isCall)
@@ -1012,8 +1035,12 @@ fun GroupedCallItem(
                     )
                 }
             }
-            IconButton(onClick = onBlock) {
-                Icon(Icons.Default.Block, stringResource(R.string.cd_block), tint = CatYellow)
+            if (blockButtons.visible) {
+                IconButton(onClick = onBlock) {
+                    Icon(Icons.Default.Block, stringResource(R.string.cd_block), tint = CatYellow)
+                }
+            } else {
+                ShowBlockButtonsIcon(blockButtons, CatYellow)
             }
         }
     }
@@ -1027,6 +1054,7 @@ private fun LogSearchResultsList(
     selecting: Boolean,
     selectedNumbers: Set<String>,
     onSelect: (number: String) -> Unit,
+    blockButtons: BlockButtons,
 ) {
     val privateNames by viewModel.privateNames.collectAsStateWithLifecycle()
     LazyColumn(
@@ -1048,6 +1076,7 @@ private fun LogSearchResultsList(
                     onTemporaryAllow = { onTemporaryDecision(call.number, true, it) },
                     onTemporaryBlock = { onTemporaryDecision(call.number, false, it) },
                     onSelect = { onSelect(call.number) },
+                    blockButtons = blockButtons,
                 )
             }
         }

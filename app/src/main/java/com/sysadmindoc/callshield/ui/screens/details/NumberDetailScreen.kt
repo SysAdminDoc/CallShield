@@ -44,9 +44,11 @@ import com.sysadmindoc.callshield.domain.model.BlockReasonCode
 import com.sysadmindoc.callshield.domain.model.SpamCheckResult
 import com.sysadmindoc.callshield.service.NotificationHelper
 import com.sysadmindoc.callshield.ui.MainViewModel
+import com.sysadmindoc.callshield.ui.ShowBlockButtonsButton
 import com.sysadmindoc.callshield.ui.areaCodeBlock
 import com.sysadmindoc.callshield.ui.blockAreaCodeWithUndo
 import com.sysadmindoc.callshield.ui.friendlyMatchReasonLabel
+import com.sysadmindoc.callshield.ui.rememberBlockButtons
 import com.sysadmindoc.callshield.ui.rememberHomeRegion
 import com.sysadmindoc.callshield.ui.rememberNumberPlace
 import com.sysadmindoc.callshield.ui.rememberPredictiveBack
@@ -81,6 +83,8 @@ fun NumberDetailScreen(
         remember(number) { viewModel.observeSpamNumber(number) }
             .collectAsStateWithLifecycle(initialValue = null)
     val userBlocked by viewModel.userBlockedNumbers.collectAsStateWithLifecycle()
+    val seniorCare by viewModel.seniorCare.collectAsStateWithLifecycle()
+    val blockButtons = rememberBlockButtons(seniorCare.hidesBlockButtons)
 
     val forms = remember(number) { viewModel.lookupForms(number) }
     val isBlocked = userBlocked.any { it.number in forms }
@@ -343,25 +347,29 @@ fun NumberDetailScreen(
                     SectionHeader(stringResource(R.string.detail_take_action), CatGreen)
                     Text(stringResource(R.string.detail_take_action_desc), style = MaterialTheme.typography.bodySmall, color = CatSubtext)
                     // Block gets a row of its own: three weighted buttons broke "Report"
-                    // and "Unblock" mid-word on 360dp phones.
-                    PremiumActionButton(
-                        label = stringResource(if (isBlocked) R.string.detail_unblock else R.string.detail_block),
-                        icon = if (isBlocked) Icons.Default.CheckCircle else Icons.Default.Block,
-                        color = CatRed,
-                        onClick = {
-                            if (isBlocked) {
-                                // By number, so a block saved in another spelling of it goes too.
-                                viewModel.unblockByNumber(number)
-                                hapticTick(context)
-                                Toast.makeText(context, numberUnblockedMessage, Toast.LENGTH_SHORT).show()
-                            } else {
-                                viewModel.blockNumber(number, "spam", blockedFromDetail)
-                                hapticConfirm(context)
-                                Toast.makeText(context, numberBlockedMessage, Toast.LENGTH_SHORT).show()
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                    // and "Unblock" mid-word on 360dp phones. Unblock never hides.
+                    if (isBlocked || blockButtons.visible) {
+                        PremiumActionButton(
+                            label = stringResource(if (isBlocked) R.string.detail_unblock else R.string.detail_block),
+                            icon = if (isBlocked) Icons.Default.CheckCircle else Icons.Default.Block,
+                            color = CatRed,
+                            onClick = {
+                                if (isBlocked) {
+                                    // By number, so a block saved in another spelling of it goes too.
+                                    viewModel.unblockByNumber(number)
+                                    hapticTick(context)
+                                    Toast.makeText(context, numberUnblockedMessage, Toast.LENGTH_SHORT).show()
+                                } else {
+                                    viewModel.blockNumber(number, "spam", blockedFromDetail)
+                                    hapticConfirm(context)
+                                    Toast.makeText(context, numberBlockedMessage, Toast.LENGTH_SHORT).show()
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    } else {
+                        ShowBlockButtonsButton(blockButtons, CatRed, Modifier.fillMaxWidth())
+                    }
                     NumberReportActions(
                         note = reportNote,
                         onReport = {
@@ -377,7 +385,7 @@ fun NumberDetailScreen(
                         },
                         onReportOnGitHub = { context.launchViewUrlSafely(reportIssueUrl) },
                     )
-                    if (blockableAreaCode != null) {
+                    if (blockableAreaCode != null && blockButtons.visible) {
                         PremiumActionButton(
                             label = stringResource(R.string.detail_block_area_code, blockableAreaCode.label),
                             icon = Icons.Default.FilterAlt,
@@ -396,6 +404,9 @@ fun NumberDetailScreen(
                             modifier = Modifier.fillMaxWidth(),
                             outlined = true,
                         )
+                    } else if (blockableAreaCode != null && isBlocked) {
+                        // Unblock took Block's place above, so the area code block needs its own way back.
+                        ShowBlockButtonsButton(blockButtons, CatYellow, Modifier.fillMaxWidth())
                     }
                     if (canMarkInboundOnly || inboundOnlyMark != null) {
                         PremiumActionButton(

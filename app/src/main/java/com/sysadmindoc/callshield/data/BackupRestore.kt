@@ -276,6 +276,7 @@ object BackupRestore {
         val flashAlerts: Boolean = false,
         val speakCaller: Boolean = false,
         val strongVibration: Boolean = false,
+        val hideBlockButtons: Boolean = false,
     ) {
         fun toSettings(): SeniorCareSettings =
             SeniorCareSettings(
@@ -290,6 +291,7 @@ object BackupRestore {
                 flashAlerts = flashAlerts,
                 speakCaller = speakCaller,
                 strongVibration = strongVibration,
+                hideBlockButtons = hideBlockButtons,
             ).sanitized()
 
         companion object {
@@ -307,6 +309,7 @@ object BackupRestore {
                         flashAlerts = flashAlerts,
                         speakCaller = speakCaller,
                         strongVibration = strongVibration,
+                        hideBlockButtons = hideBlockButtons,
                     )
                 }
         }
