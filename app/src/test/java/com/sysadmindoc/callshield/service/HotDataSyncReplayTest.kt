@@ -196,6 +196,24 @@ class HotDataSyncReplayTest {
     }
 
     @Test
+    fun `a refresh that lands while the build-time copies are read keeps its data`() {
+        val fresh = CommunityWatchNumber("+33412345678", 3)
+        val stale = CommunityWatchNumber("+33498765432", 2)
+        feeds.bundledRanges = listOf("303555")
+        feeds.bundledWatch = HotFeedSnapshot(listOf(stale))
+        // The worker's refresh finishes while each build-time file is being read.
+        feeds.whileReadingRanges = { SpamHeuristics.updateHotRanges(listOf("212555")) }
+        feeds.whileReadingWatch = { SpamHeuristics.updateCommunityWatch(listOf(fresh)) }
+
+        runBlocking { HotDataSync.primeBundled(context, feeds, fixture.repository, fixture.dao) }
+
+        assertTrue(SpamHeuristics.isHotCampaignRange("+12125551234"))
+        assertFalse(SpamHeuristics.isHotCampaignRange("+13035551234"))
+        assertEquals(3, SpamHeuristics.communityWatchReporterCount(context, fresh.number))
+        assertEquals(0, SpamHeuristics.communityWatchReporterCount(context, stale.number))
+    }
+
+    @Test
     fun `a feed the publisher cleared doesn't ask for a refresh at every start`() {
         feeds.communityWatch = HotFeedSnapshot(emptyList(), explicitlyCleared = true, generatedAt = "2026-09-21T11:00:00+00:00")
         refresh()
@@ -276,6 +294,10 @@ class HotDataSyncReplayTest {
         /** What the build-time asset parses to; the network copy when null. */
         var bundledWatch: HotFeedSnapshot<List<CommunityWatchNumber>>? = null
         var watchOffline = false
+
+        /** Runs as the build-time file is parsed, standing in for a refresh landing mid-read. */
+        var whileReadingRanges: () -> Unit = {}
+        var whileReadingWatch: () -> Unit = {}
         private val quiet = HotFeedSnapshot(listOf("212555"), generatedAt = "2026-09-21T10:00:00+00:00")
 
         override suspend fun fetchHotList(
@@ -315,10 +337,10 @@ class HotDataSyncReplayTest {
 
         override fun parseHotListJson(body: String): List<HotNumber> = emptyList()
 
-        override fun parseHotRangesJson(body: String): List<String> = bundledRanges
+        override fun parseHotRangesJson(body: String): List<String> = bundledRanges.also { whileReadingRanges() }
 
         override fun parseSpamDomainsJson(body: String): List<String> = emptyList()
 
-        override fun parseCommunityWatchSnapshotJson(body: String): HotFeedSnapshot<List<CommunityWatchNumber>> = bundledWatch ?: communityWatch
+        override fun parseCommunityWatchSnapshotJson(body: String): HotFeedSnapshot<List<CommunityWatchNumber>> = (bundledWatch ?: communityWatch).also { whileReadingWatch() }
     }
 }

@@ -42,6 +42,7 @@ All notable changes to CallShield will be documented in this file.
 - Spanish, Brazilian Portuguese, Turkish and Simplified Chinese cover all of the new settings.
 - Brazilian Portuguese says "número" or "quem liga" now. It used "chamador" in about 60 places, which doesn't read naturally in Brazil.
 - A text from a telemarketing range you switched on no longer says the range is set to be blocked. Texts are only flagged.
+- A hot list refresh that finishes while CallShield is starting up keeps what it downloaded now. The older copy built into the app could replace it until the next refresh, up to 30 minutes later.
 - Database v70 holds 51,673 numbers, with FCC complaints through December 5, FTC complaints through November 16 and the report queue merged in.
 
 ## v1.14.0 (2026-11-16)

@@ -164,7 +164,9 @@ internal object HotDataSync {
             // Gate every store on emptiness, not just the hot list below. WorkManager
             // can run an overdue HotListSyncWorker in-process right after startup, so
             // an ungated write here can land after its fresh data and replace it with
-            // the build-time snapshot until the next 30-minute cycle.
+            // the build-time snapshot until the next 30-minute cycle. Each store is
+            // checked again after its build-time file is read, the way the kept copy
+            // is, since that refresh can land during the read.
             bootstrap(
                 HOT_RANGES_FEED,
                 { dependencies.spamHeuristics.hasHotRanges() },
@@ -172,7 +174,10 @@ internal object HotDataSync {
             ) {
                 val bundledRanges = loadBundledHotRanges(appContext, source)
                 val ranges = sanitizeHotRanges(bundledRanges.data)
-                if (bundledRanges.resolved && shouldApplyFeed(ranges, bundledRanges.explicitlyCleared)) {
+                if (bundledRanges.resolved &&
+                    shouldApplyFeed(ranges, bundledRanges.explicitlyCleared) &&
+                    !dependencies.spamHeuristics.hasHotRanges()
+                ) {
                     dependencies.spamHeuristics.updateHotRanges(ranges)
                 }
             }
@@ -184,7 +189,10 @@ internal object HotDataSync {
             ) {
                 val bundledDomains = loadBundledSpamDomains(appContext, source)
                 val domains = sanitizeSpamDomains(bundledDomains.data)
-                if (bundledDomains.resolved && shouldApplyFeed(domains, bundledDomains.explicitlyCleared)) {
+                if (bundledDomains.resolved &&
+                    shouldApplyFeed(domains, bundledDomains.explicitlyCleared) &&
+                    !dependencies.smsContentAnalyzer.hasSpamDomains()
+                ) {
                     dependencies.smsContentAnalyzer.updateSpamDomains(domains)
                 }
             }
@@ -196,7 +204,10 @@ internal object HotDataSync {
             ) {
                 val bundledWatch = loadBundledCommunityWatch(appContext, source)
                 val watchNumbers = sanitizeCommunityWatch(bundledWatch.data)
-                if (bundledWatch.resolved && shouldApplyFeed(watchNumbers, bundledWatch.explicitlyCleared)) {
+                if (bundledWatch.resolved &&
+                    shouldApplyFeed(watchNumbers, bundledWatch.explicitlyCleared) &&
+                    !dependencies.spamHeuristics.hasCommunityWatch()
+                ) {
                     dependencies.spamHeuristics.updateCommunityWatch(watchNumbers)
                 }
             }
