@@ -4832,6 +4832,66 @@
       ]
     },
     {
+      "number": "+18172004915",
+      "type": "robocall",
+      "reports": 3,
+      "first_seen": "2026-11-13",
+      "last_seen": "2026-11-18",
+      "description": "FTC caller ID: Dropped call or no message; FCC caller_id: Unwanted Calls (Text Message); FCC callback_business: Unwanted Calls (Text Message)",
+      "complaint_role": "caller_id",
+      "spoof_signal": "unverified_originating_number",
+      "evidence": [
+        {
+          "source_id": "fcc_complaints",
+          "evidence_type": "unverified_complaint",
+          "license": "US government public data",
+          "attribution": "US Federal Communications Commission unwanted calls dataset",
+          "first_seen": "2026-11-17",
+          "last_seen": "2026-11-17",
+          "retrieved_at": "2026-12-06T00:01:45+00:00",
+          "geography": "US",
+          "confidence_tier": "unverified",
+          "parser_version": "fcc-v3",
+          "expires_at_epoch_ms": 1828051305000,
+          "complaint_role": "callback_business",
+          "spoof_signal": "callback_number_only"
+        },
+        {
+          "source_id": "fcc_complaints",
+          "evidence_type": "unverified_complaint",
+          "license": "US government public data",
+          "attribution": "US Federal Communications Commission unwanted calls dataset",
+          "first_seen": "2026-11-18",
+          "last_seen": "2026-11-18",
+          "retrieved_at": "2026-12-06T00:01:45+00:00",
+          "geography": "US",
+          "confidence_tier": "unverified",
+          "parser_version": "fcc-v3",
+          "expires_at_epoch_ms": 1828051305000,
+          "complaint_role": "caller_id",
+          "spoof_signal": "unverified_caller_id"
+        },
+        {
+          "source_id": "ftc_complaints",
+          "evidence_type": "unverified_complaint",
+          "license": "US government public data",
+          "attribution": "US Federal Trade Commission Do Not Call complaints",
+          "first_seen": "2026-11-13",
+          "last_seen": "2026-11-13",
+          "retrieved_at": "2026-12-06T00:01:45+00:00",
+          "geography": "US",
+          "confidence_tier": "unverified",
+          "parser_version": "ftc-v3",
+          "expires_at_epoch_ms": 1828051305000,
+          "complaint_role": "caller_id",
+          "spoof_signal": "unverified_originating_number"
+        }
+      ],
+      "sources": [
+        "legacy_import"
+      ]
+    },
+    {
       "number": "+18172419680",
       "type": "robocall",
       "reports": 3,
@@ -5205,6 +5265,51 @@
           "parser_version": "legacy-v1",
           "expires_at_epoch_ms": 2105481600000
         }
+      ]
+    },
+    {
+      "number": "+18447774457",
+      "type": "robocall",
+      "reports": 2,
+      "first_seen": "2026-11-16",
+      "last_seen": "2026-11-16",
+      "description": "FTC caller ID: Reducing your debt (credit cards, mortgage, student loans); FCC callback_business: Unwanted Calls (Prerecorded Voice)",
+      "complaint_role": "caller_id",
+      "spoof_signal": "unverified_originating_number",
+      "evidence": [
+        {
+          "source_id": "fcc_complaints",
+          "evidence_type": "unverified_complaint",
+          "license": "US government public data",
+          "attribution": "US Federal Communications Commission unwanted calls dataset",
+          "first_seen": "2026-11-16",
+          "last_seen": "2026-11-16",
+          "retrieved_at": "2026-12-06T00:01:45+00:00",
+          "geography": "US",
+          "confidence_tier": "unverified",
+          "parser_version": "fcc-v3",
+          "expires_at_epoch_ms": 1828051305000,
+          "complaint_role": "callback_business",
+          "spoof_signal": "callback_number_only"
+        },
+        {
+          "source_id": "ftc_complaints",
+          "evidence_type": "unverified_complaint",
+          "license": "US government public data",
+          "attribution": "US Federal Trade Commission Do Not Call complaints",
+          "first_seen": "2026-11-16",
+          "last_seen": "2026-11-16",
+          "retrieved_at": "2026-12-06T00:01:45+00:00",
+          "geography": "US",
+          "confidence_tier": "unverified",
+          "parser_version": "ftc-v3",
+          "expires_at_epoch_ms": 1828051305000,
+          "complaint_role": "caller_id",
+          "spoof_signal": "unverified_originating_number"
+        }
+      ],
+      "sources": [
+        "legacy_import"
       ]
     },
     {
@@ -6602,46 +6707,6 @@
   ],
   "prefixes": [
     {
-      "prefix": "+33214659",
-      "type": "telemarketer",
-      "description": "Saracroche: Iagility",
-      "evidence": [
-        {
-          "source_id": "saracroche_prefixes",
-          "evidence_type": "curated_range",
-          "license": "CC BY-NC-SA",
-          "attribution": "Saracroche French telemarketing range list",
-          "first_seen": "",
-          "last_seen": "",
-          "retrieved_at": "2026-11-16T01:23:34+00:00",
-          "geography": "FR",
-          "confidence_tier": "curated",
-          "parser_version": "saracroche-v2",
-          "expires_at_epoch_ms": 1802568214000
-        }
-      ]
-    },
-    {
-      "prefix": "+3336706",
-      "type": "telemarketer",
-      "description": "Saracroche: Foliateam operateur",
-      "evidence": [
-        {
-          "source_id": "saracroche_prefixes",
-          "evidence_type": "curated_range",
-          "license": "CC BY-NC-SA",
-          "attribution": "Saracroche French telemarketing range list",
-          "first_seen": "",
-          "last_seen": "",
-          "retrieved_at": "2026-11-16T01:23:34+00:00",
-          "geography": "FR",
-          "confidence_tier": "curated",
-          "parser_version": "saracroche-v2",
-          "expires_at_epoch_ms": 1802568214000
-        }
-      ]
-    },
-    {
       "prefix": "+33974964",
       "type": "telemarketer",
       "description": "Saracroche: Spartel services",
@@ -6653,11 +6718,11 @@
           "attribution": "Saracroche French telemarketing range list",
           "first_seen": "",
           "last_seen": "",
-          "retrieved_at": "2026-11-16T01:23:34+00:00",
+          "retrieved_at": "2026-12-06T00:01:45+00:00",
           "geography": "FR",
           "confidence_tier": "curated",
           "parser_version": "saracroche-v2",
-          "expires_at_epoch_ms": 1802568214000
+          "expires_at_epoch_ms": 1804291305000
         }
       ]
     }

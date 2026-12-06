@@ -5696,26 +5696,6 @@
   ],
   "prefixes": [
     {
-      "prefix": "+33214658",
-      "type": "telemarketer",
-      "description": "Saracroche: Iagility",
-      "evidence": [
-        {
-          "source_id": "saracroche_prefixes",
-          "evidence_type": "curated_range",
-          "license": "CC BY-NC-SA",
-          "attribution": "Saracroche French telemarketing range list",
-          "first_seen": "",
-          "last_seen": "",
-          "retrieved_at": "2026-11-16T01:23:34+00:00",
-          "geography": "FR",
-          "confidence_tier": "curated",
-          "parser_version": "saracroche-v2",
-          "expires_at_epoch_ms": 1802568214000
-        }
-      ]
-    },
-    {
       "prefix": "+33594952",
       "type": "telemarketer",
       "description": "Saracroche: Kav El International",
@@ -5727,11 +5707,11 @@
           "attribution": "Saracroche French telemarketing range list",
           "first_seen": "",
           "last_seen": "",
-          "retrieved_at": "2026-11-16T01:23:34+00:00",
+          "retrieved_at": "2026-12-06T00:01:45+00:00",
           "geography": "FR",
           "confidence_tier": "curated",
           "parser_version": "saracroche-v2",
-          "expires_at_epoch_ms": 1802568214000
+          "expires_at_epoch_ms": 1804291305000
         }
       ]
     },
@@ -5747,18 +5727,18 @@
           "attribution": "Saracroche French telemarketing range list",
           "first_seen": "",
           "last_seen": "",
-          "retrieved_at": "2026-11-16T01:23:34+00:00",
+          "retrieved_at": "2026-12-06T00:01:45+00:00",
           "geography": "FR",
           "confidence_tier": "curated",
           "parser_version": "saracroche-v2",
-          "expires_at_epoch_ms": 1802568214000
+          "expires_at_epoch_ms": 1804291305000
         }
       ]
     },
     {
-      "prefix": "+3397062",
+      "prefix": "+33978476",
       "type": "telemarketer",
-      "description": "Saracroche: AVM Informatique",
+      "description": "Saracroche: Voip telecom",
       "evidence": [
         {
           "source_id": "saracroche_prefixes",
@@ -5767,11 +5747,11 @@
           "attribution": "Saracroche French telemarketing range list",
           "first_seen": "",
           "last_seen": "",
-          "retrieved_at": "2026-11-16T01:23:34+00:00",
+          "retrieved_at": "2026-12-06T00:01:45+00:00",
           "geography": "FR",
           "confidence_tier": "curated",
           "parser_version": "saracroche-v2",
-          "expires_at_epoch_ms": 1802568214000
+          "expires_at_epoch_ms": 1804291305000
         }
       ]
     }

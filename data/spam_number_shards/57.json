@@ -4547,6 +4547,17 @@
       ]
     },
     {
+      "number": "+18337670509",
+      "type": "sms_spam",
+      "reports": 1,
+      "first_seen": "2026-12-05",
+      "last_seen": "2026-12-05",
+      "description": "Community reported",
+      "sources": [
+        "community"
+      ]
+    },
+    {
       "number": "+18445053328",
       "type": "robocall",
       "reports": 9,
@@ -4577,8 +4588,8 @@
       "type": "spam",
       "reports": 4,
       "first_seen": "2026-11-10",
-      "last_seen": "2026-11-10",
-      "description": "Community reported; FTC caller ID: No Subject Provided; FTC caller ID: Other",
+      "last_seen": "2026-11-13",
+      "description": "Community reported; FTC caller ID: No Subject Provided; FTC caller ID: Other; FTC caller ID: Reducing your debt (credit cards, mortgage, student loans)",
       "sources": [
         "community"
       ],
@@ -4588,13 +4599,13 @@
           "evidence_type": "unverified_complaint",
           "license": "US government public data",
           "attribution": "US Federal Trade Commission Do Not Call complaints",
-          "first_seen": "2026-11-10",
-          "last_seen": "2026-11-10",
-          "retrieved_at": "2026-11-16T01:23:34+00:00",
+          "first_seen": "2026-11-13",
+          "last_seen": "2026-11-13",
+          "retrieved_at": "2026-12-06T00:01:45+00:00",
           "geography": "US",
           "confidence_tier": "unverified",
           "parser_version": "ftc-v3",
-          "expires_at_epoch_ms": 1826328214000,
+          "expires_at_epoch_ms": 1828051305000,
           "complaint_role": "caller_id",
           "spoof_signal": "unverified_originating_number"
         },
@@ -5891,11 +5902,11 @@
           "attribution": "Saracroche French telemarketing range list",
           "first_seen": "",
           "last_seen": "",
-          "retrieved_at": "2026-11-16T01:23:34+00:00",
+          "retrieved_at": "2026-12-06T00:01:45+00:00",
           "geography": "FR",
           "confidence_tier": "curated",
           "parser_version": "saracroche-v2",
-          "expires_at_epoch_ms": 1802568214000
+          "expires_at_epoch_ms": 1804291305000
         }
       ]
     },
@@ -5911,11 +5922,31 @@
           "attribution": "Saracroche French telemarketing range list",
           "first_seen": "",
           "last_seen": "",
-          "retrieved_at": "2026-11-16T01:23:34+00:00",
+          "retrieved_at": "2026-12-06T00:01:45+00:00",
           "geography": "FR",
           "confidence_tier": "curated",
           "parser_version": "saracroche-v2",
-          "expires_at_epoch_ms": 1802568214000
+          "expires_at_epoch_ms": 1804291305000
+        }
+      ]
+    },
+    {
+      "prefix": "+3397512",
+      "type": "telemarketer",
+      "description": "Saracroche: Voip telecom",
+      "evidence": [
+        {
+          "source_id": "saracroche_prefixes",
+          "evidence_type": "curated_range",
+          "license": "CC BY-NC-SA",
+          "attribution": "Saracroche French telemarketing range list",
+          "first_seen": "",
+          "last_seen": "",
+          "retrieved_at": "2026-12-06T00:01:45+00:00",
+          "geography": "FR",
+          "confidence_tier": "curated",
+          "parser_version": "saracroche-v2",
+          "expires_at_epoch_ms": 1804291305000
         }
       ]
     }

@@ -3061,10 +3061,10 @@
     {
       "number": "+15717048760",
       "type": "robocall",
-      "reports": 4,
+      "reports": 6,
       "first_seen": "2026-11-12",
-      "last_seen": "2026-11-12",
-      "description": "FTC caller ID: Calls pretending to be government, businesses, or family and friends; FTC caller ID: Other; FCC callback_business: Unwanted Calls (Live Voice)",
+      "last_seen": "2026-11-13",
+      "description": "FTC caller ID: Calls pretending to be government, businesses, or family and friends; FTC caller ID: Other; FCC callback_business: Unwanted Calls (Live Voice); FTC caller ID: Reducing your debt (credit cards, mortgage, student loans); FTC caller ID: Calls pretending to be government, businesses, or family and friends",
       "complaint_role": "caller_id",
       "spoof_signal": "unverified_originating_number",
       "evidence": [
@@ -3088,13 +3088,13 @@
           "evidence_type": "unverified_complaint",
           "license": "US government public data",
           "attribution": "US Federal Trade Commission Do Not Call complaints",
-          "first_seen": "2026-11-12",
-          "last_seen": "2026-11-12",
-          "retrieved_at": "2026-11-16T01:23:34+00:00",
+          "first_seen": "2026-11-13",
+          "last_seen": "2026-11-13",
+          "retrieved_at": "2026-12-06T00:01:45+00:00",
           "geography": "US",
           "confidence_tier": "unverified",
           "parser_version": "ftc-v3",
-          "expires_at_epoch_ms": 1826328214000,
+          "expires_at_epoch_ms": 1828051305000,
           "complaint_role": "caller_id",
           "spoof_signal": "unverified_originating_number"
         }
@@ -6423,31 +6423,11 @@
           "attribution": "Saracroche French telemarketing range list",
           "first_seen": "",
           "last_seen": "",
-          "retrieved_at": "2026-11-16T01:23:34+00:00",
+          "retrieved_at": "2026-12-06T00:01:45+00:00",
           "geography": "FR",
           "confidence_tier": "curated",
           "parser_version": "saracroche-v2",
-          "expires_at_epoch_ms": 1802568214000
-        }
-      ]
-    },
-    {
-      "prefix": "+3344384",
-      "type": "telemarketer",
-      "description": "Saracroche: Foliateam operateur",
-      "evidence": [
-        {
-          "source_id": "saracroche_prefixes",
-          "evidence_type": "curated_range",
-          "license": "CC BY-NC-SA",
-          "attribution": "Saracroche French telemarketing range list",
-          "first_seen": "",
-          "last_seen": "",
-          "retrieved_at": "2026-11-16T01:23:34+00:00",
-          "geography": "FR",
-          "confidence_tier": "curated",
-          "parser_version": "saracroche-v2",
-          "expires_at_epoch_ms": 1802568214000
+          "expires_at_epoch_ms": 1804291305000
         }
       ]
     },
@@ -6463,11 +6443,11 @@
           "attribution": "Saracroche French telemarketing range list",
           "first_seen": "",
           "last_seen": "",
-          "retrieved_at": "2026-11-16T01:23:34+00:00",
+          "retrieved_at": "2026-12-06T00:01:45+00:00",
           "geography": "FR",
           "confidence_tier": "curated",
           "parser_version": "saracroche-v2",
-          "expires_at_epoch_ms": 1802568214000
+          "expires_at_epoch_ms": 1804291305000
         }
       ]
     },
@@ -6483,11 +6463,11 @@
           "attribution": "Saracroche French telemarketing range list",
           "first_seen": "",
           "last_seen": "",
-          "retrieved_at": "2026-11-16T01:23:34+00:00",
+          "retrieved_at": "2026-12-06T00:01:45+00:00",
           "geography": "FR",
           "confidence_tier": "curated",
           "parser_version": "saracroche-v2",
-          "expires_at_epoch_ms": 1802568214000
+          "expires_at_epoch_ms": 1804291305000
         }
       ]
     },
@@ -6503,11 +6483,11 @@
           "attribution": "Saracroche French telemarketing range list",
           "first_seen": "",
           "last_seen": "",
-          "retrieved_at": "2026-11-16T01:23:34+00:00",
+          "retrieved_at": "2026-12-06T00:01:45+00:00",
           "geography": "FR",
           "confidence_tier": "curated",
           "parser_version": "saracroche-v2",
-          "expires_at_epoch_ms": 1802568214000
+          "expires_at_epoch_ms": 1804291305000
         }
       ]
     }

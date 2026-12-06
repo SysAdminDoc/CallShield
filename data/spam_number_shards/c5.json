@@ -5427,6 +5427,17 @@
       ]
     },
     {
+      "number": "+18443611964",
+      "type": "spam",
+      "reports": 1,
+      "first_seen": "2026-11-20",
+      "last_seen": "2026-11-20",
+      "description": "Community reported",
+      "sources": [
+        "community"
+      ]
+    },
+    {
       "number": "+18444629294",
       "type": "robocall",
       "reports": 2,
@@ -6709,11 +6720,11 @@
           "attribution": "Saracroche French telemarketing range list",
           "first_seen": "",
           "last_seen": "",
-          "retrieved_at": "2026-11-16T01:23:34+00:00",
+          "retrieved_at": "2026-12-06T00:01:45+00:00",
           "geography": "FR",
           "confidence_tier": "curated",
           "parser_version": "saracroche-v2",
-          "expires_at_epoch_ms": 1802568214000
+          "expires_at_epoch_ms": 1804291305000
         }
       ]
     }

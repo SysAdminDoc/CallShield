@@ -4112,14 +4112,29 @@
     {
       "number": "+18336742491",
       "type": "sms_spam",
-      "reports": 1,
+      "reports": 3,
       "first_seen": "2026-11-10",
-      "last_seen": "2026-11-10",
-      "description": "Community reported",
+      "last_seen": "2026-11-30",
+      "description": "Community reported; FCC caller_id: Unwanted Calls (Text Message)",
       "sources": [
         "community"
       ],
       "evidence": [
+        {
+          "source_id": "fcc_complaints",
+          "evidence_type": "unverified_complaint",
+          "license": "US government public data",
+          "attribution": "US Federal Communications Commission unwanted calls dataset",
+          "first_seen": "2026-11-19",
+          "last_seen": "2026-11-30",
+          "retrieved_at": "2026-12-06T00:01:45+00:00",
+          "geography": "US",
+          "confidence_tier": "unverified",
+          "parser_version": "fcc-v3",
+          "expires_at_epoch_ms": 1828051305000,
+          "complaint_role": "caller_id",
+          "spoof_signal": "unverified_caller_id"
+        },
         {
           "source_id": "github_database",
           "evidence_type": "aggregate_database",
@@ -5831,26 +5846,6 @@
   ],
   "prefixes": [
     {
-      "prefix": "+331811",
-      "type": "telemarketer",
-      "description": "Saracroche: Foliateam operateur",
-      "evidence": [
-        {
-          "source_id": "saracroche_prefixes",
-          "evidence_type": "curated_range",
-          "license": "CC BY-NC-SA",
-          "attribution": "Saracroche French telemarketing range list",
-          "first_seen": "",
-          "last_seen": "",
-          "retrieved_at": "2026-11-16T01:23:34+00:00",
-          "geography": "FR",
-          "confidence_tier": "curated",
-          "parser_version": "saracroche-v2",
-          "expires_at_epoch_ms": 1802568214000
-        }
-      ]
-    },
-    {
       "prefix": "+3341226",
       "type": "telemarketer",
       "description": "Saracroche: Plug and tel",
@@ -5862,11 +5857,11 @@
           "attribution": "Saracroche French telemarketing range list",
           "first_seen": "",
           "last_seen": "",
-          "retrieved_at": "2026-11-16T01:23:34+00:00",
+          "retrieved_at": "2026-12-06T00:01:45+00:00",
           "geography": "FR",
           "confidence_tier": "curated",
           "parser_version": "saracroche-v2",
-          "expires_at_epoch_ms": 1802568214000
+          "expires_at_epoch_ms": 1804291305000
         }
       ]
     },
@@ -5882,11 +5877,11 @@
           "attribution": "Saracroche French telemarketing range list",
           "first_seen": "",
           "last_seen": "",
-          "retrieved_at": "2026-11-16T01:23:34+00:00",
+          "retrieved_at": "2026-12-06T00:01:45+00:00",
           "geography": "FR",
           "confidence_tier": "curated",
           "parser_version": "saracroche-v2",
-          "expires_at_epoch_ms": 1802568214000
+          "expires_at_epoch_ms": 1804291305000
         }
       ]
     }

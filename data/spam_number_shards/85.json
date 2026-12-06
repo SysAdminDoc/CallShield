@@ -6609,6 +6609,26 @@
   ],
   "prefixes": [
     {
+      "prefix": "+3317890",
+      "type": "telemarketer",
+      "description": "Saracroche: Voip telecom",
+      "evidence": [
+        {
+          "source_id": "saracroche_prefixes",
+          "evidence_type": "curated_range",
+          "license": "CC BY-NC-SA",
+          "attribution": "Saracroche French telemarketing range list",
+          "first_seen": "",
+          "last_seen": "",
+          "retrieved_at": "2026-12-06T00:01:45+00:00",
+          "geography": "FR",
+          "confidence_tier": "curated",
+          "parser_version": "saracroche-v2",
+          "expires_at_epoch_ms": 1804291305000
+        }
+      ]
+    },
+    {
       "prefix": "+33353709",
       "type": "telemarketer",
       "description": "Saracroche: Qwalikom",
@@ -6620,18 +6640,18 @@
           "attribution": "Saracroche French telemarketing range list",
           "first_seen": "",
           "last_seen": "",
-          "retrieved_at": "2026-11-16T01:23:34+00:00",
+          "retrieved_at": "2026-12-06T00:01:45+00:00",
           "geography": "FR",
           "confidence_tier": "curated",
           "parser_version": "saracroche-v2",
-          "expires_at_epoch_ms": 1802568214000
+          "expires_at_epoch_ms": 1804291305000
         }
       ]
     },
     {
-      "prefix": "+3397102",
+      "prefix": "+33487851",
       "type": "telemarketer",
-      "description": "Saracroche: Voxnode",
+      "description": "Saracroche: Voip telecom",
       "evidence": [
         {
           "source_id": "saracroche_prefixes",
@@ -6640,11 +6660,11 @@
           "attribution": "Saracroche French telemarketing range list",
           "first_seen": "",
           "last_seen": "",
-          "retrieved_at": "2026-11-16T01:23:34+00:00",
+          "retrieved_at": "2026-12-06T00:01:45+00:00",
           "geography": "FR",
           "confidence_tier": "curated",
           "parser_version": "saracroche-v2",
-          "expires_at_epoch_ms": 1802568214000
+          "expires_at_epoch_ms": 1804291305000
         }
       ]
     }

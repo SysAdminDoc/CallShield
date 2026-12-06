@@ -4308,7 +4308,7 @@
       "type": "robocall",
       "reports": 91,
       "first_seen": "2017-04-04",
-      "last_seen": "2026-11-07",
+      "last_seen": "2026-11-28",
       "description": "FCC: Unwanted Calls; FCC callback_business: Unwanted Calls (Live Voice); FCC caller_id: Unwanted Calls (Live Voice)",
       "sources": [
         "legacy_import"
@@ -4334,13 +4334,13 @@
           "evidence_type": "unverified_complaint",
           "license": "US government public data",
           "attribution": "US Federal Communications Commission unwanted calls dataset",
-          "first_seen": "2026-11-07",
-          "last_seen": "2026-11-07",
-          "retrieved_at": "2026-11-16T00:00:31+00:00",
+          "first_seen": "2026-11-28",
+          "last_seen": "2026-11-28",
+          "retrieved_at": "2026-12-06T00:01:45+00:00",
           "geography": "US",
           "confidence_tier": "unverified",
           "parser_version": "fcc-v3",
-          "expires_at_epoch_ms": 1826323231000,
+          "expires_at_epoch_ms": 1828051305000,
           "complaint_role": "caller_id",
           "spoof_signal": "unverified_caller_id"
         },
@@ -5917,18 +5917,18 @@
           "attribution": "Saracroche French telemarketing range list",
           "first_seen": "",
           "last_seen": "",
-          "retrieved_at": "2026-11-16T01:23:34+00:00",
+          "retrieved_at": "2026-12-06T00:01:45+00:00",
           "geography": "FR",
           "confidence_tier": "curated",
           "parser_version": "saracroche-v2",
-          "expires_at_epoch_ms": 1802568214000
+          "expires_at_epoch_ms": 1804291305000
         }
       ]
     },
     {
-      "prefix": "+33596319",
+      "prefix": "+33976931",
       "type": "telemarketer",
-      "description": "Saracroche: Voxnode",
+      "description": "Saracroche: Voip telecom",
       "evidence": [
         {
           "source_id": "saracroche_prefixes",
@@ -5937,11 +5937,11 @@
           "attribution": "Saracroche French telemarketing range list",
           "first_seen": "",
           "last_seen": "",
-          "retrieved_at": "2026-11-16T01:23:34+00:00",
+          "retrieved_at": "2026-12-06T00:01:45+00:00",
           "geography": "FR",
           "confidence_tier": "curated",
           "parser_version": "saracroche-v2",
-          "expires_at_epoch_ms": 1802568214000
+          "expires_at_epoch_ms": 1804291305000
         }
       ]
     }
