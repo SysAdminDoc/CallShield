@@ -4,6 +4,7 @@ import android.content.Context
 import android.telephony.TelephonyManager
 import androidx.datastore.preferences.core.edit
 import androidx.test.core.app.ApplicationProvider
+import com.sysadmindoc.callshield.data.checker.CheckerDependencies
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -25,9 +26,13 @@ class HomeRegionRefreshTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val telephony = shadowOf(context.getSystemService(TelephonyManager::class.java))
 
+    // Its own ranges: CallShieldApp's startup writes the bundled (empty) hot
+    // ranges into SpamHeuristics.shared from a background scope, which can
+    // land after this test sets its range there and leave the number unscored.
+    private val heuristics = SpamHeuristics()
+
     @After
     fun tearDown() {
-        SpamHeuristics.updateHotRanges(emptyList())
         telephony.setSimCountryIso("")
         PhoneIdentityCanonicalizer.resetCacheForTests()
     }
@@ -37,9 +42,9 @@ class HomeRegionRefreshTest {
         telephony.setSimCountryIso("")
         telephony.setNetworkCountryIso("")
         // A VoIP range plus a live campaign range clears the heuristic bar for a North American number.
-        SpamHeuristics.updateHotRanges(listOf("202555"))
+        heuristics.updateHotRanges(listOf("202555"))
 
-        IsolatedRepositoryFixture(context).use { fixture ->
+        IsolatedRepositoryFixture(context, checkerDependencies = ownDependencies()).use { fixture ->
             runBlocking { fixture.settingsStore.edit { it[SpamRepository.KEY_ML_SCORER] = false } }
             assertEquals("+12025551234", fixture.repository.normalizeNumber("2025551234"))
             assertEquals("heuristic", runBlocking { fixture.repository.isSpam("2025551234") }.matchSource)
@@ -53,4 +58,6 @@ class HomeRegionRefreshTest {
             assertFalse(runBlocking { fixture.repository.isSpam("2025551299") }.isSpam)
         }
     }
+
+    private fun ownDependencies() = CheckerDependencies(spamHeuristics = heuristics, spamMLScorer = SpamMLScorer(), campaignDetector = CampaignDetector())
 }

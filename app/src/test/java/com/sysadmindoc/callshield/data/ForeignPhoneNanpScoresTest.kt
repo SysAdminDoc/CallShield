@@ -4,6 +4,7 @@ import android.content.Context
 import android.telephony.TelephonyManager
 import androidx.datastore.preferences.core.edit
 import androidx.test.core.app.ApplicationProvider
+import com.sysadmindoc.callshield.data.checker.CheckerDependencies
 import com.sysadmindoc.callshield.domain.model.SpamCheckResult
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -22,16 +23,20 @@ import org.robolectric.annotation.Config
 class ForeignPhoneNanpScoresTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
 
+    // Its own ranges: CallShieldApp's startup writes the bundled (empty) hot
+    // ranges into SpamHeuristics.shared from a background scope, which can
+    // land after a test sets a range there.
+    private val heuristics = SpamHeuristics()
+
     @After
     fun tearDown() {
-        SpamHeuristics.updateHotRanges(emptyList())
         PhoneIdentityCanonicalizer.resetCacheForTests()
     }
 
     @Test
     fun `North American ranges score a bare number only on a North American phone`() {
         // A VoIP range plus a live campaign range clears the heuristic bar.
-        SpamHeuristics.updateHotRanges(listOf("202555"))
+        heuristics.updateHotRanges(listOf("202555"))
         val ranged = "2025551234"
 
         assertEquals("heuristic", screen(ranged, sim = "us", ml = false).matchSource)
@@ -57,7 +62,8 @@ class ForeignPhoneNanpScoresTest {
     ): SpamCheckResult {
         shadowOf(context.getSystemService(TelephonyManager::class.java)).setSimCountryIso(sim)
         PhoneIdentityCanonicalizer.resetCacheForTests()
-        return IsolatedRepositoryFixture(context).use { fixture ->
+        val dependencies = CheckerDependencies(spamHeuristics = heuristics, spamMLScorer = SpamMLScorer(), campaignDetector = CampaignDetector())
+        return IsolatedRepositoryFixture(context, checkerDependencies = dependencies).use { fixture ->
             runBlocking {
                 fixture.settingsStore.edit { it[SpamRepository.KEY_ML_SCORER] = ml }
                 fixture.repository.isSpam(number)

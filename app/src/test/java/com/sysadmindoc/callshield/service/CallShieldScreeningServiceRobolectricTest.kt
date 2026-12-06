@@ -16,14 +16,17 @@ import android.telephony.TelephonyManager
 import androidx.test.core.app.ApplicationProvider
 import com.sysadmindoc.callshield.data.BlockingProfiles
 import com.sysadmindoc.callshield.data.CallCategory
+import com.sysadmindoc.callshield.data.CampaignDetector
 import com.sysadmindoc.callshield.data.CategoryCallAction
 import com.sysadmindoc.callshield.data.HardBlockStyle
 import com.sysadmindoc.callshield.data.IsolatedRepositoryFixture
 import com.sysadmindoc.callshield.data.OutgoingRiskPolicy
 import com.sysadmindoc.callshield.data.OutgoingRiskWarning
 import com.sysadmindoc.callshield.data.SpamHeuristics
+import com.sysadmindoc.callshield.data.SpamMLScorer
 import com.sysadmindoc.callshield.data.SpamRepository
 import com.sysadmindoc.callshield.data.UnknownCallWindow
+import com.sysadmindoc.callshield.data.checker.CheckerDependencies
 import com.sysadmindoc.callshield.data.model.InboundOnlyNumber
 import com.sysadmindoc.callshield.data.model.SpamNumber
 import com.sysadmindoc.callshield.data.remote.CommunityWatchNumber
@@ -80,6 +83,11 @@ class CallShieldScreeningServiceRobolectricTest {
     private val overlayHideBlocks = mutableListOf<Boolean>()
     private val withdrawnOverlays = mutableListOf<String>()
 
+    // Its own ranges and watch list: CallShieldApp's startup writes the bundled
+    // ones into SpamHeuristics.shared from a background scope, which can land
+    // after a test sets its own there.
+    private val heuristics = SpamHeuristics()
+
     @Before
     fun setUp() {
         // Robolectric keeps the shadow user manager across tests; start every
@@ -87,7 +95,11 @@ class CallShieldScreeningServiceRobolectricTest {
         // test cannot divert this class into the device-encrypted mirror.
         Shadow.extract<ShadowUserManager>(context.getSystemService(UserManager::class.java)).setUserUnlocked(true)
         UnknownCallWindow.shared.clear()
-        fixture = IsolatedRepositoryFixture(context)
+        fixture =
+            IsolatedRepositoryFixture(
+                context,
+                checkerDependencies = CheckerDependencies(spamHeuristics = heuristics, spamMLScorer = SpamMLScorer(), campaignDetector = CampaignDetector()),
+            )
         repository = fixture.repository
         runBlocking {
             repository.setBlockCalls(true)
@@ -110,7 +122,7 @@ class CallShieldScreeningServiceRobolectricTest {
         service = Robolectric.setupService(CallShieldScreeningService::class.java)
         service.repo = repository
         service.checkSpam = CheckSpamUseCase(SpamRepositoryAdapter(repository))
-        service.spamHeuristics = SpamHeuristics.shared
+        service.spamHeuristics = heuristics
         service.applicationScope = scope
         outgoingWarnings.clear()
         incomingOverlays.clear()
@@ -135,7 +147,6 @@ class CallShieldScreeningServiceRobolectricTest {
         Shadow.extract<ShadowUserManager>(context.getSystemService(UserManager::class.java)).setUserUnlocked(true)
         DirectBootScreeningStore.clearForTest(context)
         UnknownCallWindow.shared.clear()
-        SpamHeuristics.updateHotRanges(emptyList())
         scope.cancel()
         fixture.close()
     }
@@ -247,15 +258,11 @@ class CallShieldScreeningServiceRobolectricTest {
     @Test
     fun `a number other users reported gets the popup even with no area code to name`() {
         val watched = "+33412345678"
-        SpamHeuristics.updateCommunityWatch(listOf(CommunityWatchNumber(watched, 2)))
-        try {
-            service.onScreenCall(callDetails(watched))
+        heuristics.updateCommunityWatch(listOf(CommunityWatchNumber(watched, 2)))
+        service.onScreenCall(callDetails(watched))
 
-            assertFalse(awaitResponse().disallowCall)
-            assertEquals(listOf(Triple(watched, 0, "")), incomingOverlays)
-        } finally {
-            SpamHeuristics.updateCommunityWatch(emptyList())
-        }
+        assertFalse(awaitResponse().disallowCall)
+        assertEquals(listOf(Triple(watched, 0, "")), incomingOverlays)
     }
 
     @Test
@@ -1241,7 +1248,7 @@ class CallShieldScreeningServiceRobolectricTest {
     // score of 35, suspicious but under the block threshold of 60.
     private fun midBandSuspicion() {
         runBlocking { repository.setHeuristics(true) }
-        SpamHeuristics.updateHotRanges(listOf("212555"))
+        heuristics.updateHotRanges(listOf("212555"))
     }
 
     private fun startedOverlayServices(): List<Intent> =
