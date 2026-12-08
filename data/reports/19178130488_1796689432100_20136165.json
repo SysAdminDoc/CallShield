@@ -1,0 +1,15 @@
+{
+  "number": "+19178130488",
+  "type": "sms_spam",
+  "reported_at": "2026-12-08T00:23:52.100Z",
+  "source": "community_app",
+  "reporter_bucket": "07fad4941676eeb0",
+  "reporter_device": "0724300913f1b42f",
+  "report_id": "a450ba70-426c-4b47-8781-d0f9440df31e",
+  "sms_domains": [
+    "secure.actblue.com"
+  ],
+  "sms_url_indicators": [
+    "url_present"
+  ]
+}
