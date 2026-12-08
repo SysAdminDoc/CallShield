@@ -1,0 +1,14 @@
+{
+  "number": "+16177413842",
+  "type": "sms_spam",
+  "reported_at": "2026-12-08T01:18:06.792Z",
+  "source": "community_app",
+  "reporter_bucket": "8fb32d028629089a",
+  "reporter_device": "e5e75f36f52719ed",
+  "sms_domains": [
+    "secure.ucs.org"
+  ],
+  "sms_url_indicators": [
+    "url_present"
+  ]
+}
