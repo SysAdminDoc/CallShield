@@ -1,0 +1,15 @@
+{
+  "number": "+14066914731",
+  "type": "sms_spam",
+  "reported_at": "2026-12-09T14:40:41.985Z",
+  "source": "community_app",
+  "reporter_bucket": "b7d939ce9cc0c419",
+  "reporter_device": "7c5786e6cccca68d",
+  "report_id": "696648ac-bf0c-42f5-b4ec-9038dfa5664f",
+  "sms_domains": [
+    "secure.actblue.com"
+  ],
+  "sms_url_indicators": [
+    "url_present"
+  ]
+}
