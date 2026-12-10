@@ -1,0 +1,15 @@
+{
+  "number": "+12272383990",
+  "type": "sms_spam",
+  "reported_at": "2026-12-10T12:03:41.833Z",
+  "source": "community_app",
+  "reporter_bucket": "44b3023e4cf16db3",
+  "reporter_device": "e198764be3cc1f33",
+  "report_id": "5c1fa7ca-2bf8-410b-829c-99a095b8b1b9",
+  "sms_domains": [
+    "magaclick.net"
+  ],
+  "sms_url_indicators": [
+    "url_present"
+  ]
+}
