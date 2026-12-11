@@ -1,0 +1,15 @@
+{
+  "number": "+12252175572",
+  "type": "sms_spam",
+  "reported_at": "2026-12-11T00:45:20.033Z",
+  "source": "community_app",
+  "reporter_bucket": "70760f8cdb0afea6",
+  "reporter_device": "4c4921ceb4a216f2",
+  "report_id": "f63f09ee-0bc8-4069-96e4-bdc7198b1832",
+  "sms_domains": [
+    "txt26.org"
+  ],
+  "sms_url_indicators": [
+    "url_present"
+  ]
+}
