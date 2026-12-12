@@ -2,6 +2,11 @@
 """
 Merges community-reported spam numbers from data/reports/ into
 the main spam_numbers.json database, then deletes processed files.
+
+Reports the Worker sealed are opened with the private key (--seal-key, else
+CALLSHIELD_REPORT_SEAL_KEY, else ~/.callshield/report-seal-private.pem), and
+the pending ledger is kept sealed under data/report-seal-public.txt. See
+report_seal.py.
 """
 
 import argparse
@@ -46,6 +51,18 @@ from report_holds import (
     load_held_numbers,
     reporter_day,
 )
+from report_seal import (
+    DEFAULT_PRIVATE_KEY,
+    KEY_ENV,
+    LEGACY_PENDING_FILENAME,
+    PENDING_FILENAME,
+    PUBLIC_KEY_FILENAME,
+    ReportOpener,
+    SealError,
+    read_pending_ledger,
+    read_public_key_file,
+    write_pending_ledger,
+)
 from source_registry import (
     load_source_manifest,
     merge_evidence,
@@ -60,7 +77,12 @@ REPORTS_DIR = Path(os.environ.get("CALLSHIELD_REPORTS_DIR", DATA_DIR / "reports"
 NOT_SPAM_REVIEW_FILE = DATA_DIR / "not_spam_review.json"
 SOURCE_SNAPSHOT_FILE = DATA_DIR / "source-snapshot.json"
 MERGED_IDS_FILE = DATA_DIR / "merged_report_ids.json"
-COMMUNITY_PENDING_FILE = DATA_DIR / "community_pending.json"
+# Numbers short of the quorum stay in a sealed ledger: the repo is public, and
+# one report must not name a number there. A plain ledger from before sealing is
+# read once and removed when the sealed one is written.
+COMMUNITY_PENDING_FILE = DATA_DIR / PENDING_FILENAME
+LEGACY_COMMUNITY_PENDING_FILE = DATA_DIR / LEGACY_PENDING_FILENAME
+REPORT_SEAL_PUBLIC_FILE = DATA_DIR / PUBLIC_KEY_FILENAME
 COMMUNITY_WATCH_FILE = DATA_DIR / "community_watch.json"
 # Numbers the maintainer checked by hand, usually a spam report filed as a
 # GitHub issue, against public complaint sites. Tracked, so every approval is
@@ -137,12 +159,13 @@ def _is_valid_day(day: str, today: str) -> bool:
     return day <= today
 
 
-def load_community_pending(today: str) -> dict[str, dict]:
+def load_community_pending(today: str, opener: ReportOpener) -> dict[str, dict]:
     """Read promotion and advisory evidence with their separate retention windows."""
-    if not COMMUNITY_PENDING_FILE.exists():
-        return {}
+    source = COMMUNITY_PENDING_FILE if COMMUNITY_PENDING_FILE.exists() else LEGACY_COMMUNITY_PENDING_FILE
     try:
-        payload = json.loads(COMMUNITY_PENDING_FILE.read_text(encoding="utf-8"))
+        payload = read_pending_ledger(DATA_DIR, opener)
+        if payload is None:
+            return {}
         if payload["schema_version"] != 1 or not isinstance(payload["numbers"], dict):
             raise ValueError("unsupported pending ledger")
         cutoff = (date.fromisoformat(today) - timedelta(days=COMMUNITY_PENDING_DAYS)).isoformat()
@@ -227,7 +250,7 @@ def load_community_pending(today: str) -> dict[str, dict]:
                 }
         return pending
     except (OSError, ValueError, KeyError, TypeError) as error:
-        raise SystemExit(f"{COMMUNITY_PENDING_FILE.name} can't be read ({error}). Fix or restore it before merging.") from error
+        raise SystemExit(f"{source.name} can't be read ({error}). Fix or restore it before merging.") from error
 
 
 def empty_community_state(number: str, report_type: str, day: str) -> dict:
@@ -1001,7 +1024,21 @@ def main(argv: list[str] | None = None):
         action="store_true",
         help="merge even when the flood check lists numbers that aren't held, once a review found real reporters",
     )
+    parser.add_argument(
+        "--seal-key",
+        metavar="PATH",
+        help=f"the private key that opens sealed reports and the ledger (default: {KEY_ENV}, else {DEFAULT_PRIVATE_KEY})",
+    )
     args = parser.parse_args(argv)
+    try:
+        return merge(args, ReportOpener(args.seal_key))
+    except SealError as error:
+        # A missing or wrong key surfaces before anything is written.
+        print(f"ERROR: {error}", file=sys.stderr)
+        return 2
+
+
+def merge(args: argparse.Namespace, opener: ReportOpener) -> int | None:
     print("=== Merge Community Reports ===\n")
 
     if not REPORTS_DIR.exists() and not DB_FILE.exists():
@@ -1040,7 +1077,7 @@ def main(argv: list[str] | None = None):
     today = datetime.now(timezone.utc).date().isoformat()
     pending_cutoff = (date.fromisoformat(today) - timedelta(days=COMMUNITY_PENDING_DAYS)).isoformat()
     watch_cutoff = (date.fromisoformat(today) - timedelta(days=COMMUNITY_WATCH_DAYS)).isoformat()
-    pending = load_community_pending(today)
+    pending = load_community_pending(today, opener)
     sanitize_dates(db, today)
 
     # Self-heal: drop fictional/implausible rows that older bulk imports let in
@@ -1072,12 +1109,14 @@ def main(argv: list[str] | None = None):
     # cannot be relied on. Unreadable files are ignored here and quarantined by
     # the main loop below.
     peeked = []
+    # Each file is read (and a sealed one opened) once, here.
+    opened: dict[Path, dict] = {}
     for report_file in report_files:
         try:
-            with open(report_file) as f:
-                peek = json.load(f)
+            peek = opener.read(report_file)
         except (OSError, ValueError):
             continue
+        opened[report_file] = peek
         peeked_number = validated_report_number(peek.get("number", ""))
         if not peeked_number:
             continue
@@ -1115,6 +1154,17 @@ def main(argv: list[str] | None = None):
             else:
                 seen_reporter_days.add(identity_key)
     burst_duplicates = find_burst_duplicates(burst_candidates)
+
+    # The ledger is sealed again on the way out. Its key is checked now, before
+    # anything is written: no key stops the run, and a key the private one can't
+    # open would leave a ledger the next run couldn't read.
+    seal_public_key, seal_key_id = read_public_key_file(REPORT_SEAL_PUBLIC_FILE)
+    opener.key_if_available()
+    if opener.key_id is not None and opener.key_id != seal_key_id:
+        raise SealError(
+            f"{REPORT_SEAL_PUBLIC_FILE} holds key_id {seal_key_id}, but the private key is {opener.key_id}. "
+            "Put the matching public key there before merging"
+        )
 
     existing = {n["number"]: n for n in db["numbers"]}
 
@@ -1216,8 +1266,7 @@ def main(argv: list[str] | None = None):
 
     for report_file in report_files:
         try:
-            with open(report_file) as f:
-                report = json.load(f)
+            report = opened[report_file] if report_file in opened else opener.read(report_file)
         except (OSError, ValueError) as e:
             print(f"  Quarantining unreadable {report_file.name}: {e}")
             quarantine(report_file, rejected_dir)
@@ -1518,15 +1567,17 @@ def main(argv: list[str] | None = None):
     else:
         print("No changes — database version left at", db["version"])
 
-    atomic_write_json(
-        COMMUNITY_PENDING_FILE,
+    if write_pending_ledger(
+        DATA_DIR,
         {
             "schema_version": 1,
             "retention_days": COMMUNITY_PENDING_DAYS,
             "watch_retention_days": COMMUNITY_WATCH_DAYS,
             "numbers": dict(sorted(pending.items())),
         },
-    )
+        seal_public_key,
+    ):
+        print(f"Sealed the pending ledger into {COMMUNITY_PENDING_FILE.name} and deleted {LEGACY_COMMUNITY_PENDING_FILE.name}")
     write_community_watch_feed(pending, existing, today, report_digest)
 
     # Before the files go, so a resend arriving later is still recognised.

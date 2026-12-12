@@ -9,6 +9,7 @@ hours before the nightly full-database merge.
 
 Run locally BEFORE merge_community_reports.py — the merge deletes the pending
 report files this generator reads. See data/README.md for the regen sequence.
+Sealed reports are opened with the private key (--seal-key, see report_seal.py).
 """
 
 import argparse
@@ -39,6 +40,7 @@ from report_dedup import (
     validated_report_id,
 )
 from report_holds import HELD_NUMBERS_FILENAME, flood_candidates, flood_report, load_held_numbers, reporter_day
+from report_seal import DEFAULT_PRIVATE_KEY, KEY_ENV, ReportOpener, SealError
 
 REPO_DATA_DIR = Path(__file__).parent.parent / "data"
 DATA_DIR = Path(os.environ.get("CALLSHIELD_DATA_DIR", REPO_DATA_DIR))
@@ -115,6 +117,11 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="publish even when the flood check lists numbers that aren't held, once a review found real reporters",
     )
+    parser.add_argument(
+        "--seal-key",
+        metavar="PATH",
+        help=f"the private key that opens sealed reports (default: {KEY_ENV}, else {DEFAULT_PRIVATE_KEY})",
+    )
     args = parser.parse_args(argv)
     try:
         cleared_feeds = parse_cleared_feeds(args.cleared, known=frozenset({"numbers", "ranges"}))
@@ -140,11 +147,11 @@ def main(argv: list[str] | None = None) -> int:
     # Every queued report, any vote or age, for the flood check below.
     flood_pairs: list[tuple[str, tuple | None]] = []
 
+    opener = ReportOpener(args.seal_key)
     if REPORTS_DIR.exists():
         for report_file in REPORTS_DIR.glob("*.json"):
             try:
-                with open(report_file) as f:
-                    report = json.load(f)
+                report = opener.read(report_file)
 
                 number = validated_report_number(report.get("number", ""))
                 if number:
@@ -168,6 +175,10 @@ def main(argv: list[str] | None = None) -> int:
 
                 pending.append((number, reported_at, reported_at_str, spam_type, report_file.name, identity))
                 report_ids.append((validated_report_id(report.get("report_id")), reported_at, report_file.name))
+            except SealError as error:
+                # Without the key a sealed queue can't be counted, so nothing is published.
+                print(f"ERROR: {error}", file=sys.stderr)
+                return 2
             except Exception as e:
                 print(f"  Skipping {report_file.name}: {e}")
 

@@ -12,6 +12,18 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS_DIR = ROOT / "scripts"
+sys.path.insert(0, str(SCRIPTS_DIR))
+
+import report_seal  # noqa: E402
+
+# The merge seals the pending ledger and opens sealed reports. The tests make
+# their own key pair, and every run is pointed at it, never at a real key.
+_SEAL_DIR = tempfile.TemporaryDirectory()
+SEAL_KEY_PATH = Path(_SEAL_DIR.name) / "report-seal-private.pem"
+SEAL_PUBLIC_LINES = report_seal.keygen(SEAL_KEY_PATH)
+SEAL_OPENER = report_seal.ReportOpener(SEAL_KEY_PATH)
+SEAL_PUBLIC_KEY = SEAL_OPENER.key.public_key()
+PENDING_FILE = report_seal.PENDING_FILENAME
 BASE_DAY = (datetime.now(timezone.utc) - timedelta(days=1)).date().isoformat()
 TODAY = datetime.now(timezone.utc).date().isoformat()
 NOW = f"{BASE_DAY}T12:00:00+00:00"
@@ -35,6 +47,7 @@ def run_script_result(
     data_dir: Path,
     args: list[str] | None = None,
     flood_check: bool = False,
+    env_extra: dict[str, str] | None = None,
 ) -> subprocess.CompletedProcess[str]:
     # Most fixtures here have a few reporter buckets send several numbers, the
     # shape the flood check stops on, so only the tests that are about it run it.
@@ -50,6 +63,13 @@ def run_script_result(
     # Reports dated BASE_DAY came in before the Worker's bare-digit fix and
     # reports dated TODAY after it, whatever day the suite runs.
     env["CALLSHIELD_BARE_DIGIT_FIX_DAY"] = TODAY
+    # The test key, and its public half where the repository keeps it.
+    env[report_seal.KEY_ENV] = str(SEAL_KEY_PATH)
+    public_file = data_dir / report_seal.PUBLIC_KEY_FILENAME
+    if not public_file.exists():
+        public_file.parent.mkdir(parents=True, exist_ok=True)
+        public_file.write_text(SEAL_PUBLIC_LINES, encoding="utf-8")
+    env.update(env_extra or {})
     result = subprocess.run(
         [sys.executable, str(SCRIPTS_DIR / name), *args],
         cwd=ROOT,
@@ -71,6 +91,22 @@ def run_script(name: str, data_dir: Path, args: list[str] | None = None, flood_c
         raise AssertionError(
             f"{name} failed with {result.returncode}\nSTDOUT:\n{result.stdout}\nSTDERR:\n{result.stderr}"
         )
+
+
+def read_pending(data_dir: Path) -> dict:
+    """The merge's pending ledger, opened. It's sealed, names no number in the clear, and has no plain copy beside it."""
+    assert not (data_dir / report_seal.LEGACY_PENDING_FILENAME).exists(), "a plain pending ledger was left behind"
+    payload = report_seal.read_pending_ledger(data_dir, SEAL_OPENER)
+    assert payload is not None, f"no pending ledger in {data_dir}"
+    sealed_text = (data_dir / PENDING_FILE).read_text(encoding="utf-8")
+    for number in payload["numbers"]:
+        assert number.lstrip("+") not in sealed_text, f"the sealed ledger names {number}"
+    return payload
+
+
+def write_pending(data_dir: Path, payload: dict) -> None:
+    data_dir.mkdir(parents=True, exist_ok=True)
+    report_seal.write_pending_ledger(data_dir, payload, SEAL_PUBLIC_KEY)
 
 
 def write_json(path: Path, payload: dict) -> None:
@@ -240,7 +276,7 @@ def assert_merge_cleanup(data_dir: Path) -> None:
     merged = json.loads((data_dir / "spam_numbers.json").read_text(encoding="utf-8"))
     if merged["numbers"]:
         raise AssertionError(f"same-day community reports were shipped: {merged['numbers']}")
-    pending = json.loads((data_dir / "community_pending.json").read_text(encoding="utf-8"))["numbers"]
+    pending = read_pending(data_dir)["numbers"]
     expected_counts = {
         "+12122340101": 5,
         "+12122340999": 2,
@@ -276,7 +312,7 @@ def assert_community_promotion(data_dir: Path) -> None:
     write_report(data_dir, "first.json", legacy_number, None, TIMES[0])
     run_drain(data_dir)
     assert reports_for(data_dir, legacy_number) == 0, "one anonymous report was shipped"
-    pending = json.loads((data_dir / "community_pending.json").read_text(encoding="utf-8"))["numbers"]
+    pending = read_pending(data_dir)["numbers"]
     assert len(pending[legacy_number]["events"]) == 1, "first report was not retained"
 
     write_report(data_dir, "same_day.json", legacy_number, None, TIMES[2])
@@ -297,8 +333,8 @@ def assert_community_promotion(data_dir: Path) -> None:
     assert reports_for(data_dir, midnight_number) == 0, "reports either side of midnight were shipped"
 
     # Ledger events recorded before events carried a time: only whole days count.
-    pending_path = data_dir / "community_pending.json"
-    pending = json.loads(pending_path.read_text(encoding="utf-8"))
+    pending_path = data_dir / PENDING_FILE
+    pending = read_pending(pending_path.parent)
     two_days_ago = (datetime.now(timezone.utc) - timedelta(days=2)).date().isoformat()
     for number, first_day in ((ledger_number, BASE_DAY), (ledger_spread_number, two_days_ago)):
         entry = {"number": number, "type": "phishing", "reports": 0, "first_seen": first_day, "last_seen": TODAY,
@@ -306,7 +342,7 @@ def assert_community_promotion(data_dir: Path) -> None:
         pending["numbers"][number] = {"published": False, "entry": entry, "events": [
             {"key": f"file:{number}_a.json", "day": first_day, "bucket": "", "count": 1},
         ]}
-    write_json(pending_path, pending)
+    write_pending(pending_path.parent, pending)
     write_report(data_dir, "ledger_next_day.json", ledger_number, None, f"{TODAY}T00:04:00+00:00")
     write_report(data_dir, "ledger_two_days.json", ledger_spread_number, None, f"{TODAY}T00:04:00+00:00")
     run_drain(data_dir)
@@ -365,18 +401,18 @@ def assert_community_promotion(data_dir: Path) -> None:
     # The pending ledger keeps only 30 days of events, so the oldest report of a
     # three-bucket promotion ages out first and the rest fall short of quorum.
     # That used to demote the row on the next merge, queue or no queue.
-    pending_path = data_dir / "community_pending.json"
-    pending = json.loads(pending_path.read_text(encoding="utf-8"))
+    pending_path = data_dir / PENDING_FILE
+    pending = read_pending(pending_path.parent)
     aged = (datetime.now(timezone.utc) - timedelta(days=40)).date().isoformat()
     pending["numbers"][bucket_number]["events"][0]["day"] = aged
-    write_json(pending_path, pending)
+    write_pending(pending_path.parent, pending)
     run_script("merge_community_reports.py", data_dir)
     assert reports_for(data_dir, bucket_number) == 5, "expiry demoted a row three reporters had promoted"
     # Once every event has aged out, one new bucketed report must not demote it either.
-    pending = json.loads(pending_path.read_text(encoding="utf-8"))
+    pending = read_pending(pending_path.parent)
     for event in pending["numbers"][bucket_number]["events"]:
         event["day"] = aged
-    write_json(pending_path, pending)
+    write_pending(pending_path.parent, pending)
     write_report(data_dir, "bucket_late.json", bucket_number, BUCKETS[4], f"{TODAY}T00:04:00+00:00")
     run_drain(data_dir)
     assert reports_for(data_dir, bucket_number) == 6, "one new bucket demoted a row three reporters had promoted"
@@ -416,15 +452,15 @@ def assert_community_promotion(data_dir: Path) -> None:
     assert reports_for(data_dir, long_span_number) == 4, "a legacy row lost its first report to the 30-day window"
     assert reports_for(data_dir, legacy_number) == 7, "a promoted row was demoted on the next merge"
 
-    pending_path = data_dir / "community_pending.json"
-    pending = json.loads(pending_path.read_text(encoding="utf-8"))
+    pending_path = data_dir / PENDING_FILE
+    pending = read_pending(pending_path.parent)
     expired = (datetime.now(timezone.utc) - timedelta(days=31)).date().isoformat()
     pending["numbers"][old_number]["events"] = [
         {"key": "file:old.json", "day": expired, "bucket": "", "count": 1}
     ]
-    write_json(pending_path, pending)
+    write_pending(pending_path.parent, pending)
     run_script("merge_community_reports.py", data_dir)
-    pending = json.loads(pending_path.read_text(encoding="utf-8"))["numbers"]
+    pending = read_pending(pending_path.parent)["numbers"]
     assert old_number not in pending, "a pending report survived past 30 days"
 
     pending_path.write_text("not json", encoding="utf-8")
@@ -929,8 +965,8 @@ def assert_community_watch_uses_90_day_device_evidence(data_dir: Path) -> None:
     # identities. Migration keeps that evidence as one device per bucket.
     legacy_number = "+12122340405"
     legacy_day = (datetime.now(timezone.utc) - timedelta(days=5)).date().isoformat()
-    write_json(
-        data_dir / "community_pending.json",
+    write_pending(
+        data_dir,
         {
             "schema_version": 1,
             "retention_days": 30,
@@ -966,7 +1002,7 @@ def assert_community_watch_uses_90_day_device_evidence(data_dir: Path) -> None:
     assert spread_number not in rows, f"reporters across UTC days were incorrectly combined: {rows}"
     assert all(set(row) == {"number", "reporter_count"} for row in feed["numbers"]), feed
 
-    pending = json.loads((data_dir / "community_pending.json").read_text(encoding="utf-8"))["numbers"]
+    pending = read_pending(data_dir)["numbers"]
     assert len(pending[watch_number]["watch_events"]) == 4, pending[watch_number]
     assert len(pending[watch_number]["events"]) == 2, "device-level evidence changed the 30-day promotion gate"
     assert pending[old_number]["events"] == [], "90-day evidence extended promotion retention"
@@ -984,8 +1020,8 @@ def assert_community_watch_uses_90_day_device_evidence(data_dir: Path) -> None:
         empty_dir / "spam_numbers.json",
         {"version": 1, "updated": TODAY, "sources": ["community_reports"], "numbers": [], "prefixes": []},
     )
-    write_json(
-        empty_dir / "community_pending.json",
+    write_pending(
+        empty_dir,
         {
             "schema_version": 1,
             "retention_days": 30,
@@ -1073,7 +1109,7 @@ def assert_spam_issues_listed_with_pool_state(data_dir: Path) -> None:
 
     # The issues added nothing: no pending row and no database row for the
     # number only an issue named.
-    pending = json.loads((data_dir / "community_pending.json").read_text(encoding="utf-8"))["numbers"]
+    pending = read_pending(data_dir)["numbers"]
     assert unseen not in pending and pending_reports_for(data_dir, pending_number) == 1, pending
     assert reports_for(data_dir, unseen) == 0
 
@@ -1129,7 +1165,7 @@ def assert_pending_pool_listed_by_calling_code(data_dir: Path) -> None:
     result = run_script_result("merge_community_reports.py", data_dir)
     assert result.returncode == 0, result.stdout + result.stderr
     assert reports_for(data_dir, published) == 2, "the fixture's published number did not publish"
-    pending = json.loads((data_dir / "community_pending.json").read_text(encoding="utf-8"))["numbers"]
+    pending = read_pending(data_dir)["numbers"]
     assert pending["+74951234567"]["events"] == [], pending["+74951234567"]
     assert row_for(data_dir, approved) is not None and not pending[approved]["published"], pending[approved]
 
@@ -1196,7 +1232,7 @@ def reports_for(data_dir: Path, number: str) -> int:
 
 
 def pending_reports_for(data_dir: Path, number: str) -> int:
-    ledger = json.loads((data_dir / "community_pending.json").read_text(encoding="utf-8"))["numbers"]
+    ledger = read_pending(data_dir)["numbers"]
     return sum(event["count"] for event in ledger[number]["events"])
 
 
@@ -1256,7 +1292,7 @@ def assert_a_designated_indian_series_never_reaches_a_feed(data_dir: Path) -> No
     run_drain(data_dir)
 
     assert row_for(data_dir, hyderabad) is not None, "an ordinary Indian number must still publish"
-    pending = json.loads((data_dir / "community_pending.json").read_text(encoding="utf-8"))["numbers"]
+    pending = read_pending(data_dir)["numbers"]
     feed = json.loads((data_dir / "community_watch.json").read_text(encoding="utf-8"))
     for number in designated:
         assert row_for(data_dir, number) is None, f"{number} must not publish"
@@ -1264,14 +1300,14 @@ def assert_a_designated_indian_series_never_reaches_a_feed(data_dir: Path) -> No
         assert number not in [row["number"] for row in feed["numbers"]], feed
 
     # A ledger row from before the guard is dropped, not promoted.
-    payload = json.loads((data_dir / "community_pending.json").read_text(encoding="utf-8"))
+    payload = read_pending(data_dir)
     state = json.loads(json.dumps(payload["numbers"][hyderabad]))
     state["published"] = False
     state["entry"]["number"] = designated[0]
     payload["numbers"][designated[0]] = state
-    write_json(data_dir / "community_pending.json", payload)
+    write_pending(data_dir, payload)
     run_script("merge_community_reports.py", data_dir)
-    pending = json.loads((data_dir / "community_pending.json").read_text(encoding="utf-8"))["numbers"]
+    pending = read_pending(data_dir)["numbers"]
     assert designated[0] not in pending and row_for(data_dir, designated[0]) is None, pending
 
 
@@ -1323,7 +1359,7 @@ def assert_bare_digit_misreadings_stay_off_the_watch_list(data_dir: Path) -> Non
         report_id="00000000-0000-4000-8000-0000000000ff",
     )
     run_drain(data_dir)
-    pending = json.loads((data_dir / "community_pending.json").read_text(encoding="utf-8"))["numbers"]
+    pending = read_pending(data_dir)["numbers"]
     assert twin_listed not in pending and dead_area_code not in pending, sorted(pending)
     for kept in (ordinary, twin_listed_later, after_the_fix):
         assert len(pending[kept]["watch_events"]) == 2, pending.get(kept)
@@ -1341,7 +1377,7 @@ def assert_bare_digit_misreadings_stay_off_the_watch_list(data_dir: Path) -> Non
     database["numbers"].append(fcc_row("+8618638657795"))
     write_json(data_dir / "spam_numbers.json", database)
     run_script("merge_community_reports.py", data_dir)
-    pending = json.loads((data_dir / "community_pending.json").read_text(encoding="utf-8"))["numbers"]
+    pending = read_pending(data_dir)["numbers"]
     assert twin_listed_later not in pending, sorted(pending)
     assert ordinary in pending and after_the_fix in pending, sorted(pending)
     assert pending_reports_for(data_dir, approved) == 1
@@ -1411,7 +1447,7 @@ def assert_reports_without_an_id_count_as_one_reporter(data_dir: Path) -> None:
     feed = json.loads((data_dir / "community_watch.json").read_text(encoding="utf-8"))
     rows = {row["number"]: row["reporter_count"] for row in feed["numbers"]}
     assert rows == {mixed: 2}, rows
-    pending = json.loads((data_dir / "community_pending.json").read_text(encoding="utf-8"))["numbers"]
+    pending = read_pending(data_dir)["numbers"]
     assert all(event.get("no_id") is True for event in pending[burst]["watch_events"]), pending[burst]
     assert pending_reports_for(data_dir, burst) == 2, "one report a day from reports with no id"
     hot = json.loads((data_dir / "hot_numbers.json").read_text(encoding="utf-8"))["numbers"]
@@ -1441,8 +1477,8 @@ def assert_reports_without_an_id_count_as_one_reporter(data_dir: Path) -> None:
             "not_spam_days": [],
         }
 
-    write_json(
-        ledger_dir / "community_pending.json",
+    write_pending(
+        ledger_dir,
         {"schema_version": 1, "retention_days": 30, "watch_retention_days": 90, "numbers": {
             old_burst: ledger_row(old_burst, "file:burst-", BUCKETS[:5]),
             counted: ledger_row(counted, "id:00000000-0000-4000-8000-00000000000", BUCKETS[:2]),
@@ -1451,7 +1487,7 @@ def assert_reports_without_an_id_count_as_one_reporter(data_dir: Path) -> None:
     run_drain(ledger_dir)
     feed = json.loads((ledger_dir / "community_watch.json").read_text(encoding="utf-8"))
     assert {row["number"]: row["reporter_count"] for row in feed["numbers"]} == {counted: 2}, feed
-    pending = json.loads((ledger_dir / "community_pending.json").read_text(encoding="utf-8"))["numbers"]
+    pending = read_pending(ledger_dir)["numbers"]
     assert all(event.get("no_id") is True for event in pending[old_burst]["watch_events"]), pending[old_burst]
     assert not any("no_id" in event for event in pending[counted]["watch_events"]), pending[counted]
 
@@ -1493,8 +1529,8 @@ def assert_no_id_promotions_lose_their_place(data_dir: Path) -> None:
     counted_events = [(f"id:00000000-0000-4000-8000-00000000010{index}", early, bucket)
                       for index, bucket in enumerate(BUCKETS[:3])]
     counted_events.append(("id:00000000-0000-4000-8000-000000000109", late, BUCKETS[3]))
-    write_json(
-        data_dir / "community_pending.json",
+    write_pending(
+        data_dir,
         {"schema_version": 1, "retention_days": 30, "watch_retention_days": 90, "numbers": {
             scripted: published(scripted, scripted_events),
             counted: published(counted, counted_events),
@@ -1507,7 +1543,7 @@ def assert_no_id_promotions_lose_their_place(data_dir: Path) -> None:
     assert row_for(data_dir, scripted) is None, "reports with no id kept a published row listed"
     assert row_for(data_dir, counted) is not None, "three app reporters on one day lost their row"
     assert row_for(data_dir, aged) is not None, "a row whose reporters aged out lost its place"
-    pending = json.loads((data_dir / "community_pending.json").read_text(encoding="utf-8"))["numbers"]
+    pending = read_pending(data_dir)["numbers"]
     assert pending[scripted]["published"] is False and not pending[scripted].get("bucket_quorum"), pending[scripted]
     assert pending[counted]["bucket_quorum"] is True and pending[aged]["bucket_quorum"] is True, pending
 
@@ -1556,6 +1592,7 @@ def assert_flood_shaped_numbers_stop_both_scripts(data_dir: Path) -> None:
     assert all(number in result.stderr for number in FLOODED) and real not in result.stderr, result.stderr
     assert (data_dir / "spam_numbers.json").read_bytes() == database, "a stopped merge wrote the database"
     assert not (data_dir / "community_pending.json").exists(), "a stopped merge wrote the ledger"
+    assert not (data_dir / PENDING_FILE).exists(), "a stopped merge wrote the ledger"
     assert len(list((data_dir / "reports").glob("*.json"))) == 21, "a stopped merge took reports off the queue"
 
     # A hold on two leaves the third listed, with the held ones it came with.
@@ -1640,7 +1677,7 @@ def assert_held_numbers_take_no_reports(data_dir: Path) -> None:
     assert [row["number"] for row in feed["numbers"]] == [watched_control], feed
     hot = {entry["number"] for entry in json.loads((data_dir / "hot_numbers.json").read_text(encoding="utf-8"))["numbers"]}
     assert hot == {control}, hot
-    ledger = json.loads((data_dir / "community_pending.json").read_text(encoding="utf-8"))["numbers"]
+    ledger = read_pending(data_dir)["numbers"]
     assert not set(held) & set(ledger), sorted(set(held) & set(ledger))
     assert not list((data_dir / "reports").glob("*.json")), "held reports must leave the queue with the rest"
 
@@ -1739,7 +1776,7 @@ def assert_maintainer_approval_publishes_a_reviewed_number(data_dir: Path) -> No
     expected_expiry = datetime.fromisoformat(f"{BASE_DAY}T00:00:00+00:00") + timedelta(days=730)
     assert evidence["expires_at_epoch_ms"] == int(expected_expiry.timestamp() * 1000), evidence
     # The report stays in the ledger, unpublished, in case the review is revoked.
-    pending = json.loads((data_dir / "community_pending.json").read_text(encoding="utf-8"))["numbers"]
+    pending = read_pending(data_dir)["numbers"]
     assert pending[munich]["published"] is False and len(pending[munich]["events"]) == 1, pending[munich]
 
     # An imported row keeps its own evidence and counts, and gains the review.
@@ -1885,7 +1922,7 @@ def assert_maintainer_approval_can_be_revoked(data_dir: Path) -> None:
     assert row["sources"] == ["legacy_import"], row
     assert [item["source_id"] for item in row["evidence"]] == ["fcc_complaints"], row
     # Munich's community report waits in the ledger again, pinned to the row's last day.
-    ledger = json.loads((data_dir / "community_pending.json").read_text(encoding="utf-8"))["numbers"]
+    ledger = read_pending(data_dir)["numbers"]
     assert ledger[munich]["published"] is False, ledger[munich]
     assert [(event["day"], event["bucket"], event["count"]) for event in ledger[munich]["events"]] == [(BASE_DAY, "", 1)], ledger
     assert fresh not in ledger, ledger
@@ -1981,7 +2018,7 @@ def assert_revoked_review_hands_reports_back_to_the_gate(data_dir: Path) -> None
         {"approved": [{**approval, "revoked": True, "revoked_at": BASE_DAY} for approval in approvals]},
     )
     run_script("merge_community_reports.py", data_dir)
-    ledger = json.loads((data_dir / "community_pending.json").read_text(encoding="utf-8"))["numbers"]
+    ledger = read_pending(data_dir)["numbers"]
 
     # One report isn't a quorum, and its day is the report's, not the review's.
     assert row_for(data_dir, hurried) is None
@@ -2186,7 +2223,7 @@ def assert_one_report_and_an_fcc_complaint_publish(data_dir: Path) -> None:
     run_drain(data_dir)
 
     assert reports_for(data_dir, agreed) == 1, "one report and a recent FCC complaint did not publish"
-    pending = json.loads((data_dir / "community_pending.json").read_text(encoding="utf-8"))["numbers"]
+    pending = read_pending(data_dir)["numbers"]
     assert pending[agreed]["fcc_complaint_day"] == days_ago(10), "the ledger didn't keep the newest complaint day"
     for number, why in (
         (spoofed, "a complaint that calls the caller ID spoofed"),

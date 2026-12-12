@@ -1,0 +1,3 @@
+# The public key community reports and the pending ledger are sealed with.
+# Replace this file with what this prints, once:
+#   py -3.11 scripts/report_seal.py keygen --out-private ~/.callshield/report-seal-private.pem

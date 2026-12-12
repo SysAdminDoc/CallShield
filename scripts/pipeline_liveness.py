@@ -26,6 +26,10 @@ Three signals separate a healthy queue from a stalled one:
 
 An empty queue is healthy: nothing has arrived, nothing is stuck.
 
+None of this needs the key that opens sealed reports: a sealed report keeps
+`reported_at` in the clear, and the reporter-identity ratio counts only plain
+reports.
+
 With `--scheduled` (the weekly workflow) the age check measures against the
 current time instead of the database date, upstream sources with a regular
 cadence are checked against `stale_after_days`, and published rows whose
@@ -56,6 +60,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from report_dedup import parse_reported_at, validated_reporter_bucket
+from report_seal import is_sealed
 
 DATA_DIR = Path(os.environ.get("CALLSHIELD_DATA_DIR", Path(__file__).parent.parent / "data"))
 REPORTS_DIR = Path(os.environ.get("CALLSHIELD_REPORTS_DIR", DATA_DIR / "reports"))
@@ -166,12 +171,16 @@ def evaluate_queue_health(
                     "report sat unconsumed"
                 )
 
-    if len(reports) >= MIN_BUCKET_SAMPLE:
-        with_bucket = sum(1 for r in reports if validated_reporter_bucket(r.get("reporter_bucket")))
-        coverage = with_bucket / len(reports)
+    # A sealed report keeps its buckets inside the seal, which this check runs
+    # without the key to open. The Worker that seals reports writes buckets on
+    # every one, so only plain reports can show a Worker that predates them.
+    plain = [r for r in reports if not is_sealed(r)]
+    if len(plain) >= MIN_BUCKET_SAMPLE:
+        with_bucket = sum(1 for r in plain if validated_reporter_bucket(r.get("reporter_bucket")))
+        coverage = with_bucket / len(plain)
         if coverage < MIN_BUCKET_COVERAGE:
             problems.append(
-                f"only {with_bucket} of {len(reports)} readable reports carry a reporter_bucket "
+                f"only {with_bucket} of {len(plain)} readable reports carry a reporter_bucket "
                 f"({coverage:.0%}); hot-list and spam-domain promotion need it to count independent "
                 "sources, so the queue cannot promote anything - check whether the deployed Worker "
                 "predates the field"

@@ -15,7 +15,8 @@ keys on. Exit status is non-zero when any source stops answering in that shape.
 published database, from the unpublished community pending pool and from
 well-known business lines, and counts how often SkipCalls names a spam
 category the app acts on and how often that number isn't already in the
-local database.
+local database. The pending pool is sealed, so --sample needs its private key
+(--seal-key, see report_seal.py).
 """
 
 from __future__ import annotations
@@ -33,7 +34,9 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+from report_seal import DEFAULT_PRIVATE_KEY, KEY_ENV, ReportOpener, SealError, read_pending_ledger
+
+ROOT =Path(__file__).resolve().parent.parent
 EXTERNAL_LOOKUP = ROOT / "app" / "src" / "main" / "java" / "com" / "sysadmindoc" / "callshield" / "data" / "remote" / "ExternalLookup.kt"
 FETCH_TIMEOUT_SECONDS = 20
 DATA = ROOT / "data"
@@ -241,10 +244,15 @@ def ask_all(numbers: Iterable[str], fetcher: Fetch, delay_seconds: float) -> lis
     return answers
 
 
-def sample(fetcher: Fetch, seed: int, per_group: int, delay_seconds: float) -> list[dict]:
+def pending_ledger(opener: ReportOpener) -> dict[str, dict]:
+    """The pending ledger's numbers, opened with the private key (empty when there's no ledger)."""
+    ledger = read_pending_ledger(DATA, opener)
+    return ledger["numbers"] if ledger else {}
+
+
+def sample(fetcher: Fetch, seed: int, per_group: int, delay_seconds: float, opener: ReportOpener) -> list[dict]:
     published, prefixes = load_database()
-    ledger = json.loads((DATA / "community_pending.json").read_text(encoding="utf-8"))
-    pending = pending_numbers(ledger["numbers"], published)
+    pending = pending_numbers(pending_ledger(opener), published)
     rng = random.Random(seed)
     groups = {
         "database": rng.sample(sorted(published), min(per_group, len(published))),
@@ -270,15 +278,25 @@ def print_summaries(summaries: list[dict]) -> None:
             print(f"          adds, first few: {', '.join(s['add_examples'])}")
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Check or measure the live caller-lookup sources.")
     parser.add_argument("--sample", action="store_true", help="measure what SkipCalls adds instead of checking its shape")
     parser.add_argument("--per-group", type=int, default=200, help="numbers drawn from the database and the pending pool")
     parser.add_argument("--seed", type=int, default=20260930)
     parser.add_argument("--delay", type=float, default=0.5, help="seconds between requests")
-    args = parser.parse_args()
+    parser.add_argument(
+        "--seal-key",
+        metavar="PATH",
+        help=f"the private key that opens the sealed pending pool (default: {KEY_ENV}, else {DEFAULT_PRIVATE_KEY})",
+    )
+    args = parser.parse_args(argv)
     if args.sample:
-        print_summaries(sample(fetch, args.seed, args.per_group, args.delay))
+        try:
+            summaries = sample(fetch, args.seed, args.per_group, args.delay, ReportOpener(args.seal_key))
+        except SealError as error:
+            print(f"ERROR: {error}", file=sys.stderr)
+            return 2
+        print_summaries(summaries)
         return 0
 
     configured = app_source_urls(EXTERNAL_LOOKUP.read_text(encoding="utf-8"))

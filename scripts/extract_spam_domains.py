@@ -38,6 +38,7 @@ from report_dedup import (
     validated_report_id,
     validated_reporter_bucket,
 )
+from report_seal import DEFAULT_PRIVATE_KEY, KEY_ENV, ReportOpener, SealError
 
 DATA_DIR = Path(os.environ.get("CALLSHIELD_DATA_DIR", Path(__file__).parent.parent / "data"))
 REPORTS_DIR = Path(os.environ.get("CALLSHIELD_REPORTS_DIR", DATA_DIR / "reports"))
@@ -158,6 +159,11 @@ def main(argv: list[str] | None = None) -> int:
             "cleared=true as an outage."
         ),
     )
+    parser.add_argument(
+        "--seal-key",
+        metavar="PATH",
+        help=f"the private key that opens sealed reports (default: {KEY_ENV}, else {DEFAULT_PRIVATE_KEY})",
+    )
     args = parser.parse_args(argv)
     try:
         cleared_feeds = parse_cleared_feeds(args.cleared, known=frozenset({"domains"}))
@@ -184,11 +190,11 @@ def main(argv: list[str] | None = None) -> int:
     seen_report_ids: set[str] = set()
     reports_scanned = 0
 
+    opener = ReportOpener(args.seal_key)
     if REPORTS_DIR.exists():
         for report_file in sorted(REPORTS_DIR.glob("*.json")):
             try:
-                with open(report_file) as f:
-                    report = json.load(f)
+                report = opener.read(report_file)
 
                 if report.get("type") == "not_spam":
                     continue
@@ -217,6 +223,10 @@ def main(argv: list[str] | None = None) -> int:
                     domain_numbers.setdefault(domain, set()).add(number)
                     domain_reporters.setdefault(domain, set()).add((reporter_day[1], reporter))
 
+            except SealError as error:
+                # Without the key a sealed queue can't be counted, so nothing is published.
+                print(f"ERROR: {error}", file=sys.stderr)
+                return 2
             except Exception as e:
                 print(f"  Skipping {report_file.name}: {e}")
 
