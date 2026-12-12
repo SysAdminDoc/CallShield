@@ -1641,21 +1641,18 @@ test("the Worker counts what became of each day's reports, and GET /stats shows 
   assert.equal(await dailyCounts({ RATE_LIMIT: createMockKV() }), null);
 });
 
-test("until 2026-12-02 the markers KV held before the move still count, and after that KV isn't read for them", async () => {
+test("with the marker store bound, markers left in KV aren't read", async () => {
   const id = randomUUID();
   const report = { number: "+12122340141", type: "spam", report_id: id };
   const { responses, stored } = await postReports(
     [
-      { at: Date.UTC(2026, 11, 1, 12, 0, 0), ip: "203.0.113.131", body: report },
-      { at: Date.UTC(2026, 11, 1, 12, 1, 0), ip: "203.0.113.130", body: { ...report, report_id: randomUUID() } },
-      { at: Date.UTC(2026, 11, 1, 12, 2, 0), ip: "203.0.113.132", body: { ...report, report_id: randomUUID() } },
-      { at: Date.UTC(2026, 11, 2, 0, 0, 1), ip: "203.0.113.132", body: report },
+      { at: Date.UTC(2026, 11, 3, 12, 0, 0), ip: "203.0.113.130", body: { ...report, report_id: randomUUID() } },
+      { at: Date.UTC(2026, 11, 3, 12, 1, 0), ip: "203.0.113.132", body: { ...report, number: "+12122340142" } },
     ],
     () => 201,
     {
       markers: true,
-      // What the KV-backed Worker left: a stored report's markers, and a ban
-      // (kept here past the cutoff to show it isn't read after it).
+      // What a KV-backed Worker would have left: a stored report's markers and a ban.
       before: async (env) => {
         await recordDedup("203.0.113.130", report.number, "spam", { RATE_LIMIT: env.RATE_LIMIT }, id);
         await env.RATE_LIMIT.put(`ban:${clientKey("203.0.113.132", 64)}`, "1", { expirationTtl: 3 * 24 * 60 * 60 });
@@ -1663,11 +1660,9 @@ test("until 2026-12-02 the markers KV held before the move still count, and afte
     },
   );
 
-  assert.deepEqual(responses.map((response) => response.status), [429, 429, 200, 200]);
-  assert.equal(responses[0].body.already_stored, true);
-  assert.equal(responses[1].retryAfter, String(12 * 60 * 60 - 60));
-  assert.equal(responses[1].body.already_stored, undefined);
-  assert.deepEqual(stored.map((entry) => [entry.report_id, entry.reported_at.slice(0, 10)]), [[id, "2026-12-02"]]);
+  assert.deepEqual(responses.map((response) => response.status), [200, 200]);
+  assert.equal(stored.length, 2);
+  assert.equal(stored[1].report_id, id);
 });
 
 test("a marker store that can't answer turns a report away before it's stored, and a failed record or count doesn't", async () => {

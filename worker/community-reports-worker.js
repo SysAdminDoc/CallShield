@@ -536,9 +536,6 @@ export class ReportGlobalCounter {
 // day. Without the binding the markers stay in KV, as before, with no counts.
 const MARKERS_NAME = "markers";
 const DAY_MS = 24 * 60 * 60 * 1000;
-// Markers the KV store holds from before the move last seven days at most (a
-// report id), so until then a key the object doesn't have is looked up in KV.
-const LEGACY_KV_MARKERS_UNTIL = Date.UTC(2026, 11, 2);
 const DAILY_COUNT_DAYS = 90;
 // What happened to each report. "_app" counts the ones whose user agent is the
 // app's (OkHttp's default), the share a ban would cost real people.
@@ -683,7 +680,7 @@ export class ReportMarkers {
  * REPORT_MARKERS it uses KV, which keeps no counts and takes no claims. With
  * neither store it throws, unless ALLOW_UNLIMITED_REPORTS is set for local runs.
  */
-export async function markerOps(env, { get = [], put = [], count = [], claim = [], release = [] } = {}, now = Date.now()) {
+export async function markerOps(env, { get = [], put = [], count = [], claim = [], release = [] } = {}) {
   const namespace = env?.REPORT_MARKERS;
   if (namespace) {
     const stub = namespace.get(namespace.idFromName(MARKERS_NAME));
@@ -696,13 +693,6 @@ export async function markerOps(env, { get = [], put = [], count = [], claim = [
     const answer = await response.json();
     const values = {};
     for (const key of get) values[key] = typeof answer?.values?.[key] === "string" ? answer.values[key] : null;
-    if (now < LEGACY_KV_MARKERS_UNTIL && env.RATE_LIMIT) {
-      const missing = get.filter((key) => values[key] === null);
-      const legacy = await Promise.all(missing.map((key) => env.RATE_LIMIT.get(key)));
-      missing.forEach((key, index) => {
-        values[key] = legacy[index];
-      });
-    }
     return values;
   }
   if (!env?.RATE_LIMIT) {
@@ -923,7 +913,7 @@ function banPut(ip, now) {
 /** Ban this client until the next UTC midnight, and for five minutes at least. */
 export async function banClient(ip, env, now = Date.now()) {
   if (!hasClientIp(ip)) throw new Error("client IP is required");
-  await markerOps(env, { put: [banPut(ip, now)] }, now);
+  await markerOps(env, { put: [banPut(ip, now)] });
 }
 
 /** Seconds a dedup marker written at `now` lasts: to the next UTC midnight, and at least DEDUP_WINDOW_S. */
@@ -1047,7 +1037,7 @@ export async function recordDedup(ip, normalizedNumber, type, env, reportId = ""
   const ttl = dedupTtl(now);
   const put = [{ key: dedupKey(ip, normalizedNumber, type), value: String(Math.floor(now / 1000) + ttl), ttl }];
   if (reportId) put.push({ key: reportIdKey(reportId), value: "1", ttl: REPORT_ID_DEDUP_S });
-  await markerOps(env, { put, count }, now);
+  await markerOps(env, { put, count });
 }
 
 /** Count events for today, where the store keeps counts. A failure costs the count, never the request. */

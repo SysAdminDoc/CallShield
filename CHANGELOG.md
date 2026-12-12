@@ -7,6 +7,7 @@ All notable changes to CallShield will be documented in this file.
 - Senior care can put an answered call on speaker (#53). When a call from a contact or a number on your allow list is answered on the earpiece, CallShield moves it to the speaker once. A headset is left alone, and so is a call you move back. Your phone app keeps its own call screen. Android 12 and later only let an app do this after a one-time command from a computer, which Settings shows and copies for you.
 - The Caregiver card can keep CallShield on the phone (#53). It makes CallShield a device admin that asks for no admin powers, so Android greys out Force stop and won't uninstall it until the switch is off. Android's page for turning it off shows a warning to hang up and call family if a caller asked for it. Turning the switch off in CallShield asks for the Settings PIN.
 - `scripts/device_smoke.py` takes `--user` for a phone whose test copy of CallShield lives in a work profile. A plain launch only opened the phone owner's own copy.
+- The report service no longer looks in its old KV store for duplicate, report-id and ban markers. The last of those expired on 2026-12-02, so every marker now lives in the one SQLite store.
 
 ## v1.15.0 (2026-12-05)
 
