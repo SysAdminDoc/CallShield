@@ -11,6 +11,12 @@ compatibility_date = "2026-09-26"
 # Reports of these numbers are dropped, and the client that sent one is banned
 # until UTC midnight. Read every five minutes; unset means no holds.
 HELD_NUMBERS_URL = "https://raw.githubusercontent.com/SysAdminDoc/CallShield/master/data/spam_numbers_held.json"
+# Every report is sealed under this RSA public key (base64 SPKI DER, 3072 bits)
+# before it's committed, so only the maintainer's private key can open it. It's
+# the public_key line of data/report-seal-public.txt, which
+# `py -3.11 scripts/report_seal.py keygen` prints. Empty or unreadable, the
+# Worker stores nothing and answers every report 503.
+REPORT_SEAL_PUBLIC_KEY = ""
 
 # Rate-limit KV namespace (the fallback burst counter when the limiter binding
 # below is unavailable, and the markers when REPORT_MARKERS is unbound). A

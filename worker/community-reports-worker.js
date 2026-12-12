@@ -280,7 +280,91 @@ export function validateReportEnvironment(env) {
   ) {
     missing.push("REPORTER_BUCKET_SECRET");
   }
+  if (typeof env?.REPORT_SEAL_PUBLIC_KEY !== "string" || env.REPORT_SEAL_PUBLIC_KEY.trim().length === 0) {
+    missing.push("REPORT_SEAL_PUBLIC_KEY");
+  }
   return { ready: missing.length === 0, missing };
+}
+
+// ── Sealed reports ────────────────────────────────────────────────────
+// The repository is public and anyone can report any number, so a report is
+// sealed before it's committed: the report JSON is encrypted with a fresh
+// AES-256-GCM key and IV, and that key is wrapped with RSA-OAEP (SHA-256)
+// under the maintainer's 3072-bit public key (REPORT_SEAL_PUBLIC_KEY, base64
+// SPKI DER). Only the private key, kept off the repository, opens it.
+// scripts/report_seal.py is the other half of this format.
+export const SEAL_ALGORITHM = "RSA-OAEP-256+A256GCM";
+const SEAL_MIN_MODULUS_BITS = 3072;
+let sealKeyCache = { spki: "", seal: null };
+
+function bytesToBase64(bytes) {
+  const view = new Uint8Array(bytes);
+  let binary = "";
+  for (let offset = 0; offset < view.length; offset += 0x8000) {
+    binary += String.fromCharCode(...view.subarray(offset, offset + 0x8000));
+  }
+  return btoa(binary);
+}
+
+function base64ToBytes(text) {
+  const binary = atob(text);
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+  return bytes;
+}
+
+/**
+ * The seal key from REPORT_SEAL_PUBLIC_KEY: { key, keyId }, where keyId is the
+ * first 16 hex digits of SHA-256 over the SPKI DER. Throws when the variable is
+ * missing or isn't a 3072-bit (or larger) RSA public key, and the handler then
+ * stores nothing.
+ */
+export async function reportSealKey(env) {
+  const spki = typeof env?.REPORT_SEAL_PUBLIC_KEY === "string" ? env.REPORT_SEAL_PUBLIC_KEY.replace(/\s+/g, "") : "";
+  if (!spki) throw new Error("REPORT_SEAL_PUBLIC_KEY is not set");
+  if (sealKeyCache.spki === spki) return sealKeyCache.seal;
+  const der = base64ToBytes(spki);
+  const key = await crypto.subtle.importKey("spki", der, { name: "RSA-OAEP", hash: "SHA-256" }, false, ["encrypt"]);
+  if (!(key.algorithm?.modulusLength >= SEAL_MIN_MODULUS_BITS)) {
+    throw new Error(`REPORT_SEAL_PUBLIC_KEY is a ${key.algorithm?.modulusLength}-bit key, under ${SEAL_MIN_MODULUS_BITS}`);
+  }
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", der));
+  const keyId = Array.from(digest.slice(0, 8), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  const seal = { key, keyId };
+  sealKeyCache = { spki, seal };
+  return seal;
+}
+
+/**
+ * Seal a report's stored text. Only `reported_at` stays in the clear, because
+ * the weekly liveness check ages the queue by it without the private key.
+ */
+export async function sealReport(content, reportedAt, seal) {
+  const rawKey = crypto.getRandomValues(new Uint8Array(32));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const aesKey = await crypto.subtle.importKey("raw", rawKey, { name: "AES-GCM" }, false, ["encrypt"]);
+  const data = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, aesKey, new TextEncoder().encode(content));
+  const wrappedKey = await crypto.subtle.encrypt({ name: "RSA-OAEP" }, seal.key, rawKey);
+  return {
+    sealed: 1,
+    alg: SEAL_ALGORITHM,
+    key_id: seal.keyId,
+    reported_at: reportedAt,
+    wrapped_key: bytesToBase64(wrappedKey),
+    iv: bytesToBase64(iv),
+    data: bytesToBase64(data),
+  };
+}
+
+/**
+ * A number as a log line may show it: the first three digits and the last
+ * two. A `wrangler tail` reader can tell a held number's floods apart without
+ * the log naming anyone's number.
+ */
+export function maskReportNumber(e164) {
+  const digits = typeof e164 === "string" ? e164.replace(/\D/g, "") : "";
+  if (digits.length < 8) return "+***";
+  return `+${digits.slice(0, 3)}${"*".repeat(digits.length - 5)}${digits.slice(-2)}`;
 }
 
 /**
@@ -1079,10 +1163,14 @@ function sentByTheApp(request) {
  *   4. Create a fine-grained GitHub PAT with ONLY "Contents: Read and write" on this repo
  *   5. npx wrangler secret put GITHUB_TOKEN (paste the PAT)
  *   6. npx wrangler secret put REPORTER_BUCKET_SECRET (32+ random characters)
- *   7. npx wrangler deploy (automatically provisions RATE_LIMIT)
+ *   7. Set REPORT_SEAL_PUBLIC_KEY in wrangler.toml to the public key that
+ *      `py -3.11 scripts/report_seal.py keygen` printed (the same one as
+ *      data/report-seal-public.txt). Without it every report is answered 503.
+ *   8. npx wrangler deploy (automatically provisions RATE_LIMIT)
  *
- * The worker receives anonymous spam reports and creates files in data/reports/
- * via the GitHub API. The maintainer merges them into the main database
+ * The worker receives anonymous spam reports, seals each one under that key
+ * and creates files in data/reports/ via the GitHub API. The file name and the
+ * commit message never name the number. The maintainer merges them into the main database
  * periodically by running scripts/merge_community_reports.py locally (this
  * project builds and publishes from a workstation, not CI).
  *
@@ -1171,6 +1259,17 @@ code{background:#252525;padding:2px 6px;border-radius:4px;font-size:12px;color:#
           status: 503, headers: { ...responseHeaders, "Retry-After": "300", "Content-Type": "application/json" }
         });
       }
+      // A report is never stored unsealed. Without a key that imports, nothing
+      // is spent or stored, and the app's outbox sends the report again later.
+      let seal;
+      try {
+        seal = await reportSealKey(env);
+      } catch (error) {
+        console.error("REPORT_SEAL_PUBLIC_KEY can't be used, so no report is stored:", error?.message ?? error);
+        return new Response(JSON.stringify({ error: "Reporting service is temporarily unavailable" }), {
+          status: 503, headers: { ...responseHeaders, "Retry-After": "300", "Content-Type": "application/json" }
+        });
+      }
 
       // Reject oversized payloads (10KB limit). The header check is a cheap
       // fast path; the authoritative check is on the actual body below,
@@ -1248,7 +1347,7 @@ code{background:#252525;padding:2px 6px;border-radius:4px;font-size:12px;color:#
         // No address: the network and user agent are what a later rule could
         // match, and this line only shows in a live `wrangler tail`.
         console.log(
-          `dropped report: ${held ? "held number" : "banned client"} ${normalized} ${type}`,
+          `dropped report: ${held ? "held number" : "banned client"} ${maskReportNumber(normalized)} ${type}`,
           JSON.stringify({
             asn: request.cf?.asn ?? null,
             org: request.cf?.asOrganization ?? null,
@@ -1331,10 +1430,10 @@ code{background:#252525;padding:2px 6px;border-radius:4px;font-size:12px;color:#
       );
       // A report with an id is stored under that id, so one report has one
       // path and GitHub refuses a second copy of it (see reportFileUrl below).
-      const digits = normalized.replace("+", "");
+      // Neither the path nor the commit message names the number.
       const filename = reportId
-        ? `${digits}_${reportId}.json`
-        : `${digits}_${Date.now()}_${crypto.randomUUID().substring(0, 8)}.json`;
+        ? `r_${reportId}.json`
+        : `r_${Date.now()}_${crypto.randomUUID().substring(0, 8)}.json`;
       const reportFileUrl = `https://api.github.com/repos/SysAdminDoc/CallShield/contents/data/reports/${filename}`;
       const report = {
         number: normalized,
@@ -1353,7 +1452,7 @@ code{background:#252525;padding:2px 6px;border-radius:4px;font-size:12px;color:#
       if (smsReportFields.sms_url_indicators.length > 0) {
         report.sms_url_indicators = smsReportFields.sms_url_indicators;
       }
-      const content = JSON.stringify(report, null, 2);
+      const content = JSON.stringify(await sealReport(JSON.stringify(report, null, 2), timestamp, seal), null, 2);
 
       const githubResponse = await fetch(
         reportFileUrl,
@@ -1365,7 +1464,7 @@ code{background:#252525;padding:2px 6px;border-radius:4px;font-size:12px;color:#
             "User-Agent": "CallShield-Worker",
           },
           body: JSON.stringify({
-            message: `Community report: ${normalized}`,
+            message: reportId ? `Community report ${reportId.slice(0, 8)}` : "Community report",
             content: btoa(content),
             branch: "master"
           })

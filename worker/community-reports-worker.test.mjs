@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test, { mock } from "node:test";
-import { createHmac, randomUUID } from "node:crypto";
+import { createHash, createHmac, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
@@ -33,6 +33,28 @@ import worker, {
   validatedReportId,
   githubRetryAfter,
 } from "./community-reports-worker.js";
+
+// Reports are sealed under a public key from REPORT_SEAL_PUBLIC_KEY. The tests
+// make their own pair, so they can open what the Worker stored.
+const { subtle } = globalThis.crypto;
+const SEAL_KEYS = await subtle.generateKey(
+  { name: "RSA-OAEP", modulusLength: 3072, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" },
+  true,
+  ["encrypt", "decrypt"],
+);
+const SEAL_PUBLIC_KEY = Buffer.from(await subtle.exportKey("spki", SEAL_KEYS.publicKey)).toString("base64");
+const SEAL_KEY_ID = createHash("sha256").update(Buffer.from(SEAL_PUBLIC_KEY, "base64")).digest("hex").slice(0, 16);
+
+/** Opens a stored report file (the base64 `content` of a GitHub PUT): its envelope, the report and the report's exact text. */
+async function openSealed(content) {
+  const envelope = JSON.parse(atob(content));
+  assert.equal(envelope.sealed, 1, "the stored file is a sealed envelope");
+  const raw = await subtle.decrypt({ name: "RSA-OAEP" }, SEAL_KEYS.privateKey, Buffer.from(envelope.wrapped_key, "base64"));
+  const aes = await subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
+  const plain = await subtle.decrypt({ name: "AES-GCM", iv: Buffer.from(envelope.iv, "base64") }, aes, Buffer.from(envelope.data, "base64"));
+  const text = new TextDecoder().decode(plain);
+  return { envelope, report: JSON.parse(text), text };
+}
 
 const FIXTURES = JSON.parse(
   readFileSync(fileURLToPath(new URL("../scripts/normalizer_fixtures.json", import.meta.url)), "utf8"),
@@ -280,6 +302,7 @@ test("POST returns 429 when the atomic limiter refuses the request", async () =>
       REPORT_LIMITER: { async limit() { return { success: false }; } },
       GITHUB_TOKEN: "test-token",
       REPORTER_BUCKET_SECRET: "s".repeat(32),
+      REPORT_SEAL_PUBLIC_KEY: SEAL_PUBLIC_KEY,
     },
   );
   assert.equal(response.status, 429);
@@ -393,6 +416,7 @@ test("a full Worker-wide budget refuses before the client is charged", async () 
       REPORT_GLOBAL_COUNTER: namespace,
       GITHUB_TOKEN: "test-token",
       REPORTER_BUCKET_SECRET: "s".repeat(32),
+      REPORT_SEAL_PUBLIC_KEY: SEAL_PUBLIC_KEY,
     },
   );
   assert.equal(response.status, 429);
@@ -456,6 +480,7 @@ test("POST returns 429 when the /48 or the Worker-wide limiter refuses", async (
         REPORT_GLOBAL_LIMITER: limiter("REPORT_GLOBAL_LIMITER"),
         GITHUB_TOKEN: "test-token",
         REPORTER_BUCKET_SECRET: "s".repeat(32),
+        REPORT_SEAL_PUBLIC_KEY: SEAL_PUBLIC_KEY,
       },
     );
     assert.equal(response.status, 429, refusing);
@@ -471,7 +496,7 @@ test("a report refused as malformed, invalid or a duplicate doesn't spend the Wo
   for (const holder of ["counter", "limiter", "kv"]) {
     const namespace = counterNamespace();
     const globalKeys = [];
-    const env = { RATE_LIMIT: createMockKV(), GITHUB_TOKEN: "test-token", REPORTER_BUCKET_SECRET: "s".repeat(32) };
+    const env = { RATE_LIMIT: createMockKV(), GITHUB_TOKEN: "test-token", REPORTER_BUCKET_SECRET: "s".repeat(32), REPORT_SEAL_PUBLIC_KEY: SEAL_PUBLIC_KEY };
     if (holder === "counter") env.REPORT_GLOBAL_COUNTER = namespace;
     if (holder === "limiter") {
       env.REPORT_GLOBAL_LIMITER = { async limit({ key }) { globalKeys.push(key); return { success: true }; } };
@@ -513,6 +538,7 @@ test("only a report that's going to be stored spends the Worker-wide budget", as
     REPORT_GLOBAL_COUNTER: namespace,
     GITHUB_TOKEN: "test-token",
     REPORTER_BUCKET_SECRET: "s".repeat(32),
+    REPORT_SEAL_PUBLIC_KEY: SEAL_PUBLIC_KEY,
   };
   const post = (ip) =>
     worker.fetch(
@@ -566,6 +592,7 @@ test("a Worker-wide budget that fills after the peek still refuses before the st
         REPORT_GLOBAL_COUNTER: namespace,
         GITHUB_TOKEN: "test-token",
         REPORTER_BUCKET_SECRET: "s".repeat(32),
+        REPORT_SEAL_PUBLIC_KEY: SEAL_PUBLIC_KEY,
       },
     );
     assert.equal(response.status, 429);
@@ -604,6 +631,7 @@ test("a Worker-wide counter that fails at the charge answers 503, and nothing is
         REPORT_GLOBAL_COUNTER: namespace,
         GITHUB_TOKEN: "test-token",
         REPORTER_BUCKET_SECRET: "s".repeat(32),
+        REPORT_SEAL_PUBLIC_KEY: SEAL_PUBLIC_KEY,
       },
     );
     assert.equal(response.status, 503);
@@ -636,6 +664,7 @@ test("an oversized body without a Content-Length is refused before it is all rea
     RATE_LIMIT: createMockKV(),
     GITHUB_TOKEN: "test-token",
     REPORTER_BUCKET_SECRET: "s".repeat(32),
+    REPORT_SEAL_PUBLIC_KEY: SEAL_PUBLIC_KEY,
   });
   assert.equal(response.status, 413);
   assert.ok(pulled < 10, `read ${pulled} of 100 chunks`);
@@ -844,12 +873,13 @@ test("an IPv4 reporter bucket is the one it has always been", async () => {
 test("report environment requires every production abuse-control binding", () => {
   const missing = validateReportEnvironment({});
   assert.equal(missing.ready, false);
-  assert.deepEqual(missing.missing, ["RATE_LIMIT", "GITHUB_TOKEN", "REPORTER_BUCKET_SECRET"]);
+  assert.deepEqual(missing.missing, ["RATE_LIMIT", "GITHUB_TOKEN", "REPORTER_BUCKET_SECRET", "REPORT_SEAL_PUBLIC_KEY"]);
 
   const ready = validateReportEnvironment({
     RATE_LIMIT: createMockKV(),
     GITHUB_TOKEN: "test-token",
     REPORTER_BUCKET_SECRET: "s".repeat(32),
+    REPORT_SEAL_PUBLIC_KEY: SEAL_PUBLIC_KEY,
   });
   assert.deepEqual(ready, { ready: true, missing: [] });
 });
@@ -872,6 +902,7 @@ test("POST rejects browser and non-JSON submissions before touching storage", as
     RATE_LIMIT: createMockKV(),
     GITHUB_TOKEN: "test-token",
     REPORTER_BUCKET_SECRET: "s".repeat(32),
+    REPORT_SEAL_PUBLIC_KEY: SEAL_PUBLIC_KEY,
   };
   const browserResponse = await worker.fetch(
     new Request("https://reports.example", {
@@ -919,6 +950,7 @@ test("POST rejects missing client identity before touching KV", async () => {
       RATE_LIMIT: kv,
       GITHUB_TOKEN: "test-token",
       REPORTER_BUCKET_SECRET: "s".repeat(32),
+      REPORT_SEAL_PUBLIC_KEY: SEAL_PUBLIC_KEY,
     },
   );
   assert.equal(response.status, 400);
@@ -932,6 +964,7 @@ test("POST returns 503 for corrupt KV state and 400 for malformed JSON", async (
     RATE_LIMIT: kv,
     GITHUB_TOKEN: "test-token",
     REPORTER_BUCKET_SECRET: "s".repeat(32),
+    REPORT_SEAL_PUBLIC_KEY: SEAL_PUBLIC_KEY,
   };
   const stateFailure = await worker.fetch(
     new Request("https://reports.example", {
@@ -984,7 +1017,7 @@ test("a dedup-write failure after the report is stored still returns success", a
         headers: { "content-type": "application/json", "cf-connecting-ip": "203.0.113.60" },
         body: JSON.stringify({ number: "+12122340101", type: "spam" }),
       }),
-      { RATE_LIMIT: kv, GITHUB_TOKEN: "test-token", REPORTER_BUCKET_SECRET: "s".repeat(32) },
+      { RATE_LIMIT: kv, GITHUB_TOKEN: "test-token", REPORTER_BUCKET_SECRET: "s".repeat(32), REPORT_SEAL_PUBLIC_KEY: SEAL_PUBLIC_KEY },
     );
     assert.equal(response.status, 200);
     assert.equal(commits, 1);
@@ -1026,13 +1059,15 @@ test("stored reports carry only a daily reporter bucket, never an IP", async () 
         RATE_LIMIT: createMockKV(),
         GITHUB_TOKEN: "test-token",
         REPORTER_BUCKET_SECRET: "s".repeat(32),
+        REPORT_SEAL_PUBLIC_KEY: SEAL_PUBLIC_KEY,
       },
     );
     assert.equal(response.status, 200);
-    const report = JSON.parse(atob(githubPayload.content));
+    const { report } = await openSealed(githubPayload.content);
     assert.match(report.reporter_bucket, /^[a-f0-9]{16}$/);
     assert.match(report.reporter_device, /^[a-f0-9]{16}$/);
     assert.equal(JSON.stringify(report).includes("203.0.113.7"), false);
+    assert.equal(atob(githubPayload.content).includes("203.0.113.7"), false);
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -1127,7 +1162,7 @@ async function postReports(requests, answer, { held, log, markers, before, after
       return Response.json({ about: "test", held: list.map((number) => ({ number, held_at: "2026-11-24", note: "test" })) });
     }
     const status = answer(stored.length);
-    if (status === 201) stored.push(JSON.parse(atob(JSON.parse(options.body).content)));
+    if (status === 201) stored.push((await openSealed(JSON.parse(options.body).content)).report);
     return new Response("{}", { status });
   };
   console.error = () => {};
@@ -1136,6 +1171,7 @@ async function postReports(requests, answer, { held, log, markers, before, after
     RATE_LIMIT: createMockKV(),
     GITHUB_TOKEN: "test-token",
     REPORTER_BUCKET_SECRET: "s".repeat(32),
+    REPORT_SEAL_PUBLIC_KEY: SEAL_PUBLIC_KEY,
     ...extraEnv,
   };
   if (heldUrl) env.HELD_NUMBERS_URL = heldUrl;
@@ -1290,6 +1326,9 @@ for (const markers of [false, true]) {
     assert.equal(log.filter((line) => line.startsWith("dropped report: held number")).length, 2);
     assert.equal(log.filter((line) => line.startsWith("dropped report: banned client")).length, 3);
     assert.equal(log.some((line) => /203\.0\.113|2001:db8/.test(line)), false, "a log line must not carry the address");
+    for (const number of [flooded, "+12122340111", "+12122340112", "+12122340113"]) {
+      assert.equal(log.some((line) => line.includes(number.slice(1))), false, `a log line must not carry ${number}`);
+    }
     if (markers) assert.deepEqual(kvMarkerKeys(kv), [], "with the marker store bound, KV holds no markers");
   });
 }
@@ -1360,7 +1399,7 @@ test("a stored report keeps its id, and its resend is answered as already stored
     payloads.push(JSON.parse(options.body));
     return new Response("{}", { status: 201 });
   };
-  const env = { RATE_LIMIT: createMockKV(), GITHUB_TOKEN: "test-token", REPORTER_BUCKET_SECRET: "s".repeat(32) };
+  const env = { RATE_LIMIT: createMockKV(), GITHUB_TOKEN: "test-token", REPORTER_BUCKET_SECRET: "s".repeat(32), REPORT_SEAL_PUBLIC_KEY: SEAL_PUBLIC_KEY };
   const send = (ip) =>
     worker.fetch(
       new Request("https://reports.example", {
@@ -1375,7 +1414,7 @@ test("a stored report keeps its id, and its resend is answered as already stored
     const resend = await send("198.51.100.9");
 
     assert.equal(first.status, 200);
-    assert.equal(JSON.parse(atob(payloads[0].content)).report_id, "3f1c9a52-7d4e-4b8a-9c1d-2e5f6a7b8c9d");
+    assert.equal((await openSealed(payloads[0].content)).report.report_id, "3f1c9a52-7d4e-4b8a-9c1d-2e5f6a7b8c9d");
     assert.equal(resend.status, 429);
     assert.equal((await resend.json()).already_stored, true);
     assert.equal(payloads.length, 1, "the resend is not stored again");
@@ -1412,7 +1451,7 @@ test("a token GitHub refuses is answered as unavailable, and a GitHub rate limit
   ];
   let call = 0;
   globalThis.fetch = async () => answers[call++]();
-  const env = { RATE_LIMIT: createMockKV(), GITHUB_TOKEN: "test-token", REPORTER_BUCKET_SECRET: "s".repeat(32) };
+  const env = { RATE_LIMIT: createMockKV(), GITHUB_TOKEN: "test-token", REPORTER_BUCKET_SECRET: "s".repeat(32), REPORT_SEAL_PUBLIC_KEY: SEAL_PUBLIC_KEY };
   const send = (ip, number) =>
     worker.fetch(
       new Request("https://reports.example", {
@@ -1720,6 +1759,7 @@ test("a copy that arrives while GitHub stores the first waits, and the first get
     RATE_LIMIT: createMockKV(),
     GITHUB_TOKEN: "test-token",
     REPORTER_BUCKET_SECRET: "s".repeat(32),
+    REPORT_SEAL_PUBLIC_KEY: SEAL_PUBLIC_KEY,
     REPORT_MARKERS: store.namespace,
   };
   const id = "8f4a5b6c-7d8e-4f9a-8b1c-2d3e4f5a6b7c";
@@ -1830,7 +1870,7 @@ function reportFiles() {
         if (files.has(path)) {
           return new Response(JSON.stringify({ message: 'Invalid request.\n\n"sha" wasn\'t supplied.' }), { status: 422 });
         }
-        files.set(path, JSON.parse(atob(JSON.parse(options.body).content)));
+        files.set(path, JSON.parse(options.body).content);
         return new Response("{}", { status: 201 });
       }
       return new Response(null, { status: files.has(path) ? 200 : 404 });
@@ -1847,6 +1887,7 @@ async function sendReports(sends, fetchStub) {
     RATE_LIMIT: createMockKV(),
     GITHUB_TOKEN: "test-token",
     REPORTER_BUCKET_SECRET: "s".repeat(32),
+    REPORT_SEAL_PUBLIC_KEY: SEAL_PUBLIC_KEY,
     REPORT_MARKERS: store.namespace,
   };
   globalThis.fetch = fetchStub;
@@ -1903,7 +1944,9 @@ test("a report GitHub took without the Worker hearing back isn't stored again wh
   assert.deepEqual(responses.map((response) => response.status), [500, 429, 200, 429]);
   assert.equal(responses[1].body.already_stored, undefined, "the claim still stands, so the app keeps the report");
   assert.equal(responses[3].body.already_stored, true);
-  assert.deepEqual([...github.files.keys()], [`/repos/SysAdminDoc/CallShield/contents/data/reports/12122340171_${id}.json`]);
+  assert.deepEqual([...github.files.keys()], [`/repos/SysAdminDoc/CallShield/contents/data/reports/r_${id}.json`]);
+  const [kept] = github.files.values();
+  assert.equal((await openSealed(kept)).report.report_id, id);
   assert.equal(store.rows("markers").find((row) => row.key === `dedup:report:${id}`).value, "1");
   assert.deepEqual(store.rows("daily_counts").map((row) => [row.kind, row.count]), [
     ["duplicate", 2],
@@ -1968,5 +2011,168 @@ test("a report with no id keeps a file name of its own for every store", async (
   );
   assert.deepEqual(responses.map((response) => response.status), [200, 200]);
   assert.equal(github.files.size, 2);
-  for (const path of github.files.keys()) assert.match(path, /\/data\/reports\/12122340173_\d{13}_[0-9a-f]{8}\.json$/);
+  for (const path of github.files.keys()) assert.match(path, /\/data\/reports\/r_\d{13}_[0-9a-f]{8}\.json$/);
+});
+
+// ── Sealed reports ────────────────────────────────────────────────────
+
+/** A Worker environment that can store reports, with the test seal key. */
+function sealedEnv(extra = {}) {
+  return {
+    RATE_LIMIT: createMockKV(),
+    GITHUB_TOKEN: "test-token",
+    REPORTER_BUCKET_SECRET: "s".repeat(32),
+    REPORT_SEAL_PUBLIC_KEY: SEAL_PUBLIC_KEY,
+    ...extra,
+  };
+}
+
+/** POSTs one report; returns the answer and every call the Worker made to GitHub ({ url, method, body }). */
+async function postOne(body, env, ip = "203.0.113.150") {
+  const originalFetch = globalThis.fetch;
+  const originalError = console.error;
+  const calls = [];
+  globalThis.fetch = async (url, options = {}) => {
+    calls.push({ url: String(url), method: options.method, body: options.body ? JSON.parse(options.body) : null });
+    return new Response("{}", { status: 201 });
+  };
+  console.error = () => {};
+  try {
+    const response = await worker.fetch(
+      new Request("https://reports.example", {
+        method: "POST",
+        headers: { "content-type": "application/json", "cf-connecting-ip": ip },
+        body: JSON.stringify(body),
+      }),
+      env,
+    );
+    return { response, calls };
+  } finally {
+    globalThis.fetch = originalFetch;
+    console.error = originalError;
+  }
+}
+
+test("a stored report is sealed, and opens back to the JSON the Worker built", async () => {
+  const id = "4d5e6f7a-8b9c-4d0e-9f1a-2b3c4d5e6f7a";
+  const { response, calls } = await postOne(
+    {
+      number: "+1 212 234 0181",
+      type: "sms_spam",
+      report_id: id,
+      sms_domains: ["bad.example"],
+      sms_url_indicators: ["shortener"],
+      sms_body: "never stored",
+    },
+    sealedEnv(),
+  );
+
+  assert.equal(response.status, 200);
+  assert.equal(calls.length, 1);
+  const { envelope, report, text } = await openSealed(calls[0].body.content);
+  assert.deepEqual(Object.keys(envelope).sort(), ["alg", "data", "iv", "key_id", "reported_at", "sealed", "wrapped_key"]);
+  assert.equal(envelope.alg, "RSA-OAEP-256+A256GCM");
+  assert.equal(envelope.key_id, SEAL_KEY_ID);
+  assert.equal(Buffer.from(envelope.iv, "base64").length, 12);
+  assert.equal(Buffer.from(envelope.wrapped_key, "base64").length, 384, "an AES key wrapped under a 3072-bit RSA key");
+  // The report inside is the one the Worker has always stored, byte for byte.
+  assert.deepEqual(Object.keys(report), [
+    "number",
+    "type",
+    "reported_at",
+    "source",
+    "reporter_bucket",
+    "reporter_device",
+    "report_id",
+    "sms_domains",
+    "sms_url_indicators",
+  ]);
+  assert.equal(report.number, "+12122340181");
+  assert.equal(report.type, "sms_spam");
+  assert.equal(report.source, "community_app");
+  assert.equal(report.report_id, id);
+  assert.match(report.reporter_bucket, /^[a-f0-9]{16}$/);
+  assert.match(report.reporter_device, /^[a-f0-9]{16}$/);
+  assert.deepEqual(report.sms_domains, ["bad.example"]);
+  assert.deepEqual(report.sms_url_indicators, ["shortener"]);
+  assert.equal(text, JSON.stringify(report, null, 2));
+  // The weekly liveness check ages the queue without the key.
+  assert.equal(envelope.reported_at, report.reported_at);
+});
+
+test("no stored path, commit message or clear field carries the reported number", async () => {
+  const sends = [
+    { number: "+12122340191", type: "spam", report_id: "5e6f7a8b-9c0d-4e1f-8a2b-3c4d5e6f7a8b" },
+    { number: "+442079460018", type: "scam" },
+    { number: "+86 150 1794 4158", type: "robocall", report_id: "6f7a8b9c-0d1e-4f2a-9b3c-4d5e6f7a8b9c" },
+    // The id's first eight characters, which the commit message carries, are digits of the number.
+    { number: "+12345678901", type: "spam", report_id: "12345678-9012-4abc-8def-0123456789ab" },
+    { number: "+12345678901", type: "not_spam" },
+  ];
+  const seals = [];
+  for (const [index, body] of sends.entries()) {
+    const { response, calls } = await postOne(body, sealedEnv(), `198.51.100.${200 + index}`);
+    assert.equal(response.status, 200, body.number);
+    assert.equal(calls.length, 1, body.number);
+    const [{ url, method, body: put }] = calls;
+    const { envelope, report } = await openSealed(put.content);
+    const digits = report.number.slice(1);
+    assert.equal(digits, normalizePhoneNumberForReport(body.number).slice(1));
+    const subscriber = digits.slice(-8);
+
+    assert.equal(method, "PUT");
+    const path = new URL(url).pathname;
+    if (body.report_id) {
+      assert.equal(path, `/repos/SysAdminDoc/CallShield/contents/data/reports/r_${body.report_id}.json`);
+      assert.equal(put.message, `Community report ${body.report_id.slice(0, 8)}`);
+    } else {
+      assert.match(path, /\/data\/reports\/r_\d{13}_[0-9a-f]{8}\.json$/);
+      assert.equal(put.message, "Community report");
+    }
+    const clear = { ...envelope };
+    delete clear.data;
+    delete clear.wrapped_key;
+    delete clear.iv;
+    for (const [what, value] of [["path", path], ["commit message", put.message], ["clear fields", JSON.stringify(clear)]]) {
+      assert.equal(value.includes(digits), false, `${what} names ${report.number}`);
+      assert.equal(value.includes(subscriber), false, `${what} carries the end of ${report.number}`);
+    }
+    assert.equal(atob(put.content).includes(digits), false, `the stored file names ${report.number}`);
+    seals.push(envelope);
+  }
+  // A fresh key and IV for every report.
+  assert.equal(new Set(seals.map((envelope) => envelope.iv)).size, seals.length);
+  assert.equal(new Set(seals.map((envelope) => envelope.wrapped_key)).size, seals.length);
+});
+
+test("without a seal key it can read, the Worker stores nothing and answers 503", async () => {
+  const spki = async (key) => Buffer.from(await subtle.exportKey("spki", key)).toString("base64");
+  const ec = await subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+  const small = await subtle.generateKey(
+    { name: "RSA-OAEP", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" },
+    true,
+    ["encrypt", "decrypt"],
+  );
+  const broken = {
+    missing: undefined,
+    empty: "",
+    "not base64": "not a key at all!",
+    truncated: SEAL_PUBLIC_KEY.slice(0, 120),
+    "an EC key": await spki(ec.publicKey),
+    "a 2048-bit key": await spki(small.publicKey),
+  };
+  for (const [what, value] of Object.entries(broken)) {
+    const kv = createMockKV();
+    const env = sealedEnv({ RATE_LIMIT: kv });
+    if (value === undefined) delete env.REPORT_SEAL_PUBLIC_KEY;
+    else env.REPORT_SEAL_PUBLIC_KEY = value;
+    const { response, calls } = await postOne({ number: "+12122340201", type: "spam", report_id: randomUUID() }, env);
+    assert.equal(response.status, 503, what);
+    assert.equal(response.headers.get("retry-after"), "300", what);
+    assert.deepEqual(calls, [], `${what}: nothing reaches GitHub`);
+    assert.equal(kv._store.size, 0, `${what}: no budget, claim or marker is spent`);
+  }
+  // The same Worker stores once the key is there.
+  const { response } = await postOne({ number: "+12122340201", type: "spam", report_id: randomUUID() }, sealedEnv());
+  assert.equal(response.status, 200);
 });
