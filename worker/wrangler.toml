@@ -16,7 +16,7 @@ HELD_NUMBERS_URL = "https://raw.githubusercontent.com/SysAdminDoc/CallShield/mas
 # the public_key line of data/report-seal-public.txt, which
 # `py -3.11 scripts/report_seal.py keygen` prints. Empty or unreadable, the
 # Worker stores nothing and answers every report 503.
-REPORT_SEAL_PUBLIC_KEY = ""
+REPORT_SEAL_PUBLIC_KEY = "MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAmMsKzyvbWgKymMwjHfnp+q4zjAE5IZzzU0hV9+IHopRU+obPM0yvP4adjVw9HSfyxCGwCf1e3Wo06WdEpwqVac2Tt6IQRbozAmH3ZyykB9v4rO89oizfQvVIv1umQkajSLq1J6pkhcCysGTJ4mTVWXa/FSv3U4/OGTRBKiHiQYWTVcXEL2DH+syeYn9heL8ixSb6axw8kHgi6pIQV4vUsmw4VFkhtL1dPW2SRSCAVmrxXDJMBp05pk2CnQzFRdY7ReGve8gIKnWh3L9ihiOy3wYAwH6IAXfiU8jX5hqDubNCwjp9D0MEBnWlSLfQSemsog09ssRpJ+uplhtTMtkqPWjuAM6omfqxo/JhgZyvwnyOTeC6j7jv4dJsLrFo1k3r+By+Ah+SMuUMmKxoBUYVsruSooSIksdcIjxnFxgXvZvDEqjN8S92aKVF17I/TPawPlzzkZf/yeYmovCWPe9lIVyfvigk1+YDJyAtyT4Rse65q7wsuedirTUIYRCo1TppAgMBAAE="
 
 # Rate-limit KV namespace (the fallback burst counter when the limiter binding
 # below is unavailable, and the markers when REPORT_MARKERS is unbound). A
