@@ -6,8 +6,8 @@ This directory contains the spam number database that the CallShield app pulls f
 
 - `spam_numbers.json`: Main spam number database with individual numbers and prefix patterns
 - `spam_numbers.txt`: The same numbers for downstream consumers, one E.164 number per line under a short header, signed like the feeds
-- `hot_numbers.json`: Recent community velocity feed for exact-number protection
-- `hot_ranges.json`: Recent NPA-NXX campaign ranges derived from the hot feed
+- `hot_numbers.json`: Recent community velocity feed for exact-number protection. It holds the top 500 trending numbers from the last 24 hours, and each needs 4 reports spread over at least two hours, from 3 reporters on the same UTC day
+- `hot_ranges.json`: Recent NPA-NXX campaign ranges derived from the hot feed, where at least 4 trending numbers drew reports from at least 6 reporters between them on one UTC day
 - `spam_domains.json`: Maintainer-approved SMS phishing/spam domains
 - `community_watch.json`: Pending community numbers that at least two reporters, from two different reporter groups (a /48 or an IPv4 address), flagged on the same UTC day in the last 90 days, with no not-spam report since. Two devices in one group may be one household, so they count as one group's word with at most two devices, and never make the list alone. Phones only label these ("Reported by 2 CallShield users, not confirmed"); the list never blocks on its own
 - `spam_model_weights.json`: Versioned on-device GBT and logistic fallback weights
@@ -140,11 +140,42 @@ in the `sources` array of the rows you are taking.
 1. On first launch (and periodically), the app fetches the signed shard manifest, then only the shards whose hash changed. `spam_numbers.json` stays for older clients and as a fallback
 2. Numbers are cached locally in a SQLite database for instant offline lookup
 3. The app checks the database version number to know when to pull updates
+4. Builds package only the five runtime protection feeds, and release verification rejects an APK that carries raw community submissions or maintainer files
 
 ## Data Sources
-- **FTC Complaint Data**: Bulk imported from FTC Do Not Call Registry reports
-- **FCC Complaints**: From FCC consumer complaint database
-- **Community Reports**: Anonymous in-app reports, stored through the report Worker
+
+| Source | Method |
+|---|---|
+| **FCC Consumer Complaints** | Socrata API, 500K records, at least 2 reports per number |
+| **FTC Do Not Call** | `api.ftc.gov` (DEMO_KEY unless `FTC_API_KEY` is set) |
+| **Saracroche** | French telemarketing ranges, imported as compact prefixes when the maintainer asks for them |
+| **PhoneBlock** | Optional authenticated bulk snapshot, maintainer import only |
+| **Nomorobo IRS** | Optional carrier-authorized callback-scam CSV feed |
+| **ToastedSpam** | Community curated list. It's served over plain HTTP, so the importer skips it unless the maintainer allows insecure sources |
+| **Reviewed numbers** | Numbers the maintainer checked by hand, usually after a GitHub report, kept in `spam_numbers_approved.json` |
+| **Community Reports** | Anonymous in-app reports, stored through the report Worker |
+
+PhoneBlock requires an account for bulk downloads, so its adapter runs only when the maintainer has access, and the app itself no longer contacts PhoneBlock. Run `python scripts/import_all_sources.py --include-saracroche` to refresh the French ranges. Add `--phoneblock-limit 5000` and `PHONEBLOCK_API_KEY` only when the maintainer has bulk-feed access. Saracroche range data is published under CC BY-NC-SA 4.0, must keep its attribution and those downstream restrictions, and is accepted only as a `+33` French allocation. A successful non-empty refresh expires removed Saracroche ranges. A failed or empty response keeps the last known good set.
+
+The Nomorobo IRS adapter takes a carrier-authorized callback-scam CSV feed without putting credentials in the app. Pass the HTTPS URL with `--nomorobo-irs-url` (or `NOMOROBO_IRS_FEED_URL`) and, if the feed needs it, the bearer token with `--nomorobo-irs-token` (or `NOMOROBO_IRS_TOKEN`). The adapter stays off unless it's configured, rejects cleartext URLs and doesn't scrape Nomorobo's restricted carrier feed.
+
+Every feed is declared in `source-manifest.json` with its access mode, geography, licence, attribution, parser version, redistribution policy and freshness window. Each importer run writes a local `source-snapshot.json` for release review, and it's left out of the APK on purpose. After the community merge, its health section adds per-source freshness, accepted and quarantine counts, corroboration and bounded false-positive rates, without copying phone numbers, contacts, SMS or call audio.
+
+Anonymous `not_spam` votes never change the database by themselves. Once they outnumber a community-only row's reports, the row becomes a review candidate in `not_spam_review.json`. After an operator marks it `approved: true`, `python scripts/merge_community_reports.py --apply-reviewed-corrections` can decay or remove only that community-only contribution.
+
+FTC and FCC runs keep bounded high-water cursors in `source-cursors.json`, which the importer creates on its first run. They keep caller-ID and callback-business evidence as separate roles, and don't promote unverified complaint-only rows without independent caller corroboration. The importer leaves out complaints with missing or future dates.
+
+### Lookups and link feeds
+
+The app reads two more kinds of source at runtime, and none of them feeds the database.
+
+| Source | What it returns | When |
+|---|---|---|
+| **SkipCalls** | Spam flag and category, no account | Live caller enrichment for a suspicious call, and Check sources on a number's page |
+| **PhishTank** | Whether a link's site is a known phishing site. It receives only the base domain | Optional link checks |
+| **OpenPhish** | A phishing feed, checked for updates after six hours of use. Matches stay on the phone | Optional link checks |
+
+`scripts/probe_live_sources.py` checks that SkipCalls still answers the way the app reads it. PhoneBlock, OpenCNAM and WhoCalledMe were dropped as live sources in September 2026. PhoneBlock and OpenCNAM now require accounts, which CallShield never asks for, and WhoCalledMe's domain is parked.
 
 ### Deploying the report Worker
 
@@ -176,6 +207,10 @@ report is being written to GitHub, its id is held there for up to two minutes,
 so a copy that arrives in the meantime is asked to retry in a minute instead
 of being stored twice. The Worker keeps running after the app hangs up, so a
 stored report always gets its marks.
+
+### Report Worker limits
+
+The Worker requires a Cloudflare client identity and tells malformed requests apart from rate-limit state that's unavailable or corrupt. It counts an IPv6 client by its /64, and trending corroboration takes at most two /64s from one /48, so one subscriber can't pass as many reporters by rotating addresses. Each client gets 5 reports a minute, each /48 gets 20 and the whole Worker gets 30. A body over 10 KB is refused before it's read in full.
 
 ## Regenerating the Database and Model (local)
 
@@ -408,3 +443,39 @@ A cache can pair a newly published file with the previous signature. From
 GitHub the app fetches both again at the commit the branch points to, which
 can't mismatch. A mirror gets no second try, so the app refuses the pair and
 keeps what it has until the mirror's cache catches up.
+
+## The ML scorer and text-screening checks
+
+The on-device scorer is a gradient-boosted tree of 50 trees over 20 features, with a logistic-regression fallback. It's pure Kotlin with no TFLite or other ML library, and it runs in microseconds.
+
+| Feature | Description |
+|---|---|
+| toll_free | 800/888/877/etc. prefix |
+| high_spam_npa | Area code in high FTC/FCC complaint set |
+| voip_range | NPA-NXX in known VoIP spam carrier range |
+| repeated_digits_ratio | Fraction of most-common digit |
+| sequential_asc/desc_ratio | Sequential digit pairs |
+| all_same_digit | All 10 digits identical |
+| nxx_555 | Exchange is 555 (test numbers) |
+| last4_zero | Subscriber is 0000 |
+| invalid_nxx | NXX starts with 0 or 1 (NANP-invalid) |
+| subscriber_all_same | Last 4 digits all same (9999) |
+| alternating_pattern | Even/odd positions uniform (5050505050) |
+| nxx_below_200 | Often unassigned ranges |
+| low_digit_entropy | Fewer than 4 distinct digits |
+| subscriber_sequential | Last 4 form ascending/descending run |
+| + 6 additional | Campaign proximity, time-of-day, call frequency, area code density, prefix heat, neighbor spoof score |
+
+The maintainer trains it by hand from the CallShield database (50K positive and 50K negative samples). The scorer uses the threshold stored in the weights file, which is 0.648 for the model that ships today. The quality gate in step 5 above scores the 20% of rows training held out and fails when F1 drops below 0.45.
+
+### Text-screening test sets
+
+SMS content regressions use a separate CC0 corpus that CallShield wrote itself. It covers eight languages, the three sender forms, each kind of link, legitimate messages and hard negatives, and the test reports precision, recall and false-positive rate by language and message type without shipping personal data. Every spam message it catches is checked again in disguise (zero-width characters between letters, Cyrillic look-alike letters, fullwidth text, a hidden character in its link) and each copy has to be caught too: `./gradlew :app:testDebugUnitTest --tests com.sysadmindoc.callshield.data.SmsEvaluationCorpusTest`.
+
+The same test runs 5,000 real smishing reports sampled from the IMC 2025 dataset (Agarwal, Papasavva, Suarez-Tangil and Vasek, "Fishing for Smishing", CC BY 4.0) in 63 languages. It prints recall for each language, with precision and false alarms taken from the clean messages above, and each large language has a floor it can't drop below. Content rules alone catch 30% of those reports, and 27% of the wrong number and "hi mum" scams. On the half of the sample the rules weren't written against it's 26%, and that's the fairer number. Part of the gap is the dataset. It replaced every link with a placeholder, so the link rules see a link but never its host. `python scripts/sample_imc25_corpus.py` redraws the sample from a pinned copy of the dataset, and `IMC25-NOTICE.txt` next to it in `app/src/test/resources/sms-corpus/` credits it.
+
+A second set keeps the rules honest. Mishra and Soni's SMS Phishing Dataset (Mendeley Data, 2022, CC BY 4.0) comes from a different collection, and no rule was written against it. It has 562 phishing texts, 435 older prize and ringtone spam texts (mostly UK and India, 2003 to 2012) and 4,834 real clean ones. Both sets are scored at aggressive mode's bar. There the rules catch 38% of the phishing and 14% of the spam, and they flag 23 of the clean texts. Recall can't drop below those numbers and the clean count can't rise. `python scripts/sample_mendeley_sms_corpus.py` rebuilds it from the pinned download, and `MENDELEY-NOTICE.txt` credits it.
+
+## Checks on GitHub
+
+Two GitHub workflows run without building the app. **Validation** runs the Worker and pipeline suites on every push except report-only ones (`run-pipeline-tests.ps1 -CorrectnessOnly`), and the runner fails if any suite changes a file under `data/`. **Pipeline liveness** runs weekly. It fails when community reports sit unconsumed for over a week or a daily or weekly upstream source misses its `stale_after_days`, and it keeps one issue labelled `pipeline-stalled` open until the next passing run. A source that only imports with an opt-in flag, such as `--include-saracroche`, is held to its limit once it has been imported.

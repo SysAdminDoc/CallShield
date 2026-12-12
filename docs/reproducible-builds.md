@@ -106,6 +106,36 @@ the APK Signature Scheme v2 signing block changes, which is why
 F-Droid-style reproducible verification copies the signature before comparing
 the resulting APK.
 
+## Release checks
+
+```bash
+./gradlew verifyReleaseMetadata verifyReproducibleBuildInputs verifyReleaseSbom verifyReleaseApkReproducibleMetadata
+```
+
+`verifyReleaseMetadata` runs `scripts/verify_release_drift.py`, which prints the synchronized app and changelog versions, the locked dependency summary, known-advisory dispositions and source-snapshot provenance. Run it straight with `python scripts/verify_release_drift.py` to review the metadata without building an APK.
+
+`verifyReleaseSbom` also writes `<release-apk-stem>.cdx.json`, `<release-apk-stem>.provenance.json` and `<release-apk-stem>.sha256` beside the APK. The SBOM holds the exact `releaseRuntimeClasspath` coordinates from `app/gradle.lockfile`, and the verifier fails if the APK, lockfile, SBOM or provenance record drift. Releases are built locally, so the signed APK stays governed by the maintainer release key and its SHA-256 sidecar. The local JSON provenance backs that up but doesn't replace the signature.
+
+The instrumented smoke test runs on a connected phone or emulator:
+
+```bash
+./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.sysadmindoc.callshield.platform.TargetSdkBehaviorSmokeTest
+```
+
+After `gh release create` has published the tag, write and sign the release notice that older builds show on Home, then commit `data/app_release.json` and its `.sig`:
+
+```powershell
+python scripts/write_app_release.py
+```
+
+With the new APK installed on a phone, run the device pass. It prints PASS or FAIL for each step (sync, What's new, the recommended lists, the area code offers and their Undo, Not spam's Undo, More's Report spam number) and exits 1 if any failed:
+
+```powershell
+python scripts/device_smoke.py --serial <adb serial>
+```
+
+`--report <number>` also checks that Report blocks the number on the phone. It sends a real anonymous report, so only use it for a number you mean to report.
+
 ## Accrescent Packaging (Developer Verification survival path)
 
 Google's Developer Verification (2026-09-30 in BR/ID/SG/TH, global through 2027)

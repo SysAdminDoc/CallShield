@@ -4,7 +4,55 @@
 
 Download the APK from the [latest GitHub release](https://github.com/SysAdminDoc/CallShield/releases/latest) and install it. Android will ask to allow installs from this source if you haven't already.
 
-If you're upgrading from a version before v1.7.37, Android may refuse the install because the signing key changed. Export your settings first (Settings > Advanced > Backup & restore), uninstall, then install the new APK and restore.
+### Upgrading from before v1.7.37
+
+Every release from v1.7.37 on is signed with a new key, because the password for the old one was lost. Android refuses to replace an app with a build signed by a different key, so an install over an older release can fail with a signature mismatch. Uninstalling erases your rules and logs, so export them first:
+
+1. Open CallShield, go to **Settings > Advanced > Backup & restore** and create a portable backup. Save it somewhere outside the app, and set a passphrase if the backup includes logs.
+2. Uninstall CallShield.
+3. Install the new APK and restore from that file.
+
+A fresh install is unaffected, and upgrades between v1.7.37 and later releases work normally.
+
+Still on v1.7.37 or v1.7.38? Those builds can't download protection data anymore, because the server certificates they trust were replaced in August 2026. Install the latest release over them. It's signed with the same key, so your settings stay.
+
+### Permissions look granted but nothing works
+
+Two different Android blocks cause this, and from the outside they look the same.
+
+#### Restricted settings
+
+On Android 13 and later a sideloaded app is put behind **restricted settings**. The system holds back SMS permissions and notification access from an app that was installed from a downloaded file, and the permission dialog either never appears or appears and changes nothing. GrapheneOS and CalyxOS apply this the same way stock Android does, and it's the most likely reason CallShield sees no messages after a clean sideload.
+
+To lift it:
+
+1. Long-press the CallShield icon and open **App info** (or Settings > Apps > CallShield).
+2. Tap the **⋮** menu in the top right and choose **Allow restricted settings**.
+3. Confirm with your device PIN or biometric.
+4. Reopen CallShield and grant the permissions again. Onboarding rechecks each one and moves on by itself once they take.
+
+Setup points you here too. If a permission you went to grant comes back still off, setup shows this hint with a button that opens App info. An app store or installer app that installs CallShield itself skips restricted settings, though the next block can still apply.
+
+#### An installer that holds back SMS and call logs
+
+Since Android 10, SMS and call log access only work when whatever installed the app allowed them at install time. The phone's own package installer (what your Files app or browser hands an APK to) does, and so does adb. Some app stores and installer apps don't. Android then never asks about SMS or call logs, and their switches in App info flip straight back to **Deny**. Allow restricted settings doesn't help with this one.
+
+To fix it, download the APK from the [latest release](https://github.com/SysAdminDoc/CallShield/releases/latest), open it in your Files app and install it over the copy you have. It installs as an update, so your settings and history stay. On Android 13 and later you may then need the restricted settings steps above. When SMS and call logs don't take, setup names the app that installed CallShield and links the release.
+
+If neither block fits, the permission was just denied. Grant it from **App info > Permissions**. After you deny a permission twice Android stops showing the prompt, so onboarding sends you to App info instead of asking again.
+
+### Phones that block apps from unregistered developers
+
+Since September 30, 2026, certified Android phones in Brazil, Indonesia, Singapore and Thailand enforce Google's developer verification, and Google plans to extend it to every country in 2027. A phone that enforces it holds back the normal install of an app whose developer hasn't registered with Google, and CallShield ships from GitHub without that registration. There are two ways around it.
+
+1. **The advanced flow.** Turn on Developer options (tap **Build number** seven times in **Settings > About phone**), then open **Developer options**, which many phones keep under **Settings > System**. Turn on **Allow apps from unverified developers** and follow the prompts. Android makes you wait one day before the switch takes effect. The APK can then be installed from your browser or file manager.
+2. **ADB.** An install over USB is exempt:
+
+   ```bash
+   adb install CallShield-vX.Y.Z.apk
+   ```
+
+It isn't confirmed yet whether a phone in those countries refuses a downloaded APK outright or warns first. If you're there and run into either, an issue with your phone model and Android version would help pin it down.
 
 ## First run
 
@@ -38,6 +86,87 @@ A few things are off by default and worth a look:
 | Block unknown numbers | Blocks calls with no caller ID | You rarely get genuine private-number calls |
 | Contacts-only mode | Only contacts and trusted callers ring | You want strict protection during a spam wave |
 | Check links with PhishTank and OpenPhish | Checks links in texts against phishing lists | You want phishing link detection |
+
+## Caller ID overlay
+
+With the Overlay permission granted, a caller ID card appears as the phone rings. It shows the number, where it's from and CallShield's own verdict. For a call that looks suspicious on the phone (heuristic score 30 to 59), the default-off **Live caller enrichment** setting also asks SkipCalls about the number. Clean calls never trigger it.
+
+- The card appears at once with the local verdict, which names its reason (for example "50% risk: High-risk VoIP range"), and updates when SkipCalls answers. A scam, robocall, telemarketer or fraud category flags the call. An answer without one of those categories reads "Reported, no category" and leaves CallShield's own warning in place. SkipCalls gives no report count.
+- If SkipCalls can't answer, the card keeps CallShield's own warning and says no source returned a definitive result. With enrichment off it says the verdict came from on-device checks.
+- The score is color-coded: green at 0, yellow above 0, orange from 40 and red from 70.
+- **Play SIT tone** plays the ITU-T E.180 three-tone sequence, which makes many autodialers mark your number as out of service.
+- TalkBack reads the header and the verdict as they change. Text is at least 14sp, every button is a 48dp target, and Search looks the number up in the phone's language.
+
+## Detection ladder
+
+All detection layers implement a shared `IChecker` interface and run in priority order through `CheckerPipeline.run`. The first layer with a verdict wins, and each layer is tested on its own. Priorities are stable numbers, and the ladder below is the live order.
+
+| Priority | Layer | Verdict | How it works |
+|---------:|-------|---------|-------------|
+| 11000 | **Emergency Number Floor** | Allow | Recognized emergency and public-safety numbers always ring, ahead of every rule (calls only) |
+| 10900 | **One-Time Code Floor** | Allow | Short texts carrying a verification code are never flagged, so sign-ins keep working (texts only) |
+| 10000 | **Manual Whitelist** | Allow | Numbers you marked as always allowed, emergency contacts included, and the number block an entry covers when you chose one |
+|  9000 | **Contact Whitelist** | Allow | Numbers in your phone's contacts always pass through |
+|  8800 | **Contacts-Only Mode** | Block | Calls outside your contacts and trusted numbers are blocked |
+|  8500 | **STIR/SHAKEN Failed** | Block | Carrier-authenticated caller ID failure gets blocked before heuristic layers |
+|  7000 | **User Blocklist** | Block | Your own exact blocks, permanent or temporary |
+|  6900 | **System Block List** | Block | Read-only bridge to Android's `BlockedNumberContract`, so blocks made in the stock Phone or Messages app count |
+|  5500 | **Wildcard / Regex** | Block | Custom patterns like `+1832555*` or full regex, with an optional schedule |
+|  5400 | **Range Patterns** | Block | Length-locked `#` patterns like `+33162######`, with a schedule and a coverage safety rail |
+|  5360 | **Expecting a Call** | Allow | Opt-in window (1 hour, 3 hours or until midnight) from Home or a Quick Settings tile. Unknown and hidden callers ring, and contacts-only mode and meeting mode step aside. Your own blocks, wildcard and range rules and a failed caller ID check still win |
+|  5350 | **Temporary Allow** | Allow | One-off false-positive recovery from the Blocked Log. Beats all downloaded data, never your own rules |
+|  5320 | **Prefix Rules** | Block | Downloaded wangiri country codes, US premium rate (+1900), international premium |
+|  5310 | **Regulatory Prefix** | Block | Blocks ranges regulators set aside for sales calls, each with its own switch in Settings > Telemarketing ranges. Spain 400 (from October 17, 2026) and India 140 (TRAI) are opt-in. Brazil 0303 (ANATEL) starts on with a Brazilian SIM. Matches the number with its country code, and without it on a phone from that country |
+|  5300 | **STIR/SHAKEN Authenticated** | Allow | Carrier-authenticated caller ID allows through heuristic and ML suspicion, and through a database match only when that row's newest evidence, community reports included, is over a year old and the number isn't trending right now. Explicit blocks still win first |
+|  5250 | **Regulatory Allow** | Allow | Protected series that rings through past the database and statistics. India 1600 (banks, insurers and government offices) and 1601 (utilities, logistics and courier companies), per TRAI. On by default with an Indian SIM, and you can turn each one off |
+|  5200 | **Spam Database** | Block | The imported spam database plus the trending-numbers feed |
+|  5150 | **Database Prefix Expansion** | Block | Blocks last-two-digit siblings of confirmed database entries once enough of them are listed (one by default, up to ten in Settings) |
+|  5000 | **Recently Dialed** | Allow | Numbers you called in the last 24 hours. They're probably calling back |
+|  4980 | **Emergency Callback** | Allow | Unknown callbacks can ring through after a local emergency call during the configured grace window |
+|  4950 | **Answered Caller** | Allow | Numbers answered repeatedly inside the configured lookback window |
+|  4900 | **Repeated Urgent** | Allow | The same number calling twice in 5 minutes rings through |
+|  4850 | **Caller Name Trust** | Allow | Carrier-presented name matches one of your trust patterns (requires the device to provide a name during screening) |
+|  4700 | **Push-Alert Bridge** | Allow | An Uber, DoorDash, Amazon or Gmail notification about an arriving call lets it through |
+|  4500 | *Campaign Recorder* | None | Side effect only. It records the call for the burst detection below |
+|  4300 | **Region Rules** | Block | Opt-in offline blocking outside the US/Canadian regions and country calling codes you allow |
+|  4000 | **Quiet Hours** | Block | Block all non-contact calls during configurable hours (calls only) |
+|  3500 | **Frequency Auto-Block** | Block | With call log access, numbers with 3+ incoming calls that rang in 7 days get auto-blocked. Screened blocks and silences don't count |
+|  3000 | **Heuristic Engine** | Block | North American VoIP ranges, neighbor spoofing, toll-free and rapid-fire checks. International risk checks also run |
+|  2500 | **Campaign Burst** | Block | NPA-NXX prefix clustering detects coordinated spam waves |
+|  2250 | **Caller Name Rules** | Block | Carrier-presented names can match bounded, user-defined `*`/`?` patterns after every allow layer (requires the device to provide a name during screening) |
+|  2000 | **ML Spam Scorer** | Block | 20-feature on-device gradient-boosted tree model |
+|  1500 | **Meeting Mode** | Silence | Opt-in. While a meeting app you pick shows a call in progress, calls from outside your contacts go quietly to voicemail. Runs on notification access, with no calendar permission |
+
+One check runs before the ladder for calls. A number you marked as never calling you (a bank's published line, say) is blocked right away, ahead of your contacts and your allow list, because a call showing it has to be spoofed. Emergency numbers can't be marked.
+
+### Text layers
+
+SMS-specific layers run after the shared chain, in their own priority order: **SMS Keyword Rules** (5400, with schedules), **Carrier Scam Label** (4750, a sender your carrier renamed to its scam label, such as Singapore's Likely-SCAM), **SMS Context Trust** (4700, trusted-sender allow), **SMS Burst Protection** (4650) and **SMS Content Analysis** (1900, with 30+ regex patterns, URL shorteners, suspicious TLDs and the spam-domain list).
+
+Both SMS rule layers read the text after fullwidth letters, invisible characters and Cyrillic or Greek letters posing as Latin are undone, and a link or brand name hiding such characters counts against the message. A stranger's first text that fishes for a reply without a link counts too: "Hi mum, this is my new number", "Is this Sarah?", "sorry, wrong number". It has to come from a phone number you've never texted or heard from, and on its own it only blocks in aggressive mode, because a real kid with a new phone writes the same words.
+
+### A flagged text still reaches your inbox
+
+Calls are different from messages here, and the table above is about verdicts, not delivery. CallShield screens calls through Android's `CallScreeningService`, which can actually reject a call. For messages it listens on `SMS_RECEIVED_ACTION`, and since Android 4.4 that broadcast can't be aborted by anyone. Only the default SMS app receives `SMS_DELIVER_ACTION` and controls what lands in the inbox, and becoming the default SMS app would mean replacing your whole messaging app. So an SMS or RCS verdict logs the message, notifies you and feeds the statistics. It doesn't delete the message or stop it arriving.
+
+### More layers
+
+- **Live caller enrichment.** Suspicious calls (heuristic score 30 to 59) can use an explicit, default-off option that checks SkipCalls. Clean calls never trigger it. [Caller ID overlay](#caller-id-overlay) has the details.
+- **Region and caller-name rules.** Opt-in offline blocking outside the US states, Canadian provinces, area codes (`+1809`) and country calling codes (`+39`) you allow, plus bounded `*`/`?` trust and block patterns for carrier-presented caller names. Explicit number, system, prefix and wildcard blocks, and all allow layers, keep priority. Area codes absent from the pinned NANP table pass through this regional rule.
+- **Message notification screening.** Once Notification Access is on, Google Messages and Samsung Messages are screened by default. AOSP Messages, SMS Organizer, Signal, WhatsApp, WhatsApp Business, Gmail, Outlook and Thunderbird can each be turned on. A match in a private messenger or an email app shows a separate warning and leaves the original notification alone.
+- **URL safety.** Local spam-domain checks stay on the phone. Optional link checks use PhishTank and a six-hour OpenPhish feed. PhishTank receives only the site's base domain, and never sees links from chat or email apps, which are matched on the phone only.
+- **Codes during unknown calls.** When a one-time code arrives during a call from someone who isn't in your contacts, or in the 10 minutes after it, CallShield warns you not to read it out. Bank imposters ask for exactly that code. It warns once per call and never for a contact or a number you've allowed. Silenced calls and calls that rang without a check count too, because you can still pick them up.
+- **Protection stays on during unknown calls.** Turning off call screening, text screening or SMS content analysis, or loosening a contact group limit, while someone who isn't in your contacts is on the line (or in the 10 minutes after) waits until those 10 minutes are up. Scam callers talk people into exactly that. A toast says when it takes effect. Until then the switch shows the change, and turning it back on cancels it. The Off profile and the Quick Settings tile wait the same way. With no such call around, changes apply right away.
+- **STIR/SHAKEN.** Blocks calls failing carrier caller ID verification (Android 11 and later).
+- **Outgoing call check.** Opt-in, through Android's call redirection role. A call you start to a number on your blocklist, in the spam database, on a premium-rate line or on a callback-scam country code is held, and a notification tells you why and offers Call anyway. So is a number that showed up in a text CallShield flagged as spam in the last 30 days. The notification names the day that text came in, since "call us back" scams pair a fake text with the number to call. Marking the sender Not spam lets those numbers ring again. Contacts and trusted numbers ring through, and a slow check never delays the call. If you wouldn't see the notification, in car mode or under Do Not Disturb for example, the call goes through.
+- **Answer and hang up.** Opt-in. A call CallShield would reject is answered without video and hung up after a delay you set (1 to 10 seconds), so spam can't leave a voicemail. Your microphone stays muted while it's connected, and a second spam call that comes in during that delay gets the same treatment right after. Silent voicemail mode, auto-mute and a meeting-mode silence still go to voicemail, and the short answered call never counts toward trusting the caller. Contributed by tikkamasalla.
+- **How rejected calls show up.** In Settings under When a call is blocked, pick Rejected (the default), Missed or Quiet. Quiet turns off the phone's missed-call alert for calls CallShield rejects, and the call still shows in your call log and the blocked log. Missed logs the call as missed instead of rejected on Android versions that support it (API 37.2) and stays rejected on older ones. Silent voicemail mode ignores it, since those calls still ring through.
+- **After-call feedback.** A "Was this spam?" notification after suspicious calls, plus an optional Android 11+ post-call screen with block, report, call back and save contact.
+- **RTT calls.** RTT calls get an immediate allow from the screening service. CallShield doesn't reject or silence them or open the caller ID overlay over an active RTT session.
+
+### Rule schedules
+
+Any wildcard, range or SMS keyword rule can be limited to certain days of the week and an hour window. The hour picker supports a window that runs past midnight. `daysMask = 0` means no limit, so rules created before v1.6 behave exactly as they did.
 
 ## Settings reference
 
@@ -197,10 +326,20 @@ Three CSV exports of the blocked log: the everyday log, blocked calls laid out f
 
 Choose which sections go into a backup (rules, settings, the log) and which a restore brings back, and whether a restore merges with what's here or replaces it. Backups are plain JSON files. They never hold secrets or this phone's sync state.
 
+Android's cloud backup carries only non-secret settings and an imported language file. Your database goes only into a direct phone-to-phone transfer or a backup file you make here. If Android finds the database damaged, CallShield copies out your own blocks, allow list and rules before Android deletes it, puts them into the fresh database and downloads the spam list again.
+
 ### External blocklists
 
 Subscribe to number lists published as HTTPS CSV, TXT or JSON (`external_blocklist_subscriptions`, none by default). CallShield previews what a list would change, caps how much it imports and keeps each list under its own source, so removing a list removes only its numbers.
 
+A list can hold up to 1 MB and 20,000 rows. Each one is fetched again once a day, or on the interval it declares in its header (`# Expires: 12 hours`, or `"expires": "12h"` in JSON), never more often than every six hours and at least weekly. A background download that comes back empty, or with under half the list's numbers, isn't applied. The list keeps its last good copy and its row says why. Each row shows the list's name, the host it comes from, how many numbers it holds and when it last updated, and its switch turns the list off or on. Removing a list takes its numbers out straight away, and Undo puts both back without downloading the list again.
+
+The same card takes caller label lists, from a link or a file. A label list names numbers instead of blocking them ("Label: X, from list Y" on the overlay and the number's page), a label in a spam category blocks the call too, and a YACB database (sia.zip) imports as one.
+
+The card opens with **Recommended lists** for places the bundled database barely covers: OpenCallShield (Colombia, MIT), SpamChile (Chile, GPL-2.0), Turkish Spam Numbers (Turkey, GPL-3.0) and Lista Hũ (Paraguay, CC BY-NC-SA 4.0, reports since January 2025, since the whole list is past the size limit). Each row shows the country and a link to the license next to Add, and nothing is downloaded until you tap it. Adding one fetches it straight from its own repository, and none of them is folded into CallShield's database. Each list declares its country's number plan, so a number written the local way (`3131918305`, `03395051735` or `00573390714583` in the Colombian list) is stored as +57 whatever country your phone is in. That holds for the same link typed in by hand, too. The catalog ships in the app and a signed copy is refreshed on every sync, so a list can be added between releases.
+
 ### Feed mirror
 
-A second address for CallShield's protection data, for places where GitHub is blocked (`feed_mirror_url`, none by default). GitHub goes first, except for a few minutes after it couldn't be reached. Every file still has to carry the project's signature, so a mirror can't change the data, though it can hold back updates.
+A second address for CallShield's protection data, for places where GitHub is blocked (`feed_mirror_url`, none by default). CallShield asks GitHub first, then the mirror, then falls back to the copy bundled with the app. For ten minutes after GitHub couldn't be reached at all, the mirror goes first. Every file still has to carry the project's signature, so a mirror can't change the data, though it can hold back updates.
+
+One tap fills in jsDelivr (`https://cdn.jsdelivr.net/gh/SysAdminDoc/CallShield@master/`), which serves the same files and can run up to 12 hours behind. [data/README.md](../data/README.md#mirrors-and-recovery) covers running your own.
