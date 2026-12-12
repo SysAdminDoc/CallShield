@@ -24,8 +24,9 @@ This directory contains the spam number database that the CallShield app pulls f
 - `spam_domains_review.json`: Generated domain candidates awaiting approval
 - `not_spam_review.json`: Generated community false-positive review candidates
 - `merged_report_ids.json`: Ids of reports merged in the last 14 days, so a report the app resends after its original was merged counts once. The ids are random and already appear in the report files
-- `community_pending.json`: Community-only reports waiting for the promotion threshold: two reports 24 hours apart, and three same-day reporter buckets when the reports carry buckets
-- `reports/*.json`: Pending community reports. `reports/rejected/` holds quarantined files
+- `community_pending.sealed.json`: Community-only reports waiting for the promotion threshold: two reports 24 hours apart, and three same-day reporter buckets when the reports carry buckets. It's sealed, so it doesn't show which numbers are waiting (see [Sealed reports](#sealed-reports))
+- `reports/*.json`: Pending community reports, each sealed by the report Worker. Files from before sealing are plain JSON. `reports/rejected/` holds quarantined files
+- `report-seal-public.txt`: The public key reports and the pending ledger are sealed with, and its `key_id`
 - `nanp-area-codes.csv`: Pinned NANP registry snapshot used to generate the app's area-code table
 - `area-code-city-labels.csv`: Existing on-device city labels retained where the pinned region agrees
 
@@ -179,7 +180,10 @@ The app reads two more kinds of source at runtime, and none of them feeds the da
 
 ### Deploying the report Worker
 
-From a clean checkout, run `npm install` in `worker/`, then:
+From a clean checkout, run `npm install` in `worker/`. Put the `public_key` line
+of `report-seal-public.txt` into `REPORT_SEAL_PUBLIC_KEY` in
+`worker/wrangler.toml` (see [Sealed reports](#sealed-reports)). The Worker
+answers every report 503 while that's empty. Then:
 
 ```sh
 npx wrangler login
@@ -212,6 +216,80 @@ stored report always gets its marks.
 
 The Worker requires a Cloudflare client identity and tells malformed requests apart from rate-limit state that's unavailable or corrupt. It counts an IPv6 client by its /64, and trending corroboration takes at most two /64s from one /48, so one subscriber can't pass as many reporters by rotating addresses. Each client gets 5 reports a minute, each /48 gets 20 and the whole Worker gets 30. A body over 10 KB is refused before it's read in full.
 
+### Sealed reports
+
+This repository is public, and anyone can report any number. So the Worker
+seals every report before it commits it, and the merge keeps its ledger of
+numbers still waiting on the threshold sealed too. One report never puts a
+number in public. A number shows up once enough people report it: in the
+database after it passes the review, and on the trending and watch lists at
+their own thresholds.
+
+A sealed file is a JSON envelope:
+
+```json
+{
+  "sealed": 1,
+  "alg": "RSA-OAEP-256+A256GCM",
+  "key_id": "first 16 hex digits of SHA-256 over the public key's SPKI DER",
+  "reported_at": "2026-12-12T20:00:00.000Z",
+  "wrapped_key": "base64",
+  "iv": "base64, 12 bytes",
+  "data": "base64, ciphertext with its 16-byte tag"
+}
+```
+
+`data` is the report's JSON, the same text the Worker stored before it sealed
+reports, encrypted with AES-256-GCM under a key and IV made for that one
+report. `wrapped_key` is that AES key encrypted with RSA-OAEP (SHA-256, with
+MGF1 SHA-256) under a 3072-bit RSA public key. `reported_at` stays readable
+because the weekly liveness check ages the queue by it, and that check runs
+without the private key. The ledger's envelope has no `reported_at`.
+
+The Worker names a file `r_<report id>.json`, or `r_<milliseconds>_<8 hex>.json`
+when an older app sends no id. Its commit message is "Community report" and
+the id's first eight characters. Neither names the number. Files from before
+sealing are plain JSON named after the number, and every script reads both.
+
+**The keys.** The public key is the `public_key` line of
+`report-seal-public.txt`, and the Worker gets the same value in
+`REPORT_SEAL_PUBLIC_KEY`. If that variable is empty, or isn't an RSA key of
+3072 bits or more, the Worker stores nothing and answers 503, and the app's
+outbox sends the report again later. The private key stays on the
+maintainer's machine at `~/.callshield/report-seal-private.pem` and never
+enters this repository. Keep a second copy of it offline. A lost private key
+can't be recovered, and every report and ledger sealed with it stays closed
+for good. The pair is made once:
+
+```bash
+py -3.11 scripts/report_seal.py keygen --out-private ~/.callshield/report-seal-private.pem > data/report-seal-public.txt
+```
+
+`keygen` refuses to write over a key, saves the private key with mode 0600
+where the system supports it, and prints only the two lines
+`report-seal-public.txt` holds. `report_seal.py public` prints them again from
+the private key.
+
+**Opening reports.** `merge_community_reports.py`, `generate_hot_list.py` and
+`extract_spam_domains.py` open sealed reports with the private key named by
+`--seal-key <path>`, else by `CALLSHIELD_REPORT_SEAL_KEY`, else the one at
+`~/.callshield/report-seal-private.pem`. With no key there, a sealed report
+stops them before they write anything. They exit with code 2 and print one
+line naming the path they looked at. A report sealed with another key stops
+them the same way, and the line names that key's `key_id`. The merge moves a
+sealed file the right key can't open to `reports/rejected/`, as it does with a
+plain file that won't parse. `probe_live_sources.py --sample` reads the ledger
+and takes `--seal-key` too. `pipeline_liveness.py` needs no key, since it only
+counts files and reads `reported_at`.
+
+**The pending ledger.** `community_pending.sealed.json` is the same envelope
+around the ledger's JSON. Every merge opens it, updates it and seals it again
+with the key in `report-seal-public.txt`, so the merge stops if that file has
+no key, or if it holds a different key than the private one. The first merge
+that finds the old plain `community_pending.json` reads it, writes the sealed
+ledger and deletes the plain file. Commit that deletion with the merge's other
+changes.
+
 ## Regenerating the Database and Model (local)
 
 The database, hot lists, and on-device ML model are **maintained locally** and
@@ -241,6 +319,8 @@ python scripts/update_ftc.py --max 50000                   # merge recent FTC co
 # 2. Regenerate the hot lists FIRST. They read data/reports/*.json, which the
 #    merge step consumes. Each output records the report-queue digest, and the
 #    merge refuses to run until all three derived feeds match that digest.
+#    Steps 2 and 3 open sealed reports with the private key (see "Sealed
+#    reports" above). Pass --seal-key <path> when it isn't in the default place.
 python scripts/generate_hot_list.py                        # trending numbers / NPA-NXX ranges
 python scripts/extract_spam_domains.py                     # trending spam domains
 
@@ -280,8 +360,8 @@ python scripts/test_ml_feature_contract.py  # once the fixture's case scores mat
 python scripts/feed_signing.py sign
 ```
 
-The merge holds a number supported only by community reports in
-`community_pending.json` until two of its reports arrive at least 24 hours
+The merge holds a number supported only by community reports in the sealed
+`community_pending.sealed.json` until two of its reports arrive at least 24 hours
 apart. If those reports have reporter buckets, the number also needs three
 different buckets on one UTC day. The Worker's bucket changes at midnight, so
 buckets from different days could all be one person. Pending
