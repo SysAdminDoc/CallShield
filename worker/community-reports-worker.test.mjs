@@ -1911,7 +1911,7 @@ test("a report GitHub took without the Worker hearing back isn't stored again wh
   ]);
 });
 
-test("a report GitHub stored behind an error answer is found on the resend, and a 422 with no file there stays a failure", async () => {
+test("a report GitHub stored behind an error answer is found on the resend, and a 422 or 409 with no file there stays a failure", async () => {
   const id = "1c7d8e9f-0a1b-4c2d-9e4f-5a6b7c8d9e0f";
   const body = { number: "+12122340172", type: "spam", report_id: id };
   const github = reportFiles();
@@ -1932,17 +1932,27 @@ test("a report GitHub stored behind an error answer is found on the resend, and 
   assert.equal(github.files.size, 1);
   assert.deepEqual(behindAnError.store.rows("daily_counts").map((row) => [row.kind, row.count]), [["stored", 1]]);
 
-  // GitHub refuses the content itself: nothing is stored, so nothing is marked.
-  const refused = await sendReports(
-    [{ ip: "203.0.113.174", at, body: { ...body, report_id: "2d8e9f0a-1b2c-4d3e-8f5a-6b7c8d9e0f1a" } }],
+  // GitHub refuses the content itself, or the write met another commit: with
+  // no file there nothing is stored, so nothing is marked.
+  for (const status of [422, 409]) {
+    const refused = await sendReports(
+      [{ ip: "203.0.113.174", at, body: { ...body, report_id: randomUUID() } }],
+      async (_url, options) =>
+        options.method === "PUT" ? new Response('{"message":"Refused"}', { status }) : new Response(null, { status: 404 }),
+    );
+    assert.equal(refused.responses[0].status, 500);
+    assert.deepEqual(refused.store.rows("markers"), []);
+    assert.deepEqual(refused.store.rows("daily_counts"), []);
+  }
+
+  // A 409 on a path that's there is the same lost answer as the 422.
+  const conflicted = await sendReports(
+    [{ ip: "203.0.113.176", at, body: { ...body, report_id: randomUUID() } }],
     async (_url, options) =>
-      options.method === "PUT"
-        ? new Response('{"message":"Validation Failed"}', { status: 422 })
-        : new Response(null, { status: 404 }),
+      options.method === "PUT" ? new Response('{"message":"Conflict"}', { status: 409 }) : new Response(null, { status: 200 }),
   );
-  assert.equal(refused.responses[0].status, 500);
-  assert.deepEqual(refused.store.rows("markers"), []);
-  assert.deepEqual(refused.store.rows("daily_counts"), []);
+  assert.equal(conflicted.responses[0].status, 200);
+  assert.deepEqual(conflicted.store.rows("daily_counts").map((row) => [row.kind, row.count]), [["stored", 1]]);
 });
 
 test("a report with no id keeps a file name of its own for every store", async () => {

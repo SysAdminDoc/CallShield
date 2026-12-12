@@ -1376,9 +1376,12 @@ code{background:#252525;padding:2px 6px;border-radius:4px;font-size:12px;color:#
       // report with an id that means an earlier try stored it and this Worker
       // never heard back (2026-12-02: the answer was lost, no marker went in,
       // the claim lapsed and the resend became a second file). The file is
-      // looked for, since a 422 can also be GitHub refusing the content.
+      // looked for, since a 422 can also be GitHub refusing the content, and
+      // after a 409 too, which GitHub gives a write that met another one.
       const alreadyThere =
-        githubResponse.status === 422 && reportId !== "" && (await reportFileExists(reportFileUrl, env));
+        (githubResponse.status === 422 || githubResponse.status === 409) &&
+        reportId !== "" &&
+        (await reportFileExists(reportFileUrl, env));
       if (!githubResponse.ok && !alreadyThere) {
         const err = await githubResponse.text();
         console.error("GitHub API error:", githubResponse.status, err);
