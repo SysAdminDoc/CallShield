@@ -1815,3 +1815,148 @@ test("a report id's claim is let go when the report isn't stored, so the app's r
   assert.equal(full.stored.length, 0);
   assert.deepEqual(full.store.rows("markers").filter((row) => row.value === "pending"), []);
 });
+
+/**
+ * GitHub's contents API for data/reports: one file per path, a PUT to a path
+ * that's there needs its sha (422 without one), and a read says whether it's there.
+ */
+function reportFiles() {
+  const files = new Map();
+  return {
+    files,
+    answer(url, options = {}) {
+      const path = new URL(url).pathname;
+      if (options.method === "PUT") {
+        if (files.has(path)) {
+          return new Response(JSON.stringify({ message: 'Invalid request.\n\n"sha" wasn\'t supplied.' }), { status: 422 });
+        }
+        files.set(path, JSON.parse(atob(JSON.parse(options.body).content)));
+        return new Response("{}", { status: 201 });
+      }
+      return new Response(null, { status: files.has(path) ? 200 : 404 });
+    },
+  };
+}
+
+/** Sends one report per entry of `sends` ({ ip, at, body }) through `fetchStub`, on a clock that starts at `sends[0].at`. */
+async function sendReports(sends, fetchStub) {
+  const originalFetch = globalThis.fetch;
+  const originalError = console.error;
+  const store = markerNamespace();
+  const env = {
+    RATE_LIMIT: createMockKV(),
+    GITHUB_TOKEN: "test-token",
+    REPORTER_BUCKET_SECRET: "s".repeat(32),
+    REPORT_MARKERS: store.namespace,
+  };
+  globalThis.fetch = fetchStub;
+  console.error = () => {};
+  mock.timers.enable({ apis: ["Date"], now: sends[0].at });
+  try {
+    const responses = [];
+    for (const { ip, at, body } of sends) {
+      mock.timers.setTime(at);
+      const response = await worker.fetch(
+        new Request("https://reports.example", {
+          method: "POST",
+          headers: { "content-type": "application/json", "cf-connecting-ip": ip },
+          body: JSON.stringify(body),
+        }),
+        env,
+      );
+      responses.push({ status: response.status, body: await response.json() });
+    }
+    return { responses, store };
+  } finally {
+    mock.timers.reset();
+    globalThis.fetch = originalFetch;
+    console.error = originalError;
+  }
+}
+
+test("a report GitHub took without the Worker hearing back isn't stored again when the app resends it", async () => {
+  // 2026-12-02: one report id landed in two files 119 s apart. GitHub had the
+  // first copy, the Worker never got its answer, so no marker was written, the
+  // claim lapsed after two minutes and the app's next try was stored again.
+  const id = "0b6c7d8e-9f0a-4b1c-8d3e-4f5a6b7c8d9e";
+  const body = { number: "+12122340171", type: "spam", report_id: id };
+  const github = reportFiles();
+  let lose = true;
+  const start = Date.UTC(2026, 11, 2, 0, 12, 5);
+  const { responses, store } = await sendReports(
+    [
+      { ip: "203.0.113.171", at: start, body },
+      { ip: "198.51.100.171", at: start + 60_000, body },
+      { ip: "192.0.2.171", at: start + 121_000, body },
+      { ip: "203.0.113.172", at: start + 180_000, body },
+    ],
+    async (url, options) => {
+      const answer = github.answer(url, options);
+      if (lose && options.method === "PUT") {
+        lose = false;
+        throw new TypeError("Network connection lost.");
+      }
+      return answer;
+    },
+  );
+
+  assert.deepEqual(responses.map((response) => response.status), [500, 429, 200, 429]);
+  assert.equal(responses[1].body.already_stored, undefined, "the claim still stands, so the app keeps the report");
+  assert.equal(responses[3].body.already_stored, true);
+  assert.deepEqual([...github.files.keys()], [`/repos/SysAdminDoc/CallShield/contents/data/reports/12122340171_${id}.json`]);
+  assert.equal(store.rows("markers").find((row) => row.key === `dedup:report:${id}`).value, "1");
+  assert.deepEqual(store.rows("daily_counts").map((row) => [row.kind, row.count]), [
+    ["duplicate", 2],
+    ["stored", 1],
+  ]);
+});
+
+test("a report GitHub stored behind an error answer is found on the resend, and a 422 with no file there stays a failure", async () => {
+  const id = "1c7d8e9f-0a1b-4c2d-9e4f-5a6b7c8d9e0f";
+  const body = { number: "+12122340172", type: "spam", report_id: id };
+  const github = reportFiles();
+  let puts = 0;
+  const at = Date.UTC(2026, 11, 12, 20, 0, 0);
+  const behindAnError = await sendReports(
+    [
+      { ip: "203.0.113.173", at, body },
+      { ip: "203.0.113.173", at: at + 5_000, body },
+    ],
+    async (url, options) => {
+      const answer = github.answer(url, options);
+      if (options.method === "PUT" && puts++ === 0) return new Response('{"message":"Server Error"}', { status: 502 });
+      return answer;
+    },
+  );
+  assert.deepEqual(behindAnError.responses.map((response) => response.status), [500, 200]);
+  assert.equal(github.files.size, 1);
+  assert.deepEqual(behindAnError.store.rows("daily_counts").map((row) => [row.kind, row.count]), [["stored", 1]]);
+
+  // GitHub refuses the content itself: nothing is stored, so nothing is marked.
+  const refused = await sendReports(
+    [{ ip: "203.0.113.174", at, body: { ...body, report_id: "2d8e9f0a-1b2c-4d3e-8f5a-6b7c8d9e0f1a" } }],
+    async (_url, options) =>
+      options.method === "PUT"
+        ? new Response('{"message":"Validation Failed"}', { status: 422 })
+        : new Response(null, { status: 404 }),
+  );
+  assert.equal(refused.responses[0].status, 500);
+  assert.deepEqual(refused.store.rows("markers"), []);
+  assert.deepEqual(refused.store.rows("daily_counts"), []);
+});
+
+test("a report with no id keeps a file name of its own for every store", async () => {
+  // Older app versions send no id, so nothing ties a resend to the first copy.
+  const github = reportFiles();
+  const at = Date.UTC(2026, 11, 12, 20, 0, 0);
+  const { responses } = await sendReports(
+    [
+      { ip: "203.0.113.175", at, body: { number: "+12122340173", type: "spam" } },
+      { ip: "198.51.100.175", at: at + 1_000, body: { number: "+12122340173", type: "spam" } },
+    ],
+    async (url, options) => github.answer(url, options),
+  );
+  assert.deepEqual(responses.map((response) => response.status), [200, 200]);
+  assert.equal(github.files.size, 2);
+  for (const path of github.files.keys()) assert.match(path, /\/data\/reports\/12122340173_\d{13}_[0-9a-f]{8}\.json$/);
+});

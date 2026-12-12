@@ -996,9 +996,24 @@ async function claimReportId(reportId, env) {
   const value = (await markerOps(env, { get: [key], claim: [{ key, value: REPORT_CLAIM, ttl: REPORT_CLAIM_TTL_S }] }))[key];
   if (value === null) return "claimed";
   if (value === REPORT_CLAIM) return "in_flight";
-  // Only KV knew it was stored, so the marker store took the claim. Let it go.
-  await releaseReportId(reportId, env);
   return "stored";
+}
+
+/** Whether GitHub holds this report file. Anything but a plain 200 reads as no. */
+async function reportFileExists(reportFileUrl, env) {
+  try {
+    const response = await fetch(`${reportFileUrl}?ref=master`, {
+      method: "HEAD",
+      headers: {
+        "Authorization": `Bearer ${env.GITHUB_TOKEN}`,
+        "User-Agent": "CallShield-Worker",
+      },
+    });
+    return response.status === 200;
+  } catch (error) {
+    console.error("Unable to look for a stored report", error);
+    return false;
+  }
 }
 
 /** Drop this request's claim on a report id, where the store didn't take the report. */
@@ -1314,8 +1329,13 @@ code{background:#252525;padding:2px 6px;border-radius:4px;font-size:12px;color:#
         timestamp,
         env.REPORTER_BUCKET_SECRET,
       );
-      const rand = crypto.randomUUID().substring(0, 8);
-      const filename = `${normalized.replace("+", "")}_${Date.now()}_${rand}.json`;
+      // A report with an id is stored under that id, so one report has one
+      // path and GitHub refuses a second copy of it (see reportFileUrl below).
+      const digits = normalized.replace("+", "");
+      const filename = reportId
+        ? `${digits}_${reportId}.json`
+        : `${digits}_${Date.now()}_${crypto.randomUUID().substring(0, 8)}.json`;
+      const reportFileUrl = `https://api.github.com/repos/SysAdminDoc/CallShield/contents/data/reports/${filename}`;
       const report = {
         number: normalized,
         type: type,
@@ -1336,7 +1356,7 @@ code{background:#252525;padding:2px 6px;border-radius:4px;font-size:12px;color:#
       const content = JSON.stringify(report, null, 2);
 
       const githubResponse = await fetch(
-        `https://api.github.com/repos/SysAdminDoc/CallShield/contents/data/reports/${filename}`,
+        reportFileUrl,
         {
           method: "PUT",
           headers: {
@@ -1352,7 +1372,14 @@ code{background:#252525;padding:2px 6px;border-radius:4px;font-size:12px;color:#
         }
       );
 
-      if (!githubResponse.ok) {
+      // GitHub answers 422 to a PUT with no sha on a path that's there. For a
+      // report with an id that means an earlier try stored it and this Worker
+      // never heard back (2026-12-02: the answer was lost, no marker went in,
+      // the claim lapsed and the resend became a second file). The file is
+      // looked for, since a 422 can also be GitHub refusing the content.
+      const alreadyThere =
+        githubResponse.status === 422 && reportId !== "" && (await reportFileExists(reportFileUrl, env));
+      if (!githubResponse.ok && !alreadyThere) {
         const err = await githubResponse.text();
         console.error("GitHub API error:", githubResponse.status, err);
         // GitHub didn't take it, so the app's retry must be free to store it.

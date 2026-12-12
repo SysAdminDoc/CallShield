@@ -8,6 +8,7 @@ All notable changes to CallShield will be documented in this file.
 - The Caregiver card can keep CallShield on the phone (#53). It makes CallShield a device admin that asks for no admin powers, so Android greys out Force stop and won't uninstall it until the switch is off. Android's page for turning it off shows a warning to hang up and call family if a caller asked for it. Turning the switch off in CallShield asks for the Settings PIN.
 - `scripts/device_smoke.py` takes `--user` for a phone whose test copy of CallShield lives in a work profile. A plain launch only opened the phone owner's own copy.
 - The report service no longer looks in its old KV store for duplicate, report-id and ban markers. The last of those expired on 2026-12-02, so every marker now lives in the one SQLite store.
+- The report service saves each report under a file name made from the report's own id, so GitHub turns away a second copy of the same report. On 2026-12-02 one report was saved twice, two minutes apart. GitHub had the first copy but its answer never reached the report service, so nothing recorded the save and the app's next try went in as a new file. A resend like that is now recognized as already saved. The merge counted the pair once either way.
 
 ## v1.15.0 (2026-12-05)
 
