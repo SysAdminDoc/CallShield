@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://github.com/SysAdminDoc/CallShield/releases/latest"><img src="https://img.shields.io/github/v/release/SysAdminDoc/CallShield?style=flat-square&color=a6e3a1" alt="Release"></a>
   <img src="https://img.shields.io/badge/Spam%20Numbers-51%2C673-f38ba8?style=flat-square" alt="51,673 Numbers">
-  <img src="https://img.shields.io/badge/JVM%20unit%20tests-2655-94e2d5?style=flat-square" alt="2655 JVM unit tests">
+  <img src="https://img.shields.io/badge/JVM%20unit%20tests-2665-94e2d5?style=flat-square" alt="2665 JVM unit tests">
   <img src="https://img.shields.io/badge/Android-10%2B-89b4fa?style=flat-square" alt="Android 10+">
   <img src="https://img.shields.io/badge/License-MIT-cba6f7?style=flat-square" alt="MIT License">
   <img src="https://img.shields.io/badge/API%20Keys-None-fab387?style=flat-square" alt="No required API keys">
@@ -82,8 +82,8 @@ Version highlights for each release are in [CHANGELOG.md](CHANGELOG.md).
 
 Help for someone who misses calls or picks up the wrong ones, and Recent tells you more about every call.
 
-- **Caregiver limits.** Put a 5 to 60 minute limit on calls from numbers outside your contacts, or on every call. Thirty seconds before the end you can add 5 minutes, or hang up and call a trusted person in one tap.
-- **Senior care.** It keeps the ringer from going too low, rings louder when nobody answers, says who's calling, flashes the camera light and chimes about a missed call from a contact. Hide block buttons takes Block off the call screens so nobody gets blocked by mistake.
+- **Caregiver limits.** Put a 5 to 60 minute limit on calls from numbers outside your contacts, or on every call. Thirty seconds before the end you can add 5 minutes, or hang up and call a trusted person in one tap. Keep CallShield on the phone stops anyone from force stopping or uninstalling it in one step.
+- **Senior care.** It keeps the ringer from going too low, rings louder when nobody answers, says who's calling, flashes the camera light and chimes about a missed call from a contact. It can put an answered call from someone you know on speaker. Hide block buttons takes Block off the call screens so nobody gets blocked by mistake.
 - **A Settings PIN.** Four to eight digits guard Settings and every switch that lowers protection. Turning protection on never asks for it.
 - **More about each call.** Recent shows how long a call rang and how long you talked, why an unanswered call ended, and times to the second. Numbers from any country show their place and the carrier they started with, from data that ships inside the app.
 - **Private trusted contacts.** Names and notes on trusted numbers are encrypted on the phone. The list has a search box, a shortcut on the app icon, and CSV or JSON export.
@@ -308,6 +308,8 @@ A second set keeps the rules honest. Mishra and Soni's SMS Phishing Dataset (Men
 - A Settings PIN of 4 to 8 digits in front of Settings and anything that lowers protection, the Quick Settings tiles included. It's stored hashed and never backed up
 - Senior care on the Basic tab: a floor for the ringer volume, a ring that gets louder, the caller's name spoken aloud, strong vibration and a blinking camera light. Missed calls from contacts chime again until they're seen, for up to an hour. WhatsApp, Telegram and Signal calls count too
 - Hide block buttons in Senior care takes Block off notifications, the caller popup and the call screens, so nobody gets blocked by mistake. Show block buttons brings it back for 30 seconds
+- Speaker on answer in Senior care moves an answered call from a contact or a number on your allow list to the speaker, unless a headset is in use. Your phone app keeps its own call screen. Android 12 and later only allow this after one command from a computer with USB debugging on: `adb shell appops set com.sysadmindoc.callshield MANAGE_ONGOING_CALLS allow`. Settings shows the command and copies it for you. Uninstalling CallShield clears the grant
+- Keep CallShield on the phone, in the Caregiver card, makes CallShield a device admin that uses no admin powers. Android then greys out Force stop, and Uninstall goes to a page that turns the admin off first and warns whoever is holding the phone to hang up and call family if a caller asked for this. Turning the switch off asks for the Settings PIN
 
 ### Home Screen Widget
 - Today's blocked count with a trend against yesterday, and the all-time total
@@ -451,6 +453,7 @@ No API keys. None required, none optional, no credential entry anywhere in the a
 - STIR/SHAKEN requires Android 11+ (API 30)
 - Caller ID overlay requires "Display over other apps" permission
 - RCS filter requires Notification Access permission
+- Speaker on answer requires Android 12+ (API 31) and a one-time `adb` grant
 
 ## Installing
 
@@ -625,12 +628,12 @@ RELEASE_KEY_PASSWORD=...
 ## Testing
 
 ```bash
-./gradlew testDebugUnitTest   # 2655 tests
+./gradlew testDebugUnitTest   # 2665 tests
 ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.sysadmindoc.callshield.platform.TargetSdkBehaviorSmokeTest
 ./gradlew verifyPipelineTests # Cloudflare Worker (node) + data-pipeline and translation checks (python)
 ```
 
-The suite is **2655 total JVM unit tests**, run with Robolectric wherever a screen, a service or the database is involved.
+The suite is **2665 total JVM unit tests**, run with Robolectric wherever a screen, a service or the database is involved.
 
 Two GitHub workflows run without building the app. **Validation** runs the Worker and
 pipeline suites on every push except report-only ones (`run-pipeline-tests.ps1 -CorrectnessOnly`),
@@ -667,8 +670,8 @@ language in [issue #7](https://github.com/SysAdminDoc/CallShield/issues/7).
 | Community API | Cloudflare Workers |
 | URL Safety | Local spam-domain data, with optional PhishTank and OpenPhish |
 | Verification | Local Gradle, lint, and release-artifact checks |
-| Tests | 2655 JVM unit tests (JUnit) |
-| Strings | 2046 string resources and 85 plural groups (translation-ready) |
+| Tests | 2665 JVM unit tests (JUnit) |
+| Strings | 2058 string resources and 85 plural groups (translation-ready) |
 | Accessibility | 100+ content descriptions, 48dp touch targets |
 | Min SDK | 29 (Android 10) |
 | Target SDK | 36 |

@@ -707,6 +707,13 @@
     <string name="settings_senior_strong_vibration_desc">A long, heavy buzz while the phone rings and with each reminder. Silent mode and Android\'s vibration settings can still turn it off.</string>
     <string name="settings_senior_hide_block_buttons">Hide block buttons</string>
     <string name="settings_senior_hide_block_buttons_desc">Takes Block off notifications and call screens, so a caller isn\'t blocked by mistake. Unblock and Not spam stay, and Show block buttons brings Block back for 30 seconds.</string>
+    <string name="settings_senior_speaker_on_answer">Speaker on answer</string>
+    <string name="settings_senior_speaker_on_answer_desc">When a call from a contact or a number on your allow list is answered, it moves to the speaker. A headset is left alone, and the call screen\'s speaker button moves it back.</string>
+    <string name="settings_senior_speaker_needs_android_12">Needs Android 12 or newer.</string>
+    <string name="settings_senior_speaker_access">Speaker control</string>
+    <string name="settings_senior_speaker_access_note">Android only grants this from a computer, one time. Turn on USB debugging, connect the phone and run: %1$s</string>
+    <string name="settings_senior_speaker_copy">Copy command</string>
+    <string name="settings_senior_speaker_copied">Command copied</string>
     <string name="settings_senior_flash">Flash the light</string>
     <string name="settings_senior_flash_desc">Blinks the camera light while the phone rings and with each reminder. If another app is using the light, it\'s left alone.</string>
     <string name="settings_senior_flash_notifications">Android flash notifications</string>
@@ -960,6 +967,11 @@
     <string name="settings_pin">Settings PIN</string>
     <string name="settings_pin_desc">Asks for a PIN before Settings opens or protection is turned off. Turning protection on never needs it.</string>
     <string name="settings_pin_on">On. Opening Settings and turning protection off ask for the PIN.</string>
+    <string name="settings_keep_installed">Keep CallShield on the phone</string>
+    <string name="settings_keep_installed_desc">Android won\'t force stop or uninstall CallShield until this is turned off, here or on Android\'s device admin page, which shows a warning first. CallShield gets no other admin powers from it.</string>
+    <string name="device_admin_description">Keeps CallShield from being force stopped or uninstalled while it\'s on. It uses no other device admin powers.</string>
+    <string name="device_admin_explanation">This way a caller can\'t talk anyone into removing CallShield in one step. To uninstall it later, first turn off Keep CallShield on the phone in its Caregiver settings.</string>
+    <string name="device_admin_disable_warning">CallShield is here to keep scam calls away. If someone on a call is telling you to remove it, hang up and call your family first.</string>
     <string name="settings_pin_forgotten">A forgotten PIN can only be cleared by clearing CallShield\'s data in App info, which erases its settings and lists too.</string>
     <string name="settings_pin_new">New PIN, 4 to 8 digits</string>
     <string name="settings_pin_repeat">Enter it again</string>

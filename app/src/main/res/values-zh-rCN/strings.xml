@@ -503,6 +503,13 @@
     <string name="settings_senior_strong_vibration_desc">手机响铃时和每次提醒时都会长时间强烈振动。静音模式和 Android 的振动设置仍可将其关闭。</string>
     <string name="settings_senior_hide_block_buttons">隐藏拦截按钮</string>
     <string name="settings_senior_hide_block_buttons_desc">从通知和通话界面去掉“拦截”，以免误拦来电者。“取消拦截”和“非垃圾”会保留，点“显示拦截按钮”可让“拦截”回来 30 秒。</string>
+    <string name="settings_senior_speaker_on_answer">接听后开免提</string>
+    <string name="settings_senior_speaker_on_answer_desc">接听联系人或允许名单中号码的来电后，自动切到扬声器。连着耳机时不改动，通话界面的扬声器按钮可以切回。</string>
+    <string name="settings_senior_speaker_needs_android_12">需要 Android 12 或更高版本。</string>
+    <string name="settings_senior_speaker_access">扬声器控制</string>
+    <string name="settings_senior_speaker_access_note">Android 只允许通过电脑授权，只需一次。打开 USB 调试，连接手机后运行：%1$s</string>
+    <string name="settings_senior_speaker_copy">复制命令</string>
+    <string name="settings_senior_speaker_copied">已复制命令</string>
     <string name="settings_senior_flash">闪光灯提醒</string>
     <string name="settings_senior_flash_desc">手机响铃时和每次提醒时闪烁相机闪光灯。如果其他应用正在使用闪光灯，则不会去动它。</string>
     <string name="settings_senior_flash_notifications">Android 闪光通知</string>
@@ -744,6 +751,11 @@
     <string name="settings_pin">设置页 PIN 码</string>
     <string name="settings_pin_desc">打开设置或关闭防护前需要输入 PIN 码。开启防护无需 PIN 码。</string>
     <string name="settings_pin_on">已开启。打开设置和关闭防护时都需要输入 PIN 码。</string>
+    <string name="settings_keep_installed">让 CallShield 留在手机上</string>
+    <string name="settings_keep_installed_desc">关闭此项之前，Android 不会强行停止或卸载 CallShield。可以在这里关闭，也可以在 Android 的设备管理应用页面关闭，那里会先显示警告。CallShield 不会因此获得其他管理权限。</string>
+    <string name="device_admin_description">开启时防止 CallShield 被强行停止或卸载。不使用任何其他设备管理权限。</string>
+    <string name="device_admin_explanation">这样来电的人就无法说服任何人一步删掉 CallShield。以后要卸载时，请先在照护者设置中关闭“让 CallShield 留在手机上”。</string>
+    <string name="device_admin_disable_warning">CallShield 用来挡住诈骗电话。如果通话中有人让你删掉它，请先挂断，再打给家人。</string>
     <string name="settings_pin_forgotten">忘记 PIN 码后，只能在应用信息中清除 CallShield 的数据来移除它，这也会清除它的设置和名单。</string>
     <string name="settings_pin_new">新 PIN 码，4 到 8 位数字</string>
     <string name="settings_pin_repeat">再输入一次</string>

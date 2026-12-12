@@ -678,6 +678,13 @@
     <string name="settings_senior_strong_vibration_desc">Una vibración larga e intensa mientras suena el teléfono y con cada recordatorio. El modo silencio y los ajustes de vibración de Android aún pueden desactivarla.</string>
     <string name="settings_senior_hide_block_buttons">Ocultar botones de bloqueo</string>
     <string name="settings_senior_hide_block_buttons_desc">Quita Bloquear de las notificaciones y las pantallas de llamada, para que nadie bloquee por error a quien llama. Desbloquear y No es spam se quedan, y Mostrar botones de bloqueo trae Bloquear de vuelta durante 30 segundos.</string>
+    <string name="settings_senior_speaker_on_answer">Altavoz al contestar</string>
+    <string name="settings_senior_speaker_on_answer_desc">Cuando se contesta una llamada de un contacto o de un número de tu lista de permitidos, pasa al altavoz. Si hay auriculares, no cambia nada, y el botón de altavoz de la pantalla de llamada la devuelve.</string>
+    <string name="settings_senior_speaker_needs_android_12">Necesita Android 12 o posterior.</string>
+    <string name="settings_senior_speaker_access">Control del altavoz</string>
+    <string name="settings_senior_speaker_access_note">Android solo lo permite desde una computadora, una sola vez. Activa la depuración USB, conecta el teléfono y ejecuta: %1$s</string>
+    <string name="settings_senior_speaker_copy">Copiar comando</string>
+    <string name="settings_senior_speaker_copied">Comando copiado</string>
     <string name="settings_senior_flash">Hacer parpadear la luz</string>
     <string name="settings_senior_flash_desc">Hace parpadear la luz de la cámara mientras suena el teléfono y con cada recordatorio. Si otra app está usando la luz, no la toca.</string>
     <string name="settings_senior_flash_notifications">Notificaciones con flash de Android</string>
@@ -924,6 +931,11 @@
     <string name="settings_pin">PIN de Ajustes</string>
     <string name="settings_pin_desc">Pide un PIN antes de abrir Ajustes o desactivar la protección. Para activar la protección nunca hace falta.</string>
     <string name="settings_pin_on">Activado. Se pide el PIN para abrir Ajustes y para desactivar la protección.</string>
+    <string name="settings_keep_installed">Mantener CallShield en el teléfono</string>
+    <string name="settings_keep_installed_desc">Android no detendrá ni desinstalará CallShield hasta que esto se desactive, aquí o en la página de apps de administración del dispositivo, que antes muestra un aviso. CallShield no obtiene ningún otro poder de administración.</string>
+    <string name="device_admin_description">Evita que CallShield se detenga a la fuerza o se desinstale mientras está activado. No usa ningún otro poder de administración del dispositivo.</string>
+    <string name="device_admin_explanation">Así nadie que llame puede convencer a otra persona de quitar CallShield en un solo paso. Para desinstalarlo más adelante, primero desactiva Mantener CallShield en el teléfono en sus ajustes de Cuidador.</string>
+    <string name="device_admin_disable_warning">CallShield está aquí para frenar las llamadas de estafa. Si alguien en una llamada te pide que lo quites, cuelga y llama primero a tu familia.</string>
     <string name="settings_pin_forgotten">Si olvidas el PIN, solo se puede quitar borrando los datos de CallShield en Información de la app, lo que también borra sus ajustes y listas.</string>
     <string name="settings_pin_new">PIN nuevo, de 4 a 8 dígitos</string>
     <string name="settings_pin_repeat">Escríbelo de nuevo</string>

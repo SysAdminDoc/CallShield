@@ -1,0 +1,164 @@
+package com.sysadmindoc.callshield.service.senior
+
+import android.app.AppOpsManager
+import android.content.Context
+import android.os.Build
+import android.os.Process
+import android.telecom.Call
+import android.telecom.CallAudioState
+import android.telecom.InCallService
+import android.util.Log
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/**
+ * When an answered call goes to the speaker: an incoming call from someone the
+ * person knows, the first time it connects, and only while the sound is on the
+ * earpiece. A Bluetooth or wired headset is left alone, and so is a call the
+ * person already moved back to the earpiece.
+ */
+internal object SpeakerOnAnswer {
+    @Suppress("LongParameterList")
+    fun shouldSwitch(
+        turnOnSpeaker: Boolean,
+        incoming: Boolean,
+        knownCaller: Boolean,
+        alreadySwitched: Boolean,
+        active: Boolean,
+        route: Int,
+        supportedRoutes: Int,
+    ): Boolean =
+        turnOnSpeaker &&
+            incoming &&
+            knownCaller &&
+            !alreadySwitched &&
+            active &&
+            route == CallAudioState.ROUTE_EARPIECE &&
+            supportedRoutes and CallAudioState.ROUTE_SPEAKER != 0
+}
+
+/**
+ * Whether Android lets CallShield move a call's sound. MANAGE_ONGOING_CALLS is
+ * an app op with no screen to grant it, so it takes one command from a
+ * computer. Android 11 and older have no such grant for an app that isn't the
+ * phone app.
+ */
+internal object SpeakerAccess {
+    private const val OP_MANAGE_ONGOING_CALLS = "android:manage_ongoing_calls"
+
+    val supported: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+
+    fun granted(context: Context): Boolean {
+        if (!supported) return false
+        val appOps = context.getSystemService(AppOpsManager::class.java) ?: return false
+        return try {
+            appOps.unsafeCheckOpNoThrow(OP_MANAGE_ONGOING_CALLS, Process.myUid(), context.packageName) ==
+                AppOpsManager.MODE_ALLOWED
+        } catch (e: IllegalArgumentException) {
+            Log.w("SpeakerAccess", "This Android doesn't know the ongoing calls op", e)
+            false
+        }
+    }
+
+    fun adbCommand(packageName: String): String = "adb shell appops set $packageName MANAGE_ONGOING_CALLS allow"
+}
+
+/**
+ * Senior care's speaker on answer. Telecom binds this as a non-UI in-call
+ * service once MANAGE_ONGOING_CALLS is allowed (see [SpeakerAccess]): the phone
+ * app keeps its own call screen, and this only asks for the speaker route.
+ * Callbacks arrive on the main thread, and every map here stays there.
+ */
+class SpeakerInCallService : InCallService() {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val knownCallers = mutableMapOf<Call, Deferred<Boolean>>()
+    private val callbacks = mutableMapOf<Call, Call.Callback>()
+    private val switched = mutableSetOf<Call>()
+
+    override fun onCallAdded(call: Call) {
+        if (call.details.callDirection != Call.Details.DIRECTION_INCOMING) return
+        val number = call.details.handle?.schemeSpecificPart.orEmpty()
+        val app = applicationContext
+        knownCallers[call] =
+            scope.async {
+                SeniorCare.settings(app).turnOnSpeaker &&
+                    number.isNotBlank() &&
+                    (SeniorCallers.contactName(app, number) != null || SeniorCallers.trustedEntry(app, number) != null)
+            }
+        val callback =
+            object : Call.Callback() {
+                override fun onStateChanged(
+                    call: Call,
+                    state: Int,
+                ) {
+                    if (state == Call.STATE_ACTIVE) onAnswered(call)
+                }
+            }
+        callbacks[call] = callback
+        call.registerCallback(callback)
+    }
+
+    override fun onCallRemoved(call: Call) {
+        callbacks.remove(call)?.let(call::unregisterCallback)
+        knownCallers.remove(call)?.cancel()
+        switched.remove(call)
+    }
+
+    override fun onDestroy() {
+        scope.cancel()
+        super.onDestroy()
+    }
+
+    private fun onAnswered(call: Call) {
+        val lookup = knownCallers[call] ?: return
+        scope.launch {
+            try {
+                val known = lookup.await()
+                // Telecom settles the answered call's route a moment after it goes
+                // active; asking before then can lose to its own pick.
+                delay(SETTLE_MS)
+                @Suppress("DEPRECATION")
+                val audio = callAudioState
+
+                // Call.getState is deprecated for Details.getState, which needs Android 12.
+                @Suppress("DEPRECATION")
+                val state = call.state
+                val switch =
+                    SpeakerOnAnswer.shouldSwitch(
+                        turnOnSpeaker = true,
+                        incoming = true,
+                        knownCaller = known,
+                        alreadySwitched = call in switched,
+                        active = state == Call.STATE_ACTIVE && call in callbacks,
+                        route = audio?.route ?: 0,
+                        supportedRoutes = audio?.supportedRouteMask ?: 0,
+                    )
+                if (switch) {
+                    switched += call
+                    @Suppress("DEPRECATION")
+                    setAudioRoute(CallAudioState.ROUTE_SPEAKER)
+                    Log.i(TAG, "Answered call from someone known moved to the speaker")
+                } else {
+                    // No number in the line, only what decided it, for "why didn't it switch?".
+                    Log.i(TAG, "Answered call left as is: known=$known route=${audio?.route} supported=${audio?.supportedRouteMask}")
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: RuntimeException) {
+                Log.w(TAG, "Couldn't move the call to the speaker", e)
+            }
+        }
+    }
+
+    private companion object {
+        const val TAG = "SpeakerOnAnswer"
+        const val SETTLE_MS = 500L
+    }
+}

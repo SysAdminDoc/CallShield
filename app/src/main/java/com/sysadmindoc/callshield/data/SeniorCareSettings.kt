@@ -26,6 +26,9 @@ data class SeniorCareSettings(
     // Not an aid that acts on a ring: it keeps quick Block actions out of reach,
     // so a tap meant for something else can't block a caller the person needs.
     val hideBlockButtons: Boolean = false,
+    // Acts once a call is answered, not while it rings, and needs a grant from
+    // a computer, so the master switch's recommended set leaves it off.
+    val speakerOnAnswer: Boolean = false,
 ) {
     val keepRingerAudible: Boolean get() = enabled && ringerFloor
     val ringLouder: Boolean get() = enabled && escalatingRing
@@ -35,6 +38,7 @@ data class SeniorCareSettings(
     val announceCaller: Boolean get() = enabled && speakCaller
     val vibrateStrongly: Boolean get() = enabled && strongVibration
     val hidesBlockButtons: Boolean get() = enabled && hideBlockButtons
+    val turnOnSpeaker: Boolean get() = enabled && speakerOnAnswer
 
     /** Whether any aid does something while a call rings. */
     val actsOnRing: Boolean get() = keepRingerAudible || ringLouder || flash || announceCaller || vibrateStrongly
@@ -60,6 +64,7 @@ data class SeniorCareSettings(
         preferences[SpamRepository.KEY_SENIOR_SPEAK_CALLER] = clean.speakCaller
         preferences[SpamRepository.KEY_SENIOR_STRONG_VIBRATION] = clean.strongVibration
         preferences[SpamRepository.KEY_SENIOR_HIDE_BLOCK_BUTTONS] = clean.hideBlockButtons
+        preferences[SpamRepository.KEY_SENIOR_SPEAKER_ON_ANSWER] = clean.speakerOnAnswer
     }
 
     companion object {
@@ -116,6 +121,7 @@ data class SeniorCareSettings(
                 speakCaller = preferences[SpamRepository.KEY_SENIOR_SPEAK_CALLER] ?: false,
                 strongVibration = preferences[SpamRepository.KEY_SENIOR_STRONG_VIBRATION] ?: false,
                 hideBlockButtons = preferences[SpamRepository.KEY_SENIOR_HIDE_BLOCK_BUTTONS] ?: false,
+                speakerOnAnswer = preferences[SpamRepository.KEY_SENIOR_SPEAKER_ON_ANSWER] ?: false,
             ).sanitized()
 
         /**

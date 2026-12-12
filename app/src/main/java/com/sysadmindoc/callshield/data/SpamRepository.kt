@@ -250,6 +250,9 @@ class SpamRepository(
         val KEY_SENIOR_SPEAK_CALLER = booleanPreferencesKey("senior_speak_caller")
         val KEY_SENIOR_STRONG_VIBRATION = booleanPreferencesKey("senior_strong_vibration")
 
+        /** Senior care: an answered call from someone known moves from the earpiece to the speaker. */
+        val KEY_SENIOR_SPEAKER_ON_ANSWER = booleanPreferencesKey("senior_speaker_on_answer")
+
         /** Senior care: quick Block actions stay off the screens and notifications until revealed. */
         val KEY_SENIOR_HIDE_BLOCK_BUTTONS = booleanPreferencesKey("senior_hide_block_buttons")
 

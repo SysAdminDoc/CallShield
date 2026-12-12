@@ -28,10 +28,12 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.permissions.CallShieldPermissions
+import com.sysadmindoc.callshield.service.senior.SpeakerAccess
 import com.sysadmindoc.callshield.ui.MainViewModel
 import com.sysadmindoc.callshield.ui.rememberPermissionRequest
 import com.sysadmindoc.callshield.ui.rememberSettingsPinGuard
 import com.sysadmindoc.callshield.ui.theme.*
+import com.sysadmindoc.callshield.util.copyToClipboard
 import com.sysadmindoc.callshield.util.startActivitySafely
 import com.sysadmindoc.callshield.data.SeniorCareSettings as Aids
 
@@ -102,6 +104,7 @@ internal fun SeniorCareSettings(
             Icons.Default.FlashlightOn,
             aids.flashAlerts,
         ) { on -> update { it.copy(flashAlerts = on) } }
+        SpeakerControls(aids, access, update)
         SettingsToggle(
             stringResource(R.string.settings_senior_hide_block_buttons),
             stringResource(R.string.settings_senior_hide_block_buttons_desc),
@@ -133,7 +136,7 @@ internal fun SeniorCareSettings(
                 icon = Icons.Default.NotificationsActive,
             ) { context.startActivitySafely(CallShieldPermissions.notificationAccessIntent(context)) }
         }
-        if ((aids.speakCaller || aids.missedCallReminders) && !access.callerDetails) {
+        if ((aids.speakCaller || aids.missedCallReminders || aids.speakerOnAnswer) && !access.callerDetails) {
             SeniorAccessRow(
                 title = stringResource(R.string.settings_senior_caller_access),
                 note = stringResource(R.string.settings_senior_caller_access_note),
@@ -250,12 +253,43 @@ private fun ReminderControls(
     }
 }
 
+/**
+ * Speaker on answer. Its grant has no screen on the phone, so the access row
+ * copies the one command that grants it instead of opening Settings.
+ */
+@Composable
+private fun SpeakerControls(
+    aids: Aids,
+    access: SeniorAccess,
+    update: ((Aids) -> Aids) -> Unit,
+) {
+    val context = LocalContext.current
+    SettingsToggle(
+        stringResource(R.string.settings_senior_speaker_on_answer),
+        stringResource(R.string.settings_senior_speaker_on_answer_desc),
+        Icons.Default.SpeakerPhone,
+        aids.speakerOnAnswer,
+        note = if (SpeakerAccess.supported) null else stringResource(R.string.settings_senior_speaker_needs_android_12),
+    ) { on -> update { it.copy(speakerOnAnswer = on) } }
+    if (!aids.speakerOnAnswer || !SpeakerAccess.supported || access.speaker) return
+    val command = SpeakerAccess.adbCommand(context.packageName)
+    val title = stringResource(R.string.settings_senior_speaker_access)
+    val copied = stringResource(R.string.settings_senior_speaker_copied)
+    SeniorAccessRow(
+        title = title,
+        note = stringResource(R.string.settings_senior_speaker_access_note, command),
+        icon = Icons.Default.Usb,
+        actionLabel = stringResource(R.string.settings_senior_speaker_copy),
+    ) { context.copyToClipboard(title, command, copied) }
+}
+
 /** A missing piece of access, with what it's for and a button to grant it. */
 @Composable
 private fun SeniorAccessRow(
     title: String,
     note: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
+    actionLabel: String = stringResource(R.string.settings_access_grant),
     onGrant: () -> Unit,
 ) {
     PermissionAccessRow(
@@ -263,7 +297,7 @@ private fun SeniorAccessRow(
         icon = icon,
         ready = false,
         readyLabel = stringResource(R.string.settings_access_ready),
-        actionLabel = stringResource(R.string.settings_access_grant),
+        actionLabel = actionLabel,
         onAction = onGrant,
     )
     Text(
@@ -283,6 +317,7 @@ private data class SeniorAccess(
     val policy: Boolean,
     val exactAlarms: Boolean,
     val callerDetails: Boolean,
+    val speaker: Boolean,
 ) {
     companion object {
         val CALLER_PERMISSIONS = listOf(Manifest.permission.READ_CALL_LOG, Manifest.permission.READ_CONTACTS)
@@ -294,6 +329,7 @@ private data class SeniorAccess(
                     Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
                         context.getSystemService(AlarmManager::class.java)?.canScheduleExactAlarms() == true,
                 callerDetails = CALLER_PERMISSIONS.all { CallShieldPermissions.isPermissionGranted(context, it) },
+                speaker = SpeakerAccess.granted(context),
             )
     }
 }

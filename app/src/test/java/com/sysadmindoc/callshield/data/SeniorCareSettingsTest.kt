@@ -32,6 +32,7 @@ class SeniorCareSettingsTest {
         assertTrue(settings.announceCaller)
         assertTrue(settings.vibrateStrongly)
         assertFalse(settings.flash)
+        assertFalse(settings.turnOnSpeaker)
     }
 
     @Test
@@ -111,13 +112,20 @@ class SeniorCareSettingsTest {
                 speakCaller = false,
                 strongVibration = true,
                 hideBlockButtons = true,
+                speakerOnAnswer = true,
             )
         val prefs = mutablePreferencesOf()
 
         settings.writeTo(prefs)
 
         assertEquals(settings, SeniorCareSettings.from(prefs))
-        assertEquals(12, prefs.asMap().size)
+        assertEquals(13, prefs.asMap().size)
+    }
+
+    @Test
+    fun `the speaker switch acts only while the master is on`() {
+        assertTrue(SeniorCareSettings(enabled = true, speakerOnAnswer = true).turnOnSpeaker)
+        assertFalse(SeniorCareSettings(enabled = false, speakerOnAnswer = true).turnOnSpeaker)
     }
 
     @Test

@@ -47,8 +47,10 @@ import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.CallTimeLimitPolicy
 import com.sysadmindoc.callshield.data.SettingsPin
 import com.sysadmindoc.callshield.permissions.CallShieldPermissions
+import com.sysadmindoc.callshield.service.CallShieldDeviceAdmin
 import com.sysadmindoc.callshield.ui.MainViewModel
 import com.sysadmindoc.callshield.ui.rememberPermissionRequest
+import com.sysadmindoc.callshield.ui.rememberSettingsPinGuard
 import com.sysadmindoc.callshield.ui.singleChoiceChip
 import com.sysadmindoc.callshield.ui.theme.*
 import kotlinx.coroutines.launch
@@ -63,6 +65,7 @@ internal const val SETTINGS_PIN_NEW_TAG = "settings_pin_new"
 internal const val SETTINGS_PIN_REPEAT_TAG = "settings_pin_repeat"
 internal const val SETTINGS_PIN_SAVE_TAG = "settings_pin_save"
 internal const val SETTINGS_PIN_REMOVE_TAG = "settings_pin_remove"
+internal const val KEEP_INSTALLED_TOGGLE_TAG = "keep_installed_toggle"
 
 /** Ending a call needs the first; seeing calls start and who they're with needs the other two. */
 internal val CALL_TIME_LIMIT_PERMISSIONS =
@@ -189,6 +192,8 @@ internal fun CaregiverSettings(
             stackValue = true,
             onClick = { showPin = true },
         )
+        GradientDivider()
+        KeepInstalledToggle(viewModel)
         SnackbarHost(snackbar)
     }
 
@@ -230,6 +235,55 @@ internal fun CaregiverSettings(
             },
             onDismiss = { showTrustedPerson = false },
         )
+    }
+}
+
+/**
+ * Keep CallShield on the phone (#53): a device admin with no policies, so
+ * Android won't force stop or uninstall the app until it's turned off. Turning
+ * it on goes through Android's own confirm screen; turning it off asks for the
+ * Settings PIN when one is set.
+ */
+@Composable
+private fun KeepInstalledToggle(viewModel: MainViewModel) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var active by remember(context) { mutableStateOf(CallShieldDeviceAdmin.isActive(context)) }
+    DisposableEffect(lifecycleOwner, context) {
+        val observer =
+            LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_RESUME) active = CallShieldDeviceAdmin.isActive(context)
+            }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    val pinGuard = rememberSettingsPinGuard(viewModel)
+    val confirm =
+        rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            active = CallShieldDeviceAdmin.isActive(context)
+        }
+    SettingsToggle(
+        title = stringResource(R.string.settings_keep_installed),
+        subtitle = stringResource(R.string.settings_keep_installed_desc),
+        icon = Icons.Default.AdminPanelSettings,
+        checked = active,
+        toggleTag = KEEP_INSTALLED_TOGGLE_TAG,
+    ) { on ->
+        if (on) {
+            try {
+                confirm.launch(CallShieldDeviceAdmin.requestIntent(context))
+            } catch (e: ActivityNotFoundException) {
+                Log.w("CaregiverSettings", "No device admin screen on this phone", e)
+                Toast.makeText(context, R.string.link_no_activity, Toast.LENGTH_SHORT).show()
+            }
+        } else {
+            pinGuard {
+                CallShieldDeviceAdmin.turnOff(context)
+                // Android drops the admin after its disabled broadcast, so asking
+                // isAdminActive right away can still say yes.
+                active = false
+            }
+        }
     }
 }
 

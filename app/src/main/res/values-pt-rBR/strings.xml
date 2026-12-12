@@ -678,6 +678,13 @@
     <string name="settings_senior_strong_vibration_desc">Uma vibração longa e forte enquanto o telefone toca e a cada lembrete. O modo silencioso e as configurações de vibração do Android ainda podem desativá-la.</string>
     <string name="settings_senior_hide_block_buttons">Ocultar botões de bloqueio</string>
     <string name="settings_senior_hide_block_buttons_desc">Tira Bloquear das notificações e das telas de chamada, para que ninguém bloqueie quem liga por engano. Desbloquear e Não é spam continuam, e Mostrar botões de bloqueio traz Bloquear de volta por 30 segundos.</string>
+    <string name="settings_senior_speaker_on_answer">Viva-voz ao atender</string>
+    <string name="settings_senior_speaker_on_answer_desc">Quando uma ligação de um contato ou de um número da sua lista de permitidos é atendida, ela passa para o viva-voz. Com fone conectado nada muda, e o botão de viva-voz na tela da chamada desfaz.</string>
+    <string name="settings_senior_speaker_needs_android_12">Precisa do Android 12 ou mais recente.</string>
+    <string name="settings_senior_speaker_access">Controle do viva-voz</string>
+    <string name="settings_senior_speaker_access_note">O Android só libera isso por um computador, uma única vez. Ative a depuração USB, conecte o telefone e rode: %1$s</string>
+    <string name="settings_senior_speaker_copy">Copiar comando</string>
+    <string name="settings_senior_speaker_copied">Comando copiado</string>
     <string name="settings_senior_flash">Piscar a luz</string>
     <string name="settings_senior_flash_desc">Pisca a luz da câmera enquanto o telefone toca e a cada lembrete. Se outro app estiver usando a luz, ela fica como está.</string>
     <string name="settings_senior_flash_notifications">Notificações com flash do Android</string>
@@ -924,6 +931,11 @@
     <string name="settings_pin">PIN das Configurações</string>
     <string name="settings_pin_desc">Pede um PIN antes de abrir as Configurações ou desativar a proteção. Ativar a proteção nunca pede o PIN.</string>
     <string name="settings_pin_on">Ativado. O PIN é pedido para abrir as Configurações e para desativar a proteção.</string>
+    <string name="settings_keep_installed">Manter o CallShield no telefone</string>
+    <string name="settings_keep_installed_desc">O Android não força a parada nem desinstala o CallShield até que isso seja desligado, aqui ou na página de apps de administrador do dispositivo, que mostra um aviso antes. O CallShield não ganha nenhum outro poder de administrador.</string>
+    <string name="device_admin_description">Impede que o CallShield seja forçado a parar ou desinstalado enquanto estiver ligado. Não usa nenhum outro poder de administrador do dispositivo.</string>
+    <string name="device_admin_explanation">Assim ninguém que ligue consegue convencer alguém a remover o CallShield num passo só. Para desinstalar depois, primeiro desligue Manter o CallShield no telefone nas configurações de Cuidador.</string>
+    <string name="device_admin_disable_warning">O CallShield está aqui para barrar ligações de golpe. Se alguém numa ligação está pedindo para você removê-lo, desligue e ligue primeiro para a sua família.</string>
     <string name="settings_pin_forgotten">Se o PIN for esquecido, a única forma de removê-lo é limpar os dados do CallShield em Informações do app, o que também apaga as configurações e as listas dele.</string>
     <string name="settings_pin_new">Novo PIN, de 4 a 8 dígitos</string>
     <string name="settings_pin_repeat">Digite de novo</string>

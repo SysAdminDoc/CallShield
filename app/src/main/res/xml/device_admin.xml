@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- No policies: the admin exists only so Android won't force stop or
+     uninstall CallShield until it's turned off (CallShieldDeviceAdmin). -->
+<device-admin>
+    <uses-policies />
+</device-admin>
