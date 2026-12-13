@@ -204,16 +204,8 @@ class PostCallActivity : AppCompatActivity() {
     }
 
     private fun addContact() {
-        val contactIntent =
-            Intent(ContactsContract.Intents.Insert.ACTION)
-                .setType(ContactsContract.RawContacts.CONTENT_TYPE)
-                .putExtra(ContactsContract.Intents.Insert.PHONE, details.number)
-                .putExtra(
-                    ContactsContract.Intents.Insert.PHONE_TYPE,
-                    ContactsContract.CommonDataKinds.Phone.TYPE_MOBILE,
-                )
         try {
-            startActivity(contactIntent)
+            startActivity(PostCallIntents.addContact(details.number))
             finishAndRemoveTask()
         } catch (_: ActivityNotFoundException) {
             Toast.makeText(this, R.string.post_call_contact_unavailable, Toast.LENGTH_SHORT).show()
@@ -231,9 +223,25 @@ internal data class PostCallDetails(
     val disconnectCause: Int,
 )
 
+/**
+ * What the post-call actions open. Each goes in a task of its own (#59): the
+ * screen closes its whole task after the tap, and an app opened inside that
+ * task closed with it, leaving an empty dialer, or whatever was under the
+ * screen, such as CallShield's Blocklist, in place of the new contact form.
+ */
 internal object PostCallIntents {
     /** Opens the dialer with the number filled in, so it needs no call permission and the user still places the call. */
-    fun callBack(number: String): Intent = Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null))
+    fun callBack(number: String): Intent =
+        Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+    /** The contacts app's new contact form with the number filled in. */
+    fun addContact(number: String): Intent =
+        Intent(ContactsContract.Intents.Insert.ACTION)
+            .setType(ContactsContract.RawContacts.CONTENT_TYPE)
+            .putExtra(ContactsContract.Intents.Insert.PHONE, number)
+            .putExtra(ContactsContract.Intents.Insert.PHONE_TYPE, ContactsContract.CommonDataKinds.Phone.TYPE_MOBILE)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 }
 
 internal object PostCallReportPolicy {
