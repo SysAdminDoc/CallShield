@@ -31,6 +31,9 @@ internal object SeniorCare {
     private const val TAG = "SeniorCare"
     private const val CELLULAR = "cellular"
 
+    /** How often an answer or hang-up Telecom doesn't back yet is looked at again. */
+    private const val RECHECK_MS = 1_000L
+
     /** When to look in the call log after a call ends: Telecom writes the row a moment later. */
     private val SCAN_DELAYS_MS = listOf(1_500L, 4_000L)
 
@@ -41,6 +44,7 @@ internal object SeniorCare {
     private var sessionKey: String? = null
     private var announced = false
     private var cellularState: String? = null
+    private var phoneStates = 0
     private var userPresentReceiver: BroadcastReceiver? = null
 
     suspend fun settings(
@@ -84,8 +88,18 @@ internal object SeniorCare {
         goAsync: () -> BroadcastReceiver.PendingResult?,
     ) {
         val app = context.applicationContext
+        val seen = ++phoneStates
+        val ending = state == TelephonyManager.EXTRA_STATE_OFFHOOK || state == TelephonyManager.EXTRA_STATE_IDLE
+        if (ending && sessionKey == CELLULAR && telecomRinging(app)) {
+            // #67: an answer or hang-up while Telecom still has the call ringing is
+            // another SIM's broadcast or an early one (Android 10 and older send each
+            // SIM's state as PHONE_STATE too). Ending on it put the louder ring back
+            // down mid-ring. It counts once Telecom agrees, or a newer state comes.
+            recheckLater(app, state, number, hasNumber, seen)
+            return
+        }
         cellularState = state
-        if (state == TelephonyManager.EXTRA_STATE_OFFHOOK || state == TelephonyManager.EXTRA_STATE_IDLE) endRing(app, CELLULAR)
+        if (ending) endRing(app, CELLULAR)
         // What screening noted belongs to the calls that just ended, never to the next one.
         if (state == TelephonyManager.EXTRA_STATE_IDLE) SeniorCareCallNotes.clear()
         if (state != TelephonyManager.EXTRA_STATE_RINGING && state != TelephonyManager.EXTRA_STATE_IDLE) return
@@ -150,6 +164,33 @@ internal object SeniorCare {
         val key = sessionKey ?: return
         if (key != CELLULAR) endRing(context.applicationContext, key)
     }
+
+    private fun recheckLater(
+        app: Context,
+        state: String?,
+        number: String?,
+        hasNumber: Boolean,
+        seen: Int,
+    ) {
+        main.postDelayed({
+            guarded("ring end recheck") {
+                when {
+                    // A newer broadcast has spoken for the call since.
+                    phoneStates != seen -> Unit
+                    sessionKey == CELLULAR && telecomRinging(app) -> recheckLater(app, state, number, hasNumber, seen)
+                    else -> onPhoneState(app, state, number, hasNumber) { null }
+                }
+            }
+        }, RECHECK_MS)
+    }
+
+    @Suppress("DEPRECATION")
+    private fun telecomRinging(app: Context): Boolean =
+        try {
+            app.getSystemService(TelephonyManager::class.java)?.callState == TelephonyManager.CALL_STATE_RINGING
+        } catch (_: SecurityException) {
+            false
+        }
 
     private fun startPhoneCall(
         app: Context,

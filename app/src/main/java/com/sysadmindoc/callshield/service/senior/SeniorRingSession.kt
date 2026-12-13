@@ -104,7 +104,8 @@ internal class SeniorRingSession(
     private var escalatedFrom: Int? = null
     private var escalatedTo: Int? = null
     private var escalationStep = 1
-    private var escalationDone = false
+    private var atTop = false
+    private var escalationOff = false
 
     val isSilenced: Boolean get() = silenced
     val isEnded: Boolean get() = ended
@@ -160,7 +161,7 @@ internal class SeniorRingSession(
             silence()
         }
         if (!silenced && heardRinging) {
-            if (settings.ringLouder && !escalationDone && now - startedAt >= settings.escalateAfterSeconds * SECOND_MS) {
+            if (settings.ringLouder && !escalationOff && now - startedAt >= settings.escalateAfterSeconds * SECOND_MS) {
                 stepUp()
             }
             if (playing) maybeSpeak(now)
@@ -194,27 +195,40 @@ internal class SeniorRingSession(
         }
     }
 
+    /**
+     * One step of the louder ring, then holding it there. A ring pulled back
+     * below ours while the ringtone still plays goes back up (#67): a volume key
+     * silences the ringtone instead of turning it down, so that drop isn't the
+     * person asking for quiet.
+     */
     private fun stepUp() {
         val current = audio.ringVolume()
         val max = audio.maxRingVolume()
-        if (escalatedFrom == null) {
+        val ours = escalatedTo
+        if (ours == null) {
             // Nothing to raise from a muted ring, and nothing above the top.
             if (current <= 0 || current >= max) {
-                escalationDone = true
+                escalationOff = true
                 return
             }
             escalatedFrom = current
             escalationStep = ceil((max - current) / ESCALATION_STEPS.toDouble()).toInt().coerceAtLeast(1)
-        } else if (current != escalatedTo) {
-            // Someone else set the volume during the ring; theirs stands.
-            escalationDone = true
+        } else if (current > ours || current <= 0) {
+            // Turned up past ours, or muted outright: theirs stands.
+            escalationOff = true
             return
         }
-        val next = (current + escalationStep).coerceAtMost(max)
+        val next =
+            when {
+                ours == null -> current + escalationStep
+                atTop -> ours
+                else -> ours + escalationStep
+            }.coerceAtMost(max)
+        if (next == current && next == ours) return
         audio.setRingVolume(next)
         escalatedTo = next
         memory.save(escalatedFrom ?: current, next)
-        if (next >= max) escalationDone = true
+        if (next >= max) atTop = true
     }
 
     companion object {

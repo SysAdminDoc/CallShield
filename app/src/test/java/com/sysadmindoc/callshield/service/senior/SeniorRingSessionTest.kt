@@ -239,19 +239,46 @@ class SeniorRingSessionTest {
     }
 
     @Test
-    fun `a volume someone else changed during the ring is left alone`() {
+    fun `a ring turned up by someone else during the ring is left alone`() {
         val session = session()
         session.start()
         audio.playing = true
         scheduler.advance(10_500)
-        audio.volume = 3
+        audio.volume = 14
         val writes = audio.writes.size
 
         scheduler.advance(5_000)
         session.end()
 
         assertEquals(writes, audio.writes.size)
-        assertEquals(3, audio.volume)
+        assertEquals(14, audio.volume)
+    }
+
+    @Test
+    fun `a raised ring pulled back down while the ringtone still plays goes back up`() {
+        // #67: the climb started, then the ring dropped back to the quiet level it
+        // started from while the phone kept ringing. A volume key silences the
+        // ringtone instead of turning it down, so a drop with the ringtone still
+        // playing isn't the person asking for quiet.
+        val session = session()
+        session.start()
+        audio.playing = true
+        scheduler.advance(11_000)
+        val raisedTo = audio.volume
+        assertTrue(raisedTo > 5)
+
+        audio.volume = 5
+        scheduler.advance(500)
+        assertTrue("the ring went back up, at ${audio.volume}", audio.volume >= raisedTo)
+
+        scheduler.advance(5_000)
+        assertEquals(15, audio.volume)
+        audio.volume = 5
+        scheduler.advance(500)
+        assertEquals("held at the top once it got there", 15, audio.volume)
+
+        session.end()
+        assertEquals(5, audio.volume)
     }
 
     @Test
