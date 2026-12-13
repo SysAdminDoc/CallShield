@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.PhoneMissed
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -69,6 +70,7 @@ internal const val SETTINGS_PIN_SAVE_TAG = "settings_pin_save"
 internal const val SETTINGS_PIN_REMOVE_TAG = "settings_pin_remove"
 internal const val KEEP_INSTALLED_TOGGLE_TAG = "keep_installed_toggle"
 internal const val CALL_CONTROL_ACCESS_TAG = "call_control_access"
+internal const val OUTGOING_RING_TIMEOUT_TAG = "outgoing_ring_timeout_toggle"
 
 /** Ending a call needs the first; seeing calls start and who they're with needs the other two. */
 internal val CALL_TIME_LIMIT_PERMISSIONS =
@@ -199,7 +201,27 @@ internal fun CaregiverSettings(
                 onClick = { showTrustedPerson = true },
             )
         }
-        if (limit.enabled && SpeakerAccess.supported && !callControl) CallControlAccess()
+        GradientDivider()
+        // #53: a placed call nobody answers is hung up before a voicemail robot picks up. No redial.
+        SettingsToggle(
+            title = stringResource(R.string.settings_outgoing_ring_timeout),
+            subtitle = stringResource(R.string.settings_outgoing_ring_timeout_desc),
+            icon = Icons.AutoMirrored.Filled.PhoneMissed,
+            checked = limit.ringTimeout,
+            toggleTag = OUTGOING_RING_TIMEOUT_TAG,
+            note = if (SpeakerAccess.supported) null else stringResource(R.string.settings_senior_speaker_needs_android_12),
+        ) { viewModel.setOutgoingRingTimeout(it) }
+        if (limit.ringTimeout) {
+            SettingsNumberStepper(
+                label = stringResource(R.string.settings_outgoing_ring_timeout_after),
+                valueText = pluralStringResource(R.plurals.settings_hang_up_delay_value, limit.ringTimeoutSeconds, limit.ringTimeoutSeconds),
+                value = limit.ringTimeoutSeconds,
+                minValue = CallTimeLimitPolicy.MIN_RING_TIMEOUT_SECONDS,
+                maxValue = CallTimeLimitPolicy.MAX_RING_TIMEOUT_SECONDS,
+                onValueChange = { seconds -> viewModel.setOutgoingRingTimeoutSeconds(seconds) },
+            )
+        }
+        if ((limit.enabled || limit.ringTimeout) && SpeakerAccess.supported && !callControl) CallControlAccess()
         GradientDivider()
         SettingsLinkRow(
             title = stringResource(R.string.settings_pin),

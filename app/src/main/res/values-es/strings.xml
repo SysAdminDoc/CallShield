@@ -924,6 +924,9 @@
     <string name="settings_call_time_limit_notifications_missing">Las notificaciones están desactivadas, así que las llamadas terminan sin el aviso de 30 segundos. Toca para activarlas.</string>
     <string name="settings_call_time_limit_strict">No extender llamadas de desconocidos</string>
     <string name="settings_call_time_limit_strict_desc">Las llamadas de números que no están en tus contactos terminan justo al llegar al límite. El aviso solo ofrece llamar a tu persona de confianza.</string>
+    <string name="settings_outgoing_ring_timeout">Colgar llamadas que nadie contesta</string>
+    <string name="settings_outgoing_ring_timeout_desc">Cuando una llamada que hace este teléfono sigue sonando sin respuesta, CallShield la cuelga. No vuelve a llamar.</string>
+    <string name="settings_outgoing_ring_timeout_after">Sonar hasta</string>
     <string name="settings_call_time_limit_counts_from_answer">El tiempo cuenta desde que se contesta la llamada, también en las que hace este teléfono.</string>
     <string name="settings_call_time_limit_counts_from_dialing">El tiempo cuenta desde que se contesta la llamada. Las que hace este teléfono cuentan desde que se marca, salvo con el control de llamadas activado (Android 12 o posterior).</string>
     <string name="settings_call_control_access">Control de llamadas</string>
@@ -1847,6 +1850,7 @@
     <string name="call_time_limit_extended">Se extendió la llamada 5 minutos</string>
     <string name="call_time_limit_ended_text">CallShield colgó porque la llamada llegó a su límite de tiempo.</string>
     <string name="call_time_limit_not_ended_text">La llamada llegó a su límite de tiempo, pero CallShield no pudo colgar. Permite Teléfono para CallShield en Información de la app.</string>
+    <string name="outgoing_ring_timeout_hung_up">Colgada: nadie contestó.</string>
     <string name="call_time_limit_hang_up_first">Primero cuelga esta llamada.</string>
     <string name="notif_outgoing_held_title">Llamada a %1$s detenida</string>
     <string name="notif_outgoing_held_big_text">%1$s Toca Llamar de todos modos si querías llamar.</string>

@@ -324,6 +324,10 @@ class SpamRepository(
         val KEY_TRUSTED_PERSON_NAME = stringPreferencesKey("trusted_person_name")
         val KEY_TRUSTED_PERSON_NUMBER = stringPreferencesKey("trusted_person_number")
 
+        // Hang up a call this phone places when nobody answers in time (#53).
+        val KEY_OUTGOING_RING_TIMEOUT = booleanPreferencesKey("outgoing_ring_timeout_enabled")
+        val KEY_OUTGOING_RING_TIMEOUT_SECONDS = intPreferencesKey("outgoing_ring_timeout_seconds")
+
         // A3 push-alert bridge — master toggle. When off, the registry is
         // not fed by RcsNotificationListener and PushAlertChecker returns
         // null unconditionally, so the pipeline behaves as if the feature
@@ -662,6 +666,10 @@ class SpamRepository(
     suspend fun setCallTimeLimitScope(scope: CallTimeLimitPolicy.Scope) = settingsRepository.setCallTimeLimitScope(scope)
 
     suspend fun setCallTimeLimitStrictUnknown(strict: Boolean) = settingsRepository.setCallTimeLimitStrictUnknown(strict)
+
+    suspend fun setOutgoingRingTimeout(enabled: Boolean) = settingsRepository.setOutgoingRingTimeout(enabled)
+
+    suspend fun setOutgoingRingTimeoutSeconds(seconds: Int) = settingsRepository.setOutgoingRingTimeoutSeconds(seconds)
 
     suspend fun setTrustedPerson(person: CallTimeLimitPolicy.TrustedPerson?) = settingsRepository.setTrustedPerson(person)
 

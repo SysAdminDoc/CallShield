@@ -4,6 +4,12 @@ import android.app.Application
 import android.content.Context
 import android.telecom.Call
 import androidx.test.core.app.ApplicationProvider
+import com.sysadmindoc.callshield.R
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -12,16 +18,104 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowToast
 
-/** #59: the calls the in-call service sees, and ending only the blocked number's. */
+/**
+ * The calls the in-call service sees: ending only the blocked number's (#59)
+ * and hanging up a placed call nobody answers (#53).
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [34])
 class LiveCallsTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
+    private val timers = TestScope(StandardTestDispatcher())
+    private var ringTimeout: Int? = 25
 
     @Before
     fun setUp() {
         LiveCalls.connected(true)
+        LiveCalls.scope = timers
+        LiveCalls.readRingTimeout = { ringTimeout }
+    }
+
+    @Test
+    fun `a placed call nobody answers is hung up when the ring timeout runs out`() {
+        val placed = FakeLine("2125550101", state = Call.STATE_CONNECTING, outgoing = true)
+        LiveCalls.added(context, placed)
+        placed.state = Call.STATE_DIALING
+        LiveCalls.stateChanged(context, placed)
+
+        timers.advanceTimeBy(24_000L)
+        assertEquals(0, placed.disconnects)
+        timers.advanceTimeBy(1_000L)
+        timers.runCurrent()
+
+        assertEquals(1, placed.disconnects)
+        assertEquals(context.getString(R.string.outgoing_ring_timeout_hung_up), ShadowToast.getTextOfLatestToast())
+    }
+
+    @Test
+    fun `an answered call is never hung up by the ring timeout`() {
+        val placed = FakeLine("2125550101", state = Call.STATE_DIALING, outgoing = true)
+        LiveCalls.added(context, placed)
+        timers.advanceTimeBy(20_000L)
+
+        placed.state = Call.STATE_ACTIVE
+        LiveCalls.stateChanged(context, placed)
+        timers.advanceTimeBy(60_000L)
+        timers.runCurrent()
+
+        assertEquals(0, placed.disconnects)
+    }
+
+    @Test
+    fun `an emergency call keeps ringing for as long as it takes`() {
+        val emergency = FakeLine("911", state = Call.STATE_DIALING, outgoing = true, emergency = true)
+        LiveCalls.added(context, emergency)
+
+        timers.advanceTimeBy(120_000L)
+        timers.runCurrent()
+
+        assertEquals(0, emergency.disconnects)
+    }
+
+    @Test
+    fun `with the ring timeout off a placed call rings on`() {
+        ringTimeout = null
+        val placed = FakeLine("2125550101", state = Call.STATE_DIALING, outgoing = true)
+        LiveCalls.added(context, placed)
+
+        timers.advanceTimeBy(120_000L)
+        timers.runCurrent()
+
+        assertEquals(0, placed.disconnects)
+    }
+
+    @Test
+    fun `a placed call the other side turned down isn't hung up again`() {
+        val placed = FakeLine("2125550101", state = Call.STATE_DIALING, outgoing = true)
+        LiveCalls.added(context, placed)
+        timers.advanceTimeBy(5_000L)
+
+        placed.state = Call.STATE_DISCONNECTED
+        LiveCalls.stateChanged(context, placed)
+        LiveCalls.removed(placed)
+        timers.advanceTimeBy(60_000L)
+        timers.runCurrent()
+
+        assertEquals(0, placed.disconnects)
+    }
+
+    @Test
+    fun `an incoming call is never timed`() {
+        val ringing = FakeLine("2125550101", state = Call.STATE_RINGING)
+        LiveCalls.added(context, ringing)
+
+        timers.advanceTimeBy(120_000L)
+        timers.runCurrent()
+
+        assertEquals(0, ringing.rejects + ringing.disconnects)
     }
 
     @After

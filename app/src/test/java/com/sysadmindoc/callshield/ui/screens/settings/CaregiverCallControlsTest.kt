@@ -9,9 +9,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.lifecycle.ViewModelStore
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.Configuration
@@ -28,9 +32,11 @@ import com.sysadmindoc.callshield.ui.theme.CallShieldTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -39,7 +45,10 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
-/** The Caregiver card's call controls: how the limit counts (#53, #59) and the access it needs. */
+/**
+ * The Caregiver card's call controls: how the limit counts (#53, #59), the
+ * ring timeout for placed calls (#53) and the access both need.
+ */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [34], qualifiers = "en-rUS-w411dp-h891dp")
 class CaregiverCallControlsTest {
@@ -105,6 +114,41 @@ class CaregiverCallControlsTest {
 
         composeRule.waitForIdle()
         assertEquals(0, count(CALL_CONTROL_ACCESS_TAG))
+    }
+
+    @Test
+    fun `the ring timeout starts off and turning it on rings for up to 25 seconds`() {
+        callControl(granted = true)
+        show()
+
+        composeRule.onNodeWithTag(OUTGOING_RING_TIMEOUT_TAG).performScrollTo().assertIsOff().performClick()
+
+        waitForText(R.string.settings_outgoing_ring_timeout_after)
+        assertEquals(1, composeRule.onAllNodes(hasText("25 seconds")).fetchSemanticsNodes().size)
+        val saved = await { fixture.repository.callTimeLimitSettings.first() }
+        assertTrue(saved.ringTimeout)
+        assertEquals(25, saved.ringTimeoutSeconds)
+        assertEquals("the limit itself stays off", false, saved.enabled)
+    }
+
+    @Test
+    fun `the ring timeout without call control shows the command it needs`() {
+        callControl(granted = false)
+        await { fixture.repository.setOutgoingRingTimeout(true) }
+        show()
+
+        composeRule.waitUntil(TIMEOUT_MS) { count(CALL_CONTROL_ACCESS_TAG) == 1 }
+        assertEquals(0, texts(R.string.settings_call_time_limit_counts_from_dialing))
+    }
+
+    @Test
+    fun `the ring timeout's steps stay between 10 and 60 seconds`() {
+        callControl(granted = true)
+        await { fixture.repository.setOutgoingRingTimeout(true) }
+        await { fixture.repository.setOutgoingRingTimeoutSeconds(90) }
+        assertEquals(60, await { fixture.repository.callTimeLimitSettings.first() }.ringTimeoutSeconds)
+        await { fixture.repository.setOutgoingRingTimeoutSeconds(3) }
+        assertEquals(10, await { fixture.repository.callTimeLimitSettings.first() }.ringTimeoutSeconds)
     }
 
     private fun callControl(granted: Boolean) {

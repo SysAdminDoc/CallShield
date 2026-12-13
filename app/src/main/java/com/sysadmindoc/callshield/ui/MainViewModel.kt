@@ -1777,6 +1777,10 @@ class MainViewModel
 
         fun setCallTimeLimitStrictUnknown(v: Boolean) = viewModelScope.launch(actionFailed) { repo.setCallTimeLimitStrictUnknown(v) }
 
+        fun setOutgoingRingTimeout(v: Boolean) = viewModelScope.launch(actionFailed) { repo.setOutgoingRingTimeout(v) }
+
+        fun setOutgoingRingTimeoutSeconds(seconds: Int) = viewModelScope.launch(actionFailed) { repo.setOutgoingRingTimeoutSeconds(seconds) }
+
         fun setTrustedPerson(person: CallTimeLimitPolicy.TrustedPerson?) = viewModelScope.launch(actionFailed) { repo.setTrustedPerson(person) }
 
         // Settings PIN (caregiver lock). Null until the private store has been read,

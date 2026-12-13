@@ -268,6 +268,9 @@ object BackupRestore {
         val trustedPersonName: String = "",
         val trustedPersonNumber: String = "",
         val strictUnknown: Boolean = false,
+        /** Hang up a placed call nobody answers; null in a backup from before it existed, which leaves it as it is. */
+        val ringTimeout: Boolean? = null,
+        val ringTimeoutSeconds: Int? = null,
     )
 
     /** Senior care as the user set it up; see [SeniorCareSettings]. */

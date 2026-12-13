@@ -57,6 +57,8 @@ internal fun Preferences.callTimeLimitSettings(): CallTimeLimitPolicy.Settings =
         minutes = CallTimeLimitPolicy.clampMinutes(this[SpamRepository.KEY_CALL_TIME_LIMIT_MINUTES]),
         scope = CallTimeLimitPolicy.Scope.fromStorageKey(this[SpamRepository.KEY_CALL_TIME_LIMIT_SCOPE]),
         strictUnknown = this[SpamRepository.KEY_CALL_TIME_LIMIT_STRICT_UNKNOWN] ?: false,
+        ringTimeout = this[SpamRepository.KEY_OUTGOING_RING_TIMEOUT] ?: false,
+        ringTimeoutSeconds = CallTimeLimitPolicy.clampRingTimeoutSeconds(this[SpamRepository.KEY_OUTGOING_RING_TIMEOUT_SECONDS]),
         trustedPerson =
             CallTimeLimitPolicy.trustedPerson(
                 this[SpamRepository.KEY_TRUSTED_PERSON_NAME],
@@ -532,6 +534,11 @@ class SettingsRepository(
     suspend fun setCallTimeLimitScope(scope: CallTimeLimitPolicy.Scope) = dataStore.edit { it[SpamRepository.KEY_CALL_TIME_LIMIT_SCOPE] = scope.storageKey }
 
     suspend fun setCallTimeLimitStrictUnknown(strict: Boolean) = dataStore.edit { it[SpamRepository.KEY_CALL_TIME_LIMIT_STRICT_UNKNOWN] = strict }
+
+    suspend fun setOutgoingRingTimeout(enabled: Boolean) = dataStore.edit { it[SpamRepository.KEY_OUTGOING_RING_TIMEOUT] = enabled }
+
+    suspend fun setOutgoingRingTimeoutSeconds(seconds: Int) =
+        dataStore.edit { it[SpamRepository.KEY_OUTGOING_RING_TIMEOUT_SECONDS] = CallTimeLimitPolicy.clampRingTimeoutSeconds(seconds) }
 
     /** Saves who "Call <name> instead" dials; null forgets them. */
     suspend fun setTrustedPerson(person: CallTimeLimitPolicy.TrustedPerson?) =

@@ -173,6 +173,8 @@ internal fun Preferences.toBackupSettings(): BackupSettings =
                     trustedPersonName = limit.trustedPerson?.name.orEmpty(),
                     trustedPersonNumber = limit.trustedPerson?.number.orEmpty(),
                     strictUnknown = limit.strictUnknown,
+                    ringTimeout = limit.ringTimeout,
+                    ringTimeoutSeconds = limit.ringTimeoutSeconds,
                 )
             },
         seniorCare = BackupRestore.BackupSeniorCare.of(SeniorCareSettings.from(this)),
@@ -335,6 +337,7 @@ private fun BackupCallTimeLimit.sanitized(): BackupCallTimeLimit {
         scope = CallTimeLimitPolicy.Scope.fromStorageKey(scope).storageKey,
         trustedPersonName = person?.name.orEmpty(),
         trustedPersonNumber = person?.number.orEmpty(),
+        ringTimeoutSeconds = ringTimeoutSeconds?.let(CallTimeLimitPolicy::clampRingTimeoutSeconds),
     )
 }
 
@@ -456,6 +459,8 @@ internal fun BackupSettings.writeTo(preferences: MutablePreferences) {
         preferences[SpamRepository.KEY_CALL_TIME_LIMIT_MINUTES] = limit.minutes
         preferences[SpamRepository.KEY_CALL_TIME_LIMIT_SCOPE] = limit.scope
         preferences[SpamRepository.KEY_CALL_TIME_LIMIT_STRICT_UNKNOWN] = limit.strictUnknown
+        limit.ringTimeout?.let { preferences[SpamRepository.KEY_OUTGOING_RING_TIMEOUT] = it }
+        limit.ringTimeoutSeconds?.let { preferences[SpamRepository.KEY_OUTGOING_RING_TIMEOUT_SECONDS] = CallTimeLimitPolicy.clampRingTimeoutSeconds(it) }
         if (limit.trustedPersonNumber.isBlank()) {
             preferences.remove(SpamRepository.KEY_TRUSTED_PERSON_NAME)
             preferences.remove(SpamRepository.KEY_TRUSTED_PERSON_NUMBER)

@@ -53,11 +53,24 @@ object CallTimeLimitPolicy {
         val trustedPerson: TrustedPerson? = null,
         /** "No extending for unknown callers": their calls end right at the limit. */
         val strictUnknown: Boolean = false,
+        /**
+         * Hang up a call the person places when nobody answers within
+         * [ringTimeoutSeconds] (#53), before a carrier's voicemail picks up.
+         * Apart from the limit; it needs the in-call service to see the answer.
+         */
+        val ringTimeout: Boolean = false,
+        val ringTimeoutSeconds: Int = DEFAULT_RING_TIMEOUT_SECONDS,
     ) {
         val limitMs: Long get() = minutes * 60_000L
     }
 
+    const val MIN_RING_TIMEOUT_SECONDS = 10
+    const val MAX_RING_TIMEOUT_SECONDS = 60
+    const val DEFAULT_RING_TIMEOUT_SECONDS = 25
+
     fun clampMinutes(value: Int?): Int = value?.takeIf { it in MINUTE_CHOICES } ?: DEFAULT_MINUTES
+
+    fun clampRingTimeoutSeconds(value: Int?): Int = value?.coerceIn(MIN_RING_TIMEOUT_SECONDS, MAX_RING_TIMEOUT_SECONDS) ?: DEFAULT_RING_TIMEOUT_SECONDS
 
     /** A number a dialer takes: its digits, with a leading + kept. Empty when it holds too few digits. */
     fun sanitizeNumber(raw: String?): String {

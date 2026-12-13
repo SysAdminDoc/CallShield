@@ -60,6 +60,8 @@ class CallTimeLimitTest {
         CallTimeLimit.readSettings = { settings }
         CallTimeLimit.isKnownCaller = { _, number -> number in knownNumbers }
         CallTimeLimitReceiver.scope = { CoroutineScope(Dispatchers.Unconfined) }
+        // The ring timeout's own tests are in LiveCallsTest; here it stays off without reading the store.
+        LiveCalls.readRingTimeout = { null }
     }
 
     @After

@@ -106,7 +106,7 @@ class BackupSettingsCoverageTest {
             appUpdateChecksEnabled = true,
             feedMirrorUrl = "https://mirror.example/callshield/",
             externalBlocklists = listOf(BackupRestore.BackupExternalBlocklist("https://lists.example/spam.txt", "Example")),
-            callTimeLimit = BackupRestore.BackupCallTimeLimit(true, 30, "all_calls", "Ann", "+15551234567", strictUnknown = true),
+            callTimeLimit = BackupRestore.BackupCallTimeLimit(true, 30, "all_calls", "Ann", "+15551234567", strictUnknown = true, ringTimeout = true, ringTimeoutSeconds = 40),
             seniorCare = BackupRestore.BackupSeniorCare(),
         ).writeTo(preferences)
         return preferences.asMap().keys
@@ -198,7 +198,7 @@ class BackupSettingsCoverageTest {
                             catalogId = "example-co",
                         ),
                     ),
-                callTimeLimit = BackupRestore.BackupCallTimeLimit(true, 30, "all_calls", "Ann", "+15551234567", strictUnknown = true),
+                callTimeLimit = BackupRestore.BackupCallTimeLimit(true, 30, "all_calls", "Ann", "+15551234567", strictUnknown = true, ringTimeout = true, ringTimeoutSeconds = 40),
                 seniorCare =
                     BackupRestore.BackupSeniorCare(
                         enabled = true,

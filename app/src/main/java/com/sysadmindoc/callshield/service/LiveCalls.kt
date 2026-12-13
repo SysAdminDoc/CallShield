@@ -3,16 +3,29 @@ package com.sysadmindoc.callshield.service
 import android.content.Context
 import android.telecom.Call
 import android.util.Log
+import android.widget.Toast
+import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.CallTimeLimitPolicy
+import com.sysadmindoc.callshield.data.SpamRepository
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 /**
  * The calls on the phone as Telecom hands them to CallShield's in-call
  * service (senior care's SpeakerInCallService), which it binds only once
  * MANAGE_ONGOING_CALLS is allowed (SpeakerAccess). Each call comes with its
  * number, direction and state, which lets CallShield end just the call from a
- * number the user blocks (#59) and start a placed call's time limit when it's
- * answered instead of dialed (#53, #59). Without that access the phone
- * reports one state for every call, and calls can't be told apart.
+ * number the user blocks (#59), start a placed call's time limit when it's
+ * answered instead of dialed (#53, #59), and hang up a placed call nobody
+ * answers (#53). Without that access the phone reports one state for every
+ * call, and none of this can be told apart.
  */
 internal object LiveCalls {
     /** One call. The service wraps a Telecom [Call]; tests bring their own. */
@@ -33,12 +46,31 @@ internal object LiveCalls {
 
     private const val TAG = "LiveCalls"
 
+    /** A placed call that's dialing: the other phone rings, or the network is still connecting it. */
+    private val PLACED = setOf(Call.STATE_DIALING, Call.STATE_CONNECTING)
     private val ENDED = setOf(Call.STATE_DISCONNECTING, Call.STATE_DISCONNECTED)
 
     private val lock = Any()
     private val lines = linkedSetOf<Line>()
     private val answered = mutableSetOf<Line>()
+    private val ringTimers = mutableMapOf<Line, Job>()
     private var connected = false
+
+    private fun mainScope() = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    internal var scope: CoroutineScope = mainScope()
+
+    /** Seconds a placed call may ring before it's hung up, or null while that's off. */
+    private val savedRingTimeout: suspend (Context) -> Int? = { context ->
+        SpamRepository
+            .getInstance(context)
+            .callTimeLimitSettings
+            .first()
+            .takeIf { it.ringTimeout }
+            ?.ringTimeoutSeconds
+    }
+
+    internal var readRingTimeout: suspend (Context) -> Int? = savedRingTimeout
 
     /** The in-call service came up (Telecom binds it while there are calls) or went away. */
     fun connected(isConnected: Boolean) {
@@ -47,6 +79,8 @@ internal object LiveCalls {
             if (!isConnected) {
                 lines.clear()
                 answered.clear()
+                ringTimers.values.forEach { it.cancel() }
+                ringTimers.clear()
             }
         }
     }
@@ -71,13 +105,19 @@ internal object LiveCalls {
         context: Context,
         line: Line,
     ) {
-        if (line.state == Call.STATE_ACTIVE) answeredNow(context, line)
+        val state = line.state
+        when {
+            state == Call.STATE_ACTIVE -> answeredNow(context, line)
+            state in ENDED -> synchronized(lock) { ringTimers.remove(line)?.cancel() }
+            line.outgoing && state in PLACED -> startRingTimer(context.applicationContext, line)
+        }
     }
 
     fun removed(line: Line) {
         synchronized(lock) {
             lines -= line
             answered -= line
+            ringTimers.remove(line)?.cancel()
         }
     }
 
@@ -111,6 +151,7 @@ internal object LiveCalls {
         val first: Boolean
         val alone: Boolean
         synchronized(lock) {
+            ringTimers.remove(line)?.cancel()
             if (line !in lines) return
             first = answered.add(line)
             alone = lines.count { it.state !in ENDED } == 1
@@ -125,7 +166,56 @@ internal object LiveCalls {
         }
     }
 
+    /** Starts the ring timeout for a placed call, once; it reads the setting when it starts. */
+    private fun startRingTimer(
+        app: Context,
+        line: Line,
+    ) {
+        if (line.emergency) return
+        val job =
+            synchronized(lock) {
+                if (line in answered || line in ringTimers || line !in lines) return
+                scope.launch(start = CoroutineStart.LAZY) { hangUpIfUnanswered(app, line) }.also { ringTimers[line] = it }
+            }
+        job.start()
+    }
+
+    private suspend fun hangUpIfUnanswered(
+        app: Context,
+        line: Line,
+    ) {
+        val seconds =
+            try {
+                readRingTimeout(app)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Couldn't read the ring timeout", e)
+                null
+            }
+        if (seconds == null) {
+            synchronized(lock) { ringTimers.remove(line) }
+            return
+        }
+        delay(seconds * 1_000L)
+        val unanswered =
+            synchronized(lock) {
+                ringTimers.remove(line)
+                line in lines && line !in answered && line.state in PLACED
+            }
+        if (!unanswered) return
+        try {
+            line.disconnect()
+            Toast.makeText(app, R.string.outgoing_ring_timeout_hung_up, Toast.LENGTH_LONG).show()
+            Log.i(TAG, "Hung up a placed call nobody answered in $seconds seconds")
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "Couldn't hang up the unanswered call", e)
+        }
+    }
+
     internal fun resetForTests() {
         connected(false)
+        scope = mainScope()
+        readRingTimeout = savedRingTimeout
     }
 }
