@@ -924,6 +924,9 @@
     <string name="settings_call_time_limit_notifications_missing">Las notificaciones están desactivadas, así que las llamadas terminan sin el aviso de 30 segundos. Toca para activarlas.</string>
     <string name="settings_call_time_limit_strict">No extender llamadas de desconocidos</string>
     <string name="settings_call_time_limit_strict_desc">Las llamadas de números que no están en tus contactos terminan justo al llegar al límite. El aviso solo ofrece llamar a tu persona de confianza.</string>
+    <string name="settings_call_time_limit_counts_from_answer">El tiempo cuenta desde que se contesta la llamada, también en las que hace este teléfono.</string>
+    <string name="settings_call_time_limit_counts_from_dialing">El tiempo cuenta desde que se contesta la llamada. Las que hace este teléfono cuentan desde que se marca, salvo con el control de llamadas activado (Android 12 o posterior).</string>
+    <string name="settings_call_control_access">Control de llamadas</string>
     <string name="settings_trusted_person">Persona de confianza</string>
     <string name="trusted_person_desc">El aviso antes de que termine una llamada ofrece llamar a esta persona. Al elegir un contacto, solo se comparte ese número con CallShield.</string>
     <string name="trusted_person_pick">Elegir de los contactos</string>

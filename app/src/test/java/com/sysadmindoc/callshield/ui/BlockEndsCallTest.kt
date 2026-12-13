@@ -126,8 +126,8 @@ class BlockEndsCallTest {
         LiveCalls.connected(true)
         val blocked = Line("+12125550153", Call.STATE_ACTIVE)
         val other = Line("+12125550154", Call.STATE_HOLDING)
-        LiveCalls.added(blocked)
-        LiveCalls.added(other)
+        LiveCalls.added(context, blocked)
+        LiveCalls.added(context, other)
         CallTimeLimit.onPhoneState(context, TelephonyManager.EXTRA_STATE_OFFHOOK, "+12125550154")
 
         viewModel.blockNumber("2125550153", "spam")

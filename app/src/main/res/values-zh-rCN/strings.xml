@@ -745,6 +745,9 @@
     <string name="settings_call_time_limit_notifications_missing">通知已关闭，通话结束前不会有 30 秒提醒。点按即可开启。</string>
     <string name="settings_call_time_limit_strict">陌生来电不可延长</string>
     <string name="settings_call_time_limit_strict_desc">非联系人号码的来电到达时限后会立即结束。提醒中只提供改为呼叫你信任的人的选项。</string>
+    <string name="settings_call_time_limit_counts_from_answer">从接通时开始计时，本机拨出的电话也一样。</string>
+    <string name="settings_call_time_limit_counts_from_dialing">从接通时开始计时。本机拨出的电话从拨号时开始计时，除非已开启通话控制（Android 12 及更高版本）。</string>
+    <string name="settings_call_control_access">通话控制</string>
     <string name="settings_trusted_person">信任的人</string>
     <string name="trusted_person_desc">通话结束前的提醒会提供改为呼叫此人的选项。从通讯录选择联系人时，只会与 CallShield 共享这一个号码。</string>
     <string name="trusted_person_pick">从通讯录选择</string>

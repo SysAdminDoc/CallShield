@@ -960,6 +960,9 @@
     <string name="settings_call_time_limit_notifications_missing">Notifications are off, so calls end without the 30-second warning. Tap to turn them on.</string>
     <string name="settings_call_time_limit_strict">No extending for unknown callers</string>
     <string name="settings_call_time_limit_strict_desc">Calls from numbers not in your contacts end right at the limit. The warning only offers to call your trusted person instead.</string>
+    <string name="settings_call_time_limit_counts_from_answer">Time counts from when a call is answered, calls this phone makes included.</string>
+    <string name="settings_call_time_limit_counts_from_dialing">Time counts from when a call is answered. A call this phone makes counts from dialing, unless call control is on (Android 12 and newer).</string>
+    <string name="settings_call_control_access">Call control</string>
     <string name="settings_trusted_person">Trusted person</string>
     <string name="trusted_person_desc">The warning before a call ends offers to call this person instead. Picking a contact shares only that one number with CallShield.</string>
     <string name="trusted_person_pick">Pick from contacts</string>

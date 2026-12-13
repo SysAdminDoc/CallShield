@@ -25,8 +25,12 @@ import kotlinx.coroutines.flow.first
  * seconds before that can add five minutes or hand over to the trusted person.
  *
  * The protected PHONE_STATE broadcasts mark a call's start (off hook) and end
- * (idle); see [onPhoneState]. The limit counts from off hook, so ringing time
- * and a call that's never answered don't count. Everything about the call in
+ * (idle); see [onPhoneState]. The limit counts from off hook, so an incoming
+ * call's ringing and a call that's never answered don't count. A call the
+ * person places is off hook from dialing, and Android tells an ordinary app
+ * nothing when it's answered, so its limit counts from dialing unless the
+ * in-call service sees the answer ([LiveCalls], [onOutgoingAnswered]), which
+ * moves the start there. Everything about the call in
  * progress is committed to private SharedPreferences as it changes, so a
  * process killed mid-call picks up where it left off when an alarm or the next
  * broadcast starts it again. A second call during the first (call waiting)
@@ -62,6 +66,7 @@ object CallTimeLimit {
     private const val KEY_WARNED = "warned"
     private const val KEY_CAN_EXTEND = "can_extend"
     private const val KEY_EXEMPT = "exempt"
+    private const val KEY_ANSWERED = "answered"
 
     /** An alarm that fires this much early (it doesn't, but a clock can disagree) still counts. */
     private const val EARLY_TOLERANCE_MS = 1_000L
@@ -176,6 +181,37 @@ object CallTimeLimit {
             prefs.edit().putLong(KEY_DEADLINE, deadline).commit()
             scheduleLocked(context, deadline)
         }
+    }
+
+    /**
+     * The call the person placed was answered just now (#53, #59): the start
+     * moves here from dialing, and a limit already running moves with it, so
+     * the ringing doesn't count. Once per call; only the in-call service sees
+     * the answer, through [LiveCalls].
+     */
+    fun onOutgoingAnswered(context: Context) {
+        val warnedWhileRinging =
+            synchronized(lock) {
+                val prefs = prefs(context)
+                val session = readSession(context, prefs) ?: return
+                if (prefs.getBoolean(KEY_ANSWERED, false)) return
+                val now = clock()
+                val edit = prefs.edit().putBoolean(KEY_ANSWERED, true).putLong(KEY_STARTED_AT, now)
+                if (session.deadline == 0L || session.exempt) {
+                    // Not armed yet: arm() counts from the new start.
+                    edit.commit()
+                    return
+                }
+                val deadline = session.deadline + (now - session.startedAt).coerceAtLeast(0L)
+                edit
+                    .putLong(KEY_DEADLINE, deadline)
+                    .putBoolean(KEY_WARNED, false)
+                    .commit()
+                scheduleLocked(context, deadline)
+                session.warned
+            }
+        // A warning shown while it rang comes back 30 seconds before the new end.
+        if (warnedWhileRinging) NotificationHelper.cancelCallTimeLimitWarning(context)
     }
 
     /** Thirty seconds to go: shows the warning, or stands the limit down for a call it doesn't cover. */

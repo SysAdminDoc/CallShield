@@ -79,15 +79,15 @@ internal object SpeakerAccess {
  * service once MANAGE_ONGOING_CALLS is allowed (see [SpeakerAccess]): the phone
  * app keeps its own call screen, and this only asks for the speaker route.
  * It also hands every call to [LiveCalls], which ends the call from a number
- * the user blocks. Callbacks arrive on the main thread, and every map here
- * stays there.
+ * the user blocks and starts a placed call's time limit at its answer.
+ * Callbacks arrive on the main thread, and every map here stays there.
  */
 class SpeakerInCallService : InCallService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val knownCallers = mutableMapOf<Call, Deferred<Boolean>>()
     private val callbacks = mutableMapOf<Call, Call.Callback>()
     private val switched = mutableSetOf<Call>()
-    private val lines = mutableMapOf<Call, LiveCalls.Line>()
+    private val lines = mutableMapOf<Call, Pair<LiveCalls.Line, Call.Callback>>()
 
     override fun onCreate() {
         super.onCreate()
@@ -95,12 +95,7 @@ class SpeakerInCallService : InCallService() {
     }
 
     override fun onCallAdded(call: Call) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            TelecomLine(applicationContext, call).also {
-                lines[call] = it
-                LiveCalls.added(it)
-            }
-        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) watch(call)
         if (call.details.callDirection != Call.Details.DIRECTION_INCOMING) return
         val handle = call.details.handle
         val number = handle?.schemeSpecificPart.orEmpty()
@@ -125,7 +120,10 @@ class SpeakerInCallService : InCallService() {
     }
 
     override fun onCallRemoved(call: Call) {
-        lines.remove(call)?.let(LiveCalls::removed)
+        lines.remove(call)?.let { (line, callback) ->
+            call.unregisterCallback(callback)
+            LiveCalls.removed(line)
+        }
         callbacks.remove(call)?.let(call::unregisterCallback)
         knownCallers.remove(call)?.cancel()
         switched.remove(call)
@@ -136,6 +134,25 @@ class SpeakerInCallService : InCallService() {
         lines.clear()
         scope.cancel()
         super.onDestroy()
+    }
+
+    /** Every call, either way, goes to [LiveCalls] with each change of state. */
+    @RequiresApi(Build.VERSION_CODES.Q)
+    private fun watch(call: Call) {
+        val app = applicationContext
+        val line = TelecomLine(app, call)
+        val callback =
+            object : Call.Callback() {
+                override fun onStateChanged(
+                    call: Call,
+                    state: Int,
+                ) {
+                    LiveCalls.stateChanged(app, line)
+                }
+            }
+        lines[call] = line to callback
+        call.registerCallback(callback)
+        LiveCalls.added(app, line)
     }
 
     private fun onAnswered(call: Call) {

@@ -48,11 +48,13 @@ import com.sysadmindoc.callshield.data.CallTimeLimitPolicy
 import com.sysadmindoc.callshield.data.SettingsPin
 import com.sysadmindoc.callshield.permissions.CallShieldPermissions
 import com.sysadmindoc.callshield.service.CallShieldDeviceAdmin
+import com.sysadmindoc.callshield.service.senior.SpeakerAccess
 import com.sysadmindoc.callshield.ui.MainViewModel
 import com.sysadmindoc.callshield.ui.rememberPermissionRequest
 import com.sysadmindoc.callshield.ui.rememberSettingsPinGuard
 import com.sysadmindoc.callshield.ui.singleChoiceChip
 import com.sysadmindoc.callshield.ui.theme.*
+import com.sysadmindoc.callshield.util.copyToClipboard
 import kotlinx.coroutines.launch
 
 internal const val CALL_TIME_LIMIT_TOGGLE_TAG = "call_time_limit_toggle"
@@ -66,6 +68,7 @@ internal const val SETTINGS_PIN_REPEAT_TAG = "settings_pin_repeat"
 internal const val SETTINGS_PIN_SAVE_TAG = "settings_pin_save"
 internal const val SETTINGS_PIN_REMOVE_TAG = "settings_pin_remove"
 internal const val KEEP_INSTALLED_TOGGLE_TAG = "keep_installed_toggle"
+internal const val CALL_CONTROL_ACCESS_TAG = "call_control_access"
 
 /** Ending a call needs the first; seeing calls start and who they're with needs the other two. */
 internal val CALL_TIME_LIMIT_PERMISSIONS =
@@ -89,6 +92,7 @@ internal fun CaregiverSettings(
     val limit by viewModel.callTimeLimit.collectAsStateWithLifecycle()
     var showTrustedPerson by rememberSaveable { mutableStateOf(false) }
     var phoneGranted by remember(context) { mutableStateOf(hasCallTimeLimitPermissions(context)) }
+    var callControl by remember(context) { mutableStateOf(SpeakerAccess.granted(context)) }
     val snackbar = remember { SnackbarHostState() }
     val snackbarScope = rememberCoroutineScope()
     val removedMessage = stringResource(R.string.trusted_person_removed)
@@ -101,7 +105,10 @@ internal fun CaregiverSettings(
     DisposableEffect(lifecycleOwner, context) {
         val observer =
             LifecycleEventObserver { _, event ->
-                if (event == Lifecycle.Event.ON_RESUME) phoneGranted = hasCallTimeLimitPermissions(context)
+                if (event == Lifecycle.Event.ON_RESUME) {
+                    phoneGranted = hasCallTimeLimitPermissions(context)
+                    callControl = SpeakerAccess.granted(context)
+                }
             }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
@@ -157,6 +164,15 @@ internal fun CaregiverSettings(
                 maxValue = choices.lastIndex,
                 onValueChange = { index -> viewModel.setCallTimeLimitMinutes(choices[index]) },
             )
+            // A placed call's answer is only seen with call control (#53, #59).
+            Text(
+                stringResource(
+                    if (callControl) R.string.settings_call_time_limit_counts_from_answer else R.string.settings_call_time_limit_counts_from_dialing,
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = CatSubtext,
+                modifier = Modifier.padding(start = 4.dp, bottom = 6.dp),
+            )
             GradientDivider()
             CallTimeLimitScopeChooser(selected = limit.scope) { scope ->
                 viewModel.setCallTimeLimitScope(scope)
@@ -183,6 +199,7 @@ internal fun CaregiverSettings(
                 onClick = { showTrustedPerson = true },
             )
         }
+        if (limit.enabled && SpeakerAccess.supported && !callControl) CallControlAccess()
         GradientDivider()
         SettingsLinkRow(
             title = stringResource(R.string.settings_pin),
@@ -284,6 +301,35 @@ private fun KeepInstalledToggle(viewModel: MainViewModel) {
                 active = false
             }
         }
+    }
+}
+
+/**
+ * Call control: the in-call service Speaker on answer uses, which also sees
+ * when a placed call is answered. Its grant has no screen on the phone, so the
+ * row copies the one command that grants it.
+ */
+@Composable
+private fun CallControlAccess() {
+    val context = LocalContext.current
+    val command = SpeakerAccess.adbCommand(context.packageName)
+    val title = stringResource(R.string.settings_call_control_access)
+    val copied = stringResource(R.string.settings_senior_speaker_copied)
+    Column(Modifier.fillMaxWidth().testTag(CALL_CONTROL_ACCESS_TAG)) {
+        PermissionAccessRow(
+            title = title,
+            icon = Icons.Default.Usb,
+            ready = false,
+            readyLabel = stringResource(R.string.settings_access_ready),
+            actionLabel = stringResource(R.string.settings_senior_speaker_copy),
+            onAction = { context.copyToClipboard(title, command, copied) },
+        )
+        Text(
+            stringResource(R.string.settings_senior_speaker_access_note, command),
+            style = MaterialTheme.typography.labelSmall,
+            color = CatPeach,
+            modifier = Modifier.padding(start = 4.dp, bottom = 6.dp),
+        )
     }
 }
 

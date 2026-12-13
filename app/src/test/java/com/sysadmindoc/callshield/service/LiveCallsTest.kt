@@ -1,7 +1,9 @@
 package com.sysadmindoc.callshield.service
 
 import android.app.Application
+import android.content.Context
 import android.telecom.Call
+import androidx.test.core.app.ApplicationProvider
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -15,6 +17,8 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [34])
 class LiveCallsTest {
+    private val context: Context = ApplicationProvider.getApplicationContext()
+
     @Before
     fun setUp() {
         LiveCalls.connected(true)
@@ -36,8 +40,8 @@ class LiveCallsTest {
     fun `a ringing call from the blocked number is rejected and no other call is touched`() {
         val blocked = FakeLine("(212) 555-0101", state = Call.STATE_RINGING)
         val other = FakeLine("+12125550102", state = Call.STATE_ACTIVE)
-        LiveCalls.added(blocked)
-        LiveCalls.added(other)
+        LiveCalls.added(context, blocked)
+        LiveCalls.added(context, other)
 
         assertEquals(1, LiveCalls.endCallsFrom("+12125550101"))
 
@@ -50,8 +54,8 @@ class LiveCallsTest {
     fun `an answered call from the blocked number is hung up`() {
         val blocked = FakeLine("2125550101", state = Call.STATE_ACTIVE)
         val waiting = FakeLine("2125550103", state = Call.STATE_RINGING)
-        LiveCalls.added(blocked)
-        LiveCalls.added(waiting)
+        LiveCalls.added(context, blocked)
+        LiveCalls.added(context, waiting)
 
         assertEquals(1, LiveCalls.endCallsFrom("+12125550101"))
 
@@ -63,7 +67,7 @@ class LiveCallsTest {
     @Test
     fun `a call the user placed to the number is left up`() {
         val placed = FakeLine("2125550101", state = Call.STATE_ACTIVE, outgoing = true)
-        LiveCalls.added(placed)
+        LiveCalls.added(context, placed)
 
         assertEquals(0, LiveCalls.endCallsFrom("2125550101"))
         assertEquals(0, placed.rejects + placed.disconnects)
@@ -72,7 +76,7 @@ class LiveCallsTest {
     @Test
     fun `an emergency call is never hung up`() {
         val emergency = FakeLine("911", state = Call.STATE_ACTIVE, emergency = true)
-        LiveCalls.added(emergency)
+        LiveCalls.added(context, emergency)
 
         assertEquals(0, LiveCalls.endCallsFrom("911"))
         assertEquals(0, emergency.rejects + emergency.disconnects)
@@ -82,8 +86,8 @@ class LiveCallsTest {
     fun `calls already ending or gone are left alone`() {
         val ending = FakeLine("2125550101", state = Call.STATE_DISCONNECTING)
         val gone = FakeLine("2125550101", state = Call.STATE_RINGING)
-        LiveCalls.added(ending)
-        LiveCalls.added(gone)
+        LiveCalls.added(context, ending)
+        LiveCalls.added(context, gone)
         LiveCalls.removed(gone)
 
         assertEquals(0, LiveCalls.endCallsFrom("2125550101"))
@@ -94,8 +98,8 @@ class LiveCallsTest {
     fun `a call that won't end isn't counted and the next one still is`() {
         val stuck = FakeLine("2125550101", state = Call.STATE_RINGING, fails = true)
         val held = FakeLine("2125550101", state = Call.STATE_HOLDING)
-        LiveCalls.added(stuck)
-        LiveCalls.added(held)
+        LiveCalls.added(context, stuck)
+        LiveCalls.added(context, held)
 
         assertEquals(1, LiveCalls.endCallsFrom("2125550101"))
         assertEquals(1, held.disconnects)
@@ -104,7 +108,7 @@ class LiveCallsTest {
     @Test
     fun `the service going away forgets its calls`() {
         val line = FakeLine("2125550101", state = Call.STATE_RINGING)
-        LiveCalls.added(line)
+        LiveCalls.added(context, line)
         LiveCalls.connected(false)
         LiveCalls.connected(true)
 

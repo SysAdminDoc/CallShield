@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Looper
 import android.provider.Settings
+import android.telecom.Call
 import android.telephony.TelephonyManager
 import androidx.test.core.app.ApplicationProvider
 import com.sysadmindoc.callshield.R
@@ -65,6 +66,7 @@ class CallTimeLimitTest {
     fun tearDown() {
         CallTimeLimit.onPhoneState(context, TelephonyManager.EXTRA_STATE_IDLE, null)
         CallTimeLimit.resetForTests()
+        LiveCalls.resetForTests()
         CallTimeLimitReceiver.scope = defaultScope
         notificationManager.cancelAll()
     }
@@ -75,6 +77,113 @@ class CallTimeLimitTest {
         answer(STRANGER)
 
         assertEquals(start + 10 * MINUTE - 30_000L, alarms.at[CallTimeLimit.ACTION_WARN])
+        assertEquals(start + 10 * MINUTE, alarms.at[CallTimeLimit.ACTION_END])
+    }
+
+    /** #59, #53: the time a call rings before it's answered doesn't count. */
+    @Test
+    fun `an incoming call that rang 40 seconds gets the whole limit from the answer`() {
+        assertFalse(CallTimeLimit.onPhoneState(context, TelephonyManager.EXTRA_STATE_RINGING, STRANGER))
+        now += 40_000L
+        val answeredAt = now
+        answer(STRANGER)
+
+        assertEquals(answeredAt, CallTimeLimit.current(context)!!.startedAt)
+        assertEquals(answeredAt + 10 * MINUTE - 30_000L, alarms.at[CallTimeLimit.ACTION_WARN])
+        assertEquals(answeredAt + 10 * MINUTE, alarms.at[CallTimeLimit.ACTION_END])
+    }
+
+    /** #53, #59: with the in-call service bound, a placed call's ringing doesn't count either. */
+    @Test
+    fun `a placed call that rang 25 seconds gets the whole limit from its answer`() {
+        LiveCalls.connected(true)
+        val placed = Line(Call.STATE_DIALING, outgoing = true)
+        val dialedAt = now
+        answer(null)
+        LiveCalls.added(context, placed)
+        assertEquals("off hook comes at dialing", dialedAt + 10 * MINUTE, alarms.at[CallTimeLimit.ACTION_END])
+
+        now += 25_000L
+        val answeredAt = now
+        placed.state = Call.STATE_ACTIVE
+        LiveCalls.stateChanged(context, placed)
+
+        assertEquals(answeredAt, CallTimeLimit.current(context)!!.startedAt)
+        assertEquals(answeredAt + 10 * MINUTE - 30_000L, alarms.at[CallTimeLimit.ACTION_WARN])
+        assertEquals(answeredAt + 10 * MINUTE, alarms.at[CallTimeLimit.ACTION_END])
+
+        // Back from hold, or the same state twice: the answer only moves it once.
+        now += MINUTE
+        placed.state = Call.STATE_HOLDING
+        LiveCalls.stateChanged(context, placed)
+        placed.state = Call.STATE_ACTIVE
+        LiveCalls.stateChanged(context, placed)
+        assertEquals(answeredAt + 10 * MINUTE, alarms.at[CallTimeLimit.ACTION_END])
+    }
+
+    @Test
+    fun `a placed call answered before the limit is armed counts from the answer`() {
+        LiveCalls.connected(true)
+        val placed = Line(Call.STATE_DIALING, outgoing = true)
+        assertTrue(CallTimeLimit.onPhoneState(context, TelephonyManager.EXTRA_STATE_OFFHOOK, null))
+        LiveCalls.added(context, placed)
+        now += 20_000L
+        placed.state = Call.STATE_ACTIVE
+        LiveCalls.stateChanged(context, placed)
+
+        runBlocking { CallTimeLimit.arm(context) }
+
+        assertEquals(now + 10 * MINUTE, alarms.at[CallTimeLimit.ACTION_END])
+    }
+
+    @Test
+    fun `a warning that came while the placed call rang comes back before the new end`() {
+        settings = settings.copy(minutes = 5)
+        LiveCalls.connected(true)
+        val placed = Line(Call.STATE_DIALING, outgoing = true)
+        answer(null)
+        LiveCalls.added(context, placed)
+        reachWarning()
+        assertNotNull(warning())
+
+        now += 10_000L
+        placed.state = Call.STATE_ACTIVE
+        LiveCalls.stateChanged(context, placed)
+
+        assertNull("the early warning is withdrawn", warning())
+        assertFalse(CallTimeLimit.current(context)!!.warned)
+        assertEquals(now + 5 * MINUTE - 30_000L, alarms.at[CallTimeLimit.ACTION_WARN])
+    }
+
+    @Test
+    fun `an answer beside another call leaves the limit where it is`() {
+        LiveCalls.connected(true)
+        val first = Line(Call.STATE_ACTIVE, outgoing = false)
+        val start = now
+        answer(STRANGER)
+        LiveCalls.added(context, first)
+        first.state = Call.STATE_HOLDING
+        val placed = Line(Call.STATE_DIALING, outgoing = true)
+        LiveCalls.added(context, placed)
+
+        now += 30_000L
+        placed.state = Call.STATE_ACTIVE
+        LiveCalls.stateChanged(context, placed)
+
+        assertEquals(start, CallTimeLimit.current(context)!!.startedAt)
+        assertEquals(start + 10 * MINUTE, alarms.at[CallTimeLimit.ACTION_END])
+    }
+
+    @Test
+    fun `a placed call already up when the service binds keeps its start`() {
+        LiveCalls.connected(true)
+        val start = now
+        answer(null)
+        now += MINUTE
+
+        LiveCalls.added(context, Line(Call.STATE_ACTIVE, outgoing = true))
+
+        assertEquals(start, CallTimeLimit.current(context)!!.startedAt)
         assertEquals(start + 10 * MINUTE, alarms.at[CallTimeLimit.ACTION_END])
     }
 
@@ -488,6 +597,19 @@ class CallTimeLimitTest {
         ) {
             at.remove(action)
         }
+    }
+
+    /** A call as the in-call service hands it to [LiveCalls]. */
+    private class Line(
+        override var state: Int,
+        override val outgoing: Boolean,
+        override val number: String = "",
+    ) : LiveCalls.Line {
+        override val emergency = false
+
+        override fun reject() = Unit
+
+        override fun disconnect() = Unit
     }
 
     private class FakeCalls : CallTimeLimit.CallControl {

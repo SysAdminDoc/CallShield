@@ -1548,6 +1548,9 @@
     <string name="settings_call_time_limit_notifications_missing">Bildirimler kapalı olduğundan aramalar 30 saniyelik uyarı olmadan sona erer. Açmak için dokunun.</string>
     <string name="settings_call_time_limit_strict">Bilinmeyen arayanlar için uzatma yok</string>
     <string name="settings_call_time_limit_strict_desc">Rehberinizde olmayan numaralardan gelen aramalar tam sınırda sona erer. Uyarı yalnızca bunun yerine güvendiğiniz kişiyi aramayı önerir.</string>
+    <string name="settings_call_time_limit_counts_from_answer">Süre, bu telefondan yapılan aramalar dahil, arama yanıtlandığında başlar.</string>
+    <string name="settings_call_time_limit_counts_from_dialing">Süre, arama yanıtlandığında başlar. Bu telefondan yapılan aramalarda, arama kontrolü açık değilse (Android 12 ve üstü) numara çevrildiği anda başlar.</string>
+    <string name="settings_call_control_access">Arama kontrolü</string>
     <string name="settings_trusted_person">Güvendiğiniz kişi</string>
     <string name="trusted_person_desc">Bir arama bitmeden önceki uyarı, bunun yerine bu kişiyi aramayı önerir. Rehberden bir kişi seçtiğinizde CallShield ile yalnızca o numara paylaşılır.</string>
     <string name="trusted_person_pick">Rehberden seç</string>
