@@ -1397,6 +1397,9 @@
     <string name="settings_senior_speaker_access_note">Android bu izni yalnızca bir bilgisayardan, bir kez verir. USB hata ayıklamayı açın, telefonu bağlayın ve şunu çalıştırın: %1$s</string>
     <string name="settings_senior_speaker_copy">Komutu kopyala</string>
     <string name="settings_senior_speaker_copied">Komut kopyalandı</string>
+    <string name="settings_senior_call_volume">Arama sesini yüksek tut</string>
+    <string name="settings_senior_call_volume_desc">Arama sırasında ses, aşağıdaki seviyenin altında kalmaz. Bir tuşa basınca ses daha da kısılırsa bir saniye içinde geri açılır.</string>
+    <string name="settings_senior_call_volume_level">En düşük arama sesi</string>
     <string name="settings_senior_flash">Işığı yakıp söndür</string>
     <string name="settings_senior_flash_desc">Telefon çalarken ve her hatırlatıcıda kamera ışığını yakıp söndürür. Işığı başka bir uygulama kullanıyorsa ışığa dokunulmaz.</string>
     <string name="settings_senior_flash_notifications">Android flaş bildirimleri</string>

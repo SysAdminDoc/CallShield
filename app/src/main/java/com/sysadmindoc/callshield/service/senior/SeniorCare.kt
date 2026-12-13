@@ -45,6 +45,7 @@ internal object SeniorCare {
     private var announced = false
     private var cellularState: String? = null
     private var phoneStates = 0
+    private var callVolume: CallVolumeFloor? = null
     private var userPresentReceiver: BroadcastReceiver? = null
 
     suspend fun settings(
@@ -102,6 +103,11 @@ internal object SeniorCare {
         if (ending) endRing(app, CELLULAR)
         // What screening noted belongs to the calls that just ended, never to the next one.
         if (state == TelephonyManager.EXTRA_STATE_IDLE) SeniorCareCallNotes.clear()
+        if (state == TelephonyManager.EXTRA_STATE_OFFHOOK) {
+            // It stops by itself once Telecom has no call, not on a broadcast that may be another SIM's.
+            holdCallVolume(app)
+            return
+        }
         if (state != TelephonyManager.EXTRA_STATE_RINGING && state != TelephonyManager.EXTRA_STATE_IDLE) return
         val known = cached
         if (known != null && !known.enabled) return
@@ -182,6 +188,36 @@ internal object SeniorCare {
                 }
             }
         }, RECHECK_MS)
+    }
+
+    /** A call is on: the call volume floor runs until it ends, if it's switched on. */
+    private fun holdCallVolume(app: Context) {
+        val known = cached
+        if (known != null) {
+            startCallVolume(app, known)
+            return
+        }
+        CallShieldApp.appScope.launch {
+            guardedSuspend("call volume") {
+                val settings = settings(app)
+                withContext(Dispatchers.Main) {
+                    // A call that ended while the settings loaded gets nothing.
+                    if (cellularState == TelephonyManager.EXTRA_STATE_OFFHOOK) startCallVolume(app, settings)
+                }
+            }
+        }
+    }
+
+    private fun startCallVolume(
+        app: Context,
+        settings: SeniorCareSettings,
+    ) {
+        if (!settings.keepCallVolume || callVolume?.isStopped == false) return
+        guarded("call volume") {
+            val floor = CallVolumeFloor(MainScheduler(), SystemCallAudio(app), settings.callVolumePercent)
+            callVolume = floor
+            floor.start()
+        }
     }
 
     @Suppress("DEPRECATION")

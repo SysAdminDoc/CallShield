@@ -90,6 +90,42 @@ class SeniorCareRingTest {
         assertEquals(QUIET, audio.getStreamVolume(AudioManager.STREAM_RING))
     }
 
+    @Test
+    fun `with the call volume kept up, a call turned down mid-call goes back up until it ends`() {
+        // #60: a cheek or hand on the side key turned the call down mid-call.
+        SeniorCare.onSettings(application, SeniorCareSettings(enabled = true, callVolumeFloor = true, callVolumePercent = 70))
+        idle()
+        val level = RingerFloor.floorIndex(audio.getStreamMaxVolume(AudioManager.STREAM_VOICE_CALL), 70)
+        audio.setStreamVolume(AudioManager.STREAM_VOICE_CALL, 1, 0)
+
+        shadowOf(phone).setCallState(TelephonyManager.CALL_STATE_OFFHOOK)
+        SeniorCare.onPhoneState(application, TelephonyManager.EXTRA_STATE_OFFHOOK, null, false) { null }
+        idle()
+        assertEquals(level, audio.getStreamVolume(AudioManager.STREAM_VOICE_CALL))
+
+        audio.setStreamVolume(AudioManager.STREAM_VOICE_CALL, 1, 0)
+        idleFor(CallVolumeFloor.CHECK_MS)
+        assertEquals(level, audio.getStreamVolume(AudioManager.STREAM_VOICE_CALL))
+
+        shadowOf(phone).setCallState(TelephonyManager.CALL_STATE_IDLE)
+        SeniorCare.onPhoneState(application, TelephonyManager.EXTRA_STATE_IDLE, null, false) { null }
+        idle()
+        audio.setStreamVolume(AudioManager.STREAM_VOICE_CALL, 1, 0)
+        idleFor(5 * CallVolumeFloor.CHECK_MS)
+        assertEquals("left alone after the call", 1, audio.getStreamVolume(AudioManager.STREAM_VOICE_CALL))
+    }
+
+    @Test
+    fun `the call volume is left alone while that switch is off`() {
+        audio.setStreamVolume(AudioManager.STREAM_VOICE_CALL, 1, 0)
+
+        shadowOf(phone).setCallState(TelephonyManager.CALL_STATE_OFFHOOK)
+        SeniorCare.onPhoneState(application, TelephonyManager.EXTRA_STATE_OFFHOOK, null, false) { null }
+        idleFor(5 * CallVolumeFloor.CHECK_MS)
+
+        assertEquals(1, audio.getStreamVolume(AudioManager.STREAM_VOICE_CALL))
+    }
+
     private fun ring() {
         shadowOf(phone).setCallState(TelephonyManager.CALL_STATE_RINGING)
         shadowOf(audio).setActivePlaybackConfigurationsFor(

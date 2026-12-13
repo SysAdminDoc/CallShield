@@ -511,6 +511,9 @@
     <string name="settings_senior_speaker_access_note">Android 只允许通过电脑授权，只需一次。打开 USB 调试，连接手机后运行：%1$s</string>
     <string name="settings_senior_speaker_copy">复制命令</string>
     <string name="settings_senior_speaker_copied">已复制命令</string>
+    <string name="settings_senior_call_volume">保持通话音量</string>
+    <string name="settings_senior_call_volume_desc">通话中，音量不会停留在下方设定的大小以下。如果按键把音量调得更低，一秒内会自动调回。</string>
+    <string name="settings_senior_call_volume_level">最低通话音量</string>
     <string name="settings_senior_flash">闪光灯提醒</string>
     <string name="settings_senior_flash_desc">手机响铃时和每次提醒时闪烁相机闪光灯。如果其他应用正在使用闪光灯，则不会去动它。</string>
     <string name="settings_senior_flash_notifications">Android 闪光通知</string>

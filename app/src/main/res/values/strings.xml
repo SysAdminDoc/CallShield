@@ -715,6 +715,9 @@
     <string name="settings_senior_speaker_access_note">Android only grants this from a computer, one time. Turn on USB debugging, connect the phone and run: %1$s</string>
     <string name="settings_senior_speaker_copy">Copy command</string>
     <string name="settings_senior_speaker_copied">Command copied</string>
+    <string name="settings_senior_call_volume">Keep the call volume up</string>
+    <string name="settings_senior_call_volume_desc">During a call, the call volume can\'t stay under the level below. If a button press takes it lower, it comes back up within a second.</string>
+    <string name="settings_senior_call_volume_level">Lowest call volume</string>
     <string name="settings_senior_flash">Flash the light</string>
     <string name="settings_senior_flash_desc">Blinks the camera light while the phone rings and with each reminder. If another app is using the light, it\'s left alone.</string>
     <string name="settings_senior_flash_notifications">Android flash notifications</string>

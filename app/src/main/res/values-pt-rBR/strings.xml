@@ -686,6 +686,9 @@
     <string name="settings_senior_speaker_access_note">O Android só libera isso por um computador, uma única vez. Ative a depuração USB, conecte o telefone e rode: %1$s</string>
     <string name="settings_senior_speaker_copy">Copiar comando</string>
     <string name="settings_senior_speaker_copied">Comando copiado</string>
+    <string name="settings_senior_call_volume">Manter o volume da ligação alto</string>
+    <string name="settings_senior_call_volume_desc">Durante uma ligação, o volume não fica abaixo do nível escolhido aqui. Se um botão baixar mais que isso, ele volta em um segundo.</string>
+    <string name="settings_senior_call_volume_level">Volume mínimo da ligação</string>
     <string name="settings_senior_flash">Piscar a luz</string>
     <string name="settings_senior_flash_desc">Pisca a luz da câmera enquanto o telefone toca e a cada lembrete. Se outro app estiver usando a luz, ela fica como está.</string>
     <string name="settings_senior_flash_notifications">Notificações com flash do Android</string>

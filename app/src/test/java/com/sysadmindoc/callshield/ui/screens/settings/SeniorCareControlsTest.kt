@@ -130,6 +130,29 @@ class SeniorCareControlsTest {
         assertEquals(11, settings().escalateAfterSeconds)
     }
 
+    @Test
+    fun `Keep the call volume up turns on and its level moves in tens`() {
+        // #60: a call turned down mid-call by a cheek on the side key.
+        await { fixture.repository.updateSeniorCare { it.copy(ringerFloor = false, escalatingRing = false) } }
+        show()
+
+        composeRule
+            .onNode(hasText(context.getString(R.string.settings_senior_call_volume)) and isToggleable())
+            .performScrollTo()
+            .performClick()
+        awaitSettings { it.callVolumeFloor }
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodes(hasText(context.getString(R.string.settings_senior_call_volume_level))).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule
+            .onNode(hasContentDescription(context.getString(R.string.settings_increase_value)))
+            .performScrollTo()
+            .performClick()
+
+        awaitSettings { it.callVolumePercent != SeniorCareSettings.DEFAULT_CALL_VOLUME_PERCENT }
+        assertEquals(80, settings().callVolumePercent)
+    }
+
     private fun show() {
         composeRule.setContent {
             CallShieldTheme {

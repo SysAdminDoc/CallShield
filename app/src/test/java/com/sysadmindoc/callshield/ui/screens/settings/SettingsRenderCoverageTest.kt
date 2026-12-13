@@ -101,6 +101,8 @@ class SettingsRenderCoverageTest {
             "KEY_SENIOR_STRONG_VIBRATION" to Control(Tab.BASIC, R.string.settings_senior_strong_vibration),
             "KEY_SENIOR_HIDE_BLOCK_BUTTONS" to Control(Tab.BASIC, R.string.settings_senior_hide_block_buttons),
             "KEY_SENIOR_SPEAKER_ON_ANSWER" to Control(Tab.BASIC, R.string.settings_senior_speaker_on_answer),
+            "KEY_SENIOR_CALL_VOLUME_FLOOR" to Control(Tab.BASIC, R.string.settings_senior_call_volume),
+            "KEY_SENIOR_CALL_VOLUME_PERCENT" to Control(Tab.BASIC, R.string.settings_senior_call_volume_level),
             "KEY_TIME_BLOCK" to Control(Tab.ADVANCED, R.string.settings_quiet_hours_toggle),
             "KEY_TIME_BLOCK_START" to Control(Tab.ADVANCED, R.string.settings_time_start),
             "KEY_TIME_BLOCK_END" to Control(Tab.ADVANCED, R.string.settings_time_end),
@@ -223,6 +225,7 @@ class SettingsRenderCoverageTest {
             SpamRepository.KEY_SENIOR_RINGER_FLOOR,
             SpamRepository.KEY_SENIOR_ESCALATING_RING,
             SpamRepository.KEY_SENIOR_MISSED_CALL_REMINDERS,
+            SpamRepository.KEY_SENIOR_CALL_VOLUME_FLOOR,
         )
 
     private val context: Context = ApplicationProvider.getApplicationContext()

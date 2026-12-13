@@ -33,6 +33,7 @@ class SeniorCareSettingsTest {
         assertTrue(settings.vibrateStrongly)
         assertFalse(settings.flash)
         assertFalse(settings.turnOnSpeaker)
+        assertFalse(settings.keepCallVolume)
     }
 
     @Test
@@ -85,6 +86,7 @@ class SeniorCareSettingsTest {
                 SpamRepository.KEY_SENIOR_RINGER_FLOOR_PERCENT to 150,
                 SpamRepository.KEY_SENIOR_ESCALATE_AFTER_SECONDS to 1,
                 SpamRepository.KEY_SENIOR_REMINDER_MINUTES to 3,
+                SpamRepository.KEY_SENIOR_CALL_VOLUME_PERCENT to 5,
             )
 
         val settings = SeniorCareSettings.from(prefs)
@@ -92,6 +94,7 @@ class SeniorCareSettingsTest {
         assertEquals(100, settings.ringerFloorPercent)
         assertEquals(5, settings.escalateAfterSeconds)
         assertEquals(2, settings.reminderMinutes)
+        assertEquals(30, settings.callVolumePercent)
         assertEquals(1, SeniorCareSettings(reminderMinutes = 0).sanitized().reminderMinutes)
         assertEquals(5, SeniorCareSettings(reminderMinutes = 60).sanitized().reminderMinutes)
     }
@@ -113,19 +116,27 @@ class SeniorCareSettingsTest {
                 strongVibration = true,
                 hideBlockButtons = true,
                 speakerOnAnswer = true,
+                callVolumeFloor = true,
+                callVolumePercent = 90,
             )
         val prefs = mutablePreferencesOf()
 
         settings.writeTo(prefs)
 
         assertEquals(settings, SeniorCareSettings.from(prefs))
-        assertEquals(13, prefs.asMap().size)
+        assertEquals(15, prefs.asMap().size)
     }
 
     @Test
     fun `the speaker switch acts only while the master is on`() {
         assertTrue(SeniorCareSettings(enabled = true, speakerOnAnswer = true).turnOnSpeaker)
         assertFalse(SeniorCareSettings(enabled = false, speakerOnAnswer = true).turnOnSpeaker)
+    }
+
+    @Test
+    fun `the call volume floor acts only while the master is on`() {
+        assertTrue(SeniorCareSettings(enabled = true, callVolumeFloor = true).keepCallVolume)
+        assertFalse(SeniorCareSettings(enabled = false, callVolumeFloor = true).keepCallVolume)
     }
 
     @Test

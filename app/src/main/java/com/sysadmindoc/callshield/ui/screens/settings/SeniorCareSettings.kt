@@ -106,6 +106,7 @@ internal fun SeniorCareSettings(
             aids.flashAlerts,
         ) { on -> update { it.copy(flashAlerts = on) } }
         SpeakerControls(aids, access, update)
+        CallVolumeControls(aids, update)
         SettingsToggle(
             stringResource(R.string.settings_senior_hide_block_buttons),
             stringResource(R.string.settings_senior_hide_block_buttons_desc),
@@ -307,6 +308,32 @@ private fun SeniorAccessRow(
         color = CatPeach,
         modifier = Modifier.padding(start = 4.dp, bottom = 6.dp),
     )
+}
+
+/**
+ * #60: the call volume put back up when it drops under a level mid-call. Not a
+ * key interception: the volume is only read and set again.
+ */
+@Composable
+private fun CallVolumeControls(
+    aids: Aids,
+    update: ((Aids) -> Aids) -> Unit,
+) {
+    SettingsToggle(
+        stringResource(R.string.settings_senior_call_volume),
+        stringResource(R.string.settings_senior_call_volume_desc),
+        Icons.Default.PhoneInTalk,
+        aids.callVolumeFloor,
+    ) { on -> update { it.copy(callVolumeFloor = on) } }
+    if (!aids.callVolumeFloor) return
+    SettingsNumberStepper(
+        label = stringResource(R.string.settings_senior_call_volume_level),
+        valueText = stringResource(R.string.settings_senior_ringer_floor_value, aids.callVolumePercent),
+        value = aids.callVolumePercent,
+        minValue = Aids.MIN_FLOOR_PERCENT,
+        maxValue = Aids.MAX_FLOOR_PERCENT,
+        step = Aids.FLOOR_STEP_PERCENT,
+    ) { percent -> update { it.copy(callVolumePercent = percent) } }
 }
 
 private fun Context.openSeniorAccess(action: String) {

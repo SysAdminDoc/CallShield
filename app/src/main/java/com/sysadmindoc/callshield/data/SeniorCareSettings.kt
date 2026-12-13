@@ -29,6 +29,9 @@ data class SeniorCareSettings(
     // Acts once a call is answered, not while it rings, and needs a grant from
     // a computer, so the master switch's recommended set leaves it off.
     val speakerOnAnswer: Boolean = false,
+    // Acts once a call is answered too, so it's a choice the recommended set leaves off.
+    val callVolumeFloor: Boolean = false,
+    val callVolumePercent: Int = DEFAULT_CALL_VOLUME_PERCENT,
 ) {
     val keepRingerAudible: Boolean get() = enabled && ringerFloor
     val ringLouder: Boolean get() = enabled && escalatingRing
@@ -39,6 +42,7 @@ data class SeniorCareSettings(
     val vibrateStrongly: Boolean get() = enabled && strongVibration
     val hidesBlockButtons: Boolean get() = enabled && hideBlockButtons
     val turnOnSpeaker: Boolean get() = enabled && speakerOnAnswer
+    val keepCallVolume: Boolean get() = enabled && callVolumeFloor
 
     /** Whether any aid does something while a call rings. */
     val actsOnRing: Boolean get() = keepRingerAudible || ringLouder || flash || announceCaller || vibrateStrongly
@@ -48,6 +52,7 @@ data class SeniorCareSettings(
             ringerFloorPercent = ringerFloorPercent.coerceIn(MIN_FLOOR_PERCENT, MAX_FLOOR_PERCENT),
             escalateAfterSeconds = escalateAfterSeconds.coerceIn(MIN_ESCALATE_AFTER_SECONDS, MAX_ESCALATE_AFTER_SECONDS),
             reminderMinutes = REMINDER_MINUTE_CHOICES.minBy { abs(it - reminderMinutes) },
+            callVolumePercent = callVolumePercent.coerceIn(MIN_FLOOR_PERCENT, MAX_FLOOR_PERCENT),
         )
 
     fun writeTo(preferences: MutablePreferences) {
@@ -65,6 +70,8 @@ data class SeniorCareSettings(
         preferences[SpamRepository.KEY_SENIOR_STRONG_VIBRATION] = clean.strongVibration
         preferences[SpamRepository.KEY_SENIOR_HIDE_BLOCK_BUTTONS] = clean.hideBlockButtons
         preferences[SpamRepository.KEY_SENIOR_SPEAKER_ON_ANSWER] = clean.speakerOnAnswer
+        preferences[SpamRepository.KEY_SENIOR_CALL_VOLUME_FLOOR] = clean.callVolumeFloor
+        preferences[SpamRepository.KEY_SENIOR_CALL_VOLUME_PERCENT] = clean.callVolumePercent
     }
 
     companion object {
@@ -76,6 +83,7 @@ data class SeniorCareSettings(
         const val MIN_ESCALATE_AFTER_SECONDS = 5
         const val MAX_ESCALATE_AFTER_SECONDS = 30
         const val ESCALATE_STEP_SECONDS = 1
+        const val DEFAULT_CALL_VOLUME_PERCENT = 70
         const val DEFAULT_REMINDER_MINUTES = 2
         val REMINDER_MINUTE_CHOICES = listOf(1, 2, 5)
 
@@ -122,6 +130,8 @@ data class SeniorCareSettings(
                 strongVibration = preferences[SpamRepository.KEY_SENIOR_STRONG_VIBRATION] ?: false,
                 hideBlockButtons = preferences[SpamRepository.KEY_SENIOR_HIDE_BLOCK_BUTTONS] ?: false,
                 speakerOnAnswer = preferences[SpamRepository.KEY_SENIOR_SPEAKER_ON_ANSWER] ?: false,
+                callVolumeFloor = preferences[SpamRepository.KEY_SENIOR_CALL_VOLUME_FLOOR] ?: false,
+                callVolumePercent = preferences[SpamRepository.KEY_SENIOR_CALL_VOLUME_PERCENT] ?: DEFAULT_CALL_VOLUME_PERCENT,
             ).sanitized()
 
         /**

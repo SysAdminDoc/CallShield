@@ -214,6 +214,8 @@ class BackupSettingsCoverageTest {
                         strongVibration = true,
                         hideBlockButtons = true,
                         speakerOnAnswer = true,
+                        callVolumeFloor = true,
+                        callVolumePercent = 90,
                     ),
             )
         val written = mutablePreferencesOf().also { custom.sanitized().writeTo(it) }

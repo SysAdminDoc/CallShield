@@ -290,6 +290,8 @@ object BackupRestore {
         val strongVibration: Boolean = false,
         val hideBlockButtons: Boolean = false,
         val speakerOnAnswer: Boolean = false,
+        val callVolumeFloor: Boolean = false,
+        val callVolumePercent: Int = SeniorCareSettings.DEFAULT_CALL_VOLUME_PERCENT,
     ) {
         fun toSettings(): SeniorCareSettings =
             SeniorCareSettings(
@@ -306,6 +308,8 @@ object BackupRestore {
                 strongVibration = strongVibration,
                 hideBlockButtons = hideBlockButtons,
                 speakerOnAnswer = speakerOnAnswer,
+                callVolumeFloor = callVolumeFloor,
+                callVolumePercent = callVolumePercent,
             ).sanitized()
 
         companion object {
@@ -325,6 +329,8 @@ object BackupRestore {
                         strongVibration = strongVibration,
                         hideBlockButtons = hideBlockButtons,
                         speakerOnAnswer = speakerOnAnswer,
+                        callVolumeFloor = callVolumeFloor,
+                        callVolumePercent = callVolumePercent,
                     )
                 }
         }

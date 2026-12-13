@@ -253,6 +253,10 @@ class SpamRepository(
         /** Senior care: an answered call from someone known moves from the earpiece to the speaker. */
         val KEY_SENIOR_SPEAKER_ON_ANSWER = booleanPreferencesKey("senior_speaker_on_answer")
 
+        /** Senior care: the in-call volume goes back up when it drops under a level mid-call. */
+        val KEY_SENIOR_CALL_VOLUME_FLOOR = booleanPreferencesKey("senior_call_volume_floor")
+        val KEY_SENIOR_CALL_VOLUME_PERCENT = intPreferencesKey("senior_call_volume_percent")
+
         /** Senior care: quick Block actions stay off the screens and notifications until revealed. */
         val KEY_SENIOR_HIDE_BLOCK_BUTTONS = booleanPreferencesKey("senior_hide_block_buttons")
 

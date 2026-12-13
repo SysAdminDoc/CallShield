@@ -686,6 +686,9 @@
     <string name="settings_senior_speaker_access_note">Android solo lo permite desde una computadora, una sola vez. Activa la depuración USB, conecta el teléfono y ejecuta: %1$s</string>
     <string name="settings_senior_speaker_copy">Copiar comando</string>
     <string name="settings_senior_speaker_copied">Comando copiado</string>
+    <string name="settings_senior_call_volume">Mantener alto el volumen de la llamada</string>
+    <string name="settings_senior_call_volume_desc">Durante una llamada, el volumen no puede quedarse por debajo del nivel de abajo. Si un botón lo baja más, vuelve a subir en un segundo.</string>
+    <string name="settings_senior_call_volume_level">Volumen mínimo de la llamada</string>
     <string name="settings_senior_flash">Hacer parpadear la luz</string>
     <string name="settings_senior_flash_desc">Hace parpadear la luz de la cámara mientras suena el teléfono y con cada recordatorio. Si otra app está usando la luz, no la toca.</string>
     <string name="settings_senior_flash_notifications">Notificaciones con flash de Android</string>
