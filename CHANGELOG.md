@@ -4,6 +4,8 @@ All notable changes to CallShield will be documented in this file.
 
 ## Unreleased
 
+## v1.16.0 (2026-12-12)
+
 - Senior care can put an answered call on speaker (#53). When a call from a contact or a number on your allow list is answered on the earpiece, CallShield moves it to the speaker once. A headset is left alone, and so is a call you move back. Your phone app keeps its own call screen. Android 12 and later only let an app do this after a one-time command from a computer, which Settings shows and copies for you.
 - The Caregiver card can keep CallShield on the phone (#53). It makes CallShield a device admin that asks for no admin powers, so Android greys out Force stop and won't uninstall it until the switch is off. Android's page for turning it off shows a warning to hang up and call family if a caller asked for it. Turning the switch off in CallShield asks for the Settings PIN.
 - `scripts/device_smoke.py` takes `--user` for a phone whose test copy of CallShield lives in a work profile. A plain launch only opened the phone owner's own copy.
@@ -11,6 +13,7 @@ All notable changes to CallShield will be documented in this file.
 - The report service saves each report under a file name made from the report's own id, so GitHub turns away a second copy of the same report. On 2026-12-02 one report was saved twice, two minutes apart. GitHub had the first copy but its answer never reached the report service, so nothing recorded the save and the app's next try went in as a new file. A resend like that is now recognized as already saved. The merge counted the pair once either way.
 - Spam reports are sealed before they reach the public repo. The report service encrypts each one with a key only the maintainer holds, and neither the file name nor the commit message shows the number anymore. The list of reports waiting to be merged is kept sealed the same way. Reports saved before this change are still readable in the repo's history.
 - The README is a short guide now, about 270 lines instead of 683. The full detection ladder and the install troubleshooting moved to `docs/getting-started.md`, the data sources, report service limits and ML scorer details to `data/README.md`, and the release checks to `docs/reproducible-builds.md`. Older release highlights live here in the changelog.
+- Database v71 holds 51,678 numbers, with the report queue merged in. FTC complaints still run through November 16.
 
 ## v1.15.0 (2026-12-05)
 

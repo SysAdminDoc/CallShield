@@ -55,18 +55,17 @@ fun ChangelogScreen() {
         SectionHeader(stringResource(R.string.changelog_latest_release), CatGreen)
         Spacer(Modifier.height(12.dp))
         VersionEntry(
-            "1.15.0",
-            "Caregiver tools, Senior care and more about each call",
+            "1.16.0",
+            "Speaker on answer, staying installed and sealed reports",
             isLatest = true,
-            date = "December 5, 2026",
-            summary = "A Caregiver card limits how long calls last, Senior care helps someone who misses calls, and Recent shows ring time, talk time and why a call went unanswered.",
+            date = "December 12, 2026",
+            summary = "Senior care can move an answered call from someone you know to the speaker, the Caregiver card can keep CallShield from being removed, and the spam reports you send are sealed before they're stored.",
             changes =
                 listOf(
-                    "Caregiver puts a 5 to 60 minute limit on calls, with Extend 5 min or a button that calls a trusted person",
-                    "Senior care keeps the ringer loud, says who's calling, chimes about missed calls and can hide the block buttons",
-                    "A Settings PIN guards Settings and every switch that lowers protection",
-                    "Recent shows ring and talk time and why a call went unanswered, and numbers from any country show where they're from",
-                    "Trusted numbers keep private names encrypted on the phone, Turkish is in the app, and Brazilian SIMs block 0303 calls",
+                    "Senior care can put an answered call from a contact or a trusted number on speaker, and leaves a headset alone",
+                    "The Caregiver card can keep CallShield on the phone, so Force stop and uninstall stay greyed out until the switch is off",
+                    "Spam reports are encrypted before they're stored, and the number no longer shows in the public report files",
+                    "The database holds 51,678 numbers",
                 ),
         )
         Spacer(Modifier.height(14.dp))
@@ -108,6 +107,20 @@ fun ChangelogScreen() {
         }
         AnimatedVisibility(visible = showHistory) {
             Column(modifier = Modifier.padding(top = 14.dp)) {
+                VersionEntry(
+                    "1.15.0",
+                    "Caregiver tools, Senior care and more about each call",
+                    date = "December 5, 2026",
+                    summary = "A Caregiver card limits how long calls last, Senior care helps someone who misses calls, and Recent shows ring time, talk time and why a call went unanswered.",
+                    changes =
+                        listOf(
+                            "Caregiver puts a 5 to 60 minute limit on calls, with Extend 5 min or a button that calls a trusted person",
+                            "Senior care keeps the ringer loud, says who's calling, chimes about missed calls and can hide the block buttons",
+                            "A Settings PIN guards Settings and every switch that lowers protection",
+                            "Recent shows ring and talk time and why a call went unanswered, and numbers from any country show where they're from",
+                            "Trusted numbers keep private names encrypted on the phone, Turkish is in the app, and Brazilian SIMs block 0303 calls",
+                        ),
+                )
                 VersionEntry(
                     "1.14.0",
                     "New languages, an offline switch and room on tablets",

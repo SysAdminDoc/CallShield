@@ -6,12 +6,12 @@
 
 <p align="center">
   <strong>Open-source spam call blocker and text screener for Android</strong><br>
-  30+ detection layers with an on-device ML model | 51,673 spam numbers | Real-time caller ID | RCS filter | No API keys
+  30+ detection layers with an on-device ML model | 51,678 spam numbers | Real-time caller ID | RCS filter | No API keys
 </p>
 
 <p align="center">
   <a href="https://github.com/SysAdminDoc/CallShield/releases/latest"><img src="https://img.shields.io/github/v/release/SysAdminDoc/CallShield?style=flat-square&color=a6e3a1" alt="Release"></a>
-  <img src="https://img.shields.io/badge/Spam%20Numbers-51%2C673-f38ba8?style=flat-square" alt="51,673 Numbers">
+  <img src="https://img.shields.io/badge/Spam%20Numbers-51%2C678-f38ba8?style=flat-square" alt="51,678 Numbers">
   <img src="https://img.shields.io/badge/JVM%20unit%20tests-2665-94e2d5?style=flat-square" alt="2665 JVM unit tests">
   <img src="https://img.shields.io/badge/Android-10%2B-89b4fa?style=flat-square" alt="Android 10+">
   <img src="https://img.shields.io/badge/License-MIT-cba6f7?style=flat-square" alt="MIT License">
@@ -30,7 +30,7 @@
 
 ---
 
-CallShield blocks spam calls and flags spam texts, all on your phone. Every call and text goes through more than 30 detection layers: a 51,673-number spam database, a trending-numbers feed the app checks every 30 minutes, your own rules, STIR/SHAKEN, campaign detection, an RCS filter and an on-device ML scorer. There are no accounts and no tracking.
+CallShield blocks spam calls and flags spam texts, all on your phone. Every call and text goes through more than 30 detection layers: a 51,678-number spam database, a trending-numbers feed the app checks every 30 minutes, your own rules, STIR/SHAKEN, campaign detection, an RCS filter and an on-device ML scorer. There are no accounts and no tracking.
 
 The database comes from FCC consumer complaints, FTC Do Not Call complaints, numbers the maintainer checked by hand, and community reports that several people confirmed or that a recent FCC complaint backs up. Everything the app downloads is signed, and it refuses any file that doesn't verify against a key built into it.
 
@@ -56,18 +56,16 @@ The database comes from FCC consumer complaints, FTC Do Not Call complaints, num
 
 New installs use the AMOLED theme, and Graphite, Light and System are under Appearance. Settings opens on Basic. Advanced holds detection, lists, backup and the rest. [docs/getting-started.md](docs/getting-started.md) walks through every setting with its default.
 
-## v1.15.0 Highlights
+## v1.16.0 Highlights
 
-Help for someone who misses calls or picks up the wrong ones, and Recent tells you more about every call.
+A small release for people who look after someone's phone, and more privacy for the spam reports you send.
 
-- **Caregiver limits.** Put a 5 to 60 minute limit on calls from numbers outside your contacts, or on every call. Thirty seconds before the end you can add 5 minutes, or hang up and call a trusted person in one tap. Keep CallShield on the phone stops anyone from force stopping or uninstalling it in one step.
-- **Senior care.** It keeps the ringer from going too low, rings louder when nobody answers, says who's calling, flashes the camera light and chimes about a missed call from a contact. It can put an answered call from someone you know on speaker. Hide block buttons takes Block off the call screens so nobody gets blocked by mistake.
-- **A Settings PIN.** Four to eight digits guard Settings and every switch that lowers protection. Turning protection on never asks for it.
-- **More about each call.** Recent shows how long a call rang and how long you talked, why an unanswered call ended, and times to the second. Numbers from any country show their place and the carrier they started with, from data that ships inside the app.
-- **Private trusted contacts.** Names and notes on trusted numbers are encrypted on the phone. The list has a search box, a shortcut on the app icon, and CSV or JSON export.
-- **Around the app.** Turkish joins the languages, and you can load your own translation from a JSON file. Brazilian SIMs block 0303 telemarketing calls by default, external blocklists can carry caller labels (YACB's sia.zip too), and the ML check stopped flagging numbers for their area code alone.
+- **Speaker on answer.** Senior care can move an answered call from a contact or a trusted number to the speaker. A headset is left alone. Android 12 and later need a one-time command from a computer, which Settings shows and copies for you.
+- **Stays installed.** The Caregiver card can keep CallShield on the phone. Android greys out Force stop and won't uninstall it until the switch is off, and turning the switch off asks for the Settings PIN.
+- **Sealed reports.** Your spam reports are encrypted before they're stored in the public repo, so the number you reported doesn't show in the file or its commit.
+- **Database v71** with 51,678 numbers.
 
-Earlier releases are in [CHANGELOG.md](CHANGELOG.md).
+The v1.15.0 highlights (Caregiver limits, Senior care, the Settings PIN and more) are in the changelog. Earlier releases are in [CHANGELOG.md](CHANGELOG.md).
 
 ## Features
 
@@ -125,7 +123,7 @@ Earlier releases are in [CHANGELOG.md](CHANGELOG.md).
 - Strict offline mode stops every network request
 - A Home card tells you about new releases, and a weekly GitHub update check is there if you want it (off by default)
 
-## Detection Pipeline (v1.15.0)
+## Detection Pipeline (v1.16.0)
 
 Every call and text runs through the layers in a fixed order, and the first one with a verdict wins. In short:
 
