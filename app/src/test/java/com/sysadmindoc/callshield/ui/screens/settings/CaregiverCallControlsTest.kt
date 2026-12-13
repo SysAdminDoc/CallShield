@@ -49,8 +49,8 @@ import org.robolectric.shadows.ShadowSettings
 
 /**
  * The Caregiver card's call controls: how the limit counts (#53, #59), the
- * ring timeout for placed calls (#53), the access both need, and the note
- * that offers the warning card (#60).
+ * ring timeout for placed calls (#53), the access both need, the note that
+ * offers the warning card (#60) and the fake-caller warning (#53).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [34], qualifiers = "en-rUS-w411dp-h891dp")
@@ -180,6 +180,20 @@ class CaregiverCallControlsTest {
 
         waitForText(R.string.settings_hang_up_delay)
         assertEquals(0, texts(R.string.settings_call_time_limit_card_note))
+    }
+
+    @Test
+    fun `the trusted person comes with a warning that a caller's number and voice can be faked`() {
+        show()
+        composeRule.waitForIdle()
+        assertEquals(0, texts(R.string.caregiver_fake_caller_warning))
+
+        await { fixture.repository.setCallTimeLimitEnabled(true) }
+
+        waitForText(R.string.caregiver_fake_caller_warning)
+        val person = composeRule.onNode(hasTestTag(TRUSTED_PERSON_ROW_TAG)).fetchSemanticsNode().boundsInRoot
+        val warning = composeRule.onNode(hasText(context.getString(R.string.caregiver_fake_caller_warning))).fetchSemanticsNode().boundsInRoot
+        assertTrue("right under the trusted person", warning.top >= person.bottom && warning.top - person.bottom < 50f)
     }
 
     private fun callControl(granted: Boolean) {

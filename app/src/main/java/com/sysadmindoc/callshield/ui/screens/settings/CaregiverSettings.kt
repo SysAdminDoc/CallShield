@@ -217,6 +217,13 @@ internal fun CaregiverSettings(
                 stackValue = true,
                 onClick = { showTrustedPerson = true },
             )
+            // #53: a scammer can borrow a family member's number and voice.
+            Text(
+                stringResource(R.string.caregiver_fake_caller_warning),
+                style = MaterialTheme.typography.bodySmall,
+                color = CatSubtext,
+                modifier = Modifier.padding(start = 4.dp, bottom = 6.dp),
+            )
         }
         GradientDivider()
         // #53: a placed call nobody answers is hung up before a voicemail robot picks up. No redial.

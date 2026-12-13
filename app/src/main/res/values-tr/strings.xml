@@ -1553,6 +1553,7 @@
     <string name="settings_call_time_limit_notifications_missing">Bildirimler kapalı olduğundan aramalar 30 saniyelik uyarı olmadan sona erer. Açmak için dokunun.</string>
     <string name="settings_call_time_limit_strict">Bilinmeyen arayanlar için uzatma yok</string>
     <string name="settings_call_time_limit_strict_desc">Rehberinizde olmayan numaralardan gelen aramalar tam sınırda sona erer. Uyarı yalnızca bunun yerine güvendiğiniz kişiyi aramayı önerir.</string>
+    <string name="caregiver_fake_caller_warning">Arayan numarası taklit edilebilir, sesler kopyalanabilir. Aileden gelen bir arama para ya da kod isterse kapatın ve kişiyi kendiniz geri arayın.</string>
     <string name="settings_call_time_limit_card_note">Diğer uygulamaların üzerinde gösterme iznini açarsanız uyarı, arama ekranında büyük bir kart olarak da görünür. İzin vermek için dokunun.</string>
     <string name="settings_outgoing_ring_timeout">Kimsenin açmadığı aramaları kapat</string>
     <string name="settings_outgoing_ring_timeout_desc">Bu telefondan yapılan bir arama yanıtsız çalmaya devam ederse CallShield aramayı kapatır. Tekrar aramaz.</string>

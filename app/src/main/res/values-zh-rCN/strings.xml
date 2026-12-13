@@ -749,6 +749,7 @@
     <string name="settings_call_time_limit_notifications_missing">通知已关闭，通话结束前不会有 30 秒提醒。点按即可开启。</string>
     <string name="settings_call_time_limit_strict">陌生来电不可延长</string>
     <string name="settings_call_time_limit_strict_desc">非联系人号码的来电到达时限后会立即结束。提醒中只提供改为呼叫你信任的人的选项。</string>
+    <string name="caregiver_fake_caller_warning">来电号码可以伪造，声音也可以模仿。如果家人来电要钱或要验证码，请挂断后自己回拨给对方。</string>
     <string name="settings_call_time_limit_card_note">开启“显示在其他应用上层”后，警告还会以大卡片显示在通话界面上。点按即可允许。</string>
     <string name="settings_outgoing_ring_timeout">挂断无人接听的电话</string>
     <string name="settings_outgoing_ring_timeout_desc">本机拨出的电话一直响铃无人接听时，CallShield 会挂断，不会自动重拨。</string>

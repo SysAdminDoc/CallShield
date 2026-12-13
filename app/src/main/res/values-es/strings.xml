@@ -924,6 +924,7 @@
     <string name="settings_call_time_limit_notifications_missing">Las notificaciones están desactivadas, así que las llamadas terminan sin el aviso de 30 segundos. Toca para activarlas.</string>
     <string name="settings_call_time_limit_strict">No extender llamadas de desconocidos</string>
     <string name="settings_call_time_limit_strict_desc">Las llamadas de números que no están en tus contactos terminan justo al llegar al límite. El aviso solo ofrece llamar a tu persona de confianza.</string>
+    <string name="caregiver_fake_caller_warning">El identificador de llamadas se puede falsificar y las voces se pueden imitar. Si una llamada de un familiar pide dinero o un código, cuelga y llámale tú.</string>
     <string name="settings_call_time_limit_card_note">Activa Permitir mostrar sobre otras apps y el aviso también aparecerá como una tarjeta grande en la pantalla de llamada. Toca para permitir.</string>
     <string name="settings_outgoing_ring_timeout">Colgar llamadas que nadie contesta</string>
     <string name="settings_outgoing_ring_timeout_desc">Cuando una llamada que hace este teléfono sigue sonando sin respuesta, CallShield la cuelga. No vuelve a llamar.</string>
