@@ -265,12 +265,17 @@ object CallTimeLimit {
         return true
     }
 
-    /** "Call <name> instead": hangs up now so the dialer can call the trusted person. */
-    fun endForCallInstead(context: Context) {
-        if (current(context) == null) return
-        // A second call ringing would be the one endCall() rejects, so that call is left alone.
-        if (callControl.callState(context) == TelephonyManager.CALL_STATE_RINGING) return
-        hangUp(context)
+    /**
+     * "Call <name> instead": hangs up now so the dialer can call the trusted
+     * person. True when the line is free for that call. Dialing with a call
+     * still up puts it on hold (#64), so it's false when a second call rings
+     * (endCall() would reject that one and leave this one up) or the hang-up
+     * didn't go through.
+     */
+    fun endForCallInstead(context: Context): Boolean {
+        if (current(context) == null) return callControl.callState(context) == TelephonyManager.CALL_STATE_IDLE
+        if (callControl.callState(context) == TelephonyManager.CALL_STATE_RINGING) return false
+        return hangUp(context)
     }
 
     internal fun current(context: Context): Session? = synchronized(lock) { readSession(context, prefs(context)) }

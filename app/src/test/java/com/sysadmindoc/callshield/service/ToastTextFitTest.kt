@@ -117,6 +117,7 @@ class ToastTextFitTest {
                 R.string.detail_number_blocked,
                 R.string.detail_number_unblocked,
                 R.string.call_time_limit_extended,
+                R.string.call_time_limit_hang_up_first,
             )
 
         // Android 14's top Font size step; earlier versions stop at 1.3.

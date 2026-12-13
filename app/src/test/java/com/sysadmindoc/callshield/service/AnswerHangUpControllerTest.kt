@@ -345,6 +345,56 @@ class AnswerHangUpControllerTest {
         assertFalse(AnswerHangUpController.hasPendingCall())
     }
 
+    /**
+     * #64: when the first spam call won't hang up it's still connected, and
+     * answering the next call would put it on hold. The phone stays busy, so
+     * the next call is never answered on top of it.
+     */
+    @Test
+    fun `a spam call that won't hang up keeps the next call from being answered`() {
+        connect("5551234567", 5)
+        callControl.endResult = false
+
+        AnswerHangUpController.onIncomingScreeningStarted()
+
+        assertEquals(1, callControl.endCalls)
+        assertFalse(AnswerHangUpController.isHandingOff())
+        assertTrue(
+            CallShieldScreeningService.answerHangUpBusy(
+                controllerBusy = AnswerHangUpController.isBusy(),
+                handingOff = AnswerHangUpController.isHandingOff(),
+                telephonyOffhook = true,
+                audioInCall = true,
+            ),
+        )
+        assertTrue("the call left up stays muted", microphone.micMuted)
+    }
+
+    @Test
+    fun `a spam call whose hang-up throws keeps the next call from being answered`() {
+        connect("5551234567", 5)
+        callControl.throwOnEnd = true
+
+        AnswerHangUpController.onIncomingScreeningStarted()
+
+        assertFalse(AnswerHangUpController.isHandingOff())
+    }
+
+    @Test
+    fun `a spam call that won't hang up at its deadline stays muted until the line is idle`() {
+        connect("5551234567", 1)
+        callControl.endResult = false
+
+        repeat(5) { scheduler.advanceBy(250) }
+
+        assertEquals(1, callControl.endCalls)
+        assertFalse(AnswerHangUpController.hasPendingCall())
+        assertTrue(microphone.micMuted)
+        callControl.currentState = TelephonyManager.CALL_STATE_IDLE
+        AnswerHangUpController.onPhoneState(TelephonyManager.EXTRA_STATE_IDLE, null)
+        assertFalse(microphone.micMuted)
+    }
+
     @Test
     fun `a caller who hangs up first cancels only their own hang-up`() {
         // An arm with no call ahead of it goes when the line goes idle.
@@ -552,6 +602,7 @@ class AnswerHangUpControllerTest {
         var throwOnAccept = false
         var throwOnEnd = false
         var throwOnStateRead = false
+        var endResult = true
 
         override fun acceptRingingCallAudioOnly(): Boolean {
             if (throwOnAccept) error("accept")
@@ -564,7 +615,7 @@ class AnswerHangUpControllerTest {
             if (throwOnEnd) error("end")
             endCalls += 1
             events += "end"
-            return true
+            return endResult
         }
 
         override fun currentCallState(): Int {

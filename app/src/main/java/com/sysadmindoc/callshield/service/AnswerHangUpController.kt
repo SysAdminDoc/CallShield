@@ -171,7 +171,9 @@ object AnswerHangUpController {
      * while the spam call is answered and waiting out its delay ends that call now: the new
      * call isn't ringing yet, so endCall() still ends the spam call, and once it rings
      * endCall() would reject the new call instead and leave the spam call connected. The
-     * new call can then be answered and hung up in turn ([isHandingOff]).
+     * new call can then be answered and hung up in turn ([isHandingOff]). Only once the spam
+     * call is really ended, though: answering the new call with it still up would put it on
+     * hold (#64), so a hang-up that didn't go through leaves the phone busy instead.
      */
     fun onIncomingScreeningStarted() {
         synchronized(lock) {
@@ -188,10 +190,12 @@ object AnswerHangUpController {
                         // already. endCall() would reject it, so the spam call is left to
                         // the caller with the microphone muted until the line goes idle.
                         clearLocked(keepMicMuted = true)
-                    } else {
-                        endCallLocked()
+                    } else if (endCallLocked()) {
                         clearLocked()
                         handoffAt = clock()
+                    } else {
+                        // Still connected: muted until the line goes idle, like the case above.
+                        clearLocked(keepMicMuted = true)
                     }
                 }
 
@@ -375,8 +379,8 @@ object AnswerHangUpController {
 
                         else -> {
                             if (clock() >= (pending.hangUpDeadline ?: Long.MAX_VALUE)) {
-                                endCallLocked()
-                                clearLocked()
+                                // A hang-up that didn't go through leaves the spam call up, so it stays muted.
+                                clearLocked(keepMicMuted = !endCallLocked())
                             }
                         }
                     }
@@ -400,13 +404,14 @@ object AnswerHangUpController {
 
     private fun isWithinArmWindow(pending: PendingCall): Boolean = clock() - pending.armedAt < ARM_EXPIRY_MS
 
-    private fun endCallLocked() {
+    /** Whether the hang-up went through. */
+    private fun endCallLocked(): Boolean =
         try {
             callControl.endCall()
         } catch (exception: RuntimeException) {
             Log.w(TAG, "Unable to hang up screened call", exception)
+            false
         }
-    }
 
     /** The phone's call state, or -1 when it can't be read. */
     private fun callStateLocked(): Int =

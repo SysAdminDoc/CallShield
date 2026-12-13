@@ -1843,6 +1843,7 @@
     <string name="call_time_limit_extended">Se extendió la llamada 5 minutos</string>
     <string name="call_time_limit_ended_text">CallShield colgó porque la llamada llegó a su límite de tiempo.</string>
     <string name="call_time_limit_not_ended_text">La llamada llegó a su límite de tiempo, pero CallShield no pudo colgar. Permite Teléfono para CallShield en Información de la app.</string>
+    <string name="call_time_limit_hang_up_first">Primero cuelga esta llamada.</string>
     <string name="notif_outgoing_held_title">Llamada a %1$s detenida</string>
     <string name="notif_outgoing_held_big_text">%1$s Toca Llamar de todos modos si querías llamar.</string>
     <string name="notif_outgoing_call_anyway">Llamar de todos modos</string>

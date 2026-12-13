@@ -316,6 +316,7 @@
     <string name="call_time_limit_extended">Arama 5 dakika uzatıldı</string>
     <string name="call_time_limit_ended_text">Arama süre sınırına ulaştığı için CallShield aramayı kapattı.</string>
     <string name="call_time_limit_not_ended_text">Arama süre sınırına ulaştı, ancak CallShield aramayı kapatamadı. Uygulama bilgisi\'nde CallShield için Telefon iznini verin.</string>
+    <string name="call_time_limit_hang_up_first">Önce bu aramayı kapatın.</string>
     <string name="notif_outgoing_held_title">%1$s araması durduruldu</string>
     <string name="notif_outgoing_held_big_text">%1$s Gerçekten bu numarayı aramak istediyseniz Yine de ara\'ya dokunun.</string>
     <string name="notif_outgoing_call_anyway">Yine de ara</string>

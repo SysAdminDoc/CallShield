@@ -660,6 +660,7 @@
     <string name="call_time_limit_extended">通话已延长 5 分钟</string>
     <string name="call_time_limit_ended_text">通话已达到时长限制，CallShield 已挂断。</string>
     <string name="call_time_limit_not_ended_text">通话已达到时长限制，但 CallShield 无法挂断。请在应用信息中为 CallShield 允许“电话”权限。</string>
+    <string name="call_time_limit_hang_up_first">请先挂断这通电话。</string>
     <string name="notif_outgoing_held_title">已拦下拨往 %1$s 的电话</string>
     <string name="notif_outgoing_held_big_text">%1$s 如确实要拨打，请点按“仍要拨打”。</string>
     <string name="notif_outgoing_call_anyway">仍要拨打</string>

@@ -1924,6 +1924,7 @@
     <string name="call_time_limit_extended">Call extended by 5 minutes</string>
     <string name="call_time_limit_ended_text">CallShield hung up because the call reached its time limit.</string>
     <string name="call_time_limit_not_ended_text">The call reached its time limit, but CallShield couldn\'t hang up. Allow Phone for CallShield in App info.</string>
+    <string name="call_time_limit_hang_up_first">Hang up this call first.</string>
     <string name="notif_outgoing_held_title">Call to %1$s stopped</string>
     <string name="notif_outgoing_held_big_text">%1$s Tap Call anyway if you meant to call it.</string>
     <string name="notif_outgoing_call_anyway">Call anyway</string>

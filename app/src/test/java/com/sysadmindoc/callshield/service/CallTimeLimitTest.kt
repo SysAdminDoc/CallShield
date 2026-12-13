@@ -358,6 +358,58 @@ class CallTimeLimitTest {
         assertTrue(activity.isFinishing)
     }
 
+    /**
+     * #64: dialing while a call is still up puts that call on hold. With a
+     * second call ringing the limited call isn't ended, so the dialer stays shut.
+     */
+    @Test
+    fun `Call instead leaves the dialer shut while a second call rings`() {
+        answer(STRANGER)
+        calls.state = TelephonyManager.CALL_STATE_RINGING
+        ShadowToast.reset()
+
+        val activity = callInstead()
+
+        assertEquals(0, calls.endCalls)
+        assertNull(shadowOf(activity).nextStartedActivity)
+        assertEquals("it says why", context.getString(R.string.call_time_limit_hang_up_first), ShadowToast.getTextOfLatestToast())
+        assertTrue(activity.isFinishing)
+    }
+
+    /** #64: a hang-up that didn't go through leaves the call up, so the dialer stays shut. */
+    @Test
+    fun `Call instead leaves the dialer shut when the call can't be ended`() {
+        calls.endResult = false
+        answer(STRANGER)
+        ShadowToast.reset()
+
+        val activity = callInstead()
+
+        assertEquals(1, calls.endCalls)
+        assertNull(shadowOf(activity).nextStartedActivity)
+        assertEquals("it says why", context.getString(R.string.call_time_limit_hang_up_first), ShadowToast.getTextOfLatestToast())
+    }
+
+    @Test
+    fun `Call instead after the call already ended just opens the dialer`() {
+        calls.state = TelephonyManager.CALL_STATE_IDLE
+
+        val activity = callInstead()
+
+        assertEquals(0, calls.endCalls)
+        assertEquals(Intent.ACTION_DIAL, shadowOf(activity).nextStartedActivity.action)
+    }
+
+    @Test
+    fun `Call instead with no limited call on the line leaves the dialer shut`() {
+        calls.state = TelephonyManager.CALL_STATE_OFFHOOK
+
+        val activity = callInstead()
+
+        assertEquals("a call it doesn't know isn't ended", 0, calls.endCalls)
+        assertNull(shadowOf(activity).nextStartedActivity)
+    }
+
     @Test
     fun `the allow list counts as known even without Contacts access`() {
         val fixture = IsolatedRepositoryFixture(context)
@@ -377,6 +429,14 @@ class CallTimeLimitTest {
         assertTrue(CallTimeLimit.onPhoneState(context, TelephonyManager.EXTRA_STATE_OFFHOOK, number))
         runBlocking { CallTimeLimit.arm(context) }
     }
+
+    private fun callInstead(): CallInsteadActivity =
+        Robolectric
+            .buildActivity(
+                CallInsteadActivity::class.java,
+                Intent(context, CallInsteadActivity::class.java).putExtra(CallInsteadActivity.EXTRA_NUMBER, "+15551234567"),
+            ).create()
+            .get()
 
     private fun hangUpByUser() {
         CallTimeLimit.onPhoneState(context, TelephonyManager.EXTRA_STATE_IDLE, null)

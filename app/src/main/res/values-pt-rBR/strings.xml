@@ -1843,6 +1843,7 @@
     <string name="call_time_limit_extended">Chamada estendida por 5 minutos</string>
     <string name="call_time_limit_ended_text">O CallShield desligou porque a chamada atingiu o limite de tempo.</string>
     <string name="call_time_limit_not_ended_text">A chamada atingiu o limite de tempo, mas o CallShield não conseguiu desligar. Permita Telefone para o CallShield em Informações do app.</string>
+    <string name="call_time_limit_hang_up_first">Desligue esta chamada primeiro.</string>
     <string name="notif_outgoing_held_title">Chamada para %1$s barrada</string>
     <string name="notif_outgoing_held_big_text">%1$s Toque em Ligar mesmo assim se você pretendia ligar para ele.</string>
     <string name="notif_outgoing_call_anyway">Ligar mesmo assim</string>
