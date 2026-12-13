@@ -84,7 +84,8 @@ class SpeakerInCallService : InCallService() {
 
     override fun onCallAdded(call: Call) {
         if (call.details.callDirection != Call.Details.DIRECTION_INCOMING) return
-        val number = call.details.handle?.schemeSpecificPart.orEmpty()
+        val handle = call.details.handle
+        val number = handle?.schemeSpecificPart.orEmpty()
         val app = applicationContext
         knownCallers[call] =
             scope.async {
