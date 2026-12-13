@@ -718,7 +718,8 @@
     <string name="settings_senior_flash">Flash the light</string>
     <string name="settings_senior_flash_desc">Blinks the camera light while the phone rings and with each reminder. If another app is using the light, it\'s left alone.</string>
     <string name="settings_senior_flash_notifications">Android flash notifications</string>
-    <string name="settings_senior_flash_notifications_where">Flashes the screen or light for every notification. It\'s in Accessibility settings.</string>
+    <string name="settings_senior_flash_notifications_where">Android\'s own setting, not CallShield\'s. It flashes the screen or light for every notification. Flash the light above works on its own and needs no accessibility service.</string>
+    <string name="settings_senior_flash_notifications_find">Look for Flash notifications here.</string>
     <string name="settings_senior_missed_call_reminders">Remind about missed calls</string>
     <string name="settings_senior_missed_call_reminders_desc">After a missed call from a contact or a number on your allow list, the phone chimes again until the notice is tapped or swiped away or the phone is unlocked. Reminders stop after an hour.</string>
     <string name="settings_senior_reminder_every">Remind every</string>

@@ -1,0 +1,185 @@
+package com.sysadmindoc.callshield.ui.screens.settings
+
+import android.app.Application
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.content.pm.ResolveInfo
+import android.os.Looper
+import android.provider.Settings
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isToggleable
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.lifecycle.ViewModelStore
+import androidx.test.core.app.ApplicationProvider
+import androidx.work.Configuration
+import androidx.work.testing.SynchronousExecutor
+import androidx.work.testing.WorkManagerTestInitHelper
+import com.sysadmindoc.callshield.R
+import com.sysadmindoc.callshield.data.IsolatedRepositoryFixture
+import com.sysadmindoc.callshield.data.SeniorCareSettings
+import com.sysadmindoc.callshield.data.repository.SpamRepositoryAdapter
+import com.sysadmindoc.callshield.domain.usecase.ExportLogsUseCase
+import com.sysadmindoc.callshield.domain.usecase.ManageBlocklistUseCase
+import com.sysadmindoc.callshield.domain.usecase.SyncDatabaseUseCase
+import com.sysadmindoc.callshield.ui.MainViewModel
+import com.sysadmindoc.callshield.ui.theme.CallShieldTheme
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowToast
+
+/** The Senior care card's own controls, as someone setting it up taps them. */
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class, sdk = [34], qualifiers = "en-rUS-w411dp-h891dp")
+class SeniorCareControlsTest {
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    private val application: Application get() = context as Application
+    private lateinit var fixture: IsolatedRepositoryFixture
+    private lateinit var viewModel: MainViewModel
+
+    @Before
+    fun setUp() {
+        WorkManagerTestInitHelper.initializeTestWorkManager(
+            context,
+            Configuration.Builder().setExecutor(SynchronousExecutor()).build(),
+        )
+        fixture = IsolatedRepositoryFixture(context)
+        await { fixture.repository.setSeniorCareEnabled(true) }
+        val adapter = SpamRepositoryAdapter(fixture.repository)
+        viewModel =
+            MainViewModel(
+                appContext = context,
+                repo = fixture.repository,
+                syncDatabase = SyncDatabaseUseCase(adapter),
+                manageBlocklist = ManageBlocklistUseCase(adapter),
+                exportLogs = ExportLogsUseCase(context),
+            )
+        shadowOf(Looper.getMainLooper()).idle()
+    }
+
+    @After
+    fun tearDown() {
+        shadowOf(application).checkActivities(false)
+        ViewModelStore().apply { put("viewModel", viewModel) }.clear()
+        shadowOf(Looper.getMainLooper()).idle()
+        fixture.close()
+    }
+
+    @Test
+    fun `Android flash notifications opens Android's own page where the phone has one`() {
+        // #58: the row opened the top of Accessibility, where CallShield isn't
+        // listed and the flash setting is one row among many.
+        show()
+        resolves(FLASH_NOTIFICATIONS_ACTION)
+        resolves(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+        shadowOf(application).checkActivities(true)
+        forgetStartedActivities()
+
+        flashNotificationsRow().performScrollTo().performClick()
+
+        assertEquals(FLASH_NOTIFICATIONS_ACTION, shadowOf(application).nextStartedActivity?.action)
+    }
+
+    @Test
+    fun `without that page it opens Accessibility and says where to look`() {
+        show()
+        resolves(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+        shadowOf(application).checkActivities(true)
+        forgetStartedActivities()
+
+        flashNotificationsRow().performScrollTo().performClick()
+
+        assertEquals(Settings.ACTION_ACCESSIBILITY_SETTINGS, shadowOf(application).nextStartedActivity?.action)
+        assertEquals("Look for Flash notifications here.", ShadowToast.getTextOfLatestToast())
+    }
+
+    private fun show() {
+        composeRule.setContent {
+            CallShieldTheme {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    SeniorCareSettings(
+                        viewModel = viewModel,
+                        notificationAccessGranted = true,
+                        notificationsGranted = true,
+                        onEnableNotifications = {},
+                    )
+                }
+            }
+        }
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodes(hasText(HIDE) and isToggleable()).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    private fun flashNotificationsRow() = composeRule.onNode(hasText(context.getString(R.string.settings_senior_flash_notifications)))
+
+    private fun resolves(action: String) {
+        shadowOf(context.packageManager).addResolveInfoForIntent(
+            Intent(action),
+            ResolveInfo().apply {
+                activityInfo =
+                    ActivityInfo().apply {
+                        packageName = "com.android.settings"
+                        name = "com.android.settings.SubSettings"
+                    }
+            },
+        )
+    }
+
+    private fun forgetStartedActivities() {
+        while (shadowOf(application).nextStartedActivity != null) Unit
+    }
+
+    private fun settings(): SeniorCareSettings = await { fixture.repository.seniorCare.first() }
+
+    private fun awaitSettings(condition: (SeniorCareSettings) -> Boolean) {
+        val deadline = System.currentTimeMillis() + TIMEOUT_MS
+        while (!condition(settings())) {
+            check(System.currentTimeMillis() < deadline) { "Senior care never got there: ${settings()}" }
+            composeRule.waitForIdle()
+        }
+    }
+
+    /** Off the main thread, with the main looper kept moving (ProtectionHoldTest.await). */
+    private fun <T> await(block: suspend () -> T): T {
+        val result = CoroutineScope(Dispatchers.IO).async { block() }
+        val deadline = System.currentTimeMillis() + TIMEOUT_MS
+        while (!result.isCompleted) {
+            if (System.currentTimeMillis() >= deadline) {
+                result.cancel()
+                error("The store didn't answer")
+            }
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(5)
+        }
+        return runBlocking { result.await() }
+    }
+
+    private companion object {
+        const val HIDE = "Hide block buttons"
+        const val FLASH_NOTIFICATIONS_ACTION = "android.settings.FLASH_NOTIFICATIONS_SETTINGS"
+        const val TIMEOUT_MS = 20_000L
+    }
+}

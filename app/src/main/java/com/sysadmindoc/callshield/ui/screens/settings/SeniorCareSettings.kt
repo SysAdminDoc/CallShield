@@ -10,6 +10,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.PhoneMissed
@@ -112,14 +113,14 @@ internal fun SeniorCareSettings(
             aids.hideBlockButtons,
         ) { on -> if (on) update { it.copy(hideBlockButtons = true) } else pinGuard { update { it.copy(hideBlockButtons = false) } } }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            // Android's own screen and camera flash for notifications lives under
-            // Accessibility, with no public action that opens it directly.
+            // Android's own screen and camera flash for notifications, which came
+            // with Android 14; older phones don't have it, so the row stays away.
             SettingsLinkRow(
                 title = stringResource(R.string.settings_senior_flash_notifications),
                 value = stringResource(R.string.settings_senior_flash_notifications_where),
                 icon = Icons.Default.Accessibility,
                 stackValue = true,
-            ) { context.startActivitySafely(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+            ) { context.openFlashNotifications() }
         }
         GradientDivider()
         ReminderControls(
@@ -311,6 +312,21 @@ private fun SeniorAccessRow(
 private fun Context.openSeniorAccess(action: String) {
     startActivitySafely(Intent(action))
 }
+
+/**
+ * #58: Android's own flash notifications page. Android 16 opens it by an action
+ * of its own (FlashNotificationsActivity in AOSP Settings, with no constant in
+ * the SDK); Android 14 and 15 keep it inside Accessibility with no action that
+ * reaches it, so there Accessibility opens with a toast that says what to look for.
+ */
+private fun Context.openFlashNotifications() {
+    if (startActivitySafely(Intent(ACTION_FLASH_NOTIFICATIONS_SETTINGS), onFailure = {})) return
+    if (startActivitySafely(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))) {
+        Toast.makeText(this, getString(R.string.settings_senior_flash_notifications_find), Toast.LENGTH_LONG).show()
+    }
+}
+
+private const val ACTION_FLASH_NOTIFICATIONS_SETTINGS = "android.settings.FLASH_NOTIFICATIONS_SETTINGS"
 
 /** The access senior care's aids lean on, read again each time Settings comes back to the front. */
 private data class SeniorAccess(

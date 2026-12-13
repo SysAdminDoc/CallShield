@@ -689,7 +689,8 @@
     <string name="settings_senior_flash">Piscar a luz</string>
     <string name="settings_senior_flash_desc">Pisca a luz da câmera enquanto o telefone toca e a cada lembrete. Se outro app estiver usando a luz, ela fica como está.</string>
     <string name="settings_senior_flash_notifications">Notificações com flash do Android</string>
-    <string name="settings_senior_flash_notifications_where">Pisca a tela ou a luz a cada notificação. Fica nas configurações de Acessibilidade.</string>
+    <string name="settings_senior_flash_notifications_where">É uma configuração do próprio Android, não do CallShield. Pisca a tela ou a luz a cada notificação. “Piscar a luz”, mais acima, funciona sozinho e não precisa de nenhum serviço de acessibilidade.</string>
+    <string name="settings_senior_flash_notifications_find">Procure Notificações com flash aqui.</string>
     <string name="settings_senior_missed_call_reminders">Lembrar de chamadas perdidas</string>
     <string name="settings_senior_missed_call_reminders_desc">Depois de uma chamada perdida de um contato ou de um número da sua lista de permitidos, o telefone repete um aviso sonoro até você tocar na notificação, deslizá-la para o lado ou desbloquear o telefone. Os lembretes param depois de uma hora.</string>
     <string name="settings_senior_reminder_every">Lembrar a cada</string>

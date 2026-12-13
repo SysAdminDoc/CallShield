@@ -689,7 +689,8 @@
     <string name="settings_senior_flash">Hacer parpadear la luz</string>
     <string name="settings_senior_flash_desc">Hace parpadear la luz de la cámara mientras suena el teléfono y con cada recordatorio. Si otra app está usando la luz, no la toca.</string>
     <string name="settings_senior_flash_notifications">Notificaciones con flash de Android</string>
-    <string name="settings_senior_flash_notifications_where">Hace destellar la pantalla o la luz con cada notificación. Está en los ajustes de Accesibilidad.</string>
+    <string name="settings_senior_flash_notifications_where">Es un ajuste del propio Android, no de CallShield. Hace destellar la pantalla o la luz con cada notificación. “Hacer parpadear la luz”, más arriba, funciona por sí solo y no necesita ningún servicio de accesibilidad.</string>
+    <string name="settings_senior_flash_notifications_find">Busca Notificaciones con flash aquí.</string>
     <string name="settings_senior_missed_call_reminders">Recordar las llamadas perdidas</string>
     <string name="settings_senior_missed_call_reminders_desc">Después de una llamada perdida de un contacto o de un número de tu lista de permitidos, el teléfono vuelve a sonar hasta que tocas o deslizas el aviso, o desbloqueas el teléfono. Los recordatorios se detienen después de una hora.</string>
     <string name="settings_senior_reminder_every">Recordar cada</string>
