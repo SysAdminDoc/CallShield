@@ -110,6 +110,7 @@
     <string name="profile_applied">Protection level updated</string>
     <string name="profile_failed">Couldn\'t change the protection level</string>
     <string name="profile_custom_description">Custom settings are active. Choose a level to change these controls together.</string>
+    <string name="dashboard_profile_pin_note">A PIN is set. A level that turns protection down asks for it first.</string>
     <string name="onboarding_profile_title">How strict?</string>
     <string name="onboarding_profile_body">Choose how CallShield handles calls and risky texts. Change this anytime in Settings.</string>
     <string name="onboarding_profile_recommended">Recommended</string>

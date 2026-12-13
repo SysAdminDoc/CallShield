@@ -160,6 +160,7 @@ fun DashboardScreen(
     val lastSync by viewModel.lastSyncTimestamp.collectAsStateWithLifecycle()
     val lastSyncSource by viewModel.lastSyncSource.collectAsStateWithLifecycle()
     val activeProfile by viewModel.activeProfile.collectAsStateWithLifecycle()
+    val settingsPinSet by viewModel.settingsPinSet.collectAsStateWithLifecycle()
     val currentProfileSettings =
         BlockingProfiles.Settings(
             blockCalls = blockCallsEnabled,
@@ -205,13 +206,20 @@ fun DashboardScreen(
         }
     }
 
-    // Undo only puts back what was there, so it never asks for the PIN.
+    // Undo only puts back what was there, so it never asks for the PIN. A level
+    // that turns protection down is judged against the saved switches, not the
+    // ones on screen: those start as the Recommended defaults until the saved
+    // ones load, and a tap in that moment skipped the PIN (#66).
     fun selectProfile(profile: BlockingProfiles.Profile) {
         if (profileApplying) return
-        if (BlockingProfiles.weakens(currentProfileSettings, profile.settings)) {
-            pinGuard { applyProfileNow(profile) }
-        } else {
-            applyProfileNow(profile)
+        profileScope.launch {
+            val weakens = viewModel.profileWeakens(profile)
+            if (profileApplying) return@launch
+            if (weakens) {
+                pinGuard { applyProfileNow(profile) }
+            } else {
+                applyProfileNow(profile)
+            }
         }
     }
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -738,6 +746,14 @@ fun DashboardScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = CatSubtext,
                 )
+                if (settingsPinSet == true) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = stringResource(R.string.dashboard_profile_pin_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = CatSubtext,
+                    )
+                }
                 if (contactsOnly && !contactsGranted) {
                     Spacer(Modifier.height(12.dp))
                     ContactsOnlyPausedNote(onAllow = allowContacts)

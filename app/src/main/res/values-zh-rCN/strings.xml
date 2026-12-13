@@ -87,6 +87,7 @@
     <string name="profile_applied">防护级别已更新</string>
     <string name="profile_failed">无法更改防护级别</string>
     <string name="profile_custom_description">当前使用自定义设置。选择防护级别可同时更改这些选项。</string>
+    <string name="dashboard_profile_pin_note">已设置 PIN 码。降低保护的等级会先要求输入 PIN 码。</string>
     <string name="onboarding_profile_title">拦截强度</string>
     <string name="onboarding_profile_body">选择来电和可疑短信的处理方式。之后可随时在设置中更改。</string>
     <string name="onboarding_profile_recommended">推荐</string>

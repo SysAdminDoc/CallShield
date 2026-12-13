@@ -107,6 +107,7 @@
     <string name="profile_applied">Nível de proteção atualizado</string>
     <string name="profile_failed">Não foi possível alterar o nível de proteção</string>
     <string name="profile_custom_description">As configurações personalizadas estão ativas. Escolha um nível para alterar esses controles de uma vez.</string>
+    <string name="dashboard_profile_pin_note">Há um PIN definido. Um nível que reduz a proteção pede o PIN antes.</string>
     <string name="onboarding_profile_title">Qual o rigor?</string>
     <string name="onboarding_profile_body">Escolha como o CallShield trata chamadas e SMS arriscados. Você pode mudar isso quando quiser nas Configurações.</string>
     <string name="onboarding_profile_recommended">Recomendado</string>

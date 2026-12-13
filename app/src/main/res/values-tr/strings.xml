@@ -779,6 +779,7 @@
     <string name="profile_applied">Koruma düzeyi güncellendi</string>
     <string name="profile_failed">Koruma düzeyi değiştirilemedi</string>
     <string name="profile_custom_description">Özel ayarlar etkin. Bu kontrolleri birlikte değiştirmek için bir düzey seçin.</string>
+    <string name="dashboard_profile_pin_note">PIN ayarlı. Korumayı düşüren bir seviye önce PIN\'i sorar.</string>
     <string name="onboarding_profile_title">Ne kadar sıkı?</string>
     <string name="onboarding_profile_body">CallShield\'in aramaları ve riskli mesajları nasıl ele alacağını seçin. Bunu Ayarlar\'dan istediğiniz zaman değiştirebilirsiniz.</string>
     <string name="onboarding_profile_recommended">Önerilen</string>

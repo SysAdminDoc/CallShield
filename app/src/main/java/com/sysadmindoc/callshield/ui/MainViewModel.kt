@@ -1871,6 +1871,30 @@ class MainViewModel
             announceHold(BlockingProfiles.restore(appContext, snapshot))
         }
 
+        /**
+         * Whether [profile] turns a control off, judged against what's saved
+         * rather than what a screen shows (#66). Unreadable counts as yes, so
+         * the PIN is asked rather than skipped.
+         */
+        suspend fun profileWeakens(profile: BlockingProfiles.Profile): Boolean =
+            try {
+                val saved =
+                    BlockingProfiles.Settings(
+                        blockCalls = repo.blockCallsEnabled.first(),
+                        analyzeSms = repo.blockSmsEnabled.first(),
+                        blockHidden = repo.blockUnknownEnabled.first(),
+                        aggressive = repo.aggressiveModeEnabled.first(),
+                        quietHours = repo.timeBlockEnabled.first(),
+                        contactsOnly = repo.contactsOnlyEnabled.first(),
+                    )
+                BlockingProfiles.weakens(saved, profile.settings)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Couldn't read the saved protection switches", e)
+                true
+            }
+
         // Anonymous community contribution
         private val _contributeResult = MutableStateFlow<StatusMessage?>(null)
         val contributeResult: StateFlow<StatusMessage?> = _contributeResult
