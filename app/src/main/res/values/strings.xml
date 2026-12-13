@@ -728,7 +728,7 @@
         <item quantity="other">%d minutes</item>
     </plurals>
     <string name="settings_senior_spoken_reminder">Say the reminder out loud</string>
-    <string name="settings_senior_spoken_reminder_desc">Each chime also says who called.</string>
+    <string name="settings_senior_spoken_reminder_desc">Each chime also says who called. A number with no name is read as its last four digits.</string>
     <string name="settings_senior_notifications_note">Reminders show up as notifications.</string>
     <string name="settings_senior_exact_alarms">Alarms and reminders</string>
     <string name="settings_senior_exact_alarms_note">Keeps reminders on time while the phone sits idle. Without it, Android can hold them back by several minutes.</string>
@@ -741,6 +741,7 @@
     <string name="senior_say_possible_spam">Possible spam call</string>
     <string name="senior_say_unknown_caller">Unknown caller</string>
     <string name="senior_say_missed_call">You missed a call from %1$s</string>
+    <string name="senior_say_missed_call_ending">You missed a call from a number ending in %1$s</string>
     <string name="senior_missed_call_title">Missed call from %1$s</string>
     <string name="senior_missed_call_text">Tap to call back.</string>
     <string name="settings_appearance">Appearance</string>

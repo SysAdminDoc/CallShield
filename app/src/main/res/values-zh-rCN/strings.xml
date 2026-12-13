@@ -523,7 +523,7 @@
         <item quantity="other">%d 分钟</item>
     </plurals>
     <string name="settings_senior_spoken_reminder">语音播报提醒</string>
-    <string name="settings_senior_spoken_reminder_desc">每次提示音后还会说出是谁打来的。</string>
+    <string name="settings_senior_spoken_reminder_desc">每次提示音后还会说出是谁打来的。没有名字的号码会读出最后四位数字。</string>
     <string name="settings_senior_notifications_note">提醒会以通知的形式显示。</string>
     <string name="settings_senior_exact_alarms">闹钟和提醒</string>
     <string name="settings_senior_exact_alarms_note">让手机闲置时提醒也能准时发出。没有此权限，Android 可能会把提醒推迟几分钟。</string>
@@ -536,6 +536,7 @@
     <string name="senior_say_possible_spam">疑似垃圾来电</string>
     <string name="senior_say_unknown_caller">未知来电</string>
     <string name="senior_say_missed_call">你错过了 %1$s 的来电</string>
+    <string name="senior_say_missed_call_ending">你错过了一个尾号为 %1$s 的来电</string>
     <string name="senior_missed_call_title">%1$s 的未接来电</string>
     <string name="senior_missed_call_text">点按即可回拨。</string>
     <string name="settings_appearance">外观</string>

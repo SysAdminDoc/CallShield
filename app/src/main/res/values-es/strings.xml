@@ -699,7 +699,7 @@
         <item quantity="other">%d minutos</item>
     </plurals>
     <string name="settings_senior_spoken_reminder">Decir el recordatorio en voz alta</string>
-    <string name="settings_senior_spoken_reminder_desc">Con cada aviso también dice quién llamó.</string>
+    <string name="settings_senior_spoken_reminder_desc">Con cada aviso también dice quién llamó. Si el número no tiene nombre, dice sus cuatro últimas cifras.</string>
     <string name="settings_senior_notifications_note">Los recordatorios aparecen como notificaciones.</string>
     <string name="settings_senior_exact_alarms">Alarmas y recordatorios</string>
     <string name="settings_senior_exact_alarms_note">Hace que los recordatorios lleguen a tiempo aunque el teléfono esté en reposo. Sin este acceso, Android puede retrasarlos varios minutos.</string>
@@ -712,6 +712,7 @@
     <string name="senior_say_possible_spam">Posible llamada de spam</string>
     <string name="senior_say_unknown_caller">Número desconocido</string>
     <string name="senior_say_missed_call">Tienes una llamada perdida de %1$s</string>
+    <string name="senior_say_missed_call_ending">Tienes una llamada perdida de un número que termina en %1$s</string>
     <string name="senior_missed_call_title">Llamada perdida de %1$s</string>
     <string name="senior_missed_call_text">Toca para devolver la llamada.</string>
     <string name="settings_appearance">Apariencia</string>

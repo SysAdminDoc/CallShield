@@ -62,6 +62,16 @@ class ReminderBookTest {
     }
 
     @Test
+    fun `a caller with no name is spoken as the last four digits, never the whole number`() {
+        // #70: "a number ending in 45 89".
+        assertEquals("45 89", ReminderBook.spokenEnding("+1 (555) 123-4589", "+15551234589"))
+        assertNull(ReminderBook.spokenEnding("Daughter", "+15551234589"))
+        assertNull(ReminderBook.spokenEnding("Dr. Lee 2", "+15551234589"))
+        // Too short to cut: a service code is read as it is.
+        assertNull(ReminderBook.spokenEnding("611", "611"))
+    }
+
+    @Test
     fun `only new, recent missed calls from a known number count`() {
         val now = start + 10 * minute
         val rows =

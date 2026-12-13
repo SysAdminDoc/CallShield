@@ -16,6 +16,7 @@ internal object ReminderBook {
     const val MAX_CALLS = 5
     const val MINUTE_MS = 60_000L
     private const val MATCH_DIGITS = 10
+    private const val SPOKEN_DIGITS = 4
     private val FIELD = Char(0x1F)
     private val RECORD = Char(0x1E)
 
@@ -51,6 +52,21 @@ internal object ReminderBook {
     }
 
     fun notificationId(number: String): Int = ("senior-missed:" + digits(number)).hashCode() and Int.MAX_VALUE
+
+    /**
+     * How the spoken reminder names a caller with no name (#70), whose [name] is
+     * only the number written out: its last four digits in two pairs, "45 89",
+     * never the whole number. Null for a real name, or a number too short to cut.
+     */
+    fun spokenEnding(
+        name: String,
+        number: String,
+    ): String? {
+        if (name.any { it.isLetter() } || name.none { it.isDigit() }) return null
+        val last = number.filter { it in '0'..'9' }.takeLast(SPOKEN_DIGITS)
+        if (last.length < SPOKEN_DIGITS) return null
+        return last.take(2) + " " + last.drop(2)
+    }
 
     fun encode(calls: List<MissedCall>): String =
         calls.joinToString(RECORD.toString()) { call ->

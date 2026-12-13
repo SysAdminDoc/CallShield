@@ -699,7 +699,7 @@
         <item quantity="other">%d minutos</item>
     </plurals>
     <string name="settings_senior_spoken_reminder">Falar o lembrete em voz alta</string>
-    <string name="settings_senior_spoken_reminder_desc">A cada aviso, também diz quem ligou.</string>
+    <string name="settings_senior_spoken_reminder_desc">A cada aviso, também diz quem ligou. Um número sem nome é lido pelos quatro últimos dígitos.</string>
     <string name="settings_senior_notifications_note">Os lembretes aparecem como notificações.</string>
     <string name="settings_senior_exact_alarms">Alarmes e lembretes</string>
     <string name="settings_senior_exact_alarms_note">Mantém os lembretes no horário mesmo com o telefone parado. Sem esse acesso, o Android pode atrasá-los em vários minutos.</string>
@@ -712,6 +712,7 @@
     <string name="senior_say_possible_spam">Possível ligação de spam</string>
     <string name="senior_say_unknown_caller">Número desconhecido</string>
     <string name="senior_say_missed_call">Você perdeu uma ligação de %1$s</string>
+    <string name="senior_say_missed_call_ending">Você perdeu uma ligação de um número terminado em %1$s</string>
     <string name="senior_missed_call_title">Chamada perdida de %1$s</string>
     <string name="senior_missed_call_text">Toque para ligar de volta.</string>
     <string name="settings_appearance">Aparência</string>

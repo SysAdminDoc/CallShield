@@ -333,8 +333,10 @@ internal object ReminderAlert {
                 return
             }
             chime(context)
+            // The speech engine starts up during the chime, so the words follow it closely.
+            val voice = if (settings.speakReminder) TtsSpeaker(context).also { speaker = it } else null
             main.postDelayed({
-                if (settings.speakReminder && !once.get()) speaker = speak(context, calls, finish) else finish()
+                if (voice != null && !once.get()) voice.speak(spokenText(context, calls), finish) else finish()
             }, CHIME_MS)
         } catch (e: RuntimeException) {
             Log.w(TAG, "The reminder alert failed", e)
@@ -354,17 +356,19 @@ internal object ReminderAlert {
         }
     }
 
-    private fun speak(
+    /** "You missed a call from Daughter", or for a number with no name, only how it ends (#70). */
+    internal fun spokenText(
         context: Context,
         calls: List<MissedCall>,
-        finish: () -> Unit,
-    ): TtsSpeaker {
-        val text =
-            calls.joinToString(" ") { call ->
-                // A number shown wrapped in direction marks is read without them.
-                val name = call.name.filterNot { Character.getType(it) == Character.FORMAT.toInt() }
+    ): String =
+        calls.joinToString(" ") { call ->
+            // A number shown wrapped in direction marks is read without them.
+            val name = call.name.filterNot { Character.getType(it) == Character.FORMAT.toInt() }
+            val ending = ReminderBook.spokenEnding(name, call.number)
+            if (ending != null) {
+                context.getString(R.string.senior_say_missed_call_ending, ending)
+            } else {
                 context.getString(R.string.senior_say_missed_call, name)
             }
-        return TtsSpeaker(context).also { it.speak(text, finish) }
-    }
+        }
 }

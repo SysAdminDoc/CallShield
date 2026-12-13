@@ -1410,7 +1410,7 @@
         <item quantity="other">%d dakika</item>
     </plurals>
     <string name="settings_senior_spoken_reminder">Hatırlatıcıyı sesli söyle</string>
-    <string name="settings_senior_spoken_reminder_desc">Her sesli uyarıda kimin aradığını da söyler.</string>
+    <string name="settings_senior_spoken_reminder_desc">Her sesli uyarıda kimin aradığını da söyler. Adı olmayan bir numaranın son dört hanesini okur.</string>
     <string name="settings_senior_notifications_note">Hatırlatıcılar bildirim olarak görünür.</string>
     <string name="settings_senior_exact_alarms">Alarmlar ve hatırlatıcılar</string>
     <string name="settings_senior_exact_alarms_note">Telefon boşta beklerken hatırlatıcıların zamanında gelmesini sağlar. Bu izin olmadan Android onları birkaç dakika geciktirebilir.</string>
@@ -1423,6 +1423,7 @@
     <string name="senior_say_possible_spam">Olası spam araması</string>
     <string name="senior_say_unknown_caller">Bilinmeyen arayan</string>
     <string name="senior_say_missed_call">%1$s sizi aradı, aramayı kaçırdınız</string>
+    <string name="senior_say_missed_call_ending">Sonu %1$s ile biten bir numara sizi aradı, aramayı kaçırdınız</string>
     <string name="senior_missed_call_title">Cevapsız arama: %1$s</string>
     <string name="senior_missed_call_text">Geri aramak için dokunun.</string>
     <string name="settings_appearance">Görünüm</string>
