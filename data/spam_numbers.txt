@@ -1,4 +1,4 @@
-# CallShield spam numbers, database version 70 (updated 2026-12-06)
+# CallShield spam numbers, database version 71 (updated 2026-12-13)
 # One E.164 number per line. spam_numbers.txt.sig signs this file; data/README.md says how to check it.
 # Numbers come from US FCC and FTC complaint data and CallShield community reports.
 # Licence: MIT, with each source's terms in data/source-manifest.json.
@@ -20093,6 +20093,8 @@
 +15042089024
 +15042246410
 +15042260253
++15042290685
++15042290981
 +15042311420
 +15042324222
 +15042520944
@@ -43673,6 +43675,7 @@
 +18662581104
 +18662593883
 +18662610897
++18662631172
 +18662643217
 +18662648837
 +18662655133
@@ -45136,6 +45139,7 @@
 +18773531611
 +18773531707
 +18773532170
++18773548802
 +18773551278
 +18773568543
 +18773575474
@@ -45299,6 +45303,7 @@
 +18774950400
 +18774950477
 +18774951600
++18774960342
 +18774966612
 +18774979054
 +18774984746
