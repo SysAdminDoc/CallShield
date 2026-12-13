@@ -278,6 +278,31 @@ object CallTimeLimit {
         return hangUp(context)
     }
 
+    /**
+     * Rejects the call ringing from [number] when it's the only call (#59).
+     * endCall() rejects whatever rings, so it's only asked while the last
+     * ringing broadcast named this number and no call is up: with one up, the
+     * ringing call could be a second one nothing here tells apart.
+     */
+    internal fun endRingingCallFrom(
+        context: Context,
+        number: String,
+    ): Boolean {
+        val ringing =
+            synchronized(lock) {
+                val prefs = prefs(context)
+                if (readSession(context, prefs) != null) null else prefs.getString(KEY_RINGING_NUMBER, null)
+            }
+        if (!CallTimeLimitPolicy.sameNumber(ringing, number)) return false
+        if (callControl.callState(context) != TelephonyManager.CALL_STATE_RINGING) return false
+        return try {
+            callControl.endCall(context)
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "Couldn't end the blocked number's call", e)
+            false
+        }
+    }
+
     internal fun current(context: Context): Session? = synchronized(lock) { readSession(context, prefs(context)) }
 
     private fun hangUp(context: Context): Boolean {

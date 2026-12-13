@@ -51,7 +51,9 @@ class SpamActionReceiver : BroadcastReceiver() {
                         notificationManager.cancel(notifId)
                     }
                     suspend {
-                        repo.blockNumber(number, reportType, appContext.getString(R.string.desc_blocked_from_notification))
+                        if (repo.blockNumber(number, reportType, appContext.getString(R.string.desc_blocked_from_notification))) {
+                            BlockedCallEnder.afterBlock(appContext, number)
+                        }
                         CommunityContributor.contribute(appContext, repo.normalizeNumber(number), reportType, smsIndicators)
                     }
                 }
@@ -185,7 +187,9 @@ class SpamActionReceiver : BroadcastReceiver() {
             Toast.makeText(appContext, appContext.getString(R.string.feedback_blocked), Toast.LENGTH_SHORT).show()
             val repo = SpamRepository.getInstance(appContext)
             return {
-                repo.blockNumber(number, "spam", appContext.getString(R.string.desc_blocked_from_after_call_feedback))
+                if (repo.blockNumber(number, "spam", appContext.getString(R.string.desc_blocked_from_after_call_feedback))) {
+                    BlockedCallEnder.afterBlock(appContext, number)
+                }
                 CommunityContributor.contribute(appContext, repo.normalizeNumber(number), "spam")
             }
         }

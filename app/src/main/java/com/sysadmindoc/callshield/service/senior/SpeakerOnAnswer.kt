@@ -7,7 +7,11 @@ import android.os.Process
 import android.telecom.Call
 import android.telecom.CallAudioState
 import android.telecom.InCallService
+import android.telephony.TelephonyManager
 import android.util.Log
+import androidx.annotation.RequiresApi
+import com.sysadmindoc.callshield.data.EmergencyNumberFloor
+import com.sysadmindoc.callshield.service.LiveCalls
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -74,15 +78,29 @@ internal object SpeakerAccess {
  * Senior care's speaker on answer. Telecom binds this as a non-UI in-call
  * service once MANAGE_ONGOING_CALLS is allowed (see [SpeakerAccess]): the phone
  * app keeps its own call screen, and this only asks for the speaker route.
- * Callbacks arrive on the main thread, and every map here stays there.
+ * It also hands every call to [LiveCalls], which ends the call from a number
+ * the user blocks. Callbacks arrive on the main thread, and every map here
+ * stays there.
  */
 class SpeakerInCallService : InCallService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val knownCallers = mutableMapOf<Call, Deferred<Boolean>>()
     private val callbacks = mutableMapOf<Call, Call.Callback>()
     private val switched = mutableSetOf<Call>()
+    private val lines = mutableMapOf<Call, LiveCalls.Line>()
+
+    override fun onCreate() {
+        super.onCreate()
+        LiveCalls.connected(true)
+    }
 
     override fun onCallAdded(call: Call) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            TelecomLine(applicationContext, call).also {
+                lines[call] = it
+                LiveCalls.added(it)
+            }
+        }
         if (call.details.callDirection != Call.Details.DIRECTION_INCOMING) return
         val handle = call.details.handle
         val number = handle?.schemeSpecificPart.orEmpty()
@@ -107,12 +125,15 @@ class SpeakerInCallService : InCallService() {
     }
 
     override fun onCallRemoved(call: Call) {
+        lines.remove(call)?.let(LiveCalls::removed)
         callbacks.remove(call)?.let(call::unregisterCallback)
         knownCallers.remove(call)?.cancel()
         switched.remove(call)
     }
 
     override fun onDestroy() {
+        LiveCalls.connected(false)
+        lines.clear()
         scope.cancel()
         super.onDestroy()
     }
@@ -162,4 +183,39 @@ class SpeakerInCallService : InCallService() {
         const val TAG = "SpeakerOnAnswer"
         const val SETTLE_MS = 500L
     }
+}
+
+/** A Telecom call as [LiveCalls] sees it. Call.Details.getCallDirection needs Android 10. */
+@RequiresApi(Build.VERSION_CODES.Q)
+private class TelecomLine(
+    private val context: Context,
+    private val call: Call,
+) : LiveCalls.Line {
+    override val number: String
+        get() = call.details.handle?.schemeSpecificPart.orEmpty()
+
+    override val outgoing: Boolean
+        get() = call.details.callDirection == Call.Details.DIRECTION_OUTGOING
+
+    // Call.getState is deprecated for Details.getState, which needs Android 12.
+    @Suppress("DEPRECATION")
+    override val state: Int
+        get() = call.state
+
+    override val emergency: Boolean
+        get() {
+            val number = number
+            if (EmergencyNumberFloor.isProtected(number)) return true
+            return try {
+                context.getSystemService(TelephonyManager::class.java)?.isEmergencyNumber(number) == true
+            } catch (e: RuntimeException) {
+                // An unknown answer counts as an emergency number, so it's never hung up.
+                Log.w("TelecomLine", "Couldn't ask whether a number is an emergency number", e)
+                true
+            }
+        }
+
+    override fun reject() = call.reject(false, null)
+
+    override fun disconnect() = call.disconnect()
 }

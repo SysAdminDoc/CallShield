@@ -8,6 +8,7 @@ import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.os.Looper
+import android.telephony.TelephonyManager
 import androidx.test.core.app.ApplicationProvider
 import com.sysadmindoc.callshield.CallShieldApp
 import com.sysadmindoc.callshield.R
@@ -295,6 +296,60 @@ class SpamActionReceiverRobolectricTest {
             runBlocking { repository.unblockByNumber(number) }
             NotificationHelper.clearBlockedSummaryCount()
             nm.cancelAll()
+        }
+    }
+
+    /** #59: Block on an alert while that number's call rings ends the call, not only the next one. */
+    @Test
+    fun `Block from a notification ends the call ringing from that number`() {
+        val number = "+15554440004"
+        val phone = FakePhone()
+        CallTimeLimit.callControl = phone
+        // The broadcast carries the number as the network sent it.
+        CallTimeLimit.onPhoneState(context, TelephonyManager.EXTRA_STATE_RINGING, "5554440004")
+        val repository = SpamRepository.getInstance(context)
+        try {
+            receiveAndAwait(blockIntent(number))
+
+            assertEquals(1, phone.endCalls)
+        } finally {
+            CallTimeLimit.onPhoneState(context, TelephonyManager.EXTRA_STATE_IDLE, null)
+            CallTimeLimit.resetForTests()
+            runBlocking { repository.unblockByNumber(number) }
+        }
+    }
+
+    @Test
+    fun `Block from a notification never ends someone else's call`() {
+        val number = "+15554440005"
+        val phone = FakePhone()
+        CallTimeLimit.callControl = phone
+        CallTimeLimit.onPhoneState(context, TelephonyManager.EXTRA_STATE_RINGING, "+15554440006")
+        val repository = SpamRepository.getInstance(context)
+        try {
+            receiveAndAwait(blockIntent(number))
+
+            assertEquals(0, phone.endCalls)
+        } finally {
+            CallTimeLimit.onPhoneState(context, TelephonyManager.EXTRA_STATE_IDLE, null)
+            CallTimeLimit.resetForTests()
+            runBlocking { repository.unblockByNumber(number) }
+        }
+    }
+
+    private fun blockIntent(number: String): Intent =
+        Intent(context, SpamActionReceiver::class.java)
+            .setAction(NotificationHelper.ACTION_BLOCK)
+            .putExtra(NotificationHelper.EXTRA_NUMBER, number)
+
+    private class FakePhone : CallTimeLimit.CallControl {
+        var endCalls = 0
+
+        override fun callState(context: Context): Int = TelephonyManager.CALL_STATE_RINGING
+
+        override fun endCall(context: Context): Boolean {
+            endCalls++
+            return true
         }
     }
 

@@ -53,6 +53,7 @@ import com.sysadmindoc.callshield.data.CallerDisplayName
 import com.sysadmindoc.callshield.data.PhoneFormatter
 import com.sysadmindoc.callshield.data.SpamRepository
 import com.sysadmindoc.callshield.i18n.LanguageFileResourcesSlot
+import com.sysadmindoc.callshield.service.BlockedCallEnder
 import com.sysadmindoc.callshield.service.SpamActionReceiver
 import com.sysadmindoc.callshield.ui.theme.AppThemeMode
 import com.sysadmindoc.callshield.ui.theme.Black
@@ -178,9 +179,12 @@ class PostCallActivity : AppCompatActivity() {
         CallShieldApp.appScope.launch {
             if (!PostCallReportPolicy.canContribute(PostCallCallLogVerifier.hasRecentCall(app, number))) {
                 runCatching {
-                    SpamRepository
-                        .getInstance(app)
-                        .blockNumber(number, "spam", app.getString(R.string.desc_blocked_post_call_local))
+                    val blocked =
+                        SpamRepository
+                            .getInstance(app)
+                            .blockNumber(number, "spam", app.getString(R.string.desc_blocked_post_call_local))
+                    // A repeat call from the number may already be ringing.
+                    if (blocked) BlockedCallEnder.afterBlock(app, number)
                 }.onFailure { Log.w(TAG, "Local post-call block failed", it) }
             } else {
                 // A direct call, not a broadcast to SpamActionReceiver: Android 17

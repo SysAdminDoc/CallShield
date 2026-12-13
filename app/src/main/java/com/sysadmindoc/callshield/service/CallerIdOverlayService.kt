@@ -1380,6 +1380,7 @@ class CallerIdOverlayService : Service() {
             try {
                 val repository = SpamRepository.getInstance(appContext)
                 val undo = repository.blockNumberUndoable(number, "spam", description)
+                if (undo != null) BlockedCallEnder.afterBlock(appContext, number)
                 val normalized = repository.normalizeNumber(number)
                 val send: suspend () -> Unit = {
                     try {

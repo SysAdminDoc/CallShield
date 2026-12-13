@@ -102,6 +102,7 @@ import com.sysadmindoc.callshield.data.SpamRepository
 import com.sysadmindoc.callshield.data.areacodes.AreaCodeLookup
 import com.sysadmindoc.callshield.domain.model.BlockReasonCode
 import com.sysadmindoc.callshield.domain.model.SpamCheckResult
+import com.sysadmindoc.callshield.service.BlockedCallEnder
 import com.sysadmindoc.callshield.ui.MainViewModel
 import com.sysadmindoc.callshield.ui.ShowBlockButtonsButton
 import com.sysadmindoc.callshield.ui.areaCodeBlock
@@ -665,7 +666,9 @@ fun LookupScreen(viewModel: MainViewModel) {
                                                     withContext(Dispatchers.IO) {
                                                         // The description becomes the block's note, which Lookup and
                                                         // the block log show; see lookupBlockNote for what isn't one.
-                                                        repo.blockNumber(resultNumber, lookupResult.type.ifEmpty { "spam" }, lookupBlockNote(lookupResult))
+                                                        repo
+                                                            .blockNumber(resultNumber, lookupResult.type.ifEmpty { "spam" }, lookupBlockNote(lookupResult))
+                                                            .also { if (it) BlockedCallEnder.afterBlock(context, resultNumber) }
                                                     }
                                                 if (blocked) {
                                                     hapticConfirm(context)

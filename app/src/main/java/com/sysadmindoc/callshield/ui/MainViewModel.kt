@@ -76,6 +76,7 @@ import com.sysadmindoc.callshield.domain.usecase.ManageBlocklistUseCase
 import com.sysadmindoc.callshield.domain.usecase.SyncDatabaseUseCase
 import com.sysadmindoc.callshield.service.AnswerHangUpController
 import com.sysadmindoc.callshield.service.AppUpdateWorker
+import com.sysadmindoc.callshield.service.BlockedCallEnder
 import com.sysadmindoc.callshield.service.CallLogScanner
 import com.sysadmindoc.callshield.service.NotificationHelper
 import com.sysadmindoc.callshield.service.ProtectionHold
@@ -1086,6 +1087,8 @@ class MainViewModel
             }
             viewModelScope.launch(actionFailed) {
                 manageBlocklist.blockNumber(number, type, description)
+                // A permanent block always goes in (only an emergency number is refused, above).
+                BlockedCallEnder.afterBlock(appContext, number)
             }
         }
 
@@ -1121,7 +1124,9 @@ class MainViewModel
         ): Result<BlocklistRepository.DecisionSnapshot?> {
             val expiresAt = System.currentTimeMillis() + durationMillis.coerceAtLeast(0L)
             return try {
-                Result.success(repo.temporaryDecisionUndoable(number, allow, expiresAt, "spam", description))
+                val snapshot = repo.temporaryDecisionUndoable(number, allow, expiresAt, "spam", description)
+                if (!allow && snapshot != null) BlockedCallEnder.afterBlock(appContext, number)
+                Result.success(snapshot)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -1223,7 +1228,9 @@ class MainViewModel
                 return Result.success(null)
             }
             return try {
-                Result.success(repo.blockNumberUndoable(number, type, description))
+                val undo = repo.blockNumberUndoable(number, type, description)
+                if (undo != null) BlockedCallEnder.afterBlock(appContext, number)
+                Result.success(undo)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -2102,7 +2109,7 @@ class MainViewModel
             description: String,
         ): BlocklistRepository.BlockUndo? =
             try {
-                repo.blockNumberUndoable(number, type, description)
+                repo.blockNumberUndoable(number, type, description)?.also { BlockedCallEnder.afterBlock(appContext, number) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
