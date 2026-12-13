@@ -1402,6 +1402,7 @@
     <string name="settings_senior_call_volume_level">En düşük arama sesi</string>
     <string name="settings_senior_flash">Işığı yakıp söndür</string>
     <string name="settings_senior_flash_desc">Telefon çalarken ve her hatırlatıcıda kamera ışığını yakıp söndürür. Işığı başka bir uygulama kullanıyorsa ışığa dokunulmaz.</string>
+    <string name="settings_senior_flash_safety">Yanıp sönen ışığa duyarlı biri yakındaysa kapalı tutun.</string>
     <string name="settings_senior_flash_notifications">Android flaş bildirimleri</string>
     <string name="settings_senior_flash_notifications_where">Android\'in kendi ayarıdır, CallShield\'ın değil. Her bildirimde ekranı veya ışığı yakıp söndürür. Yukarıdaki “Işığı yakıp söndür” tek başına çalışır, erişilebilirlik hizmeti gerektirmez.</string>
     <string name="settings_senior_flash_notifications_find">Flaş bildirimlerini burada arayın.</string>

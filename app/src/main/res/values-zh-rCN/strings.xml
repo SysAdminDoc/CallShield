@@ -516,6 +516,7 @@
     <string name="settings_senior_call_volume_level">最低通话音量</string>
     <string name="settings_senior_flash">闪光灯提醒</string>
     <string name="settings_senior_flash_desc">手机响铃时和每次提醒时闪烁相机闪光灯。如果其他应用正在使用闪光灯，则不会去动它。</string>
+    <string name="settings_senior_flash_safety">如果身边有人对闪烁的光线敏感，请保持关闭。</string>
     <string name="settings_senior_flash_notifications">Android 闪光通知</string>
     <string name="settings_senior_flash_notifications_where">这是 Android 自带的设置，不属于 CallShield。每条通知都会让屏幕或闪光灯闪烁。上方的“闪光灯提醒”可单独使用，不需要任何无障碍服务。</string>
     <string name="settings_senior_flash_notifications_find">请在这里找到“闪光通知”。</string>

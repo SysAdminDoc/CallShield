@@ -105,6 +105,14 @@ internal fun SeniorCareSettings(
             Icons.Default.FlashlightOn,
             aids.flashAlerts,
         ) { on -> update { it.copy(flashAlerts = on) } }
+        // #53: the blink is once a second (TorchBlinker), under the rate photosensitivity
+        // guidance warns about, but some people react to any flashing light.
+        Text(
+            stringResource(R.string.settings_senior_flash_safety),
+            style = MaterialTheme.typography.labelSmall,
+            color = CatSubtext,
+            modifier = Modifier.padding(start = 4.dp, bottom = 4.dp),
+        )
         SpeakerControls(aids, access, update)
         CallVolumeControls(aids, update)
         SettingsToggle(

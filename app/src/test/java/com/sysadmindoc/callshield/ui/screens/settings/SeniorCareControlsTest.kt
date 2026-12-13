@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
@@ -151,6 +152,17 @@ class SeniorCareControlsTest {
 
         awaitSettings { it.callVolumePercent != SeniorCareSettings.DEFAULT_CALL_VOLUME_PERCENT }
         assertEquals(80, settings().callVolumePercent)
+    }
+
+    @Test
+    fun `Flash the light carries a note for people sensitive to flashing light`() {
+        // #53
+        show()
+
+        composeRule
+            .onNode(hasText(context.getString(R.string.settings_senior_flash_safety)))
+            .performScrollTo()
+            .assertIsDisplayed()
     }
 
     private fun show() {

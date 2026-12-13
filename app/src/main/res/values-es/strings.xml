@@ -691,6 +691,7 @@
     <string name="settings_senior_call_volume_level">Volumen mínimo de la llamada</string>
     <string name="settings_senior_flash">Hacer parpadear la luz</string>
     <string name="settings_senior_flash_desc">Hace parpadear la luz de la cámara mientras suena el teléfono y con cada recordatorio. Si otra app está usando la luz, no la toca.</string>
+    <string name="settings_senior_flash_safety">Déjalo desactivado si alguien cerca es sensible a las luces que parpadean.</string>
     <string name="settings_senior_flash_notifications">Notificaciones con flash de Android</string>
     <string name="settings_senior_flash_notifications_where">Es un ajuste del propio Android, no de CallShield. Hace destellar la pantalla o la luz con cada notificación. “Hacer parpadear la luz”, más arriba, funciona por sí solo y no necesita ningún servicio de accesibilidad.</string>
     <string name="settings_senior_flash_notifications_find">Busca Notificaciones con flash aquí.</string>
