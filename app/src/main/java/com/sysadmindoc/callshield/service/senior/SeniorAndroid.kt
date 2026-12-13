@@ -4,6 +4,8 @@ import android.app.NotificationManager
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioManager
+import android.media.audiofx.AudioEffect
+import android.media.audiofx.LoudnessEnhancer
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -12,15 +14,17 @@ import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice
 import android.util.Log
+import androidx.annotation.VisibleForTesting
 import java.util.Locale
 import java.util.UUID
 
 /**
  * How senior care's speech and chime play. The ringtone usage puts them on the
- * ring stream, which Android routes to the speaker and any connected headset
- * at once (the same as a ringtone), follows the ring volume, and mutes on
- * Silent and Vibrate. The speech content type tells them apart from a real
- * ringtone in [SystemRingAudio.ringtonePlaying].
+ * ring stream, routed the way Android routes a ringtone (the speaker plus the
+ * one headset Android picks: Bluetooth over wired unless the wired one went in
+ * last; the device choice is Android's, not ours), follows the ring volume,
+ * and mutes on Silent and Vibrate. The speech content type tells them apart
+ * from a real ringtone in [SystemRingAudio.ringtonePlaying].
  */
 internal object SeniorAudioAttributes {
     val speech: AudioAttributes =
@@ -127,6 +131,10 @@ internal class PrefsVolumeMemory(
  * Offline speech in the phone's language. It asks the engine for a voice that
  * needs no network and is installed; when the engine has none for the
  * language, the engine's own default for it speaks.
+ *
+ * The speech plays on the ring stream, the same as the ringtone it talks over,
+ * so no volume can lift one above the other (#67). It gets an audio session of
+ * its own with a loudness boost on it instead; the ringtone keeps its level.
  */
 internal class TtsSpeaker(
     context: Context,
@@ -138,6 +146,10 @@ internal class TtsSpeaker(
     private var failed = false
     private var released = false
     private var waiting: Pair<String, () -> Unit>? = null
+
+    /** The speech's own audio session and the boost on it; null speaks on the engine's own session. */
+    @VisibleForTesting
+    internal val boost: Pair<Int, LoudnessEnhancer>? = boostedSession(context)
     private val tts: TextToSpeech =
         TextToSpeech(context.applicationContext) { status -> main.post { onInit(status) } }
 
@@ -173,6 +185,11 @@ internal class TtsSpeaker(
             tts.shutdown()
         } catch (e: RuntimeException) {
             Log.w(TAG, "Couldn't shut speech down", e)
+        }
+        try {
+            boost?.second?.release()
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "Couldn't release the speech boost", e)
         }
     }
 
@@ -246,7 +263,11 @@ internal class TtsSpeaker(
     ) {
         val id = UUID.randomUUID().toString()
         done[id] = onDone
-        val params = Bundle().apply { putString(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, id) }
+        val params =
+            Bundle().apply {
+                putString(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, id)
+                boost?.let { (session, _) -> putInt(TextToSpeech.Engine.KEY_PARAM_SESSION_ID, session) }
+            }
         val result =
             try {
                 tts.speak(text, TextToSpeech.QUEUE_FLUSH, params, id)
@@ -269,5 +290,29 @@ internal class TtsSpeaker(
 
     private companion object {
         const val TAG = "TtsSpeaker"
+
+        /** About twice as loud to the ear; the effect's limiter keeps it from clipping. */
+        const val SPEECH_BOOST_MB = 1_000
+
+        /** A fresh audio session with the boost on it, or null to speak on the engine's own. */
+        fun boostedSession(context: Context): Pair<Int, LoudnessEnhancer>? {
+            var effect: LoudnessEnhancer? = null
+            return try {
+                val session = context.getSystemService(AudioManager::class.java)?.generateAudioSessionId() ?: AudioManager.ERROR
+                if (session <= 0) return null
+                effect = LoudnessEnhancer(session)
+                effect.setTargetGain(SPEECH_BOOST_MB)
+                if (effect.setEnabled(true) != AudioEffect.SUCCESS) {
+                    effect.release()
+                    null
+                } else {
+                    session to effect
+                }
+            } catch (e: RuntimeException) {
+                Log.w(TAG, "Speech plays without a loudness boost", e)
+                effect?.release()
+                null
+            }
+        }
     }
 }
