@@ -661,6 +661,9 @@
     <string name="call_time_limit_extended">通话已延长 5 分钟</string>
     <string name="call_time_limit_ended_text">通话已达到时长限制，CallShield 已挂断。</string>
     <string name="call_time_limit_not_ended_text">通话已达到时长限制，但 CallShield 无法挂断。请在应用信息中为 CallShield 允许“电话”权限。</string>
+    <plurals name="call_time_limit_card_countdown">
+        <item quantity="other">通话将在 %d 秒后结束</item>
+    </plurals>
     <string name="outgoing_ring_timeout_hung_up">无人接听，已挂断。</string>
     <string name="call_time_limit_hang_up_first">请先挂断这通电话。</string>
     <string name="notif_outgoing_held_title">已拦下拨往 %1$s 的电话</string>
@@ -746,6 +749,7 @@
     <string name="settings_call_time_limit_notifications_missing">通知已关闭，通话结束前不会有 30 秒提醒。点按即可开启。</string>
     <string name="settings_call_time_limit_strict">陌生来电不可延长</string>
     <string name="settings_call_time_limit_strict_desc">非联系人号码的来电到达时限后会立即结束。提醒中只提供改为呼叫你信任的人的选项。</string>
+    <string name="settings_call_time_limit_card_note">开启“显示在其他应用上层”后，警告还会以大卡片显示在通话界面上。点按即可允许。</string>
     <string name="settings_outgoing_ring_timeout">挂断无人接听的电话</string>
     <string name="settings_outgoing_ring_timeout_desc">本机拨出的电话一直响铃无人接听时，CallShield 会挂断，不会自动重拨。</string>
     <string name="settings_outgoing_ring_timeout_after">最长响铃时间</string>

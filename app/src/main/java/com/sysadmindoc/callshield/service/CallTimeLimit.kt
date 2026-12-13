@@ -23,6 +23,8 @@ import kotlinx.coroutines.flow.first
 /**
  * Hangs up a call that runs past the call time limit, after a warning 30
  * seconds before that can add five minutes or hand over to the trusted person.
+ * The warning is a notification, and with "Display over other apps" also a
+ * large card over the call screen ([CallTimeLimitCard], #60).
  *
  * The protected PHONE_STATE broadcasts mark a call's start (off hook) and end
  * (idle); see [onPhoneState]. The limit counts from off hook, so an incoming
@@ -106,12 +108,26 @@ object CallTimeLimit {
         fun endCall(context: Context): Boolean
     }
 
+    /** The warning as a card over the call screen (#60), beside the notification. */
+    internal interface WarningCard {
+        /** [deadline] is elapsedRealtime, like [clock]. */
+        fun show(
+            context: Context,
+            deadline: Long,
+            canExtend: Boolean,
+            callInstead: CallTimeLimitPolicy.TrustedPerson?,
+        )
+
+        fun hide(context: Context)
+    }
+
     private val lock = Any()
 
     internal var clock: () -> Long = SystemClock::elapsedRealtime
     internal var wallClock: () -> Long = System::currentTimeMillis
     internal var alarms: Alarms = ProductionAlarms
     internal var callControl: CallControl = ProductionCallControl
+    internal var warningCard: WarningCard = CallTimeLimitCard
     internal var readSettings: suspend (Context) -> CallTimeLimitPolicy.Settings = { context ->
         SpamRepository.getInstance(context).callTimeLimitSettings.first()
     }
@@ -211,7 +227,7 @@ object CallTimeLimit {
                 session.warned
             }
         // A warning shown while it rang comes back 30 seconds before the new end.
-        if (warnedWhileRinging) NotificationHelper.cancelCallTimeLimitWarning(context)
+        if (warnedWhileRinging) cancelWarning(context)
     }
 
     /** Thirty seconds to go: shows the warning, or stands the limit down for a call it doesn't cover. */
@@ -250,6 +266,8 @@ object CallTimeLimit {
             callInstead = callInstead,
             now = now,
         )
+        // Only with "Display over other apps"; the card checks that itself.
+        warningCard.show(context, deadline, canExtend, callInstead)
     }
 
     /** The limit: hangs up, unless the call already ended or isn't covered after all. */
@@ -297,7 +315,7 @@ object CallTimeLimit {
                 .commit()
             scheduleLocked(context, deadline)
         }
-        NotificationHelper.cancelCallTimeLimitWarning(context)
+        cancelWarning(context)
         return true
     }
 
@@ -352,7 +370,7 @@ object CallTimeLimit {
             alarms.cancel(context, ACTION_WARN)
             alarms.cancel(context, ACTION_END)
         }
-        NotificationHelper.cancelCallTimeLimitWarning(context)
+        cancelWarning(context)
         return try {
             callControl.endCall(context)
         } catch (e: RuntimeException) {
@@ -384,7 +402,17 @@ object CallTimeLimit {
             alarms.cancel(context, ACTION_WARN)
             alarms.cancel(context, ACTION_END)
         }
+        cancelWarning(context)
+    }
+
+    /** Takes the warning down wherever it shows: the notification and the card. */
+    private fun cancelWarning(context: Context) {
         NotificationHelper.cancelCallTimeLimitWarning(context)
+        try {
+            warningCard.hide(context)
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "Couldn't take the warning card down", e)
+        }
     }
 
     private fun clear(context: Context) {
@@ -402,7 +430,7 @@ object CallTimeLimit {
             alarms.cancel(context, ACTION_WARN)
             alarms.cancel(context, ACTION_END)
         }
-        if (warned) NotificationHelper.cancelCallTimeLimitWarning(context)
+        if (warned) cancelWarning(context)
     }
 
     private fun scheduleLocked(
@@ -454,6 +482,8 @@ object CallTimeLimit {
         callControl = ProductionCallControl
         readSettings = { context -> SpamRepository.getInstance(context).callTimeLimitSettings.first() }
         isKnownCaller = ::contactOrAllowListed
+        warningCard = CallTimeLimitCard
+        CallTimeLimitCard.resetForTests()
     }
 
     private object ProductionAlarms : Alarms {

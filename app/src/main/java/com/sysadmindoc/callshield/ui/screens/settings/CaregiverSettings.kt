@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.ContactsContract
+import android.provider.Settings
 import android.util.Log
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -56,6 +57,7 @@ import com.sysadmindoc.callshield.ui.rememberSettingsPinGuard
 import com.sysadmindoc.callshield.ui.singleChoiceChip
 import com.sysadmindoc.callshield.ui.theme.*
 import com.sysadmindoc.callshield.util.copyToClipboard
+import com.sysadmindoc.callshield.util.startActivitySafely
 import kotlinx.coroutines.launch
 
 internal const val CALL_TIME_LIMIT_TOGGLE_TAG = "call_time_limit_toggle"
@@ -95,6 +97,7 @@ internal fun CaregiverSettings(
     var showTrustedPerson by rememberSaveable { mutableStateOf(false) }
     var phoneGranted by remember(context) { mutableStateOf(hasCallTimeLimitPermissions(context)) }
     var callControl by remember(context) { mutableStateOf(SpeakerAccess.granted(context)) }
+    var canOverlay by remember(context) { mutableStateOf(Settings.canDrawOverlays(context)) }
     val snackbar = remember { SnackbarHostState() }
     val snackbarScope = rememberCoroutineScope()
     val removedMessage = stringResource(R.string.trusted_person_removed)
@@ -110,6 +113,7 @@ internal fun CaregiverSettings(
                 if (event == Lifecycle.Event.ON_RESUME) {
                     phoneGranted = hasCallTimeLimitPermissions(context)
                     callControl = SpeakerAccess.granted(context)
+                    canOverlay = Settings.canDrawOverlays(context)
                 }
             }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -155,6 +159,19 @@ internal fun CaregiverSettings(
                     Icons.Default.NotificationsOff,
                     onEnableNotifications,
                 )
+            }
+            // #60: with this access the warning is also a large card over the call screen.
+            if (!canOverlay) {
+                CaregiverNote(stringResource(R.string.settings_call_time_limit_card_note), Icons.Default.Layers) {
+                    context.startActivitySafely(
+                        Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}")),
+                        onFailure = {
+                            context.startActivitySafely(
+                                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")),
+                            )
+                        },
+                    )
+                }
             }
             Spacer(Modifier.height(8.dp))
             val choices = CallTimeLimitPolicy.MINUTE_CHOICES

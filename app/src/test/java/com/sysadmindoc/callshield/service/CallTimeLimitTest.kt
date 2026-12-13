@@ -10,6 +10,10 @@ import android.os.Looper
 import android.provider.Settings
 import android.telecom.Call
 import android.telephony.TelephonyManager
+import android.view.View
+import android.view.ViewGroup
+import android.widget.Button
+import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
 import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.CallTimeLimitPolicy
@@ -33,7 +37,9 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowSettings
 import org.robolectric.shadows.ShadowToast
+import java.time.Duration
 
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [34])
@@ -67,6 +73,8 @@ class CallTimeLimitTest {
     @After
     fun tearDown() {
         CallTimeLimit.onPhoneState(context, TelephonyManager.EXTRA_STATE_IDLE, null)
+        shadowOf(Looper.getMainLooper()).idle()
+        ShadowSettings.setCanDrawOverlays(false)
         CallTimeLimit.resetForTests()
         LiveCalls.resetForTests()
         CallTimeLimitReceiver.scope = defaultScope
@@ -253,6 +261,111 @@ class CallTimeLimitTest {
             listOf(context.getString(R.string.call_time_limit_extend), context.getString(R.string.call_time_limit_call_instead, "Ann")),
             notification.actions.map { it.title.toString() },
         )
+    }
+
+    /** #60: with "Display over other apps" the warning is also a card over the call screen. */
+    @Test
+    fun `with overlay access the warning is also a large card with the countdown and both choices`() {
+        ShadowSettings.setCanDrawOverlays(true)
+        settings = settings.copy(trustedPerson = ANN)
+        answer(STRANGER)
+        reachWarning()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        assertNotNull("the notification still warns", warning())
+        val card = CallTimeLimitCard.shownForTests!!
+        assertEquals(
+            listOf(
+                context.resources.getQuantityString(R.plurals.call_time_limit_card_countdown, 30, 30),
+                context.getString(R.string.call_time_limit_warning_text),
+                context.getString(R.string.call_time_limit_extend),
+                context.getString(R.string.call_time_limit_call_instead, "Ann"),
+                context.getString(R.string.overlay_action_dismiss),
+            ),
+            texts(card),
+        )
+    }
+
+    @Test
+    fun `Extend on the card adds five minutes and takes the card down`() {
+        ShadowSettings.setCanDrawOverlays(true)
+        answer(STRANGER)
+        reachWarning()
+        shadowOf(Looper.getMainLooper()).idle()
+        val deadline = CallTimeLimit.current(context)!!.deadline
+
+        button(context.getString(R.string.call_time_limit_extend)).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        assertEquals(deadline + 5 * MINUTE, CallTimeLimit.current(context)!!.deadline)
+        assertNull(CallTimeLimitCard.shownForTests)
+        assertNull(warning())
+        assertEquals(context.getString(R.string.call_time_limit_extended), ShadowToast.getTextOfLatestToast())
+    }
+
+    @Test
+    fun `Call instead on the card opens the same screen as the notification`() {
+        ShadowSettings.setCanDrawOverlays(true)
+        settings = settings.copy(trustedPerson = ANN)
+        answer(STRANGER)
+        reachWarning()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        button(context.getString(R.string.call_time_limit_call_instead, "Ann")).performClick()
+
+        val started = shadowOf(context).nextStartedActivity
+        assertEquals(CallInsteadActivity::class.java.name, started.component?.className)
+        assertEquals(ANN.number, started.getStringExtra(CallInsteadActivity.EXTRA_NUMBER))
+        assertTrue(started.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0)
+        assertNull(CallTimeLimitCard.shownForTests)
+    }
+
+    @Test
+    fun `with no extending for unknown callers the card offers no Extend either`() {
+        ShadowSettings.setCanDrawOverlays(true)
+        settings = settings.copy(trustedPerson = ANN, strictUnknown = true)
+        answer(STRANGER)
+        reachWarning()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        assertFalse(context.getString(R.string.call_time_limit_extend) in texts(CallTimeLimitCard.shownForTests!!))
+    }
+
+    @Test
+    fun `the card goes when the call ends, when it's dismissed, or once the time is up`() {
+        ShadowSettings.setCanDrawOverlays(true)
+        answer(STRANGER)
+        reachWarning()
+        shadowOf(Looper.getMainLooper()).idle()
+        hangUpByUser()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertNull("call ended", CallTimeLimitCard.shownForTests)
+
+        answer(STRANGER)
+        reachWarning()
+        shadowOf(Looper.getMainLooper()).idle()
+        button(context.getString(R.string.overlay_action_dismiss)).performClick()
+        assertNull("dismissed", CallTimeLimitCard.shownForTests)
+        assertNotNull("the notification stays", warning())
+
+        hangUpByUser()
+        answer(STRANGER)
+        reachWarning()
+        shadowOf(Looper.getMainLooper()).idle()
+        now = CallTimeLimit.current(context)!!.deadline + 5_000L
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+        assertNull("time's up", CallTimeLimitCard.shownForTests)
+    }
+
+    @Test
+    fun `without overlay access only the notification warns`() {
+        ShadowSettings.setCanDrawOverlays(false)
+        answer(STRANGER)
+        reachWarning()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        assertNotNull(warning())
+        assertNull(CallTimeLimitCard.shownForTests)
     }
 
     @Test
@@ -564,6 +677,24 @@ class CallTimeLimitTest {
     }
 
     private fun warning(): Notification? = notification(NotificationHelper.CALL_TIME_LIMIT_WARNING_ID)
+
+    /** The card's lines and buttons, top to bottom. */
+    private fun texts(view: View): List<String> =
+        when (view) {
+            is TextView -> listOf(view.text.toString())
+            is ViewGroup -> (0 until view.childCount).flatMap { texts(view.getChildAt(it)) }
+            else -> emptyList()
+        }
+
+    private fun button(label: String): Button {
+        fun find(view: View): Button? =
+            when {
+                view is Button && view.text.toString() == label -> view
+                view is ViewGroup -> (0 until view.childCount).firstNotNullOfOrNull { find(view.getChildAt(it)) }
+                else -> null
+            }
+        return find(CallTimeLimitCard.shownForTests!!) ?: error("no $label button on the card")
+    }
 
     private fun notification(id: Int): Notification? = shadowOf(notificationManager).getNotification(id)
 

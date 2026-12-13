@@ -316,6 +316,10 @@
     <string name="call_time_limit_extended">Arama 5 dakika uzatıldı</string>
     <string name="call_time_limit_ended_text">Arama süre sınırına ulaştığı için CallShield aramayı kapattı.</string>
     <string name="call_time_limit_not_ended_text">Arama süre sınırına ulaştı, ancak CallShield aramayı kapatamadı. Uygulama bilgisi\'nde CallShield için Telefon iznini verin.</string>
+    <plurals name="call_time_limit_card_countdown">
+        <item quantity="one">Bu arama %d saniye içinde bitecek</item>
+        <item quantity="other">Bu arama %d saniye içinde bitecek</item>
+    </plurals>
     <string name="outgoing_ring_timeout_hung_up">Kapatıldı: kimse açmadı.</string>
     <string name="call_time_limit_hang_up_first">Önce bu aramayı kapatın.</string>
     <string name="notif_outgoing_held_title">%1$s araması durduruldu</string>
@@ -1549,6 +1553,7 @@
     <string name="settings_call_time_limit_notifications_missing">Bildirimler kapalı olduğundan aramalar 30 saniyelik uyarı olmadan sona erer. Açmak için dokunun.</string>
     <string name="settings_call_time_limit_strict">Bilinmeyen arayanlar için uzatma yok</string>
     <string name="settings_call_time_limit_strict_desc">Rehberinizde olmayan numaralardan gelen aramalar tam sınırda sona erer. Uyarı yalnızca bunun yerine güvendiğiniz kişiyi aramayı önerir.</string>
+    <string name="settings_call_time_limit_card_note">Diğer uygulamaların üzerinde gösterme iznini açarsanız uyarı, arama ekranında büyük bir kart olarak da görünür. İzin vermek için dokunun.</string>
     <string name="settings_outgoing_ring_timeout">Kimsenin açmadığı aramaları kapat</string>
     <string name="settings_outgoing_ring_timeout_desc">Bu telefondan yapılan bir arama yanıtsız çalmaya devam ederse CallShield aramayı kapatır. Tekrar aramaz.</string>
     <string name="settings_outgoing_ring_timeout_after">En fazla çalma süresi</string>

@@ -924,6 +924,7 @@
     <string name="settings_call_time_limit_notifications_missing">As notificações estão desativadas, então as chamadas terminam sem o aviso de 30 segundos. Toque para ativá-las.</string>
     <string name="settings_call_time_limit_strict">Não estender chamadas de desconhecidos</string>
     <string name="settings_call_time_limit_strict_desc">Chamadas de números que não estão nos seus contatos terminam assim que chegam ao limite. O aviso só oferece ligar para a sua pessoa de confiança.</string>
+    <string name="settings_call_time_limit_card_note">Ative Permitir exibição sobre outros apps e o aviso também aparece como um cartão grande na tela da chamada. Toque para permitir.</string>
     <string name="settings_outgoing_ring_timeout">Desligar chamadas que ninguém atende</string>
     <string name="settings_outgoing_ring_timeout_desc">Quando uma chamada feita por este telefone continua tocando sem resposta, o CallShield desliga. Ele não liga de novo.</string>
     <string name="settings_outgoing_ring_timeout_after">Tocar por até</string>
@@ -1850,6 +1851,10 @@
     <string name="call_time_limit_extended">Chamada estendida por 5 minutos</string>
     <string name="call_time_limit_ended_text">O CallShield desligou porque a chamada atingiu o limite de tempo.</string>
     <string name="call_time_limit_not_ended_text">A chamada atingiu o limite de tempo, mas o CallShield não conseguiu desligar. Permita Telefone para o CallShield em Informações do app.</string>
+    <plurals name="call_time_limit_card_countdown">
+        <item quantity="one">Esta chamada termina em %d segundo</item>
+        <item quantity="other">Esta chamada termina em %d segundos</item>
+    </plurals>
     <string name="outgoing_ring_timeout_hung_up">Desligada: ninguém atendeu.</string>
     <string name="call_time_limit_hang_up_first">Desligue esta chamada primeiro.</string>
     <string name="notif_outgoing_held_title">Chamada para %1$s barrada</string>

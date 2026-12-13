@@ -960,6 +960,7 @@
     <string name="settings_call_time_limit_notifications_missing">Notifications are off, so calls end without the 30-second warning. Tap to turn them on.</string>
     <string name="settings_call_time_limit_strict">No extending for unknown callers</string>
     <string name="settings_call_time_limit_strict_desc">Calls from numbers not in your contacts end right at the limit. The warning only offers to call your trusted person instead.</string>
+    <string name="settings_call_time_limit_card_note">Allow display over other apps and the warning also shows as a large card on the call screen. Tap to allow.</string>
     <string name="settings_outgoing_ring_timeout">Hang up calls nobody answers</string>
     <string name="settings_outgoing_ring_timeout_desc">When a call this phone makes keeps ringing with no answer, CallShield hangs it up. It doesn\'t call again.</string>
     <string name="settings_outgoing_ring_timeout_after">Ring for up to</string>
@@ -1931,6 +1932,10 @@
     <string name="call_time_limit_extended">Call extended by 5 minutes</string>
     <string name="call_time_limit_ended_text">CallShield hung up because the call reached its time limit.</string>
     <string name="call_time_limit_not_ended_text">The call reached its time limit, but CallShield couldn\'t hang up. Allow Phone for CallShield in App info.</string>
+    <plurals name="call_time_limit_card_countdown">
+        <item quantity="one">This call ends in %d second</item>
+        <item quantity="other">This call ends in %d seconds</item>
+    </plurals>
     <string name="outgoing_ring_timeout_hung_up">Hung up: nobody answered.</string>
     <string name="call_time_limit_hang_up_first">Hang up this call first.</string>
     <string name="notif_outgoing_held_title">Call to %1$s stopped</string>

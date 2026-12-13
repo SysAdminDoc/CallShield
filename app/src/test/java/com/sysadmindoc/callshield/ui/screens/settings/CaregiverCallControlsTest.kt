@@ -5,6 +5,7 @@ import android.app.Application
 import android.content.Context
 import android.os.Looper
 import android.os.Process
+import android.provider.Settings
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -44,10 +45,12 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowSettings
 
 /**
  * The Caregiver card's call controls: how the limit counts (#53, #59), the
- * ring timeout for placed calls (#53) and the access both need.
+ * ring timeout for placed calls (#53), the access both need, and the note
+ * that offers the warning card (#60).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [34], qualifiers = "en-rUS-w411dp-h891dp")
@@ -80,6 +83,7 @@ class CaregiverCallControlsTest {
 
     @After
     fun tearDown() {
+        ShadowSettings.setCanDrawOverlays(false)
         ViewModelStore().apply { put("viewModel", viewModel) }.clear()
         shadowOf(Looper.getMainLooper()).idle()
         fixture.close()
@@ -149,6 +153,33 @@ class CaregiverCallControlsTest {
         assertEquals(60, await { fixture.repository.callTimeLimitSettings.first() }.ringTimeoutSeconds)
         await { fixture.repository.setOutgoingRingTimeoutSeconds(3) }
         assertEquals(10, await { fixture.repository.callTimeLimitSettings.first() }.ringTimeoutSeconds)
+    }
+
+    @Test
+    fun `without overlay access the limit offers the big warning card and opens Android's screen for it`() {
+        ShadowSettings.setCanDrawOverlays(false)
+        await { fixture.repository.setCallTimeLimitEnabled(true) }
+        show()
+
+        waitForText(R.string.settings_call_time_limit_card_note)
+        composeRule
+            .onNode(hasText(context.getString(R.string.settings_call_time_limit_card_note)))
+            .performScrollTo()
+            .performClick()
+
+        val started = shadowOf(context as Application).nextStartedActivity
+        assertEquals(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, started.action)
+        assertEquals("package:${context.packageName}", started.dataString)
+    }
+
+    @Test
+    fun `with overlay access the card note stays away`() {
+        ShadowSettings.setCanDrawOverlays(true)
+        await { fixture.repository.setCallTimeLimitEnabled(true) }
+        show()
+
+        waitForText(R.string.settings_hang_up_delay)
+        assertEquals(0, texts(R.string.settings_call_time_limit_card_note))
     }
 
     private fun callControl(granted: Boolean) {
