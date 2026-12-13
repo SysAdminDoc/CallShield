@@ -75,7 +75,7 @@ data class SeniorCareSettings(
         const val DEFAULT_ESCALATE_AFTER_SECONDS = 10
         const val MIN_ESCALATE_AFTER_SECONDS = 5
         const val MAX_ESCALATE_AFTER_SECONDS = 30
-        const val ESCALATE_STEP_SECONDS = 5
+        const val ESCALATE_STEP_SECONDS = 1
         const val DEFAULT_REMINDER_MINUTES = 2
         val REMINDER_MINUTE_CHOICES = listOf(1, 2, 5)
 

@@ -115,6 +115,21 @@ class SeniorCareControlsTest {
         assertEquals("Look for Flash notifications here.", ShadowToast.getTextOfLatestToast())
     }
 
+    @Test
+    fun `Start getting louder after moves one second at a time`() {
+        // #59: the ring wait only moved in steps of 5 seconds.
+        await { fixture.repository.updateSeniorCare { it.copy(ringerFloor = false, escalatingRing = true, escalateAfterSeconds = 10) } }
+        show()
+
+        composeRule
+            .onNode(hasContentDescription(context.getString(R.string.settings_increase_value)))
+            .performScrollTo()
+            .performClick()
+
+        awaitSettings { it.escalateAfterSeconds != 10 }
+        assertEquals(11, settings().escalateAfterSeconds)
+    }
+
     private fun show() {
         composeRule.setContent {
             CallShieldTheme {

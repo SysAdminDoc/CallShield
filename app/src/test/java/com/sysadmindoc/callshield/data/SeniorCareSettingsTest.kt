@@ -104,7 +104,7 @@ class SeniorCareSettingsTest {
                 ringerFloor = true,
                 ringerFloorPercent = 70,
                 escalatingRing = true,
-                escalateAfterSeconds = 15,
+                escalateAfterSeconds = 17,
                 missedCallReminders = true,
                 reminderMinutes = 1,
                 spokenReminder = false,
@@ -126,6 +126,16 @@ class SeniorCareSettingsTest {
     fun `the speaker switch acts only while the master is on`() {
         assertTrue(SeniorCareSettings(enabled = true, speakerOnAnswer = true).turnOnSpeaker)
         assertFalse(SeniorCareSettings(enabled = false, speakerOnAnswer = true).turnOnSpeaker)
+    }
+
+    @Test
+    fun `a ring wait saved in fives still reads back, and any second between is kept`() {
+        // #59: the wait now moves a second at a time.
+        assertEquals(1, SeniorCareSettings.ESCALATE_STEP_SECONDS)
+        listOf(5, 10, 15, 20, 25, 30, 6, 17, 29).forEach { seconds ->
+            val prefs = mutablePreferencesOf(SpamRepository.KEY_SENIOR_ESCALATE_AFTER_SECONDS to seconds)
+            assertEquals(seconds, SeniorCareSettings.from(prefs).escalateAfterSeconds)
+        }
     }
 
     @Test
