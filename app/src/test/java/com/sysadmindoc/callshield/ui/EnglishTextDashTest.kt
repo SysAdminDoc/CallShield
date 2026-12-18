@@ -83,7 +83,10 @@ class EnglishTextDashTest {
 
     @Test
     fun `release history text has no em or en dash`() {
-        val source = File("src/main/java/com/sysadmindoc/callshield/ui/screens/more/ChangelogScreen.kt").readText()
+        val source =
+            listOf("ChangelogScreen.kt", "ChangelogHistory.kt").joinToString("\n") { name ->
+                File("src/main/java/com/sysadmindoc/callshield/ui/screens/more/$name").readText()
+            }
         val offenders =
             Regex("\"(?:[^\"\\\\]|\\\\.)*\"")
                 .findAll(source)
