@@ -107,6 +107,7 @@ class SettingsRepository(
     private val dataStore: DataStore<Preferences>,
     private val privateDataStore: DataStore<Preferences>,
     private val homeRegionIso: () -> String? = { null },
+    private val defaultSmsPackage: () -> String? = { null },
 ) {
     private companion object {
         const val DEFAULT_TIME_BLOCK_START = 22
@@ -240,7 +241,10 @@ class SettingsRepository(
         dataStore.data.map { it[SpamRepository.KEY_POST_CALL_SCREEN] ?: false }
     val notificationScreeningPackages: Flow<Set<String>> =
         dataStore.data.map { prefs ->
-            NotificationScreeningSources.enabledPackages(prefs[SpamRepository.KEY_NOTIFICATION_SCREENING_PACKAGES])
+            NotificationScreeningSources.enabledPackages(
+                prefs[SpamRepository.KEY_NOTIFICATION_SCREENING_PACKAGES],
+                defaultSmsPackage(),
+            )
         }
     val silentVoicemailEnabled: Flow<Boolean> =
         dataStore.data.map { it[SpamRepository.KEY_SILENT_VOICEMAIL] ?: false }
@@ -503,6 +507,7 @@ class SettingsRepository(
         val current =
             NotificationScreeningSources.enabledPackages(
                 prefs[SpamRepository.KEY_NOTIFICATION_SCREENING_PACKAGES],
+                defaultSmsPackage(),
             )
         prefs[SpamRepository.KEY_NOTIFICATION_SCREENING_PACKAGES] =
             if (enabled) current + packageName else current - packageName

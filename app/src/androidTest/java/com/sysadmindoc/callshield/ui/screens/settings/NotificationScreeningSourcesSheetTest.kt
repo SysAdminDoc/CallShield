@@ -1,6 +1,7 @@
 package com.sysadmindoc.callshield.ui.screens.settings
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -37,14 +38,16 @@ class NotificationScreeningSourcesSheetTest {
         composeRule
             .onNodeWithTag("${NOTIFICATION_SCREENING_SOURCE_TAG_PREFIX}com.google.android.apps.messaging")
             .assertIsOn()
+        // The test images don't have WhatsApp: its row reads off and is locked.
         composeRule
             .onNodeWithTag("${NOTIFICATION_SCREENING_SOURCE_TAG_PREFIX}com.whatsapp")
             .performScrollTo()
             .assertIsOff()
+            .assertIsNotEnabled()
             .performClick()
 
         composeRule.runOnIdle {
-            assertEquals("com.whatsapp" to true, toggled)
+            assertEquals(null, toggled)
         }
     }
 }

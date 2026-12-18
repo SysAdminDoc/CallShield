@@ -77,20 +77,18 @@ fun NotificationScreeningSourcesSheet(
         val packageManager = context.packageManager
         sources =
             NotificationScreeningSources.catalog.map { source ->
-                val label =
-                    try {
-                        val info = packageManager.getApplicationInfo(source.packageName, 0)
-                        packageManager.getApplicationLabel(info).toString()
-                    } catch (_: PackageManager.NameNotFoundException) {
-                        source.stableName
-                    }
-                ScreenedSourceUi(
-                    source = source,
-                    label = label,
-                    installed = runCatching { packageManager.getApplicationInfo(source.packageName, 0) }.isSuccess,
-                )
+                try {
+                    val info = packageManager.getApplicationInfo(source.packageName, 0)
+                    ScreenedSourceUi(source, packageManager.getApplicationLabel(info).toString(), installed = true)
+                } catch (_: PackageManager.NameNotFoundException) {
+                    ScreenedSourceUi(source, source.stableName, installed = false)
+                }
             }
     }
+    // Only apps on this phone count: Google and Samsung Messages are on by
+    // default, and a phone without them read "2 of 2 enabled" (#63).
+    val installedCount = sources.count { it.installed }
+    val enabledInstalledCount = sources.count { it.installed && it.source.packageName in enabledPackages }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -117,8 +115,8 @@ fun NotificationScreeningSourcesSheet(
                 text =
                     stringResource(
                         R.string.notification_screening_sources_count,
-                        enabledPackages.size,
-                        sources.size,
+                        enabledInstalledCount,
+                        installedCount,
                     ),
                 color = CatBlue,
             )
@@ -169,18 +167,23 @@ private fun NotificationScreeningSourceRow(
     enabled: Boolean,
     onToggle: (Boolean) -> Unit,
 ) {
+    // An app that isn't installed reads off and can't be switched: nothing
+    // from it can arrive, so a saved or default "on" means nothing here.
+    val active = item.installed && enabled
+    val stateColor = if (active) CatGreen else CatOverlay
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
-        color = (if (enabled) CatGreen else CatOverlay).copy(alpha = 0.06f),
-        border = BorderStroke(1.dp, (if (enabled) CatGreen else CatOverlay).copy(alpha = 0.18f)),
+        color = stateColor.copy(alpha = if (item.installed) 0.06f else 0.03f),
+        border = BorderStroke(1.dp, stateColor.copy(alpha = if (item.installed) 0.18f else 0.10f)),
     ) {
         Row(
             modifier =
                 Modifier
                     .fillMaxWidth()
                     .toggleable(
-                        value = enabled,
+                        value = active,
+                        enabled = item.installed,
                         role = Role.Switch,
                         onValueChange = onToggle,
                     ).testTag("$NOTIFICATION_SCREENING_SOURCE_TAG_PREFIX${item.source.packageName}")
@@ -195,7 +198,7 @@ private fun NotificationScreeningSourceRow(
                 Text(
                     item.label,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = CatText,
+                    color = if (item.installed) CatText else CatSubtext,
                     fontWeight = FontWeight.SemiBold,
                 )
                 Text(
@@ -219,8 +222,9 @@ private fun NotificationScreeningSourceRow(
                 )
             }
             Switch(
-                checked = enabled,
+                checked = active,
                 onCheckedChange = null,
+                enabled = item.installed,
                 colors = SwitchDefaults.colors(checkedTrackColor = CatGreen),
             )
         }

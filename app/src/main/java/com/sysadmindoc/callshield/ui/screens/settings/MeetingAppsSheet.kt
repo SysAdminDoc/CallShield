@@ -158,6 +158,9 @@ private fun MeetingAppRow(
     inCallNow: Boolean,
     onToggle: (Boolean) -> Unit,
 ) {
+    // A pick saved before the app was removed (or restored from another
+    // phone) reads off: a missing app can't start a meeting (#63).
+    val active = app.installed && selected
     val stateColor =
         when {
             !app.installed -> CatOverlay
@@ -177,7 +180,7 @@ private fun MeetingAppRow(
                     .testTag("$MEETING_APP_TAG_PREFIX${app.packageName}")
                     // One node for TalkBack: app name, status and switch state.
                     .toggleable(
-                        value = selected,
+                        value = active,
                         enabled = app.installed,
                         role = Role.Switch,
                         onValueChange = onToggle,
@@ -218,7 +221,7 @@ private fun MeetingAppRow(
                 }
             }
             Switch(
-                checked = selected,
+                checked = active,
                 onCheckedChange = null,
                 enabled = app.installed,
                 colors = SwitchDefaults.colors(checkedTrackColor = CatBlue),

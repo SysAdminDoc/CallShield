@@ -1,6 +1,7 @@
 package com.sysadmindoc.callshield.data
 
 import android.content.Context
+import android.provider.Telephony
 import androidx.annotation.VisibleForTesting
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
@@ -114,6 +115,15 @@ class SpamRepository(
             privateDataStore =
                 privateSettingsDataStore ?: appContext.noBackupDataStore("callshield_private_prefs"),
             homeRegionIso = { canonicalizer().homeRegionIso },
+            defaultSmsPackage = {
+                // Some OEM builds throw from the default-app lookup; no answer
+                // just means only the fixed defaults apply.
+                try {
+                    Telephony.Sms.getDefaultSmsPackage(appContext)
+                } catch (_: RuntimeException) {
+                    null
+                }
+            },
         )
     private val spamRepositoryImpl =
         SpamRepositoryImpl(

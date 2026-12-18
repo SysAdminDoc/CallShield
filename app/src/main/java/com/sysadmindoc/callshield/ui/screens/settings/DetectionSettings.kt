@@ -20,6 +20,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sysadmindoc.callshield.R
+import com.sysadmindoc.callshield.data.MeetingModeRegistry
+import com.sysadmindoc.callshield.data.NotificationScreeningSources
+import com.sysadmindoc.callshield.data.PushAlertRegistry
 import com.sysadmindoc.callshield.data.RegulatoryPrefix
 import com.sysadmindoc.callshield.data.repository.ANSWERED_CALLER_THRESHOLD_MAX
 import com.sysadmindoc.callshield.data.repository.ANSWERED_CALLER_THRESHOLD_MIN
@@ -228,16 +231,22 @@ internal fun DetectionSettings(viewModel: MainViewModel) {
                 modifier = Modifier.fillMaxWidth(),
                 outlined = true,
             )
-            Text(
-                stringResource(
-                    R.string.settings_notification_screening_sources_count,
-                    notificationScreeningPackages.size,
-                    com.sysadmindoc.callshield.data.NotificationScreeningSources.catalog.size,
-                ),
-                style = MaterialTheme.typography.labelSmall,
-                color = CatSubtext,
-                modifier = Modifier.padding(start = 4.dp),
-            )
+            // Counts only apps on this phone: a source that isn't installed
+            // screens nothing, whatever its saved switch says (#63).
+            val screeningInstalled =
+                rememberInstalledPackages(NotificationScreeningSources.packageNames, showNotificationScreeningSources)
+            if (screeningInstalled != null) {
+                Text(
+                    stringResource(
+                        R.string.settings_notification_screening_sources_count,
+                        screeningInstalled.count { it in notificationScreeningPackages },
+                        screeningInstalled.size,
+                    ),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = CatSubtext,
+                    modifier = Modifier.padding(start = 4.dp),
+                )
+            }
             PremiumActionButton(
                 label = stringResource(R.string.settings_grant_notification_access),
                 icon = Icons.Default.NotificationsActive,
@@ -259,8 +268,8 @@ internal fun DetectionSettings(viewModel: MainViewModel) {
             pushAlertEnabled,
         ) { viewModel.setPushAlert(it) }
         if (pushAlertEnabled) {
-            val totalSources = com.sysadmindoc.callshield.data.PushAlertRegistry.ALERT_SOURCE_PACKAGES.size
-            val activeSources = totalSources - pushAlertDisabledPackages.size
+            // Installed apps only, the same as the sheet's own count (#63).
+            val alertInstalled = rememberInstalledPackages(PushAlertRegistry.ALERT_SOURCE_PACKAGES, showPushAlertSources)
             Spacer(Modifier.height(4.dp))
             PremiumActionButton(
                 label = stringResource(R.string.settings_push_alert_sources),
@@ -270,16 +279,18 @@ internal fun DetectionSettings(viewModel: MainViewModel) {
                 modifier = Modifier.fillMaxWidth(),
                 outlined = true,
             )
-            Text(
-                stringResource(
-                    R.string.settings_push_alert_sources_count,
-                    activeSources,
-                    totalSources,
-                ),
-                style = MaterialTheme.typography.labelSmall,
-                color = CatSubtext,
-                modifier = Modifier.padding(start = 4.dp),
-            )
+            if (alertInstalled != null) {
+                Text(
+                    stringResource(
+                        R.string.settings_push_alert_sources_count,
+                        alertInstalled.count { it !in pushAlertDisabledPackages },
+                        alertInstalled.size,
+                    ),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = CatSubtext,
+                    modifier = Modifier.padding(start = 4.dp),
+                )
+            }
         }
     }
 
@@ -314,14 +325,18 @@ internal fun MeetingModeSection(
     val meetingModeEnabled by viewModel.meetingModeEnabled.collectAsStateWithLifecycle()
     val meetingModeApps by viewModel.meetingModeApps.collectAsStateWithLifecycle()
     var showMeetingApps by rememberSaveable { mutableStateOf(false) }
+    // A picked app that's since been removed can't start a meeting, so it
+    // isn't counted (#63). Until the lookup lands, the saved picks stand in.
+    val meetingInstalled = rememberInstalledPackages(MeetingModeRegistry.MEETING_APPS.keys, showMeetingApps)
+    val pickedCount = meetingInstalled?.count { it in meetingModeApps } ?: meetingModeApps.size
     MeetingModeSettings(
         enabled = meetingModeEnabled,
-        selectedCount = meetingModeApps.size,
+        selectedCount = pickedCount,
         notificationAccessGranted = notificationAccessGranted,
         onEnabledChange = { enabled ->
             viewModel.setMeetingMode(enabled)
             // Nothing happens until an app is picked, so ask right away.
-            if (enabled && meetingModeApps.isEmpty()) showMeetingApps = true
+            if (enabled && pickedCount == 0) showMeetingApps = true
         },
         onChooseApps = { showMeetingApps = true },
         onGrantAccess = { context.startActivitySafely(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) },

@@ -246,6 +246,10 @@ private fun SourceRow(
     allowed: Boolean,
     onToggle: (Boolean) -> Unit,
 ) {
+    // An app that isn't installed can't post alerts, so its row reads off
+    // and locked whatever the saved opt-out says (#63). Reading the saved
+    // value here showed a greyed switch stuck on.
+    val active = source.installed && allowed
     val stateColor =
         when {
             !source.installed -> CatOverlay
@@ -265,7 +269,7 @@ private fun SourceRow(
                     // Row-level toggleable so TalkBack reads the app label + state
                     // as one node; the row height already meets the 48dp minimum.
                     .toggleable(
-                        value = allowed,
+                        value = active,
                         enabled = source.installed,
                         role = Role.Switch,
                         onValueChange = onToggle,
@@ -274,7 +278,7 @@ private fun SourceRow(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             PremiumIconTile(
-                icon = if (source.installed && allowed) Icons.Default.Notifications else Icons.Default.NotificationsOff,
+                icon = if (active) Icons.Default.Notifications else Icons.Default.NotificationsOff,
                 color = stateColor,
                 size = 40.dp,
                 iconSize = 19.dp,
@@ -308,7 +312,7 @@ private fun SourceRow(
             // No size override: forcing 48x32 shrinks the touch target below
             // the 48dp minimum height and clips the ripple.
             Switch(
-                checked = allowed,
+                checked = active,
                 onCheckedChange = null,
                 enabled = source.installed,
                 colors = SwitchDefaults.colors(checkedTrackColor = CatBlue),

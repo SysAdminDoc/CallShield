@@ -15,6 +15,22 @@ class NotificationScreeningSourcesTest {
     }
 
     @Test
+    fun `the phone's own texting app joins the defaults when it's a listed texting app`() {
+        val fixed = setOf("com.google.android.apps.messaging", "com.samsung.android.messaging")
+
+        assertEquals(fixed + "com.android.mms", NotificationScreeningSources.enabledPackages(null, "com.android.mms"))
+        assertEquals(
+            fixed + "com.microsoft.android.smsorganizer",
+            NotificationScreeningSources.enabledPackages(null, "com.microsoft.android.smsorganizer"),
+        )
+        // A private messenger or an app outside the list stays opt-in.
+        assertEquals(fixed, NotificationScreeningSources.enabledPackages(null, "org.thoughtcrime.securesms"))
+        assertEquals(fixed, NotificationScreeningSources.enabledPackages(null, "com.example.sms"))
+        // A saved choice wins over every default.
+        assertEquals(setOf("com.whatsapp"), NotificationScreeningSources.enabledPackages(setOf("com.whatsapp"), "com.android.mms"))
+    }
+
+    @Test
     fun `stored opt-ins are filtered to supported packages`() {
         val enabled =
             NotificationScreeningSources.enabledPackages(
