@@ -1384,7 +1384,7 @@
     <string name="settings_senior_hide_block_buttons">Engelleme düğmelerini gizle</string>
     <string name="settings_senior_hide_block_buttons_desc">Engelle düğmesini bildirimlerden ve arama ekranlarından kaldırır, böylece arayan kişi yanlışlıkla engellenmez. Engeli kaldır ve Spam değil seçenekleri yerinde kalır. Engelleme düğmelerini göster, Engelle düğmesini 30 saniyeliğine geri getirir.</string>
     <string name="settings_senior_speaker_on_answer">Cevaplayınca hoparlör</string>
-    <string name="settings_senior_speaker_on_answer_desc">Bir kişiden veya izin listenizdeki bir numaradan gelen arama cevaplanınca hoparlöre geçer. Kulaklık takılıysa bir şey değişmez, arama ekranındaki hoparlör düğmesi de geri alır.</string>
+    <string name="settings_senior_speaker_on_answer_desc">Bir kişiden veya izin listenizdeki bir numaradan gelen arama cevaplanınca hoparlöre geçer. Kulaklık takılıysa bir şey değişmez, arama ekranındaki hoparlör düğmesiyle geri kapatılır.</string>
     <string name="settings_senior_speaker_needs_android_12">Android 12 veya üstü gerekir.</string>
     <string name="settings_senior_speaker_access">Hoparlör kontrolü</string>
     <string name="settings_senior_speaker_access_note">Android bu izni yalnızca bir bilgisayardan, bir kez verir. USB hata ayıklamayı açın, telefonu bağlayın ve şunu çalıştırın: %1$s</string>
@@ -1555,10 +1555,10 @@
     <string name="settings_pin_desc">Ayarlar açılmadan veya koruma kapatılmadan önce PIN kodu sorar. Korumayı açmak için PIN kodu hiçbir zaman gerekmez.</string>
     <string name="settings_pin_on">Açık. Ayarları açmak ve korumayı kapatmak için PIN kodu istenir.</string>
     <string name="settings_keep_installed">CallShield telefonda kalsın</string>
-    <string name="settings_keep_installed_desc">Bu kapatılana kadar Android, CallShield\'ı zorla durdurmaz ve kaldırmaz. Kapatmak burada ya da Android\'in cihaz yöneticisi sayfasında yapılır, o sayfa önce bir uyarı gösterir. CallShield bundan başka bir yönetici yetkisi almaz.</string>
-    <string name="device_admin_description">Açıkken CallShield\'ın zorla durdurulmasını veya kaldırılmasını engeller. Başka hiçbir cihaz yöneticisi yetkisi kullanmaz.</string>
-    <string name="device_admin_explanation">Böylece arayan biri kimseyi CallShield\'ı tek adımda kaldırmaya ikna edemez. Daha sonra kaldırmak için önce Bakım veren ayarlarındaki CallShield telefonda kalsın seçeneğini kapatın.</string>
-    <string name="device_admin_disable_warning">CallShield dolandırıcı aramaları uzak tutmak için burada. Aramadaki biri sizden onu kaldırmanızı istiyorsa kapatın ve önce ailenizi arayın.</string>
+    <string name="settings_keep_installed_desc">Bu kapatılana kadar Android, CallShield\'i zorla durdurmaz ve kaldırmaz. Kapatmak burada ya da Android\'in cihaz yöneticisi sayfasında yapılır, o sayfa önce bir uyarı gösterir. CallShield bundan başka bir yönetici yetkisi almaz.</string>
+    <string name="device_admin_description">Açıkken CallShield\'in zorla durdurulmasını veya kaldırılmasını engeller. Başka hiçbir cihaz yöneticisi yetkisi kullanmaz.</string>
+    <string name="device_admin_explanation">Böylece arayan biri kimseyi CallShield\'i tek adımda kaldırmaya ikna edemez. Daha sonra kaldırmak için önce Bakım veren ayarlarındaki CallShield telefonda kalsın seçeneğini kapatın.</string>
+    <string name="device_admin_disable_warning">CallShield, dolandırıcı aramaları uzak tutmak için burada. Aramadaki biri sizden onu kaldırmanızı istiyorsa kapatın ve önce ailenizi arayın.</string>
     <string name="settings_pin_forgotten">Unutulan bir PIN kodu yalnızca Uygulama bilgisi\'nde CallShield\'in verileri temizlenerek kaldırılabilir; bu, ayarlarını ve listelerini de siler.</string>
     <string name="settings_pin_new">Yeni PIN kodu, 4 ila 8 haneli</string>
     <string name="settings_pin_repeat">Tekrar girin</string>
