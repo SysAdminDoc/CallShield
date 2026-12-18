@@ -1457,7 +1457,7 @@
     <string name="settings_block_unknown_desc">Gizli veya arayan kimliği olmayan aramaları reddet</string>
     <string name="settings_safety">Güvenlik</string>
     <string name="settings_contact_whitelist">Kişilere güven</string>
-    <string name="settings_contact_whitelist_desc">Rehberinizdeki numaraları asla engelleme</string>
+    <string name="settings_contact_whitelist_desc">Kendi engellediğiniz numaralar dışında rehberinizdeki kişiler her zaman ulaşır</string>
     <string name="settings_contact_scope">İzin verilen kişi kapsamı</string>
     <string name="settings_permission_required">İzin gerekli</string>
     <string name="settings_all_contacts">Tüm kişiler</string>

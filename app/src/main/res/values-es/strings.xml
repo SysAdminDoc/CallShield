@@ -799,7 +799,7 @@
     <string name="settings_block_unknown_desc">Rechaza llamadas ocultas o sin identificador de llamadas</string>
     <string name="settings_safety">Seguridad</string>
     <string name="settings_contact_whitelist">Confiar en contactos</string>
-    <string name="settings_contact_whitelist_desc">Nunca bloquear los números de tus contactos</string>
+    <string name="settings_contact_whitelist_desc">Tus contactos siempre pasan, salvo un número que bloqueaste tú</string>
     <string name="settings_contact_scope">Contactos permitidos</string>
     <string name="settings_permission_required">Se requiere permiso</string>
     <string name="settings_all_contacts">Todos los contactos</string>

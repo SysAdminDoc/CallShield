@@ -835,7 +835,7 @@
     <string name="settings_block_unknown_desc">Reject calls with hidden/no caller ID</string>
     <string name="settings_safety">Safety</string>
     <string name="settings_contact_whitelist">Trust contacts</string>
-    <string name="settings_contact_whitelist_desc">Never block numbers in your contacts</string>
+    <string name="settings_contact_whitelist_desc">Your contacts always get through, except a number you blocked yourself</string>
     <string name="settings_contact_scope">Allowed contact scope</string>
     <string name="settings_permission_required">Permission required</string>
     <string name="settings_all_contacts">All contacts</string>

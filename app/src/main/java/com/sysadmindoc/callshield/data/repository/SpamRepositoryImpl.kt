@@ -67,6 +67,9 @@ class SpamRepositoryImpl(
 
     @Volatile private var cachedHashWildcardRules: List<HashWildcardRule>? = null
 
+    /** The numbers the user blocked themselves, each with its block's expiry (null = permanent). */
+    @Volatile private var cachedOwnBlocks: Map<String, Long?>? = null
+
     internal fun invalidatePrefixCache() {
         cacheGeneration++
         cachedPrefixes = null
@@ -87,12 +90,37 @@ class SpamRepositoryImpl(
         cachedHashWildcardRules = null
     }
 
+    internal fun invalidateOwnBlockCache() {
+        cacheGeneration++
+        cachedOwnBlocks = null
+    }
+
     internal fun invalidateAllCaches() {
         cacheGeneration++
         cachedPrefixes = null
         cachedWildcardRules = null
         cachedKeywordRules = null
         cachedHashWildcardRules = null
+        cachedOwnBlocks = null
+    }
+
+    /**
+     * Whether the user blocked one of [forms] themselves, permanently or for a
+     * time that hasn't run out. Only their own exact blocks count: a downloaded
+     * row, a wildcard, a range or a prefix doesn't. Read from memory, since the
+     * screening service asks before it lets a saved contact ring.
+     */
+    internal suspend fun hasOwnBlockCachedInternal(forms: List<String>): Boolean {
+        val blocks =
+            cachedOwnBlocks ?: run {
+                val gen = cacheGeneration
+                val loaded = dao.getUserBlockedNumbersSync().associate { it.number to it.expiresAt }
+                if (cacheGeneration == gen) cachedOwnBlocks = loaded
+                loaded
+            }
+        if (blocks.isEmpty()) return false
+        val now = wallClock()
+        return forms.any { form -> form in blocks && blocks[form].let { it == null || it > now } }
     }
 
     internal suspend fun findWhitelistEntryInternal(normalized: String): WhitelistEntry? = dao.findPermanentWhitelistEntry(normalized)
@@ -183,6 +211,7 @@ class SpamRepositoryImpl(
         getActiveWildcardsCachedInternal()
         getActiveHashWildcardsCachedInternal()
         getActiveKeywordsCachedInternal()
+        hasOwnBlockCachedInternal(emptyList())
     }
 
     internal suspend fun getCallFrequencySinceInternal(

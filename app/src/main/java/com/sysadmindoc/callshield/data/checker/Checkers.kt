@@ -109,11 +109,16 @@ internal class WhitelistChecker(
  * Device contacts — if the caller is in the user's address book they are
  * never spam. Gated by the `contact_whitelist_enabled` setting because
  * some users sync thousands of contacts they don't actively trust.
+ *
+ * A number the user blocked themselves is the exception (#59): the contact
+ * stands aside and [UserBlocklistChecker] blocks it. Downloaded rows, rules
+ * and heuristics still yield to a contact.
  */
 internal class ContactWhitelistChecker(
     private val appContext: Context,
     private val spamHeuristics: SpamHeuristics,
     private val contactLookup: (Context, String, Set<String>?) -> Boolean = spamHeuristics::isInContacts,
+    private val hasOwnBlock: suspend (List<String>) -> Boolean = { false },
 ) : IChecker {
     override val priority = CheckerPriority.CONTACT_WHITELIST
     override val name = "contact_whitelist"
@@ -122,11 +127,12 @@ internal class ContactWhitelistChecker(
 
     override suspend fun check(ctx: CheckContext): BlockResult? =
         if (
-            contactLookup(
-                appContext,
-                ctx.number,
-                ctx.prefs[SpamRepository.KEY_SELECTED_CONTACT_GROUPS]?.let(ContactGroupCatalog::preserveScope),
-            )
+            !hasOwnBlock(ctx.lookupForms) &&
+                contactLookup(
+                    appContext,
+                    ctx.number,
+                    ctx.prefs[SpamRepository.KEY_SELECTED_CONTACT_GROUPS]?.let(ContactGroupCatalog::preserveScope),
+                )
         ) {
             BlockResult.allow("contact_whitelist")
         } else {

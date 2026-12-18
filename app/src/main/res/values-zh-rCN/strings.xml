@@ -614,7 +614,7 @@
     <string name="settings_block_unknown_desc">拒接隐藏/无主叫号码的来电</string>
     <string name="settings_safety">安全</string>
     <string name="settings_contact_whitelist">联系人白名单</string>
-    <string name="settings_contact_whitelist_desc">绝不拦截通讯录中的号码</string>
+    <string name="settings_contact_whitelist_desc">通讯录联系人始终放行，你亲自拦截的号码除外</string>
     <string name="settings_contact_scope">允许的联系人范围</string>
     <string name="settings_permission_required">需要权限</string>
     <string name="settings_all_contacts">全部联系人</string>

@@ -500,7 +500,7 @@ object SpamCheckers {
             add(EmergencyNumberFloorChecker())
             add(VerificationMessageFloorChecker(dependencies.smsContentAnalyzer))
             add(WhitelistChecker(repo))
-            add(ContactWhitelistChecker(appContext, dependencies.spamHeuristics))
+            add(ContactWhitelistChecker(appContext, dependencies.spamHeuristics, hasOwnBlock = repo::hasOwnBlockCachedInternal))
             add(ContactsOnlyChecker(appContext, dependencies.spamHeuristics))
             add(StirShakenTrustChecker(repo))
             add(StirShakenChecker())

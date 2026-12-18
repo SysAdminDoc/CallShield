@@ -208,8 +208,10 @@ class CallShieldScreeningService : CallScreeningService() {
                         // Contact whitelist — cached inside SpamHeuristics so this stays cheap.
                         // Fast-path shortcut before we run the pipeline: a contact never
                         // needs any of the 13 downstream checks, and skipping them saves
-                        // tens of milliseconds against the 5 s deadline.
-                        if (isKnownContact(appContext, number, prefs, heuristics)) {
+                        // tens of milliseconds against the 5 s deadline. A contact the user
+                        // blocked themselves goes through the pipeline, which blocks it; that
+                        // check reads the in-memory list of their blocks, not the database.
+                        if (!repository.hasOwnBlock(number) && isKnownContact(appContext, number, prefs, heuristics)) {
                             respondAllow(responseGate)
                             return@withTimeoutOrNull
                         }

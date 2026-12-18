@@ -95,6 +95,8 @@ class BlocklistRepository(
     private val invalidateWildcardCache: () -> Unit,
     private val invalidateKeywordCache: () -> Unit,
     private val invalidateHashWildcardCache: () -> Unit,
+    /** Drops the screening copy of the user's own blocks; [runInTransaction] does it after each commit too. */
+    private val invalidateOwnBlockCache: () -> Unit = {},
     private val runInTransaction: suspend (suspend () -> Unit) -> Unit,
 ) {
     private companion object {
@@ -210,12 +212,14 @@ class BlocklistRepository(
         } else {
             dao.insertNumber(number.copy(isUserBlocked = false, expiresAt = null, blockedAt = null))
         }
+        invalidateOwnBlockCache()
     }
 
     /** Re-insert a previously-removed block row verbatim (undo). */
     suspend fun restoreBlockedNumber(number: SpamNumber): Boolean {
         if (EmergencyNumberFloor.isProtected(number.number) && number.isUserBlocked) return false
         dao.insertNumber(number)
+        invalidateOwnBlockCache()
         return true
     }
 

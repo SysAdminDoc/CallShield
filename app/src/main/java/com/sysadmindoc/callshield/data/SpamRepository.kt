@@ -150,7 +150,14 @@ class SpamRepository(
             invalidateWildcardCache = spamRepositoryImpl::invalidateWildcardCache,
             invalidateKeywordCache = spamRepositoryImpl::invalidateKeywordCache,
             invalidateHashWildcardCache = spamRepositoryImpl::invalidateHashWildcardCache,
-            runInTransaction = { block -> db.withTransaction { block() } },
+            invalidateOwnBlockCache = spamRepositoryImpl::invalidateOwnBlockCache,
+            // Every block, unblock, allow and undo here runs in a transaction, so
+            // the screening copy of the user's blocks is dropped once it commits.
+            // Dropped earlier, a call screened mid-write could reload the old rows.
+            runInTransaction = { block ->
+                db.withTransaction { block() }
+                spamRepositoryImpl.invalidateOwnBlockCache()
+            },
         )
 
     companion object {
@@ -920,6 +927,17 @@ class SpamRepository(
         )
 
     /**
+     * Whether the user blocked [number] themselves, in any spelling, and the
+     * block is still on. Answered from memory once loaded, so the screening
+     * service can ask before letting a saved contact ring.
+     */
+    suspend fun hasOwnBlock(number: String): Boolean {
+        val normalized = canonicalizer().canonicalizePhone(number)
+        if (normalized.isBlank()) return false
+        return spamRepositoryImpl.hasOwnBlockCachedInternal(canonicalizer().equivalentForms(normalized))
+    }
+
+    /**
      * The user's keyword rules alone, for a message whose sender can't be
      * screened as a number: a short code, a business or a contact's name.
      * Null when no rule matches.
@@ -1491,6 +1509,7 @@ class SpamRepository(
         // default restore section — without this the HashWildcardChecker keeps
         // screening with the pre-restore rule set until the process restarts.
         spamRepositoryImpl.invalidateHashWildcardCache()
+        spamRepositoryImpl.invalidateOwnBlockCache()
     }
 
     /**
@@ -1499,8 +1518,11 @@ class SpamRepository(
      * re-insert) commits or rolls back atomically. Uses the repo's actual
      * AppDatabase — the production singleton in the app, or an injected
      * in-memory database under test — so nested DAO calls join the transaction.
+     * The callers (blocklist import, restore) change the user's blocks, so the
+     * screening copy of them is dropped after the commit.
      */
-    suspend fun <T> runInTransaction(block: suspend () -> T): T = db.withTransaction { block() }
+    suspend fun <T> runInTransaction(block: suspend () -> T): T =
+        db.withTransaction { block() }.also { spamRepositoryImpl.invalidateOwnBlockCache() }
 
     // ── Search log ───────────────────────────────────────────────────
     fun searchLog(query: String): Flow<List<BlockedCall>> = blocklistRepository.searchLog(query)

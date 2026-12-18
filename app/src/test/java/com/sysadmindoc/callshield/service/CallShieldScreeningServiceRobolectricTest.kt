@@ -702,6 +702,61 @@ class CallShieldScreeningServiceRobolectricTest {
     }
 
     @Test
+    fun `a saved contact the user blocked themselves is rejected as their block`() {
+        val number = "+12125550191"
+        runBlocking {
+            repository.setContactWhitelist(true)
+            repository.blockNumber("212-555-0191")
+        }
+        service.contactLookup = { _, _, _ -> true }
+
+        service.onScreenCall(callDetails(number))
+
+        val response = awaitResponse()
+        assertTrue(response.disallowCall)
+        awaitScopeIdle()
+        assertEquals(
+            listOf(number to "user_blocklist"),
+            runBlocking { fixture.dao.getAllCallLogOnce() }.map { it.number to it.matchReason },
+        )
+    }
+
+    @Test
+    fun `a saved contact rings again once the user unblocks it`() {
+        val number = "+12125550192"
+        runBlocking {
+            repository.setContactWhitelist(true)
+            repository.blockNumber(number)
+            // Screened while blocked, so the in-memory copy of the blocks holds it.
+            repository.isSpam(number)
+            repository.unblockByNumber(number)
+        }
+        service.contactLookup = { _, _, _ -> true }
+
+        service.onScreenCall(callDetails(number))
+
+        val response = awaitResponse()
+        assertFalse(response.disallowCall)
+        assertFalse(response.silenceCall)
+    }
+
+    @Test
+    fun `a saved contact that's only in the downloaded database still rings`() {
+        val number = "+12125550193"
+        runBlocking {
+            repository.setContactWhitelist(true)
+            fixture.dao.insertNumber(SpamNumber(number = number, type = "robocall", source = "github"))
+        }
+        service.contactLookup = { _, _, _ -> true }
+
+        service.onScreenCall(callDetails(number))
+
+        val response = awaitResponse()
+        assertFalse(response.disallowCall)
+        assertFalse(response.silenceCall)
+    }
+
+    @Test
     fun `direct boot rejects a mirrored number marked as never calling`() {
         val number = "+12125550190"
         runBlocking {
