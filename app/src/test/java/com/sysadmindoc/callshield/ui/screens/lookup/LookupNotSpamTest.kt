@@ -30,6 +30,9 @@ import com.sysadmindoc.callshield.domain.usecase.ManageBlocklistUseCase
 import com.sysadmindoc.callshield.domain.usecase.SyncDatabaseUseCase
 import com.sysadmindoc.callshield.ui.MainViewModel
 import com.sysadmindoc.callshield.ui.theme.CallShieldTheme
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -166,18 +169,25 @@ class LookupNotSpamTest {
 
     @Test
     fun `a not-spam result another screen asked for isn't shown here`() {
+        // The outcome can land and be cleared by the screen within one idle(),
+        // so polling for it may never see it. Collecting unconfined sees it as
+        // it's set.
+        var outcomeLanded = false
+        val watcher =
+            CoroutineScope(Dispatchers.Unconfined).launch {
+                viewModel.notSpamOutcome.collect { if (it != null) outcomeLanded = true }
+            }
         viewModel.scheduleNotSpam(number)
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(5_100))
         // Watch the whole time the outcome is around, not only after: a
         // snackbar shown by mistake would be gone again by the end.
-        var outcomeLanded = false
         var shown = false
         composeRule.waitUntil(TIMEOUT_MS) {
             shadowOf(Looper.getMainLooper()).idle()
-            if (viewModel.notSpamOutcome.value != null) outcomeLanded = true
             if (composeRule.onAllNodes(hasText("Marked safe", substring = true)).fetchSemanticsNodes().isNotEmpty()) shown = true
             outcomeLanded && viewModel.notSpamOutcome.value == null
         }
+        watcher.cancel()
 
         assertEquals(listOf(number), sentNumbers())
         assertEquals(false, shown)
