@@ -242,7 +242,7 @@ kover {
             }
             verify {
                 rule("debug line coverage") {
-                    minBound(35)
+                    minBound(75)
                 }
             }
         }
