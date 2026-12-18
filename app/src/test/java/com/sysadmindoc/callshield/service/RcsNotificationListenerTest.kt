@@ -179,6 +179,28 @@ class RcsNotificationListenerTest {
     }
 
     @Test
+    fun `a keyword rule catches a text from a short code`() {
+        runBlocking { fixture.repository.addKeywordRule("Stop2Stop") }
+
+        postUntil(chatNotification("Early voting starts Monday at the library. Stop2Stop", sender = "22395"), COLD_SCREEN_TIMEOUT) {
+            flaggedTexts().isNotEmpty()
+        }
+
+        assertEquals(listOf("rcs_keyword"), flaggedTexts().map { it.second })
+    }
+
+    @Test
+    fun `a keyword rule catches a text from a sender shown only by name`() {
+        runBlocking { fixture.repository.addKeywordRule("End2End") }
+
+        postUntil(chatNotification("Your ballot is on its way! End2End", sender = "Vote Smith"), COLD_SCREEN_TIMEOUT) {
+            flaggedTexts().isNotEmpty()
+        }
+
+        assertEquals(listOf("rcs_keyword"), flaggedTexts().map { it.second })
+    }
+
+    @Test
     fun `a link check that throws doesn't take the app down`() {
         val crashes = CopyOnWriteArrayList<Throwable>()
         val checked = CountDownLatch(1)
@@ -339,6 +361,8 @@ class RcsNotificationListenerTest {
         runBlocking { fixture.repository.setMlScorer(false) }
         fixture.damageTable("sms_keyword_rules")
     }
+
+    private suspend fun flaggedTexts() = fixture.dao.getAllCallLogOnce().filter { !it.isCall }.map { it.number to it.matchReason }
 
     private fun callLogTypes() =
         fixture.sqlite.query("SELECT type FROM call_log").use { rows ->

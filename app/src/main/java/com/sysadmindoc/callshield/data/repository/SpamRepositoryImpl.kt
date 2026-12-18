@@ -8,6 +8,7 @@ import com.sysadmindoc.callshield.data.CategoryCallPolicy
 import com.sysadmindoc.callshield.data.EmergencyNumberFloor
 import com.sysadmindoc.callshield.data.SenderProvenance
 import com.sysadmindoc.callshield.data.SenderProvenanceResolver
+import com.sysadmindoc.callshield.data.SmsTextNormalizer
 import com.sysadmindoc.callshield.data.checker.CheckContext
 import com.sysadmindoc.callshield.data.checker.CheckerDependencies
 import com.sysadmindoc.callshield.data.checker.CheckerPipeline
@@ -32,6 +33,7 @@ import com.sysadmindoc.callshield.util.filterAsciiDigits
 import com.sysadmindoc.callshield.util.filterAsciiDigitsLast
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.util.Calendar
 
 @Suppress("TooManyFunctions", "ReturnCount")
 class SpamRepositoryImpl(
@@ -150,6 +152,17 @@ class SpamRepositoryImpl(
         val result = dao.getActiveKeywordRules()
         if (cacheGeneration == gen) cachedKeywordRules = result
         return result
+    }
+
+    /** The first of the user's keyword rules active now that [body] matches, or null. */
+    internal suspend fun firstKeywordRuleMatch(
+        body: String,
+        now: Calendar = Calendar.getInstance(),
+    ): SmsKeywordRule? {
+        val rules = getActiveKeywordsCachedInternal()
+        if (rules.isEmpty()) return null
+        val folded = SmsTextNormalizer.fold(body)
+        return rules.firstOrNull { it.matchesNow(body, now, folded) }
     }
 
     internal suspend fun getActiveHashWildcardsCachedInternal(): List<HashWildcardRule> {

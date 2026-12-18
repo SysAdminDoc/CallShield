@@ -295,6 +295,9 @@ class RcsNotificationListener : NotificationListenerService() {
             senderNumber
                 .takeIf { spamBlockingEnabled && filterAsciiDigits(it).length >= 7 }
                 ?.let { number -> checkSpamSms(number, effectiveBody.orEmpty(), prefsSnapshot = prefs, fromSmsInbox = false) }
+                // A short code, a business or a contact's name can't be screened
+                // as a number, but the user's own keyword rules still read the text.
+                ?: effectiveBody?.takeIf { spamBlockingEnabled }?.let { repo.checkKeywordRules(it) }
         val contentVerdict =
             effectiveBody?.takeIf { spamBlockingEnabled && result == null }?.let { bodyText ->
                 contentVerdict(
@@ -311,7 +314,8 @@ class RcsNotificationListener : NotificationListenerService() {
             cancelNotification(sbn.key)
             logFlaggedNotification(
                 repo = repo,
-                senderNumber = senderNumber,
+                // A sender with no digits is logged by name, as a lettered SMS sender is.
+                senderNumber = senderNumber.ifEmpty { sender },
                 body = effectiveBody,
                 matchSource = result.matchSource,
                 confidence = confidence,

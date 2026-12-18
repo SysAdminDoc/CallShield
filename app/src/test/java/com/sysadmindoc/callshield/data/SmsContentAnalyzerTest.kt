@@ -51,6 +51,17 @@ class SmsContentAnalyzerTest {
     }
 
     @Test
+    fun `one-time on its own isn't a code, so an opt-out token can't pass for one`() {
+        // #69: Stop2End reads as an alphanumeric code; "one-time" was the phrase.
+        assertFalse(SmsContentAnalyzer.isVerificationMessage("Chip in a one-time \$10 gift before midnight! End2End"))
+        assertFalse(SmsContentAnalyzer.isVerificationMessage("This one time offer ends 12/31. Reply Stop2End"))
+        assertTrue(SmsContentAnalyzer.isVerificationMessage("Your one-time passcode is 482913."))
+        assertTrue(SmsContentAnalyzer.isVerificationMessage("Use 482913 as your one-time use code."))
+        assertTrue(SmsContentAnalyzer.isVerificationMessage("Your one time PIN: 4829"))
+        assertTrue(SmsContentAnalyzer.isVerificationMessage("OTP 482913, valid for 10 minutes"))
+    }
+
+    @Test
     fun `verification floor rejects unbounded message bodies`() {
         val body = "Your verification code is 482913. " + "x".repeat(1_025)
         assertFalse(SmsContentAnalyzer.isVerificationMessage(body))

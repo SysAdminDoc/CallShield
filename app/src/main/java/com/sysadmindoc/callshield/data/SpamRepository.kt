@@ -919,6 +919,22 @@ class SpamRepository(
             subscriptionId = subscriptionId,
         )
 
+    /**
+     * The user's keyword rules alone, for a message whose sender can't be
+     * screened as a number: a short code, a business or a contact's name.
+     * Null when no rule matches.
+     */
+    suspend fun checkKeywordRules(body: String): SpamCheckResult? =
+        spamRepositoryImpl.firstKeywordRuleMatch(body)?.let { rule ->
+            BlockResult
+                .block(
+                    matchSource = "keyword",
+                    type = "sms_spam",
+                    description = appContext.getString(com.sysadmindoc.callshield.R.string.block_reason_keyword, rule.keyword),
+                    ruleId = rule.id,
+                ).toSpamCheckResult()
+        }
+
     // ── Pipeline trace (diagnostic) ─────────────────────────────────────
     suspend fun traceRules(number: String): com.sysadmindoc.callshield.data.checker.PipelineTrace = spamRepositoryImpl.traceRules(number)
 

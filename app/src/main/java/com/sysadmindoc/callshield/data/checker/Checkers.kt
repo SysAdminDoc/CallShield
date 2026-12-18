@@ -19,7 +19,6 @@ import com.sysadmindoc.callshield.data.RegionRules
 import com.sysadmindoc.callshield.data.RegulatoryPrefix
 import com.sysadmindoc.callshield.data.SmsContentAnalyzer
 import com.sysadmindoc.callshield.data.SmsContextChecker
-import com.sysadmindoc.callshield.data.SmsTextNormalizer
 import com.sysadmindoc.callshield.data.SourceEvidenceCodec
 import com.sysadmindoc.callshield.data.SpamHeuristics
 import com.sysadmindoc.callshield.data.SpamMLScorer
@@ -1317,21 +1316,13 @@ internal class SmsKeywordChecker(
 
     override suspend fun check(ctx: CheckContext): BlockResult? {
         val body = ctx.smsBody ?: return null
-        val rules = repo.getActiveKeywordsCachedInternal()
-        if (rules.isEmpty()) return null
-        val now = java.util.Calendar.getInstance()
-        val folded = SmsTextNormalizer.fold(body)
-        for (rule in rules) {
-            if (rule.matchesNow(body, now, folded)) {
-                return BlockResult.block(
-                    "keyword",
-                    "sms_spam",
-                    ctx.appContext.getString(R.string.block_reason_keyword, rule.keyword),
-                    ruleId = rule.id,
-                )
-            }
-        }
-        return null
+        val rule = repo.firstKeywordRuleMatch(body) ?: return null
+        return BlockResult.block(
+            "keyword",
+            "sms_spam",
+            ctx.appContext.getString(R.string.block_reason_keyword, rule.keyword),
+            ruleId = rule.id,
+        )
     }
 }
 

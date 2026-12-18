@@ -809,10 +809,14 @@ class SmsContentAnalyzer
                 "(?is)^(?=.*?$WORD_START$JOB_VERB$WORD_END(?:(?!$JOB_NOT_PAY).){0,40}?$JOB_MONEY" +
                     "(?:(?!$JOB_NOT_PAY).){0,25}?$JOB_RATE)(?=.*?$JOB_WORK)"
 
+            // "One-time" counts only with the code word after it: alone it's a
+            // one-time gift or offer, and with any token like Stop2End read as
+            // the code, the floor took campaign texts past every rule (#69).
             private val verificationPhrasePattern =
                 Regex(
                     "(?i)\\b(?:verification|security|login|authentication|confirmation)\\s+(?:code|number|token|pin)\\b" +
-                        "|\\b(?:one[- ]time|otp|2fa|mfa)\\s*(?:password|passcode|code|pin|token)?\\b" +
+                        "|\\bone[- ]time(?:[- ]use)?\\s*(?:password|passcode|code|pin|token)\\b" +
+                        "|\\b(?:otp|2fa|mfa)\\s*(?:password|passcode|code|pin|token)?\\b" +
                         "|\\bpasscode\\b",
                 )
             private val numericVerificationCodePattern = Regex("(?<!\\d)\\d{4,8}(?!\\d)")
