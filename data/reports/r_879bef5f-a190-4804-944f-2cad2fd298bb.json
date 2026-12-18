@@ -1,0 +1,9 @@
+{
+  "sealed": 1,
+  "alg": "RSA-OAEP-256+A256GCM",
+  "key_id": "186e2083855e1e10",
+  "reported_at": "2026-12-18T20:55:50.665Z",
+  "wrapped_key": "GfuMtavAieCRWXIBRHWKCvFnSJpRNcUubJSFZjEhDXI4aSAeTsWDm118+SsDviVx16Ih6d3hict6tUXOKArRa+yLBrp5yuGnUp1Hw9ZJeUTG/qxCVp2QYv8r9q5W8ytqQmCVrdI9bvmn+Mbmi0n7Q/kJhcSayBJTnwvIiySmWRnE4ouwIKMx1Aq8/T/8ZVm+1u1PyLF5yg9PEojeW7sqd2Hs3cWJpdoQQxNlW41nsvnL2WDciywubbCiklRz16h1K3++Naalo5/c9O76M8jv5DhvAOmv5iowG7CSRvIa0XL0WpxA6vNSuCQlzUcqSbf+IIvKF1kjbxd9xv1iJdeple4HLLf0tb1+YKxLTPRfkldExo0yrHwEo1TCaIExHwj6XKaTKKIqQJlYAHiB0VVVViMsj4/9R/s2Hy7TikK/r6vN1ZrQMh02Ojg3w/zjww2iWvMiRTBvVbybLWWFiuqOO6yM/ezOMQxTGnHI/56jqcobFBlsz+j2Td3uhxmeE/kD",
+  "iv": "rV1UkGSGtLKXwH3q",
+  "data": "nljvidsLZ8gz6I3UD8/T+PEiqD05kIHzAR8tHQKzjPaLwEqwTe364KiDupaLInr3y1S3379ZgWdAq2lQ4/bGVxTSwKEqSLXiF4o++E9KYnWcgrTefc0lRVOeuL/koOB9hIVH1ToD8yyGmoGjPOotpL/4AEvyiZpRs/CWuxAWNmPaNm6Xp8+I24eBhWUA4x49BTUNPcNn096E6SVuALpFzrm6gSp1Sr2nX3OeAeLZv939StyM+5UgsedlVclhCd/37kHvxTZ98yu3eq6aXa6R7i2OPRxWtBytdo2Ho84dhD1CVocQNvVP6AdIWF1aLovMZB91gHtRnjmAIE93UYazfKvEWzAEFFANkwU4RphP5vaMFTb+"
+}
