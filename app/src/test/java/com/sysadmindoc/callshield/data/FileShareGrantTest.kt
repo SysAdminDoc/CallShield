@@ -45,18 +45,19 @@ class FileShareGrantTest {
         // Robolectric's main thread that post would never run.
         Dispatchers.setMain(UnconfinedTestDispatcher())
         // FileProvider finds a file's root by `rootPath + '/'`, so on a Windows
-        // host every file is outside every root. Build the same content URI
-        // (authority, root name, file name) the way file_paths.xml maps it.
-        if (File.separatorChar == '\\') {
-            FileShareIntent.uriForFile = { context, file ->
-                Uri
-                    .Builder()
-                    .scheme("content")
-                    .authority("${context.packageName}.fileprovider")
-                    .appendPath(file.parentFile!!.name)
-                    .appendPath(file.name)
-                    .build()
-            }
+        // host every file is outside every root. On any host it also keeps the
+        // roots it read first in a static cache, while Robolectric gives every
+        // test its own data directory, so only the class's first share would
+        // resolve. Build the same content URI (authority, root name, file
+        // name) the way file_paths.xml maps it.
+        FileShareIntent.uriForFile = { context, file ->
+            Uri
+                .Builder()
+                .scheme("content")
+                .authority("${context.packageName}.fileprovider")
+                .appendPath(file.parentFile!!.name)
+                .appendPath(file.name)
+                .build()
         }
     }
 
