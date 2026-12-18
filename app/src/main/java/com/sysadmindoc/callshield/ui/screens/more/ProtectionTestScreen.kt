@@ -50,6 +50,7 @@ import com.sysadmindoc.callshield.service.WorkerDiagnostics
 import com.sysadmindoc.callshield.ui.reasonCodeLabelRes
 import com.sysadmindoc.callshield.ui.theme.*
 import com.sysadmindoc.callshield.util.HotFeedFreshness
+import com.sysadmindoc.callshield.util.copyToClipboard
 import com.sysadmindoc.callshield.util.localizedDateTimeFormat
 import com.sysadmindoc.callshield.util.startActivitySafely
 import kotlinx.coroutines.Dispatchers
@@ -61,13 +62,15 @@ import java.text.NumberFormat
 import java.util.Date
 import java.util.concurrent.TimeUnit
 
-private enum class TestPriority { Required, Recommended, Informational }
+internal enum class TestPriority { Required, Recommended, Informational }
+
+internal const val PROTECTION_TEST_COPY_TAG = "protection_test_copy"
 
 private const val SECURITY_PATCH_PART_COUNT = 3
 private const val SECURITY_PATCH_MONTH_OFFSET = 1
 private const val SECURITY_PATCH_RECENT_DAYS = 90L
 
-private data class TestResult(
+internal data class TestResult(
     val name: String,
     val passed: Boolean,
     val detail: String,
@@ -167,6 +170,12 @@ internal fun modelHealthUiState(health: ModelHealth): ModelHealthUiState =
 
 @Composable
 fun ProtectionTestScreen() {
+    ProtectionTestScreen(runChecks = ::runTests)
+}
+
+/** [runChecks] is the check run; tests hand in fixed results. */
+@Composable
+internal fun ProtectionTestScreen(runChecks: suspend (Context) -> List<TestResult>) {
     val context = LocalContext.current
     var results by remember { mutableStateOf<List<TestResult>>(emptyList()) }
     var testing by remember { mutableStateOf(false) }
@@ -196,7 +205,7 @@ fun ProtectionTestScreen() {
         runFailed = false
         scope.launch {
             try {
-                results = runTests(context)
+                results = runChecks(context)
             } catch (_: Exception) {
                 runFailed = true
             } finally {
@@ -368,6 +377,20 @@ fun ProtectionTestScreen() {
                 enabled = !testing,
                 loading = testing,
                 modifier = Modifier.fillMaxWidth().height(50.dp),
+            )
+
+            // #59: one tap puts every check and its result on the clipboard
+            // for a bug report. Android 13+ confirms the copy itself.
+            val copiedMessage = stringResource(R.string.protection_test_copied)
+            val clipLabel = stringResource(R.string.protection_test_report_title)
+            PremiumActionButton(
+                label = stringResource(R.string.protection_test_copy),
+                icon = Icons.Default.ContentCopy,
+                color = CatBlue,
+                onClick = { context.copyToClipboard(clipLabel, protectionTestReport(context, results), copiedMessage) },
+                enabled = !testing,
+                modifier = Modifier.fillMaxWidth().testTag(PROTECTION_TEST_COPY_TAG),
+                outlined = true,
             )
 
             if (nextSteps.isNotEmpty()) {

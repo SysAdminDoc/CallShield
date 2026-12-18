@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://github.com/SysAdminDoc/CallShield/releases/latest"><img src="https://img.shields.io/github/v/release/SysAdminDoc/CallShield?style=flat-square&color=a6e3a1" alt="Release"></a>
   <img src="https://img.shields.io/badge/Spam%20Numbers-51%2C678-f38ba8?style=flat-square" alt="51,678 Numbers">
-  <img src="https://img.shields.io/badge/JVM%20unit%20tests-2783-94e2d5?style=flat-square" alt="2783 JVM unit tests">
+  <img src="https://img.shields.io/badge/JVM%20unit%20tests-2786-94e2d5?style=flat-square" alt="2786 JVM unit tests">
   <img src="https://img.shields.io/badge/Android-10%2B-89b4fa?style=flat-square" alt="Android 10+">
   <img src="https://img.shields.io/badge/License-MIT-cba6f7?style=flat-square" alt="MIT License">
   <img src="https://img.shields.io/badge/API%20Keys-None-fab387?style=flat-square" alt="No required API keys">
@@ -224,11 +224,11 @@ Where things live:
 ## Testing
 
 ```bash
-./gradlew testDebugUnitTest   # 2783 tests
+./gradlew testDebugUnitTest   # 2786 tests
 ./gradlew verifyPipelineTests # Cloudflare Worker (node) + data-pipeline and translation checks (python)
 ```
 
-The suite is **2783 total JVM unit tests**, run with Robolectric wherever a screen, a service or the database is involved. The Validation workflow runs the Worker and pipeline suites on every push, and a weekly liveness run catches stale reports and sources ([details](data/README.md#checks-on-github)).
+The suite is **2786 total JVM unit tests**, run with Robolectric wherever a screen, a service or the database is involved. The Validation workflow runs the Worker and pipeline suites on every push, and a weekly liveness run catches stale reports and sources ([details](data/README.md#checks-on-github)).
 
 ## Translations
 
@@ -247,7 +247,7 @@ CallShield ships in English, Simplified Chinese, Brazilian Portuguese, Spanish a
 | Background | WorkManager 2.12.0 |
 | ML | Pure Kotlin gradient-boosted tree (20 features) |
 | Community API | Cloudflare Workers |
-| Tests | 2783 JVM unit tests (JUnit) |
+| Tests | 2786 JVM unit tests (JUnit) |
 | Strings | 2058 string resources and 85 plural groups (translation-ready) |
 | SDK | Min 29 (Android 10), target 36 |
 

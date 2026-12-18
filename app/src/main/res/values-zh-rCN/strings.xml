@@ -1117,6 +1117,11 @@
     <string name="protection_test_status_ok">正常</string>
     <string name="protection_test_status_fix">需修复</string>
     <string name="protection_test_status_review">建议检查</string>
+    <string name="protection_test_copy">复制结果</string>
+    <string name="protection_test_copied">结果已复制</string>
+    <string name="protection_test_report_title">CallShield 防护测试</string>
+    <string name="protection_test_report_device">CallShield %1$s，Android %2$s（API %3$d），%4$s</string>
+    <string name="protection_test_report_fix">解决方法：%1$s</string>
     <string name="protection_test_exits_title">Android 最近为何停止 CallShield</string>
     <string name="protection_test_exits_body">本机记录的最多最近五次，最新的在前。这些信息不会离开你的手机。</string>
     <string name="protection_test_exits_none">Android 尚未记录 CallShield 被停止。</string>

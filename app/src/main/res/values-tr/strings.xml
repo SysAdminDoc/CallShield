@@ -1888,6 +1888,11 @@
     <string name="protection_test_status_ok">Tamam</string>
     <string name="protection_test_status_fix">Düzelt</string>
     <string name="protection_test_status_review">Gözden geçir</string>
+    <string name="protection_test_copy">Sonuçları kopyala</string>
+    <string name="protection_test_copied">Sonuçlar kopyalandı</string>
+    <string name="protection_test_report_title">CallShield koruma testi</string>
+    <string name="protection_test_report_device">CallShield %1$s, Android %2$s (API %3$d), %4$s</string>
+    <string name="protection_test_report_fix">Çözüm: %1$s</string>
     <string name="protection_test_worker_sync">Veritabanı eşitleme işi</string>
     <string name="protection_test_worker_hot_list">Güncel liste yenileme işi</string>
     <string name="protection_test_worker_digest">Günlük özet işi</string>

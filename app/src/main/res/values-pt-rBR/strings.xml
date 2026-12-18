@@ -1349,6 +1349,11 @@
     <string name="protection_test_status_ok">OK</string>
     <string name="protection_test_status_fix">Corrigir</string>
     <string name="protection_test_status_review">Revisar</string>
+    <string name="protection_test_copy">Copiar resultados</string>
+    <string name="protection_test_copied">Resultados copiados</string>
+    <string name="protection_test_report_title">Teste de proteção do CallShield</string>
+    <string name="protection_test_report_device">CallShield %1$s no Android %2$s (API %3$d), %4$s</string>
+    <string name="protection_test_report_fix">Como resolver: %1$s</string>
     <string name="protection_test_worker_sync">Tarefa de sincronização do banco de dados</string>
     <string name="protection_test_worker_hot_list">Tarefa de atualização da lista Em alta</string>
     <string name="protection_test_worker_digest">Tarefa do resumo diário</string>

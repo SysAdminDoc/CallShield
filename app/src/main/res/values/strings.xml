@@ -1396,6 +1396,11 @@
     <string name="protection_test_status_ok">OK</string>
     <string name="protection_test_status_fix">Fix</string>
     <string name="protection_test_status_review">Review</string>
+    <string name="protection_test_copy">Copy results</string>
+    <string name="protection_test_copied">Results copied</string>
+    <string name="protection_test_report_title">CallShield protection test</string>
+    <string name="protection_test_report_device">CallShield %1$s on Android %2$s (API %3$d), %4$s</string>
+    <string name="protection_test_report_fix">To fix: %1$s</string>
     <string name="protection_test_worker_sync">Database sync worker</string>
     <string name="protection_test_worker_hot_list">Hot-list refresh worker</string>
     <string name="protection_test_worker_digest">Daily digest worker</string>
