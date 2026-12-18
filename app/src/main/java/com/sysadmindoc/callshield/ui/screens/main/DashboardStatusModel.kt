@@ -1,5 +1,7 @@
 package com.sysadmindoc.callshield.ui.screens.main
 
+import com.sysadmindoc.callshield.util.CallerVerification
+
 internal enum class DashboardHeroMode {
     Active,
     SetupNeeded,
@@ -77,15 +79,18 @@ internal fun protectionPaths(
  * can reach it: STIR/SHAKEN, neighbor spoofing and repeat-caller escalation
  * see screened calls, content rules see texts, and heuristics, the model and
  * the database see both. Home used to count every toggle plus the database.
+ * STIR/SHAKEN also needs Android 11, the first version that hands apps the
+ * carrier's verdict ([stirAvailable]).
  */
 internal fun runnableEngineCount(
     toggles: EngineToggles,
     paths: ProtectionPaths,
     spamDatabaseReady: Boolean,
+    stirAvailable: Boolean = CallerVerification.supported(),
 ): Int =
     listOf(
         spamDatabaseReady && paths.any,
-        toggles.stirShaken && paths.calls,
+        toggles.stirShaken && stirAvailable && paths.calls,
         toggles.heuristics && paths.any,
         toggles.smsContent && paths.messages,
         toggles.neighborSpoof && toggles.heuristics && paths.calls,

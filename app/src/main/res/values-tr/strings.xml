@@ -1497,6 +1497,7 @@
     <string name="settings_stir_shaken_desc">Operatör arayan kimliği doğrulamasını geçemeyen aramaları engelle (Android 11+)</string>
     <string name="settings_stir_trusted_allow">STIR/SHAKEN doğrulamalı izin</string>
     <string name="settings_stir_trusted_allow_desc">Operatör tarafından doğrulanmış arayan kimliğine, açık engelleme kurallarının altında güven</string>
+    <string name="settings_stir_needs_android_11">Android 11 veya üstü gerekir, bu yüzden bu telefonda kapalı.</string>
     <string name="settings_answered_caller_trust">Cevaplanan arayan güveni</string>
     <string name="settings_answered_caller_trust_desc">Defalarca cevapladığınız numaralara izin ver</string>
     <string name="settings_answered_caller_threshold">Cevaplanan aramalar</string>

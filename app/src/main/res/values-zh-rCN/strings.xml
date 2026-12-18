@@ -688,6 +688,7 @@
     <string name="settings_stir_shaken_desc">拦截运营商主叫身份验证失败的来电（Android 11+）</string>
     <string name="settings_stir_trusted_allow">STIR/SHAKEN 已验证放行</string>
     <string name="settings_stir_trusted_allow_desc">在明确拦截规则之下，信任运营商验证的主叫身份</string>
+    <string name="settings_stir_needs_android_11">需要 Android 11 或更高版本，因此在这部手机上已关闭。</string>
     <string name="settings_answered_caller_trust">已接来电信任</string>
     <string name="settings_answered_caller_trust_desc">允许你多次接听的号码</string>
     <string name="settings_answered_caller_threshold">已接来电数</string>

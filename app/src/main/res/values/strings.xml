@@ -887,6 +887,7 @@
     <string name="settings_stir_shaken_desc">Block calls failing carrier caller ID auth (Android 11+)</string>
     <string name="settings_stir_trusted_allow">STIR/SHAKEN authenticated allow</string>
     <string name="settings_stir_trusted_allow_desc">Trust carrier-authenticated caller ID below explicit block rules</string>
+    <string name="settings_stir_needs_android_11">Needs Android 11 or later, so it\'s off on this phone.</string>
     <string name="settings_answered_caller_trust">Answered-caller trust</string>
     <string name="settings_answered_caller_trust_desc">Allow numbers you have answered repeatedly</string>
     <string name="settings_answered_caller_threshold">Answered calls</string>

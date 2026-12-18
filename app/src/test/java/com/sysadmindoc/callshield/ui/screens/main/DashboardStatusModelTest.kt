@@ -118,18 +118,28 @@ class DashboardStatusModelTest {
 
     @Test
     fun `every engine counts only when a call or message can reach it`() {
-        assertEquals(8, runnableEngineCount(allOn, paths(), spamDatabaseReady = true))
+        fun count(
+            paths: ProtectionPaths,
+            toggles: EngineToggles = allOn,
+            spamDatabaseReady: Boolean = true,
+        ) = runnableEngineCount(toggles, paths, spamDatabaseReady, stirAvailable = true)
+        assertEquals(8, count(paths()))
         // Default-on toggles with nothing granted used to read as eight engines.
-        assertEquals(0, runnableEngineCount(allOn, paths(screener = false, sms = false, access = false), spamDatabaseReady = true))
+        assertEquals(0, count(paths(screener = false, sms = false, access = false)))
         // Without the screener, STIR/SHAKEN, neighbor spoofing and repeat-caller escalation can't run.
-        assertEquals(5, runnableEngineCount(allOn, paths(screener = false), spamDatabaseReady = true))
+        assertEquals(5, count(paths(screener = false)))
         // Without notification access, the RCS filter can't run.
-        assertEquals(7, runnableEngineCount(allOn, paths(access = false), spamDatabaseReady = true))
+        assertEquals(7, count(paths(access = false)))
         // Texts only: database, heuristics, content rules, the model and RCS.
-        assertEquals(5, runnableEngineCount(allOn, paths(blockCalls = false), spamDatabaseReady = true))
-        assertEquals(7, runnableEngineCount(allOn, paths(), spamDatabaseReady = false))
+        assertEquals(5, count(paths(blockCalls = false)))
+        assertEquals(7, count(paths(), spamDatabaseReady = false))
         // Neighbor spoofing is part of the heuristic checker.
-        assertEquals(6, runnableEngineCount(allOn.copy(heuristics = false), paths(), spamDatabaseReady = true))
+        assertEquals(6, count(paths(), allOn.copy(heuristics = false)))
+    }
+
+    @Test
+    fun `STIR-SHAKEN isn't counted where Android doesn't hand apps the carrier's verdict`() {
+        assertEquals(7, runnableEngineCount(allOn, paths(), spamDatabaseReady = true, stirAvailable = false))
     }
 
     @Test

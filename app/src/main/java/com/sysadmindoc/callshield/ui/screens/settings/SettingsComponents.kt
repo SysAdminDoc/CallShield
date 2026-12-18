@@ -268,6 +268,8 @@ fun SettingsToggle(
     tintColor: androidx.compose.ui.graphics.Color = CatSubtext,
     toggleTag: String? = null,
     note: String? = null,
+    // False for a setting this phone can't use: the row reads as off and can't be turned on.
+    enabled: Boolean = true,
     onCheckedChange: (Boolean) -> Unit,
 ) {
     val context = LocalContext.current
@@ -280,7 +282,8 @@ fun SettingsToggle(
             Modifier
                 .fillMaxWidth()
                 .toggleable(
-                    value = checked,
+                    value = checked && enabled,
+                    enabled = enabled,
                     role = Role.Switch,
                     onValueChange = {
                         hapticTick(context)
@@ -307,8 +310,9 @@ fun SettingsToggle(
         }
         Spacer(Modifier.width(6.dp))
         Switch(
-            checked = checked,
+            checked = checked && enabled,
             onCheckedChange = null,
+            enabled = enabled,
             colors =
                 SwitchDefaults.colors(
                     checkedTrackColor = CatGreen,

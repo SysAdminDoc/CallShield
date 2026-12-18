@@ -34,6 +34,7 @@ import com.sysadmindoc.callshield.data.repository.FREQ_THRESHOLD_MIN
 import com.sysadmindoc.callshield.service.ProtectionHold
 import com.sysadmindoc.callshield.ui.MainViewModel
 import com.sysadmindoc.callshield.ui.theme.*
+import com.sysadmindoc.callshield.util.CallerVerification
 import com.sysadmindoc.callshield.util.startActivitySafely
 
 /** The checks that decide whether a call or text is spam. */
@@ -67,14 +68,26 @@ internal fun DetectionSettings(viewModel: MainViewModel) {
     val pushAlertDisabledPackages by viewModel.pushAlertDisabledPackages.collectAsStateWithLifecycle()
     var showPushAlertSources by rememberSaveable { mutableStateOf(false) }
     var showNotificationScreeningSources by rememberSaveable { mutableStateOf(false) }
+    // Below Android 11 no call carries the carrier's verdict, so both STIR rows read off and locked.
+    val stirSupported = remember { CallerVerification.supported() }
+    val stirNote = if (stirSupported) null else stringResource(R.string.settings_stir_needs_android_11)
     SettingsCard(stringResource(R.string.settings_detection_engines)) {
-        SettingsToggle(stringResource(R.string.settings_stir_shaken), stringResource(R.string.settings_stir_shaken_desc), Icons.Default.VerifiedUser, stirShaken) { viewModel.setStirShaken(it) }
+        SettingsToggle(
+            stringResource(R.string.settings_stir_shaken),
+            stringResource(R.string.settings_stir_shaken_desc),
+            Icons.Default.VerifiedUser,
+            stirShaken,
+            note = stirNote,
+            enabled = stirSupported,
+        ) { viewModel.setStirShaken(it) }
         GradientDivider()
         SettingsToggle(
             stringResource(R.string.settings_stir_trusted_allow),
             stringResource(R.string.settings_stir_trusted_allow_desc),
             Icons.Default.VerifiedUser,
             stirTrustedAllow,
+            note = stirNote,
+            enabled = stirSupported,
         ) { viewModel.setStirTrustedAllow(it) }
         GradientDivider()
         AnsweredCallerTrustSettings(

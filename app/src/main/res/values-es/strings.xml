@@ -851,6 +851,7 @@
     <string name="settings_stir_shaken_desc">Bloquea llamadas que fallan la autenticación del identificador de llamadas del operador (Android 11+)</string>
     <string name="settings_stir_trusted_allow">Permitir autenticadas con STIR/SHAKEN</string>
     <string name="settings_stir_trusted_allow_desc">Confía en el identificador de llamadas autenticado por el operador, por debajo de las reglas de bloqueo explícitas</string>
+    <string name="settings_stir_needs_android_11">Necesita Android 11 o posterior, así que está desactivado en este teléfono.</string>
     <string name="settings_answered_caller_trust">Confianza en llamantes contestados</string>
     <string name="settings_answered_caller_trust_desc">Permite números que has contestado varias veces</string>
     <string name="settings_answered_caller_threshold">Llamadas contestadas</string>
