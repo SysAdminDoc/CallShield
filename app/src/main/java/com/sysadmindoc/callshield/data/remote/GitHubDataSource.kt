@@ -2,11 +2,11 @@ package com.sysadmindoc.callshield.data.remote
 
 import android.content.Context
 import com.squareup.moshi.Json
+import com.squareup.moshi.JsonClass
 import com.squareup.moshi.JsonDataException
-import com.squareup.moshi.Moshi
 import com.squareup.moshi.Types
-import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import com.sysadmindoc.callshield.data.AppUpdateRelease
+import com.sysadmindoc.callshield.data.JsonMoshi
 import com.sysadmindoc.callshield.data.ListCatalog
 import com.sysadmindoc.callshield.data.model.AppReleaseNotice
 import com.sysadmindoc.callshield.data.model.HotNumber
@@ -39,6 +39,7 @@ internal enum class GitHubFeedFailureReason {
 }
 
 /** `data/app_release.json` as published; every field is checked before use. */
+@JsonClass(generateAdapter = true)
 internal data class AppReleaseJson(
     @param:Json(name = "version_code") val versionCode: Int? = null,
     @param:Json(name = "version_name") val versionName: String? = null,
@@ -125,11 +126,7 @@ class GitHubDataSource internal constructor(
             .readTimeout(30, TimeUnit.SECONDS)
             .build()
 
-    private val moshi =
-        Moshi
-            .Builder()
-            .addLast(KotlinJsonAdapterFactory())
-            .build()
+    private val moshi = JsonMoshi.shared
     private val hotListEnvelopeAdapter = moshi.adapter(HotListPayload::class.java)
     private val hotListArrayAdapter =
         moshi.adapter<List<HotListEntry>>(
@@ -274,12 +271,7 @@ class GitHubDataSource internal constructor(
         private val SHA256_REGEX = Regex("[0-9a-f]{64}")
         private val COMMUNITY_WATCH_NUMBER_REGEX = Regex("\\+[1-9][0-9]{6,14}")
         private const val MAX_COMMUNITY_WATCH_REPORTERS = 100_000
-        private val releaseNoticeAdapter =
-            Moshi
-                .Builder()
-                .addLast(KotlinJsonAdapterFactory())
-                .build()
-                .adapter(AppReleaseJson::class.java)
+        private val releaseNoticeAdapter = JsonMoshi.shared.adapter(AppReleaseJson::class.java)
 
         /**
          * The release notice in [body], refused unless every field is usable and
@@ -1269,62 +1261,71 @@ class GitHubDataSource internal constructor(
         val branch: String,
     )
 
-    private data class GitHubReleasePayload(
-        @Json(name = "tag_name") val tagName: String = "",
-        @Json(name = "html_url") val htmlUrl: String = "",
+    @JsonClass(generateAdapter = true)
+    internal data class GitHubReleasePayload(
+        @param:Json(name = "tag_name") val tagName: String = "",
+        @param:Json(name = "html_url") val htmlUrl: String = "",
         val assets: List<GitHubReleaseAsset> = emptyList(),
     )
 
-    private data class GitHubReleaseAsset(
+    @JsonClass(generateAdapter = true)
+    internal data class GitHubReleaseAsset(
         val name: String = "",
-        @Json(name = "browser_download_url") val browserDownloadUrl: String = "",
+        @param:Json(name = "browser_download_url") val browserDownloadUrl: String = "",
     )
 
     // Each feed's items key is nullable so a file without it is refused rather
     // than read as empty. Signatures cover bytes, not paths, so another signed
     // feed, or the model, served at this path must not parse as this one.
-    private data class HotListPayload(
-        @Json(name = "schema_version") val schemaVersion: Int? = null,
+    @JsonClass(generateAdapter = true)
+    internal data class HotListPayload(
+        @param:Json(name = "schema_version") val schemaVersion: Int? = null,
         val numbers: List<HotListEntry>? = null,
         val cleared: Boolean = false,
         val generated: String? = null,
-        @Json(name = "input_report_digest") val inputReportDigest: String? = null,
+        @param:Json(name = "input_report_digest") val inputReportDigest: String? = null,
     )
 
-    private data class HotListEntry(
+    @JsonClass(generateAdapter = true)
+    internal data class HotListEntry(
         val number: String = "",
         val type: String = "robocall",
         val description: String = "Trending community report",
     )
 
-    private data class HotRangesPayload(
+    @JsonClass(generateAdapter = true)
+    internal data class HotRangesPayload(
         val ranges: List<HotRangeEntry>? = null,
         val cleared: Boolean = false,
         val generated: String? = null,
-        @Json(name = "input_report_digest") val inputReportDigest: String? = null,
+        @param:Json(name = "input_report_digest") val inputReportDigest: String? = null,
     )
 
-    private data class HotRangeEntry(
+    @JsonClass(generateAdapter = true)
+    internal data class HotRangeEntry(
         val npanxx: String = "",
     )
 
-    private data class SpamDomainsPayload(
+    @JsonClass(generateAdapter = true)
+    internal data class SpamDomainsPayload(
         val domains: List<String>? = null,
         val cleared: Boolean = false,
         val generated: String? = null,
-        @Json(name = "input_report_digest") val inputReportDigest: String? = null,
+        @param:Json(name = "input_report_digest") val inputReportDigest: String? = null,
     )
 
-    private data class CommunityWatchPayload(
-        @Json(name = "schema_version") val schemaVersion: Int? = null,
+    @JsonClass(generateAdapter = true)
+    internal data class CommunityWatchPayload(
+        @param:Json(name = "schema_version") val schemaVersion: Int? = null,
         val numbers: List<CommunityWatchEntry>? = null,
         val cleared: Boolean = false,
         val generated: String? = null,
-        @Json(name = "input_report_digest") val inputReportDigest: String? = null,
+        @param:Json(name = "input_report_digest") val inputReportDigest: String? = null,
     )
 
-    private data class CommunityWatchEntry(
+    @JsonClass(generateAdapter = true)
+    internal data class CommunityWatchEntry(
         val number: String = "",
-        @Json(name = "reporter_count") val reporterCount: Int = 0,
+        @param:Json(name = "reporter_count") val reporterCount: Int = 0,
     )
 }

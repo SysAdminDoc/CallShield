@@ -328,9 +328,7 @@ dependencies {
     // Used directly (okio.Buffer), so pinned here rather than left to OkHttp's transitive version.
     implementation(libs.okio)
     implementation(libs.moshi)
-    implementation(libs.moshi.kotlin)
-    // moshi-kotlin only asks for kotlin-reflect 1.8.21; keep it on the compiler's version.
-    implementation(libs.kotlin.reflect)
+    ksp(libs.moshi.kotlin.codegen)
     // The AndroidX libraries only ask for coroutines 1.9.0. 1.11.0 stops R8 from
     // collecting the coroutines behind shareIn and stateIn in release builds.
     implementation(libs.kotlinx.coroutines.core)

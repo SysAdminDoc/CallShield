@@ -3,9 +3,8 @@ package com.sysadmindoc.callshield.data
 import android.content.Context
 import android.net.Uri
 import android.util.Log
-import com.squareup.moshi.Moshi
+import com.squareup.moshi.JsonClass
 import com.squareup.moshi.Types
-import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.model.SpamNumber
 import com.sysadmindoc.callshield.util.cleanPhoneText
@@ -21,7 +20,7 @@ import java.io.File
 object BlocklistExporter {
     private const val MIN_IMPORTED_DIGITS = 5
 
-    private val moshi = Moshi.Builder().addLast(KotlinJsonAdapterFactory()).build()
+    private val moshi = JsonMoshi.shared
 
     data class ImportResult(
         val importedCount: Int,
@@ -29,6 +28,7 @@ object BlocklistExporter {
         val success: Boolean,
     )
 
+    @JsonClass(generateAdapter = true)
     data class ExportData(
         val version: Int = 1,
         val app: String = "CallShield",
@@ -36,6 +36,7 @@ object BlocklistExporter {
         val numbers: List<ExportNumber>,
     )
 
+    @JsonClass(generateAdapter = true)
     data class ExportNumber(
         val number: String,
         val type: String,

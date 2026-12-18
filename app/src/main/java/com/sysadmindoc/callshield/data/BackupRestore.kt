@@ -3,8 +3,7 @@ package com.sysadmindoc.callshield.data
 import android.content.Context
 import android.net.Uri
 import android.util.Log
-import com.squareup.moshi.Moshi
-import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
+import com.squareup.moshi.JsonClass
 import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.local.AppDatabase
 import com.sysadmindoc.callshield.data.local.SpamDao
@@ -83,7 +82,7 @@ object BackupRestore {
     private const val OLDEST_SUPPORTED_VERSION = 1
     internal const val MAX_BACKUP_RESTORE_ROWS = MAX_IMPORT_ROWS
 
-    private val moshi = Moshi.Builder().addLast(KotlinJsonAdapterFactory()).build()
+    private val moshi = JsonMoshi.shared
     private val backupSettingsAdapter = moshi.adapter(BackupSettings::class.java)
 
     enum class BackupSection {
@@ -108,6 +107,7 @@ object BackupRestore {
 
     val defaultRestoreSections: Set<BackupSection> = defaultExportSections
 
+    @JsonClass(generateAdapter = true)
     data class Backup(
         val version: Int = CURRENT_BACKUP_VERSION,
         val app: String = "CallShield",
@@ -123,12 +123,14 @@ object BackupRestore {
         val inboundOnlyNumbers: List<BackupInboundOnly> = emptyList(),
     )
 
+    @JsonClass(generateAdapter = true)
     data class BackupInboundOnly(
         val number: String,
         val description: String = "",
         val addedAt: Long? = null,
     )
 
+    @JsonClass(generateAdapter = true)
     data class BackupNumber(
         val number: String,
         val type: String,
@@ -138,6 +140,7 @@ object BackupRestore {
         val blockedAt: Long? = null,
     )
 
+    @JsonClass(generateAdapter = true)
     data class BackupWhitelist(
         val number: String,
         val description: String,
@@ -147,6 +150,7 @@ object BackupRestore {
         val name: String = "",
     )
 
+    @JsonClass(generateAdapter = true)
     data class BackupWildcard(
         val pattern: String,
         val isRegex: Boolean,
@@ -162,6 +166,7 @@ object BackupRestore {
         val scheduleEndHour: Int = 0,
     )
 
+    @JsonClass(generateAdapter = true)
     data class BackupKeyword(
         val keyword: String,
         val caseSensitive: Boolean,
@@ -172,6 +177,7 @@ object BackupRestore {
         val scheduleEndHour: Int = 0,
     )
 
+    @JsonClass(generateAdapter = true)
     data class BackupRangeRule(
         val pattern: String,
         val description: String,
@@ -182,6 +188,7 @@ object BackupRestore {
     )
 
     @Suppress("LongParameterList")
+    @JsonClass(generateAdapter = true)
     data class BackupSettings(
         val blockCallsEnabled: Boolean = true,
         val blockSmsEnabled: Boolean = true,
@@ -253,6 +260,7 @@ object BackupRestore {
     )
 
     /** The call time limit and its trusted person; a blank number means nobody is set. */
+    @JsonClass(generateAdapter = true)
     data class BackupCallTimeLimit(
         val enabled: Boolean = false,
         val minutes: Int = CallTimeLimitPolicy.DEFAULT_MINUTES,
@@ -264,6 +272,7 @@ object BackupRestore {
 
     /** Senior care as the user set it up; see [SeniorCareSettings]. */
     @Suppress("LongParameterList")
+    @JsonClass(generateAdapter = true)
     data class BackupSeniorCare(
         val enabled: Boolean = false,
         val ringerFloor: Boolean = false,
@@ -323,6 +332,7 @@ object BackupRestore {
      * errors belong to the phone that fetched it, so a restored list starts as
      * a new one and downloads on the next refresh.
      */
+    @JsonClass(generateAdapter = true)
     data class BackupExternalBlocklist(
         val url: String,
         val label: String,
@@ -349,6 +359,7 @@ object BackupRestore {
     }
 
     /** One label from a label list imported from a file. */
+    @JsonClass(generateAdapter = true)
     data class BackupCallerLabel(
         val number: String,
         val label: String = "",
@@ -356,6 +367,7 @@ object BackupRestore {
     )
 
     @Suppress("LongParameterList")
+    @JsonClass(generateAdapter = true)
     data class BackupLogEntry(
         val number: String,
         val timestamp: Long,

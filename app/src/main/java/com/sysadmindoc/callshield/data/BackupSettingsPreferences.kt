@@ -2,9 +2,7 @@ package com.sysadmindoc.callshield.data
 
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
-import com.squareup.moshi.Moshi
 import com.squareup.moshi.Types
-import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import com.sysadmindoc.callshield.data.BackupRestore.BackupCallTimeLimit
 import com.sysadmindoc.callshield.data.BackupRestore.BackupCallerLabel
 import com.sysadmindoc.callshield.data.BackupRestore.BackupExternalBlocklist
@@ -39,10 +37,7 @@ private val fileListId = Regex("[0-9a-f]{16}")
 
 // The same JSON SettingsRepository keeps the subscriptions in.
 private val externalBlocklistsAdapter =
-    Moshi
-        .Builder()
-        .addLast(KotlinJsonAdapterFactory())
-        .build()
+    JsonMoshi.shared
         .adapter<List<ExternalBlocklistSubscription>>(
             Types.newParameterizedType(List::class.java, ExternalBlocklistSubscription::class.java),
         )

@@ -1,8 +1,6 @@
 package com.sysadmindoc.callshield.data
 
 import androidx.datastore.preferences.core.mutablePreferencesOf
-import com.squareup.moshi.Moshi
-import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import com.sysadmindoc.callshield.data.BackupRestore.Backup
 import com.sysadmindoc.callshield.data.BackupRestore.BackupKeyword
 import com.sysadmindoc.callshield.data.BackupRestore.BackupLogEntry
@@ -13,6 +11,7 @@ import com.sysadmindoc.callshield.data.BackupRestore.BackupSettings
 import com.sysadmindoc.callshield.data.BackupRestore.BackupWhitelist
 import com.sysadmindoc.callshield.data.BackupRestore.BackupWildcard
 import com.sysadmindoc.callshield.data.BackupRestore.RestoreResult
+import com.sysadmindoc.callshield.data.JsonMoshi
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -478,8 +477,7 @@ class BackupRestoreTest {
         // depends on: that every payload class serializes and reads back
         // identically through the same reflective adapter the app uses (the
         // path R8 can silently break — see proguard-rules.pro).
-        val moshi = Moshi.Builder().addLast(KotlinJsonAdapterFactory()).build()
-        val adapter = moshi.adapter(Backup::class.java)
+        val adapter = JsonMoshi.shared.adapter(Backup::class.java)
 
         val original =
             Backup(

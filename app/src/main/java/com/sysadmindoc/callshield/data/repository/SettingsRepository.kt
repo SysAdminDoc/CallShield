@@ -6,9 +6,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
-import com.squareup.moshi.Moshi
 import com.squareup.moshi.Types
-import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import com.sysadmindoc.callshield.BuildConfig
 import com.sysadmindoc.callshield.data.AppUpdateState
 import com.sysadmindoc.callshield.data.AppUpdateStatus
@@ -23,6 +21,7 @@ import com.sysadmindoc.callshield.data.CommunityReportHistory
 import com.sysadmindoc.callshield.data.CommunityReportLedger
 import com.sysadmindoc.callshield.data.ContactGroupCatalog
 import com.sysadmindoc.callshield.data.HardBlockStyle
+import com.sysadmindoc.callshield.data.JsonMoshi
 import com.sysadmindoc.callshield.data.MeetingModeRegistry
 import com.sysadmindoc.callshield.data.MessageCapabilitySource
 import com.sysadmindoc.callshield.data.MessageCapabilityStatus
@@ -116,10 +115,7 @@ class SettingsRepository(
     }
 
     private val externalBlocklistAdapter =
-        Moshi
-            .Builder()
-            .addLast(KotlinJsonAdapterFactory())
-            .build()
+        JsonMoshi.shared
             .adapter<List<ExternalBlocklistSubscription>>(
                 Types.newParameterizedType(
                     List::class.java,
@@ -128,10 +124,7 @@ class SettingsRepository(
             )
 
     private val shardHashesAdapter =
-        Moshi
-            .Builder()
-            .addLast(KotlinJsonAdapterFactory())
-            .build()
+        JsonMoshi.shared
             .adapter<Map<String, String>>(
                 Types.newParameterizedType(
                     Map::class.java,

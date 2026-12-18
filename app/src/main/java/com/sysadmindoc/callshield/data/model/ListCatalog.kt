@@ -1,6 +1,7 @@
 package com.sysadmindoc.callshield.data.model
 
 import com.squareup.moshi.Json
+import com.squareup.moshi.JsonClass
 
 /**
  * How a list kept in one country writes that country's numbers. People write
@@ -8,6 +9,7 @@ import com.squareup.moshi.Json
  * another country reads those as its own numbers, so a catalog list declares
  * its plan and every row is made international before it's stored.
  */
+@JsonClass(generateAdapter = true)
 data class ListNumberPlan(
     /** ISO 3166 country the list is kept in, such as "CO". */
     val country: String,
@@ -75,12 +77,14 @@ data class ListCatalogEntry(
 }
 
 /** `data/list_catalog.json` as published; every field is checked before use. */
+@JsonClass(generateAdapter = true)
 data class ListCatalogJson(
     val version: Int? = null,
     val revision: Int? = null,
     val lists: List<ListCatalogEntryJson>? = null,
 )
 
+@JsonClass(generateAdapter = true)
 data class ListCatalogEntryJson(
     val id: String? = null,
     val name: String? = null,

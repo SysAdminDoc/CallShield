@@ -5,8 +5,6 @@ import android.net.Uri
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.squareup.moshi.Moshi
-import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import com.sysadmindoc.callshield.data.BackupRestore.Backup
 import com.sysadmindoc.callshield.data.BackupRestore.BackupKeyword
 import com.sysadmindoc.callshield.data.BackupRestore.BackupLogEntry
@@ -16,6 +14,7 @@ import com.sysadmindoc.callshield.data.BackupRestore.BackupSection
 import com.sysadmindoc.callshield.data.BackupRestore.BackupSettings
 import com.sysadmindoc.callshield.data.BackupRestore.BackupWhitelist
 import com.sysadmindoc.callshield.data.BackupRestore.BackupWildcard
+import com.sysadmindoc.callshield.data.JsonMoshi
 import com.sysadmindoc.callshield.data.local.AppDatabase
 import com.sysadmindoc.callshield.data.local.SpamDao
 import com.sysadmindoc.callshield.data.model.BlockedCall
@@ -325,12 +324,7 @@ class BackupRestoreIntegrationTest {
     @Test
     fun startupJournalReconciliationRollsBackPreparedAndCompletesCommittedRestore() =
         runBlocking {
-            val adapter =
-                Moshi
-                    .Builder()
-                    .addLast(KotlinJsonAdapterFactory())
-                    .build()
-                    .adapter(BackupSettings::class.java)
+            val adapter = JsonMoshi.shared.adapter(BackupSettings::class.java)
             val before = BackupSettings(blockCallsEnabled = true, frequencyThreshold = 3)
             val desired = BackupSettings(blockCallsEnabled = false, frequencyThreshold = 8)
 

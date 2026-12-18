@@ -2,12 +2,11 @@ package com.sysadmindoc.callshield.data
 
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.mutablePreferencesOf
-import com.squareup.moshi.Moshi
 import com.squareup.moshi.Types
-import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import com.sysadmindoc.callshield.data.BackupRestore.BackupCallerLabel
 import com.sysadmindoc.callshield.data.BackupRestore.BackupExternalBlocklist
 import com.sysadmindoc.callshield.data.BackupRestore.BackupSettings
+import com.sysadmindoc.callshield.data.JsonMoshi
 import com.sysadmindoc.callshield.data.model.ExternalBlocklistSubscription
 import com.sysadmindoc.callshield.data.model.ListNumberPlan
 import org.junit.Assert.assertEquals
@@ -19,10 +18,7 @@ import org.junit.Test
 /** A backup carries the lists someone subscribed to, and none of this phone's fetch state. */
 class ExternalBlocklistBackupTest {
     private val adapter =
-        Moshi
-            .Builder()
-            .addLast(KotlinJsonAdapterFactory())
-            .build()
+        JsonMoshi.shared
             .adapter<List<ExternalBlocklistSubscription>>(
                 Types.newParameterizedType(List::class.java, ExternalBlocklistSubscription::class.java),
             )

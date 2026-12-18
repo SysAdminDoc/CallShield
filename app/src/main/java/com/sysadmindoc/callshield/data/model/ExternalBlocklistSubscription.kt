@@ -1,7 +1,9 @@
 package com.sysadmindoc.callshield.data.model
 
+import com.squareup.moshi.JsonClass
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
+@JsonClass(generateAdapter = true)
 data class ExternalBlocklistSubscription(
     val id: String,
     val label: String,

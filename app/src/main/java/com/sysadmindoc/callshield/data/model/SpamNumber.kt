@@ -111,7 +111,7 @@ data class PendingBlockedCallLog(
     val origid: String? = null,
 )
 
-@JsonClass(generateAdapter = false)
+@JsonClass(generateAdapter = true)
 data class SpamDatabase(
     val version: Int,
     val updated: String,
@@ -120,7 +120,7 @@ data class SpamDatabase(
 )
 
 /** Metadata for the content-addressed database payloads published beside the legacy feed. */
-@JsonClass(generateAdapter = false)
+@JsonClass(generateAdapter = true)
 data class SpamShardManifest(
     @param:Json(name = "format_version") val formatVersion: Int,
     val version: Int,
@@ -131,7 +131,7 @@ data class SpamShardManifest(
     val shards: List<SpamShardDescriptor>,
 )
 
-@JsonClass(generateAdapter = false)
+@JsonClass(generateAdapter = true)
 data class SpamShardDescriptor(
     val id: String,
     val path: String,
@@ -142,14 +142,14 @@ data class SpamShardDescriptor(
 )
 
 /** A single independently downloadable database payload. */
-@JsonClass(generateAdapter = false)
+@JsonClass(generateAdapter = true)
 data class SpamDatabaseShard(
     @param:Json(name = "shard_id") val shardId: String,
     val numbers: List<SpamNumberJson>,
     val prefixes: List<SpamPrefixJson>,
 )
 
-@JsonClass(generateAdapter = false)
+@JsonClass(generateAdapter = true)
 data class SpamNumberJson(
     val number: String,
     val type: String,
@@ -163,7 +163,7 @@ data class SpamNumberJson(
 )
 
 /** Independent source evidence retained on an imported database row. */
-@JsonClass(generateAdapter = false)
+@JsonClass(generateAdapter = true)
 data class SourceEvidenceJson(
     @param:Json(name = "source_id") val sourceId: String,
     @param:Json(name = "evidence_type") val evidenceType: String,
@@ -198,7 +198,7 @@ data class HotNumber(
     val description: String = "Trending community report",
 )
 
-@JsonClass(generateAdapter = false)
+@JsonClass(generateAdapter = true)
 data class SpamPrefixJson(
     val prefix: String,
     val type: String,

@@ -1,11 +1,15 @@
 package com.sysadmindoc.callshield.data
 
-import com.squareup.moshi.Json
-import com.squareup.moshi.Moshi
-import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import com.sysadmindoc.callshield.data.model.SourceEvidenceJson
 import com.sysadmindoc.callshield.data.model.SpamNumber
 import com.sysadmindoc.callshield.data.model.SpamNumberJson
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
+import kotlinx.serialization.json.longOrNull
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -74,8 +78,29 @@ class EvidenceExpiryContractTest {
     )
 
     private fun loadFixture(): ExpiryFixture {
-        val moshi = Moshi.Builder().addLast(KotlinJsonAdapterFactory()).build()
-        return checkNotNull(moshi.adapter(ExpiryFixture::class.java).fromJson(locate("scripts/evidence_expiry_fixtures.json").readText()))
+        val root = Json.parseToJsonElement(locate("scripts/evidence_expiry_fixtures.json").readText()).jsonObject
+        val rowAdapter = JsonMoshi.shared.adapter(SpamNumberJson::class.java)
+        val cases =
+            root.getValue("cases").jsonArray.map { element ->
+                val obj = element.jsonObject
+                val row = checkNotNull(rowAdapter.fromJson(obj.getValue("row").toString()))
+                val checks =
+                    obj.getValue("checks").jsonArray.map { checkEl ->
+                        val checkObj = checkEl.jsonObject
+                        ExpiryCheck(
+                            at = checkObj.getValue("at").jsonPrimitive.content,
+                            atEpochMs = checkObj.getValue("at_epoch_ms").jsonPrimitive.long,
+                            blocks = checkObj.getValue("blocks").jsonPrimitive.boolean,
+                        )
+                    }
+                ExpiryCase(
+                    name = obj.getValue("name").jsonPrimitive.content,
+                    row = row,
+                    rowExpiresAtEpochMs = obj["row_expires_at_epoch_ms"]?.jsonPrimitive?.longOrNull,
+                    checks = checks,
+                )
+            }
+        return ExpiryFixture(cases)
     }
 
     private fun locate(relativePath: String): File {
@@ -95,13 +120,13 @@ class EvidenceExpiryContractTest {
     internal data class ExpiryCase(
         val name: String,
         val row: SpamNumberJson,
-        @param:Json(name = "row_expires_at_epoch_ms") val rowExpiresAtEpochMs: Long?,
+        val rowExpiresAtEpochMs: Long?,
         val checks: List<ExpiryCheck>,
     )
 
     internal data class ExpiryCheck(
         val at: String,
-        @param:Json(name = "at_epoch_ms") val atEpochMs: Long,
+        val atEpochMs: Long,
         val blocks: Boolean,
     )
 

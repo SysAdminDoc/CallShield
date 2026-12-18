@@ -1,8 +1,6 @@
 package com.sysadmindoc.callshield.data
 
 import com.squareup.moshi.JsonDataException
-import com.squareup.moshi.Moshi
-import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import com.sysadmindoc.callshield.data.model.ListCatalogEntry
 import com.sysadmindoc.callshield.data.model.ListCatalogEntryJson
 import com.sysadmindoc.callshield.data.model.ListCatalogJson
@@ -36,12 +34,7 @@ internal object ListCatalog {
     private const val MIN_NATIONAL_LENGTH = 4
     private const val MAX_NATIONAL_LENGTH = 14
 
-    private val adapter =
-        Moshi
-            .Builder()
-            .addLast(KotlinJsonAdapterFactory())
-            .build()
-            .adapter(ListCatalogJson::class.java)
+    private val adapter = JsonMoshi.shared.adapter(ListCatalogJson::class.java)
 
     /** Throws [IllegalArgumentException] when [body] isn't a catalog with at least one usable list. */
     fun parse(body: String): ParsedListCatalog {
