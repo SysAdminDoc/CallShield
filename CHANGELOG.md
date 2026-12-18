@@ -4,6 +4,24 @@ All notable changes to CallShield will be documented in this file.
 
 ## Unreleased
 
+- Blocking a number you saved as a contact now works. Contacts used to ring before your own block list was checked, so the block did nothing. Downloaded rows, rules and the automatic checks still step aside for a contact.
+- Blocking a number while it's calling ends that call, ringing or answered, and leaves any other call alone. With call control on, CallShield can pick the right call; without it, a ringing call is ended only when it's the only one.
+- A keyword rule like "Stop2End" catches campaign texts again. A loose one-time-code check let those texts through as verification messages, and texts arriving over RCS from short codes or business names skipped keyword rules entirely.
+- The call time limit counts a call you place from when it's answered, not from dialing, when call control is on. Calls you place can also hang up on their own if nobody answers (Caregiver card, off by default, 10 to 60 seconds), so carrier voicemail doesn't bill the call. It never redials and skips emergency numbers.
+- The call time limit's 30 second warning also shows as a large card over the call screen, with Extend and Call instead, when "Display over other apps" is allowed.
+- "Call [name] instead" no longer puts the other call on hold. If the first call can't be ended, a toast asks you to hang up first.
+- Call back and Add contact on the after-call screen open the dialer with the number filled in and the new contact form, instead of an empty dialer or the Blocklist.
+- Switching Home to a weaker protection level asks for the Settings PIN every time, including in the moment right after the app opens.
+- The Caregiver card notes that a trusted person's call can be faked, and what to do if it asks for money or a code.
+- Senior care: the louder ring stays up until the call really ends on dual SIM phones running Android 10, the spoken caller name is boosted over the ringtone, and the ring wait moves one second at a time.
+- Senior care: the spoken missed call reminder says "a number ending in 45 89" for a trusted number with no name, never the whole number.
+- Senior care can keep the call volume from dropping below a level you pick during a call (off by default).
+- The Flash notifications row opens Android's own flash notifications page on Android 16, and on Android 14 and 15 says where to find it. Flash the light carries a note for people sensitive to flashing light.
+- STIR/SHAKEN shows as unavailable below Android 11, and Home no longer counts it as running there.
+- Apps that aren't installed show as off in the trusted notification sources, screened apps and meeting apps lists, and the counts cover installed apps only. On phones without Google or Samsung Messages, the phone's own texting app is screened by default.
+- Big YACB databases (a full weekly sia.zip) import, from a file or a link, up to 256 MB, without running out of memory. A failed list add now says what went wrong.
+- No "Was this call spam?" prompt after a call from a number on your allow list.
+- Protection test has a Copy results button for pasting into a report. It copies the checks and versions, never a number or message.
 - The trending feeds (hot list, hot ranges, spam domains and the watch list) download only when they've changed. The app sends the tag of the copy it already has, and a "not modified" answer keeps that copy, so a 30 minute refresh with nothing new no longer pulls the whole file and its signature. If the trending rows go missing from the database, the next refresh downloads the full list again instead of asking whether it changed.
 - The machine learning check reads the same list of VoIP exchanges the model was trained on. The phone's copy had 30 of the trainer's 76, so a number from the other 46 scored as if it came from an ordinary exchange. A test now fails if the two lists drift apart.
 - Home's suggestion to block a busy exchange counts the last 14 days from now, the way the blocked counts do. It counted from when the screen first opened, so an app left open for days kept old calls in the count.
