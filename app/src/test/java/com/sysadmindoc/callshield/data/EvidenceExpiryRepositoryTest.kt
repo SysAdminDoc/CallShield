@@ -103,6 +103,29 @@ class EvidenceExpiryRepositoryTest {
             )
         }
 
+    @Test
+    fun `temporary allow and db prefix expansion honor the injected wall clock`() =
+        runBlocking {
+            fixture.repository.temporaryAllowNumber(NUMBER, expiresAt = now + DAY_MS, description = "temp allow")
+            assertEquals("temporary_allow", fixture.repository.isSpam(NUMBER).matchSource)
+
+            fixture.dao.insertNumbers(
+                listOf(
+                    SpamNumber(number = "+13152328201", type = "robocall", source = "github", evidenceExpiresAt = now + DAY_MS),
+                    SpamNumber(number = "+13152328202", type = "robocall", source = "github", evidenceExpiresAt = now + DAY_MS),
+                    SpamNumber(number = "+13152328203", type = "robocall", source = "github", evidenceExpiresAt = now + DAY_MS),
+                ),
+            )
+            fixture.repository.setDbPrefixExpansion(true)
+            fixture.repository.setDbPrefixMinMatches(3)
+            assertEquals("db_prefix_expansion", fixture.repository.isSpam("+13152328299").matchSource)
+
+            // Advance the injected clock past both expiries.
+            now += DAY_MS + 1_000L
+            assertNotEquals("temporary_allow", fixture.repository.isSpam(NUMBER).matchSource)
+            assertNotEquals("db_prefix_expansion", fixture.repository.isSpam("+13152328299").matchSource)
+        }
+
     private fun evidence(
         sourceId: String,
         expiresAt: Long,

@@ -11,6 +11,9 @@ import com.squareup.moshi.JsonClass
     indices = [
         Index(value = ["number"], unique = true),
         Index(value = ["expiresAt"]),
+        Index(value = ["isUserBlocked", "number"]),
+        Index(value = ["source"]),
+        Index(value = ["reports", "id"]),
     ],
 )
 data class SpamNumber(

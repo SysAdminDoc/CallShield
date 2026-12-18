@@ -105,7 +105,7 @@ class SpamRepositoryImpl(
         return entry.takeUnless { forms.any { form -> findByNumberInternal(form)?.isUserBlocked == true } }
     }
 
-    internal suspend fun findTemporaryWhitelistEntryInternal(normalized: String): WhitelistEntry? = dao.findActiveTemporaryWhitelistEntry(normalized, System.currentTimeMillis())
+    internal suspend fun findTemporaryWhitelistEntryInternal(normalized: String): WhitelistEntry? = dao.findActiveTemporaryWhitelistEntry(normalized, wallClock())
 
     internal suspend fun findByNumberInternal(normalized: String): SpamNumber? = dao.findByNumber(normalized)?.activeDecision(wallClock())
 
@@ -114,11 +114,11 @@ class SpamRepositoryImpl(
      * one of [forms]. A number listed in two spellings counts once.
      */
     internal suspend fun dbPrefixMatchCount(forms: List<String>): Int {
-        val now = System.currentTimeMillis()
+        val now = wallClock()
         return forms
             .mapNotNull(::dbExpansionPrefix)
             .distinct()
-            .flatMap { dao.numbersByPrefix(it, now, PREFIX_MATCH_ROW_LIMIT) }
+            .flatMap { prefix -> dao.numbersByPrefix(prefix, prefixRangeUpperBound(prefix), now, PREFIX_MATCH_ROW_LIMIT) }
             .map(normalizePhone)
             .distinct()
             .size
@@ -408,6 +408,14 @@ class SpamRepositoryImpl(
 
         /** The stored-number prefix a prefix-expansion match looks under, or null for a number too short to have one. */
         internal fun dbExpansionPrefix(normalized: String): String? = normalized.takeIf { it.length >= 9 }?.dropLast(2)
+
+        /** Exclusive upper bound for an ASCII/BINARY B-tree range scan covering all strings starting with [prefix]. */
+        internal fun prefixRangeUpperBound(prefix: String): String {
+            require(prefix.isNotEmpty()) { "prefix must not be empty" }
+            val last = prefix.last()
+            require(last < Char.MAX_VALUE) { "prefix cannot increment Char.MAX_VALUE" }
+            return prefix.dropLast(1) + (last.code + 1).toChar()
+        }
 
         /** Enough rows to count past the highest minimum a user can pick. */
         private const val PREFIX_MATCH_ROW_LIMIT = 200

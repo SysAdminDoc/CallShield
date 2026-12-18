@@ -547,7 +547,10 @@ class BlocklistRepository(
             }
 
             BlockReasonCode.DB_PREFIX_EXPANSION -> {
-                val sources = forms.mapNotNull { SpamRepositoryImpl.dbExpansionPrefix(it) }.flatMap { dao.sourcesByPrefix(it, now) }
+                val sources =
+                    forms
+                        .mapNotNull { SpamRepositoryImpl.dbExpansionPrefix(it) }
+                        .flatMap { prefix -> dao.sourcesByPrefix(prefix, SpamRepositoryImpl.prefixRangeUpperBound(prefix), now) }
                 sources.firstOrNull { NotificationHelper.isSharedDatabaseRow(it) } ?: sources.firstOrNull()
             }
 

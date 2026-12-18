@@ -116,6 +116,37 @@ class ExportedSchemaMigrationTest {
         }
     }
 
+    @Test
+    fun `v25 adds spam_numbers indexes and prefix range lookup uses the number index`() {
+        val before = DB_VERSION - 1
+        context.deleteDatabase(TEST_DB)
+        createFromSchema(before, exportedSchemas().getValue(before))
+        val database =
+            AppDatabase
+                .builder(context, TEST_DB)
+                .setJournalMode(RoomDatabase.JournalMode.TRUNCATE)
+                .build()
+        try {
+            val sqlite = database.openHelper.writableDatabase
+            val plan =
+                sqlite
+                    .query(
+                        "EXPLAIN QUERY PLAN SELECT number FROM spam_numbers " +
+                            "WHERE number >= '+12125550' AND number < '+12125551' AND isUserBlocked = 0",
+                    ).use { cursor ->
+                        buildList {
+                            while (cursor.moveToNext()) {
+                                add(cursor.getString(cursor.columnCount - 1))
+                            }
+                        }.joinToString("\n")
+                    }
+            assertTrue("expected index search, got: $plan", plan.contains("USING COVERING INDEX index_spam_numbers_isUserBlocked_number") || plan.contains("USING INDEX index_spam_numbers_number"))
+            assertTrue("expected no full table scan, got: $plan", !plan.contains("SCAN"))
+        } finally {
+            database.close()
+        }
+    }
+
     private fun migrateFrom(
         version: Int,
         schema: JsonObject,

@@ -62,7 +62,7 @@ interface SpamDao {
                 AND (:source = ''
                      OR source = :source
                      OR (:source = 'hot_list' AND number IN (:trending))
-                     OR (:source = 'lists' AND source LIKE 'subscription:%')
+                     OR (:source = 'lists' AND source >= 'subscription:' AND source < 'subscription;')
                      OR (:source = 'mine' AND isUserBlocked = 1))
               ORDER BY reports DESC, id DESC""",
     )
@@ -88,14 +88,15 @@ interface SpamDao {
     @Query("SELECT COUNT(*) FROM spam_numbers")
     fun observeSpamCount(): Flow<Int>
 
-    /** Listed numbers starting with [prefix], at most [limit] of them, for prefix expansion. */
+    /** Listed numbers in the half-open index range [[prefix], [prefixEnd]), at most [limit] of them, for prefix expansion. */
     @Query(
         "SELECT number FROM spam_numbers " +
-            "WHERE number LIKE :prefix || '%' AND isUserBlocked = 0 " +
+            "WHERE number >= :prefix AND number < :prefixEnd AND isUserBlocked = 0 " +
             "AND (evidenceExpiresAt IS NULL OR evidenceExpiresAt > :now) LIMIT :limit",
     )
     suspend fun numbersByPrefix(
         prefix: String,
+        prefixEnd: String,
         now: Long,
         limit: Int,
     ): List<String>
@@ -103,11 +104,12 @@ interface SpamDao {
     /** Where the rows a prefix-expansion match found came from, by the same filter as [numbersByPrefix]. */
     @Query(
         "SELECT DISTINCT source FROM spam_numbers " +
-            "WHERE number LIKE :prefix || '%' AND isUserBlocked = 0 " +
+            "WHERE number >= :prefix AND number < :prefixEnd AND isUserBlocked = 0 " +
             "AND (evidenceExpiresAt IS NULL OR evidenceExpiresAt > :now)",
     )
     suspend fun sourcesByPrefix(
         prefix: String,
+        prefixEnd: String,
         now: Long,
     ): List<String>
 
