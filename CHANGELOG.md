@@ -4,6 +4,14 @@ All notable changes to CallShield will be documented in this file.
 
 ## Unreleased
 
+- The trending feeds (hot list, hot ranges, spam domains and the watch list) download only when they've changed. The app sends the tag of the copy it already has, and a "not modified" answer keeps that copy, so a 30 minute refresh with nothing new no longer pulls the whole file and its signature. If the trending rows go missing from the database, the next refresh downloads the full list again instead of asking whether it changed.
+- The machine learning check reads the same list of VoIP exchanges the model was trained on. The phone's copy had 30 of the trainer's 76, so a number from the other 46 scored as if it came from an ordinary exchange. A test now fails if the two lists drift apart.
+- Home's suggestion to block a busy exchange counts the last 14 days from now, the way the blocked counts do. It counted from when the screen first opened, so an app left open for days kept old calls in the count.
+- Database v25 adds three indexes to the spam number table (your own blocks, each row's source, and the Database tab's order). Database prefix expansion reads a range of the number index instead of matching with LIKE, which couldn't use that index.
+- Backups, exports, the feeds and the list catalog are read and written by code made at build time instead of by reflection, so the app no longer ships kotlin-reflect.
+- `scripts/test_ml_feature_contract.py` checks the scorer's three prefix tables against the trainer's, and `train_spam_model.py --broad-negatives` draws its clean numbers from every area code in service instead of the 20 it used, ready for the v4 retrain.
+- The Rules, Home and Release notes screens are split into smaller files, with no change on screen. The coverage floor is 75% (the suite measures 83%).
+
 ## v1.16.0 (2026-12-12)
 
 - Senior care can put an answered call on speaker (#53). When a call from a contact or a number on your allow list is answered on the earpiece, CallShield moves it to the speaker once. A headset is left alone, and so is a call you move back. Your phone app keeps its own call screen. Android 12 and later only let an app do this after a one-time command from a computer, which Settings shows and copies for you.
