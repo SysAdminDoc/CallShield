@@ -7,6 +7,7 @@ import com.sysadmindoc.callshield.data.SpamRepository
 import com.sysadmindoc.callshield.data.checker.CheckerDependencies
 import com.sysadmindoc.callshield.data.local.AppDatabase
 import com.sysadmindoc.callshield.data.local.SpamDao
+import com.sysadmindoc.callshield.data.model.HotDataHealth
 import com.sysadmindoc.callshield.data.model.HotDataHealthUpdate
 import com.sysadmindoc.callshield.data.model.HotNumber
 import com.sysadmindoc.callshield.data.model.SourceEvidenceJson
@@ -42,6 +43,10 @@ internal object HotDataSync {
         val inputDigest: String? = null,
         /** Why the network fetch failed, when it did, even if the bundled snapshot then filled in. */
         val failure: Throwable? = null,
+        /** HTTP ETag returned with this feed, if any. */
+        val etag: String? = null,
+        /** True when the server answered `304 Not Modified` for our saved ETag. */
+        val notModified: Boolean = false,
     ) {
         fun observe(
             feed: String,
@@ -240,6 +245,40 @@ internal object HotDataSync {
         )
     }
 
+    private data class AppliedFeed(
+        val load: FeedLoadResult<*>,
+        val applied: Boolean,
+        val observation: FeedObservation,
+    )
+
+    private suspend fun <Raw, Clean> processFeed(
+        feed: String,
+        health: HotDataHealth,
+        kept: PersistedHotFeeds,
+        load: FeedLoadResult<Raw>,
+        sanitize: (Raw) -> List<Clean>,
+        apply: suspend (List<Clean>, FeedLoadResult<Raw>) -> Unit,
+    ): AppliedFeed {
+        val cleaned = sanitize(load.data)
+        val replay = !load.notModified && isReplay(load.generatedAt, health.feedGeneratedAt[feed])
+        val applied = load.notModified || (!replay && shouldApplyFeed(cleaned, load.explicitlyCleared))
+        if (load.resolved && applied && !load.notModified) {
+            apply(cleaned, load)
+            if (load.failure == null) kept.writeEtag(feed, load.etag)
+        }
+        val effectiveLoad =
+            if (load.notModified) {
+                load.copy(
+                    generatedAt = load.generatedAt ?: health.feedGeneratedAt[feed],
+                    inputDigest = load.inputDigest ?: health.feedDigests[feed],
+                )
+            } else {
+                load
+            }
+        val empty = if (load.notModified) feed in health.clearedFeeds else cleaned.isEmpty()
+        return AppliedFeed(load, applied, effectiveLoad.observe(feed, applied, empty, replay))
+    }
+
     suspend fun refresh(
         context: Context,
         source: HotFeedDataSource,
@@ -250,83 +289,100 @@ internal object HotDataSync {
     ): RefreshOutcome =
         withContext(Dispatchers.IO) {
             val appContext = context.applicationContext
-            val lastRead = repo.readHotDataHealth().feedGeneratedAt
+            val health = repo.readHotDataHealth()
+            val lastRead = health.feedGeneratedAt
 
             // The bundled snapshot is a bootstrap source, never a repair source.
             // replaceHotList is delete-then-insert, so falling back to the
             // build-time asset after a transient fetch failure would delete the
             // freshly synced trending rows and reinstate weeks-old data. Only
             // use it where the corresponding store is still empty.
-            val hotListSeen = dao.getCountBySource(HOT_LIST_SOURCE) > 0 || repo.hasAppliedHotList()
-            val hotList = loadHotList(appContext, source, hotListSeen)
-            val hotNumbers = sanitizeHotNumbers(hotList.data, repo::normalizeNumber)
-            val hotListReplay = isReplay(hotList.generatedAt, lastRead[HOT_LIST_FEED])
-            val hotListApplied = !hotListReplay && shouldApplyFeed(hotNumbers, hotList.explicitlyCleared)
-            if (hotList.resolved && hotListApplied) {
-                // A failure means the bundled snapshot stood in for the network.
-                repo.replaceHotList(
-                    hotNumbers,
-                    recordTrending = hotList.failure == null,
-                    appliedAt = trendingSince(hotList.generatedAt, System.currentTimeMillis()),
-                )
-            }
+            val hotListRowsPresent = dao.getCountBySource(HOT_LIST_SOURCE) > 0
+            val hotListSeen = hotListRowsPresent || repo.hasAppliedHotList()
+            // Revalidate only what the phone still holds: the trending stamp in
+            // DataStore outlives a rebuilt database, and a 304 then would leave
+            // the hot list empty until the publisher next changes the feed.
+            val hotListStored = hotListRowsPresent || HOT_LIST_FEED in health.clearedFeeds
+            val hotListResult =
+                processFeed(
+                    feed = HOT_LIST_FEED,
+                    health = health,
+                    kept = kept,
+                    load = loadHotList(appContext, source, hotListSeen, kept.readEtag(HOT_LIST_FEED).takeIf { hotListStored }),
+                    sanitize = { sanitizeHotNumbers(it, repo::normalizeNumber) },
+                ) { hotNumbers, load ->
+                    repo.replaceHotList(
+                        hotNumbers,
+                        recordTrending = load.failure == null,
+                        appliedAt = trendingSince(load.generatedAt, System.currentTimeMillis()),
+                    )
+                }
 
-            // A failed fetch falls back to the build-time copy only where no network copy was ever read.
-            val hotRanges = loadHotRanges(appContext, source, dependencies.spamHeuristics.hasHotRanges() || lastRead[HOT_RANGES_FEED] != null)
-            val ranges = sanitizeHotRanges(hotRanges.data)
-            val hotRangesReplay = isReplay(hotRanges.generatedAt, lastRead[HOT_RANGES_FEED])
-            val hotRangesApplied = !hotRangesReplay && shouldApplyFeed(ranges, hotRanges.explicitlyCleared)
-            if (hotRanges.resolved && hotRangesApplied) {
-                dependencies.spamHeuristics.updateHotRanges(ranges)
-                // Only a network copy is kept for the next start; the bundled fallback carries a failure.
-                if (hotRanges.failure == null) kept.write(HOT_RANGES_FEED, ranges)
-            }
-
-            val spamDomains =
-                loadSpamDomains(appContext, source, dependencies.smsContentAnalyzer.hasSpamDomains() || lastRead[SPAM_DOMAINS_FEED] != null)
-            val domains = sanitizeSpamDomains(spamDomains.data)
-            val spamDomainsReplay = isReplay(spamDomains.generatedAt, lastRead[SPAM_DOMAINS_FEED])
-            val spamDomainsApplied = !spamDomainsReplay && shouldApplyFeed(domains, spamDomains.explicitlyCleared)
-            if (spamDomains.resolved && spamDomainsApplied) {
-                dependencies.smsContentAnalyzer.updateSpamDomains(domains)
-                if (spamDomains.failure == null) kept.write(SPAM_DOMAINS_FEED, domains)
-            }
-
-            val communityWatch =
-                loadCommunityWatch(
-                    appContext,
-                    source,
-                    dependencies.spamHeuristics.hasCommunityWatch() || lastRead[COMMUNITY_WATCH_FEED] != null,
-                )
-            val watchNumbers = sanitizeCommunityWatch(communityWatch.data)
-            val communityWatchReplay = isReplay(communityWatch.generatedAt, lastRead[COMMUNITY_WATCH_FEED])
-            val communityWatchApplied =
-                !communityWatchReplay && shouldApplyFeed(watchNumbers, communityWatch.explicitlyCleared)
-            if (communityWatch.resolved && communityWatchApplied) {
-                dependencies.spamHeuristics.updateCommunityWatch(watchNumbers)
-                if (communityWatch.failure == null) kept.write(COMMUNITY_WATCH_FEED, encodeCommunityWatch(watchNumbers))
-            }
-
-            val update =
-                healthUpdate(
-                    listOf(
-                        hotList.observe(HOT_LIST_FEED, hotListApplied, hotNumbers.isEmpty(), hotListReplay),
-                        hotRanges.observe(HOT_RANGES_FEED, hotRangesApplied, ranges.isEmpty(), hotRangesReplay),
-                        spamDomains.observe(SPAM_DOMAINS_FEED, spamDomainsApplied, domains.isEmpty(), spamDomainsReplay),
-                        communityWatch.observe(
-                            COMMUNITY_WATCH_FEED,
-                            communityWatchApplied,
-                            watchNumbers.isEmpty(),
-                            communityWatchReplay,
+            val hotRangesInMemory = dependencies.spamHeuristics.hasHotRanges() || HOT_RANGES_FEED in health.clearedFeeds
+            val hotRangesResult =
+                processFeed(
+                    feed = HOT_RANGES_FEED,
+                    health = health,
+                    kept = kept,
+                    load =
+                        loadHotRanges(
+                            appContext,
+                            source,
+                            dependencies.spamHeuristics.hasHotRanges() || lastRead[HOT_RANGES_FEED] != null,
+                            kept.readEtag(HOT_RANGES_FEED).takeIf { hotRangesInMemory },
                         ),
-                    ),
-                )
+                    sanitize = ::sanitizeHotRanges,
+                ) { ranges, load ->
+                    dependencies.spamHeuristics.updateHotRanges(ranges)
+                    if (load.failure == null) kept.write(HOT_RANGES_FEED, ranges)
+                }
+
+            val spamDomainsInMemory = dependencies.smsContentAnalyzer.hasSpamDomains() || SPAM_DOMAINS_FEED in health.clearedFeeds
+            val spamDomainsResult =
+                processFeed(
+                    feed = SPAM_DOMAINS_FEED,
+                    health = health,
+                    kept = kept,
+                    load =
+                        loadSpamDomains(
+                            appContext,
+                            source,
+                            dependencies.smsContentAnalyzer.hasSpamDomains() || lastRead[SPAM_DOMAINS_FEED] != null,
+                            kept.readEtag(SPAM_DOMAINS_FEED).takeIf { spamDomainsInMemory },
+                        ),
+                    sanitize = ::sanitizeSpamDomains,
+                ) { domains, load ->
+                    dependencies.smsContentAnalyzer.updateSpamDomains(domains)
+                    if (load.failure == null) kept.write(SPAM_DOMAINS_FEED, domains)
+                }
+
+            val communityWatchInMemory = dependencies.spamHeuristics.hasCommunityWatch() || COMMUNITY_WATCH_FEED in health.clearedFeeds
+            val communityWatchResult =
+                processFeed(
+                    feed = COMMUNITY_WATCH_FEED,
+                    health = health,
+                    kept = kept,
+                    load =
+                        loadCommunityWatch(
+                            appContext,
+                            source,
+                            dependencies.spamHeuristics.hasCommunityWatch() || lastRead[COMMUNITY_WATCH_FEED] != null,
+                            kept.readEtag(COMMUNITY_WATCH_FEED).takeIf { communityWatchInMemory },
+                        ),
+                    sanitize = ::sanitizeCommunityWatch,
+                ) { watchNumbers, load ->
+                    dependencies.spamHeuristics.updateCommunityWatch(watchNumbers)
+                    if (load.failure == null) kept.write(COMMUNITY_WATCH_FEED, encodeCommunityWatch(watchNumbers))
+                }
+
+            val results = listOf(hotListResult, hotRangesResult, spamDomainsResult, communityWatchResult)
+            val update = healthUpdate(results.map { it.observation })
             val unavailableFeeds = update.unavailableFeeds
             repo.recordHotDataHealth(
                 lastGoodTimestamp = System.currentTimeMillis().takeIf { unavailableFeeds.isEmpty() },
                 update = update,
             )
-            val loads = listOf(hotList, hotRanges, spamDomains, communityWatch)
+            val loads = results.map { it.load }
             when {
                 loads.any { HttpClient.isCertificateTrustFailure(it.failure) } -> repo.recordFeedTrust(failed = true)
 
@@ -335,7 +391,7 @@ internal object HotDataSync {
                 loads.any { it.resolved && it.failure == null } -> repo.recordFeedTrust(failed = source.gitHubTrustFailing)
             }
             RefreshOutcome(
-                refreshedAnyFeed = hotListApplied || hotRangesApplied || spamDomainsApplied || communityWatchApplied,
+                refreshedAnyFeed = results.any { it.applied },
                 hasAnyHotProtection =
                     dao.getCountBySource(HOT_LIST_SOURCE) > 0 ||
                         dependencies.spamHeuristics.hasHotRanges() ||
@@ -363,8 +419,9 @@ internal object HotDataSync {
         context: Context,
         source: HotFeedDataSource,
         hasExistingData: Boolean,
+        ifNoneMatch: String? = null,
     ): FeedLoadResult<List<HotNumber>> {
-        val remote = source.fetchHotListSnapshot()
+        val remote = source.fetchHotListSnapshotIfChanged(ifNoneMatch)
         if (remote.isSuccess) {
             val snapshot = remote.getOrThrow()
             return FeedLoadResult(
@@ -373,6 +430,8 @@ internal object HotDataSync {
                 explicitlyCleared = snapshot.explicitlyCleared,
                 generatedAt = snapshot.generatedAt,
                 inputDigest = snapshot.inputDigest,
+                etag = snapshot.etag,
+                notModified = snapshot.notModified,
             )
         }
         if (!shouldUseBundledFallback(false, hasExistingData)) {
@@ -385,8 +444,9 @@ internal object HotDataSync {
         context: Context,
         source: HotFeedDataSource,
         hasExistingData: Boolean,
+        ifNoneMatch: String? = null,
     ): FeedLoadResult<List<String>> {
-        val remote = source.fetchHotRangesSnapshot()
+        val remote = source.fetchHotRangesSnapshotIfChanged(ifNoneMatch)
         if (remote.isSuccess) {
             val snapshot = remote.getOrThrow()
             return FeedLoadResult(
@@ -395,6 +455,8 @@ internal object HotDataSync {
                 explicitlyCleared = snapshot.explicitlyCleared,
                 generatedAt = snapshot.generatedAt,
                 inputDigest = snapshot.inputDigest,
+                etag = snapshot.etag,
+                notModified = snapshot.notModified,
             )
         }
         if (!shouldUseBundledFallback(false, hasExistingData)) {
@@ -407,8 +469,9 @@ internal object HotDataSync {
         context: Context,
         source: HotFeedDataSource,
         hasExistingData: Boolean,
+        ifNoneMatch: String? = null,
     ): FeedLoadResult<List<String>> {
-        val remote = source.fetchSpamDomainsSnapshot()
+        val remote = source.fetchSpamDomainsSnapshotIfChanged(ifNoneMatch)
         if (remote.isSuccess) {
             val snapshot = remote.getOrThrow()
             return FeedLoadResult(
@@ -417,6 +480,8 @@ internal object HotDataSync {
                 explicitlyCleared = snapshot.explicitlyCleared,
                 generatedAt = snapshot.generatedAt,
                 inputDigest = snapshot.inputDigest,
+                etag = snapshot.etag,
+                notModified = snapshot.notModified,
             )
         }
         if (!shouldUseBundledFallback(false, hasExistingData)) {
@@ -429,8 +494,9 @@ internal object HotDataSync {
         context: Context,
         source: HotFeedDataSource,
         hasExistingData: Boolean,
+        ifNoneMatch: String? = null,
     ): FeedLoadResult<List<CommunityWatchNumber>> {
-        val remote = source.fetchCommunityWatchSnapshot()
+        val remote = source.fetchCommunityWatchSnapshotIfChanged(ifNoneMatch)
         if (remote.isSuccess) {
             val snapshot = remote.getOrThrow()
             return FeedLoadResult(
@@ -439,6 +505,8 @@ internal object HotDataSync {
                 explicitlyCleared = snapshot.explicitlyCleared,
                 generatedAt = snapshot.generatedAt,
                 inputDigest = snapshot.inputDigest,
+                etag = snapshot.etag,
+                notModified = snapshot.notModified,
             )
         }
         if (!shouldUseBundledFallback(false, hasExistingData)) {

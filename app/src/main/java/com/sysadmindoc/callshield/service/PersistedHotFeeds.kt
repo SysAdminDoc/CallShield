@@ -58,6 +58,44 @@ internal class PersistedHotFeeds(
         }
     }
 
+    /** The last verified HTTP ETag saved for [feed], or null when absent or unreadable. */
+    fun readEtag(feed: String): String? {
+        val source = etagFile(feed)
+        if (!source.exists()) return null
+        return try {
+            source.readText(Charsets.UTF_8).trim().takeIf { it.isNotEmpty() && it.length <= MAX_ETAG_LENGTH }
+        } catch (e: Exception) {
+            Log.w(TAG, "The saved ETag for $feed can't be read", e)
+            null
+        }
+    }
+
+    /** Saves or clears the HTTP ETag for [feed] beside its persisted copy. */
+    fun writeEtag(
+        feed: String,
+        etag: String?,
+    ) {
+        val clean = etag?.trim()?.takeIf { it.isNotEmpty() && it.length <= MAX_ETAG_LENGTH }
+        val target = etagFile(feed)
+        if (clean == null) {
+            runCatching { target.delete() }
+            return
+        }
+        var temp: File? = null
+        try {
+            directory.mkdirs()
+            temp = File.createTempFile("$feed-etag", ".tmp", directory)
+            FileOutputStream(temp).use { out ->
+                out.write(clean.toByteArray(Charsets.UTF_8))
+                out.fd.sync()
+            }
+            Files.move(temp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+        } catch (e: Exception) {
+            temp?.delete()
+            Log.w(TAG, "Couldn't save ETag for $feed", e)
+        }
+    }
+
     /** Forgets every kept copy, as a fresh install has none. */
     fun clear() {
         directory.deleteRecursively()
@@ -65,8 +103,11 @@ internal class PersistedHotFeeds(
 
     private fun file(feed: String) = File(directory, "$feed.txt")
 
+    private fun etagFile(feed: String) = File(directory, "$feed.etag")
+
     private companion object {
         const val TAG = "PersistedHotFeeds"
         const val DIRECTORY = "hot-feeds"
+        const val MAX_ETAG_LENGTH = 256
     }
 }

@@ -270,6 +270,35 @@ class HotDataSyncReplayTest {
         assertEquals(setOf("+12125550102"), hotRows())
     }
 
+    @Test
+    fun `an unchanged hot list answered 304 keeps its trending rows`() {
+        feeds.hotListEtag = "\"hot-v1\""
+        feeds.hotList = HotFeedSnapshot(listOf(hot("+12125550101")), generatedAt = "2026-09-21T10:00:00+00:00")
+        refresh()
+
+        refresh()
+
+        assertEquals("\"hot-v1\"", feeds.lastHotListIfNoneMatch)
+        assertEquals(setOf("+12125550101"), hotRows())
+        val health = runBlocking { fixture.repository.readHotDataHealth() }
+        assertFalse(health.refusedFeeds.toString(), HotDataSync.HOT_LIST_FEED in health.refusedFeeds)
+        assertEquals("2026-09-21T10:00:00+00:00", health.feedGeneratedAt[HotDataSync.HOT_LIST_FEED])
+    }
+
+    @Test
+    fun `trending rows lost from the database are downloaded again, not revalidated by the old ETag`() {
+        feeds.hotListEtag = "\"hot-v1\""
+        feeds.hotList = HotFeedSnapshot(listOf(hot("+12125550101")), generatedAt = "2026-09-21T10:00:00+00:00")
+        refresh()
+        // A rebuilt database keeps the settings (the trending stamp) but not the rows.
+        runBlocking { fixture.dao.deleteBySource("hot_list") }
+
+        refresh()
+
+        assertEquals(null, feeds.lastHotListIfNoneMatch)
+        assertEquals(setOf("+12125550101"), hotRows())
+    }
+
     private fun hot(number: String) = HotNumber(number = number, type = "robocall", description = "")
 
     private fun refresh() =
@@ -319,6 +348,24 @@ class HotDataSyncReplayTest {
             owner: String,
             repo: String,
         ) = Result.success(hotList)
+
+        /** The ETag the hot list is served with; null serves it without one. */
+        var hotListEtag: String? = null
+        var lastHotListIfNoneMatch: String? = null
+
+        override suspend fun fetchHotListSnapshotIfChanged(
+            ifNoneMatch: String?,
+            owner: String,
+            repo: String,
+        ): Result<HotFeedSnapshot<List<HotNumber>>> {
+            lastHotListIfNoneMatch = ifNoneMatch
+            val etag = hotListEtag
+            return if (etag != null && ifNoneMatch == etag) {
+                Result.success(HotFeedSnapshot(emptyList(), etag = etag, notModified = true))
+            } else {
+                Result.success(hotList.copy(etag = etag))
+            }
+        }
 
         override suspend fun fetchHotRangesSnapshot(
             owner: String,

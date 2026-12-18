@@ -222,7 +222,9 @@ class GitHubDataSource internal constructor(
         private const val USER_AGENT = "CallShield/1.0"
         private const val MAX_GITHUB_API_BYTES = 256L * 1024L
         private const val READ_CHUNK_BYTES = 8192L
+        private const val HTTP_NOT_MODIFIED = 304
         private const val HTTP_NOT_FOUND = 404
+        private const val MAX_ETAG_LENGTH = 256
 
         /** How long a resolved default branch stays cached before re-querying. */
         private const val DEFAULT_BRANCH_TTL_MS = 6L * 60L * 60L * 1000L // 6 hours
@@ -421,15 +423,29 @@ class GitHubDataSource internal constructor(
     override suspend fun fetchHotListSnapshot(
         owner: String,
         repo: String,
+    ): Result<HotFeedSnapshot<List<HotNumber>>> = fetchHotListSnapshotIfChanged(null, owner, repo)
+
+    override suspend fun fetchHotListSnapshotIfChanged(
+        ifNoneMatch: String?,
+        owner: String,
+        repo: String,
     ): Result<HotFeedSnapshot<List<HotNumber>>> =
         withContext(Dispatchers.IO) {
-            val result = fetchRawText(HOT_LIST_PATH, owner, repo)
+            val result = fetchRawConditional(HOT_LIST_PATH, owner, repo, ifNoneMatch)
             if (result.isFailure) {
                 return@withContext Result.failure(result.exceptionOrNull()!!)
             }
             // A signed file that isn't this feed is refused, not thrown out of the refresh.
             try {
-                Result.success(parseHotListSnapshotJson(result.getOrThrow()))
+                when (val fetched = result.getOrThrow()) {
+                    is RawFetchResult.NotModified -> {
+                        Result.success(HotFeedSnapshot(emptyList(), etag = fetched.etag, notModified = true))
+                    }
+
+                    is RawFetchResult.Body -> {
+                        Result.success(parseHotListSnapshotJson(fetched.text).copy(etag = fetched.etag))
+                    }
+                }
             } catch (refused: GitHubFeedValidationException) {
                 Result.failure(refused)
             }
@@ -443,15 +459,29 @@ class GitHubDataSource internal constructor(
     override suspend fun fetchHotRangesSnapshot(
         owner: String,
         repo: String,
+    ): Result<HotFeedSnapshot<List<String>>> = fetchHotRangesSnapshotIfChanged(null, owner, repo)
+
+    override suspend fun fetchHotRangesSnapshotIfChanged(
+        ifNoneMatch: String?,
+        owner: String,
+        repo: String,
     ): Result<HotFeedSnapshot<List<String>>> =
         withContext(Dispatchers.IO) {
-            val result = fetchRawText(HOT_RANGES_PATH, owner, repo)
+            val result = fetchRawConditional(HOT_RANGES_PATH, owner, repo, ifNoneMatch)
             if (result.isFailure) {
                 return@withContext Result.failure(result.exceptionOrNull()!!)
             }
             // A signed file that isn't this feed is refused, not thrown out of the refresh.
             try {
-                Result.success(parseHotRangesSnapshotJson(result.getOrThrow()))
+                when (val fetched = result.getOrThrow()) {
+                    is RawFetchResult.NotModified -> {
+                        Result.success(HotFeedSnapshot(emptyList(), etag = fetched.etag, notModified = true))
+                    }
+
+                    is RawFetchResult.Body -> {
+                        Result.success(parseHotRangesSnapshotJson(fetched.text).copy(etag = fetched.etag))
+                    }
+                }
             } catch (refused: GitHubFeedValidationException) {
                 Result.failure(refused)
             }
@@ -465,15 +495,29 @@ class GitHubDataSource internal constructor(
     override suspend fun fetchSpamDomainsSnapshot(
         owner: String,
         repo: String,
+    ): Result<HotFeedSnapshot<List<String>>> = fetchSpamDomainsSnapshotIfChanged(null, owner, repo)
+
+    override suspend fun fetchSpamDomainsSnapshotIfChanged(
+        ifNoneMatch: String?,
+        owner: String,
+        repo: String,
     ): Result<HotFeedSnapshot<List<String>>> =
         withContext(Dispatchers.IO) {
-            val result = fetchRawText(SPAM_DOMAINS_PATH, owner, repo)
+            val result = fetchRawConditional(SPAM_DOMAINS_PATH, owner, repo, ifNoneMatch)
             if (result.isFailure) {
                 return@withContext Result.failure(result.exceptionOrNull()!!)
             }
             // A signed file that isn't this feed is refused, not thrown out of the refresh.
             try {
-                Result.success(parseSpamDomainsSnapshotJson(result.getOrThrow()))
+                when (val fetched = result.getOrThrow()) {
+                    is RawFetchResult.NotModified -> {
+                        Result.success(HotFeedSnapshot(emptyList(), etag = fetched.etag, notModified = true))
+                    }
+
+                    is RawFetchResult.Body -> {
+                        Result.success(parseSpamDomainsSnapshotJson(fetched.text).copy(etag = fetched.etag))
+                    }
+                }
             } catch (refused: GitHubFeedValidationException) {
                 Result.failure(refused)
             }
@@ -482,14 +526,28 @@ class GitHubDataSource internal constructor(
     override suspend fun fetchCommunityWatchSnapshot(
         owner: String,
         repo: String,
+    ): Result<HotFeedSnapshot<List<CommunityWatchNumber>>> = fetchCommunityWatchSnapshotIfChanged(null, owner, repo)
+
+    override suspend fun fetchCommunityWatchSnapshotIfChanged(
+        ifNoneMatch: String?,
+        owner: String,
+        repo: String,
     ): Result<HotFeedSnapshot<List<CommunityWatchNumber>>> =
         withContext(Dispatchers.IO) {
-            val result = fetchRawText(COMMUNITY_WATCH_PATH, owner, repo)
+            val result = fetchRawConditional(COMMUNITY_WATCH_PATH, owner, repo, ifNoneMatch)
             if (result.isFailure) {
                 return@withContext Result.failure(result.exceptionOrNull()!!)
             }
             try {
-                Result.success(parseCommunityWatchSnapshotJson(result.getOrThrow()))
+                when (val fetched = result.getOrThrow()) {
+                    is RawFetchResult.NotModified -> {
+                        Result.success(HotFeedSnapshot(emptyList(), etag = fetched.etag, notModified = true))
+                    }
+
+                    is RawFetchResult.Body -> {
+                        Result.success(parseCommunityWatchSnapshotJson(fetched.text).copy(etag = fetched.etag))
+                    }
+                }
             } catch (refused: GitHubFeedValidationException) {
                 Result.failure(refused)
             }
@@ -819,8 +877,10 @@ class GitHubDataSource internal constructor(
             val base = FeedMirror.normalize(baseUrl) ?: return@withContext Result.failure(IllegalArgumentException("Not a usable mirror address"))
             val url = base + SHARD_MANIFEST_PATH
             try {
-                val body = fetchVerifiedOnce(SHARD_MANIFEST_PATH, url, "$url.sig") ?: return@withContext Result.failure(Exception("Empty response body"))
-                parseSpamShardManifestJson(body).map { }
+                val fetched =
+                    fetchVerifiedOnce(SHARD_MANIFEST_PATH, url, "$url.sig", ifNoneMatch = null) as? RawFetchResult.Body
+                        ?: return@withContext Result.failure(Exception("Empty response body"))
+                parseSpamShardManifestJson(fetched.text).map { }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -832,11 +892,22 @@ class GitHubDataSource internal constructor(
         path: String,
         owner: String,
         repo: String,
-    ): Result<String> {
+    ): Result<String> =
+        fetchRawConditional(path, owner, repo, ifNoneMatch = null).mapCatching { fetched ->
+            (fetched as? RawFetchResult.Body)?.text ?: error("Unexpected 304 without If-None-Match")
+        }
+
+    private suspend fun fetchRawConditional(
+        path: String,
+        owner: String,
+        repo: String,
+        ifNoneMatch: String?,
+    ): Result<RawFetchResult> {
         var lastError: Exception? = null
+        val cleanEtag = sanitizeEtag(ifNoneMatch)
         for (source in feedSources(path, owner, repo)) {
             try {
-                fetchVerified(path, source)?.let {
+                fetchVerified(path, source, cleanEtag)?.let {
                     servedByMirror[path] = source.mirror
                     if (!source.mirror) {
                         gitHubUnreachableAt = null
@@ -918,9 +989,10 @@ class GitHubDataSource internal constructor(
     private fun fetchVerified(
         path: String,
         source: FeedSource,
-    ): String? =
+        ifNoneMatch: String?,
+    ): RawFetchResult? =
         try {
-            fetchVerifiedOnce(path, source.url, source.signatureUrl)
+            fetchVerifiedOnce(path, source.url, source.signatureUrl, ifNoneMatch)
         } catch (refused: GitHubFeedValidationException) {
             if (refused.reason != GitHubFeedFailureReason.SIGNATURE) throw refused
             val pin = source.pin ?: throw refused
@@ -930,6 +1002,7 @@ class GitHubDataSource internal constructor(
                     path,
                     buildRawUrl(pin.owner, pin.repo, commit, path),
                     buildRawUrl(pin.owner, pin.repo, commit, "$path.sig"),
+                    ifNoneMatch = null,
                 )
             } catch (_: Exception) {
                 throw refused
@@ -962,11 +1035,16 @@ class GitHubDataSource internal constructor(
         path: String,
         url: String,
         signatureUrl: String,
-    ): String? =
-        client.newCall(rawRequest(url)).execute().use { response ->
+        ifNoneMatch: String?,
+    ): RawFetchResult? =
+        client.newCall(rawRequest(url, ifNoneMatch)).execute().use { response ->
+            if (ifNoneMatch != null && response.code == HTTP_NOT_MODIFIED) {
+                return@use RawFetchResult.NotModified(sanitizeEtag(response.header("ETag")) ?: ifNoneMatch)
+            }
             if (!response.isSuccessful) throw GitHubFeedHttpException(response.code, response.message)
+            val etag = sanitizeEtag(response.header("ETag"))
             readLimitedBody(response, rawFeedLabel(path), rawFeedMaxBytes(path))?.let { body ->
-                signatureChecked(path, validateRawFeedBody(path, body), signatureUrl)
+                RawFetchResult.Body(signatureChecked(path, validateRawFeedBody(path, body), signatureUrl), etag)
             }
         }
 
@@ -1030,13 +1108,30 @@ class GitHubDataSource internal constructor(
             }
         }
 
-    private fun rawRequest(url: String): Request =
+    private fun rawRequest(
+        url: String,
+        ifNoneMatch: String? = null,
+    ): Request =
         Request
             .Builder()
             .url(url)
             .header("Cache-Control", "no-store, max-age=0")
             .header("User-Agent", USER_AGENT)
+            .apply { ifNoneMatch?.let { header("If-None-Match", it) } }
             .build()
+
+    private fun sanitizeEtag(raw: String?): String? = raw?.trim()?.takeIf { it.isNotEmpty() && it.length <= MAX_ETAG_LENGTH }
+
+    private sealed class RawFetchResult {
+        class Body(
+            val text: String,
+            val etag: String?,
+        ) : RawFetchResult()
+
+        class NotModified(
+            val etag: String?,
+        ) : RawFetchResult()
+    }
 
     private suspend fun resolveCandidateBranches(
         owner: String,

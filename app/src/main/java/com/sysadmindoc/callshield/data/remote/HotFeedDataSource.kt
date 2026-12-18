@@ -18,6 +18,10 @@ data class HotFeedSnapshot<T>(
     val generatedAt: String? = null,
     /** The report-queue digest the publisher generated this feed from. */
     val inputDigest: String? = null,
+    /** HTTP ETag returned by the server for conditional `If-None-Match` revalidation. */
+    val etag: String? = null,
+    /** True when the server answered `304 Not Modified` for the caller's ETag. */
+    val notModified: Boolean = false,
 )
 
 data class CommunityWatchNumber(
@@ -60,6 +64,30 @@ interface HotFeedDataSource {
         owner: String = GitHubDataSource.DEFAULT_REPO_OWNER,
         repo: String = GitHubDataSource.DEFAULT_REPO_NAME,
     ): Result<HotFeedSnapshot<List<String>>> = fetchSpamDomains(owner, repo).map(::HotFeedSnapshot)
+
+    suspend fun fetchHotListSnapshotIfChanged(
+        ifNoneMatch: String?,
+        owner: String = GitHubDataSource.DEFAULT_REPO_OWNER,
+        repo: String = GitHubDataSource.DEFAULT_REPO_NAME,
+    ): Result<HotFeedSnapshot<List<HotNumber>>> = fetchHotListSnapshot(owner, repo)
+
+    suspend fun fetchHotRangesSnapshotIfChanged(
+        ifNoneMatch: String?,
+        owner: String = GitHubDataSource.DEFAULT_REPO_OWNER,
+        repo: String = GitHubDataSource.DEFAULT_REPO_NAME,
+    ): Result<HotFeedSnapshot<List<String>>> = fetchHotRangesSnapshot(owner, repo)
+
+    suspend fun fetchSpamDomainsSnapshotIfChanged(
+        ifNoneMatch: String?,
+        owner: String = GitHubDataSource.DEFAULT_REPO_OWNER,
+        repo: String = GitHubDataSource.DEFAULT_REPO_NAME,
+    ): Result<HotFeedSnapshot<List<String>>> = fetchSpamDomainsSnapshot(owner, repo)
+
+    suspend fun fetchCommunityWatchSnapshotIfChanged(
+        ifNoneMatch: String?,
+        owner: String = GitHubDataSource.DEFAULT_REPO_OWNER,
+        repo: String = GitHubDataSource.DEFAULT_REPO_NAME,
+    ): Result<HotFeedSnapshot<List<CommunityWatchNumber>>> = fetchCommunityWatchSnapshot(owner, repo)
 
     fun parseHotListJson(body: String): List<HotNumber>
 
