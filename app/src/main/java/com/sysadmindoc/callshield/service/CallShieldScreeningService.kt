@@ -375,8 +375,8 @@ class CallShieldScreeningService : CallScreeningService() {
         } else if (!suppressFeedback) {
             // After-call feedback notification, deferred. Must run on
             // appScope since the service is typically unbound by the
-            // time 10 s has passed. Contact status is re-checked at
-            // post-time in case the user just added the caller.
+            // time 10 s has passed. Contact and allow-list status are
+            // re-checked at post-time in case the user just added the caller.
             applicationScope.launch {
                 try {
                     if (waitForFeedbackWindow(appContext) &&
@@ -385,7 +385,8 @@ class CallShieldScreeningService : CallScreeningService() {
                             number,
                             prefs[SpamRepository.KEY_SELECTED_CONTACT_GROUPS]
                                 ?.let(ContactGroupCatalog::preserveScope),
-                        )
+                        ) &&
+                        !isOnAllowList(repository, number)
                     ) {
                         NotificationHelper.notifyAfterCall(
                             appContext,
@@ -401,6 +402,15 @@ class CallShieldScreeningService : CallScreeningService() {
                 }
             }
         }
+    }
+
+    /** Whether [number] is on the user's allow list now, in any spelling. */
+    private suspend fun isOnAllowList(
+        repository: SpamRepository,
+        number: String,
+    ): Boolean {
+        val normalized = repository.normalizeNumber(number)
+        return normalized.isNotBlank() && repository.lookupForms(normalized).any { repository.hasActiveWhitelistEntry(it) }
     }
 
     /**
@@ -957,7 +967,15 @@ class CallShieldScreeningService : CallScreeningService() {
             audioInCall: Boolean,
         ): Boolean = controllerBusy || (!handingOff && (telephonyOffhook || audioInCall))
 
-        fun shouldSuppressAfterCallFeedback(matchSource: String): Boolean = matchSource == "emergency_callback"
+        /**
+         * No "Was this call spam?" prompt after a call the user already
+         * vouched for: a number on their allow list (permanent, temporary or
+         * an emergency contact), or a callback to an emergency number.
+         * Unknown callers who got through still get it.
+         */
+        fun shouldSuppressAfterCallFeedback(matchSource: String): Boolean = matchSource in NO_FEEDBACK_MATCH_SOURCES
+
+        private val NO_FEEDBACK_MATCH_SOURCES = setOf("emergency_callback", "manual_whitelist", "emergency_contact", "temporary_allow")
     }
 
     private fun blockedCallLogKey(

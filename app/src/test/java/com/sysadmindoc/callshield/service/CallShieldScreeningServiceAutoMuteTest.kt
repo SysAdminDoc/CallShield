@@ -137,7 +137,19 @@ class CallShieldScreeningServiceAutoMuteTest {
     @Test fun `emergency callback allow suppresses after-call spam prompt`() {
         assertTrue(shouldSuppressAfterCallFeedback("emergency_callback"))
         assertFalse(shouldSuppressAfterCallFeedback("answered_caller"))
-        assertFalse(shouldSuppressAfterCallFeedback("manual_whitelist"))
+    }
+
+    @Test fun `a number on the allow list gets no after-call spam prompt`() {
+        // The user already vouched for it, saved contact or not (#59).
+        assertTrue(shouldSuppressAfterCallFeedback("manual_whitelist"))
+        assertTrue(shouldSuppressAfterCallFeedback("emergency_contact"))
+        assertTrue(shouldSuppressAfterCallFeedback("temporary_allow"))
+    }
+
+    @Test fun `an unknown caller who got through still gets the after-call prompt`() {
+        assertFalse(shouldSuppressAfterCallFeedback(""))
+        assertFalse(shouldSuppressAfterCallFeedback("answered_caller"))
+        assertFalse(shouldSuppressAfterCallFeedback("repeated_urgent"))
     }
 
     @Test fun `after-call prompt waits while phone state is active`() {
