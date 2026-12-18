@@ -2,17 +2,41 @@
 """Cross-language golden-vector and shipped-model schema checks."""
 
 import json
+import re
 from pathlib import Path
 
 from evaluate_model import score_gbt, score_lr
-from train_spam_model import FEATURE_NAMES, FEATURE_SCHEMA_VERSION, extract_features, is_scoreable
+from train_spam_model import (
+    FEATURE_NAMES,
+    FEATURE_SCHEMA_VERSION,
+    HIGH_SPAM_NPAS,
+    HIGH_SPAM_VOIP_NPANXX,
+    TOLL_FREE_PREFIXES,
+    extract_features,
+    is_scoreable,
+)
 
 
 ROOT = Path(__file__).resolve().parents[1]
 EPSILON = 1e-12
 
 
+def _extract_kotlin_string_set(source: str, field_name: str) -> set[str]:
+    match = re.search(rf"\b{re.escape(field_name)}\s*=\s*setOf\((.*?)\)", source, re.S)
+    assert match is not None, f"Could not locate {field_name} in SpamMLScorer.kt"
+    return set(re.findall(r'"([0-9]+)"', match.group(1)))
+
+
+def check_kotlin_prefix_table_parity() -> None:
+    scorer_path = ROOT / "app/src/main/java/com/sysadmindoc/callshield/data/SpamMLScorer.kt"
+    source = scorer_path.read_text(encoding="utf-8")
+    assert _extract_kotlin_string_set(source, "tollFreePrefixes") == TOLL_FREE_PREFIXES, "tollFreePrefixes drift"
+    assert _extract_kotlin_string_set(source, "highSpamNpas") == HIGH_SPAM_NPAS, "highSpamNpas drift"
+    assert _extract_kotlin_string_set(source, "highSpamVoipNpanxx") == HIGH_SPAM_VOIP_NPANXX, "highSpamVoipNpanxx drift"
+
+
 def main() -> None:
+    check_kotlin_prefix_table_parity()
     fixture = json.loads((Path(__file__).parent / "ml_feature_fixtures.json").read_text(encoding="utf-8"))
     assert fixture["schema_version"] == FEATURE_SCHEMA_VERSION
     assert fixture["feature_names"] == FEATURE_NAMES

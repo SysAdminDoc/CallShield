@@ -97,6 +97,14 @@ class SpamMLFeatureContractTest {
         assertNull(parseModel.invoke(scorer, wrongNames))
     }
 
+    @Test
+    fun `VoIP range prefixes match the Python trainer table`() {
+        val features = scorer.extractFeaturesForContract(number = "+13652341234", hourOfDay = 12)
+        val voipIdx = SPAM_ML_FEATURE_NAMES.indexOf("voip_range")
+        assertEquals(1.0, features[voipIdx], 0.0)
+        assertEquals(76, scorer.highSpamVoipNpanxx.size)
+    }
+
     private fun loadFixture(): Map<*, *> {
         val json = locate("scripts/ml_feature_fixtures.json").readText()
         val moshi = Moshi.Builder().build()
