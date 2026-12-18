@@ -8,6 +8,8 @@ import com.sysadmindoc.callshield.data.model.ListNumberPlan
 import com.sysadmindoc.callshield.data.model.SpamNumber
 import okio.Buffer
 import java.io.ByteArrayInputStream
+import java.io.File
+import java.io.InputStream
 
 /** The rows a label list held, one per number, and how many rows were unusable. */
 internal data class ParsedCallerLabels(
@@ -15,6 +17,8 @@ internal data class ParsedCallerLabels(
     val skippedRows: Int,
     /** "csv", "json" or "yacb", as the list was read. */
     val format: String = "csv",
+    /** Numbers a YACB database had worth keeping that didn't fit under [CallerLabelListParser.MAX_LABEL_LIST_ROWS]. */
+    val leftOutRows: Int = 0,
 )
 
 /**
@@ -32,9 +36,15 @@ internal object CallerLabelListParser {
     const val MAX_LABEL_LIST_BYTES = MAX_LABEL_LIST_MEGABYTES * 1024L * 1024L
     const val MAX_LABEL_LIST_ROWS = 100_000
 
-    /** A YACB database comes compressed, so its archive may be larger than a text list. */
-    const val MAX_ARCHIVE_MEGABYTES = 48
-    const val MAX_ARCHIVE_BYTES = MAX_ARCHIVE_MEGABYTES * 1024L * 1024L
+    /**
+     * A YACB database is read from a file as a stream, so its size doesn't
+     * decide how much memory the import takes. It may be as big as
+     * [YacbDatabaseParser.MAX_TOTAL_BYTES], what the parser lets an archive
+     * inflate to: an archive is never much bigger than its contents, so a
+     * larger one would be refused there anyway.
+     */
+    const val MAX_ARCHIVE_BYTES = YacbDatabaseParser.MAX_TOTAL_BYTES
+    val MAX_ARCHIVE_MEGABYTES: Int = (MAX_ARCHIVE_BYTES / (1024L * 1024L)).toInt()
     const val MAX_LABEL_LENGTH = 80
     private const val ZIP_MAGIC_LENGTH = 4
 
@@ -52,6 +62,7 @@ internal object CallerLabelListParser {
         bytes: ByteArray,
         source: String,
         normalizeNumber: (String) -> String,
+        preferredCallingCode: String? = null,
     ): ParsedCallerLabels {
         if (!isArchive(bytes)) {
             if (bytes.size > MAX_LABEL_LIST_BYTES) {
@@ -62,8 +73,53 @@ internal object CallerLabelListParser {
         if (bytes.size > MAX_ARCHIVE_BYTES) {
             throw ExternalBlocklistValidationException(ExternalBlocklistFailureReason.OVERSIZE, "Label list archive is too large")
         }
-        val rows = YacbDatabaseParser.parse(ByteArrayInputStream(bytes), MAX_LABEL_LIST_ROWS)
-        return fromRows(rows, source, normalizeNumber).copy(format = ExternalBlocklistSubscription.FORMAT_YACB)
+        return parseArchive(ByteArrayInputStream(bytes), source, normalizeNumber, preferredCallingCode)
+    }
+
+    /**
+     * Reads a list saved to [file], downloaded or picked. A YACB database is
+     * read straight from the file, so memory never grows with its size; a
+     * text list is read whole, within its own smaller cap.
+     */
+    fun parseFile(
+        file: File,
+        source: String,
+        normalizeNumber: (String) -> String,
+        preferredCallingCode: String? = null,
+    ): ParsedCallerLabels {
+        val head = ByteArray(ZIP_MAGIC_LENGTH)
+        val headLength = file.inputStream().use { input -> input.readUpTo(head) }
+        if (!isArchive(head.copyOf(headLength))) {
+            if (file.length() > MAX_LABEL_LIST_BYTES) {
+                throw ExternalBlocklistValidationException(ExternalBlocklistFailureReason.OVERSIZE, "Label list is too large")
+            }
+            return parse(file.readText(Charsets.UTF_8), source, normalizeNumber)
+        }
+        if (file.length() > MAX_ARCHIVE_BYTES) {
+            throw ExternalBlocklistValidationException(ExternalBlocklistFailureReason.OVERSIZE, "Label list archive is too large")
+        }
+        return file.inputStream().buffered().use { input -> parseArchive(input, source, normalizeNumber, preferredCallingCode) }
+    }
+
+    private fun parseArchive(
+        input: InputStream,
+        source: String,
+        normalizeNumber: (String) -> String,
+        preferredCallingCode: String?,
+    ): ParsedCallerLabels {
+        val read = YacbDatabaseParser.read(input, MAX_LABEL_LIST_ROWS, preferredCallingCode = preferredCallingCode)
+        return fromRows(read.rows, source, normalizeNumber).copy(format = ExternalBlocklistSubscription.FORMAT_YACB, leftOutRows = read.leftOut)
+    }
+
+    /** Fills [buffer] as far as the stream goes; returns how many bytes that was. */
+    private fun InputStream.readUpTo(buffer: ByteArray): Int {
+        var filled = 0
+        while (filled < buffer.size) {
+            val read = read(buffer, filled, buffer.size - filled)
+            if (read < 0) break
+            filled += read
+        }
+        return filled
     }
 
     /** A zip's local file header, or the end record an empty zip starts with. */
@@ -159,6 +215,7 @@ internal object CallerLabelListParser {
             catalogId = catalogId,
             kind = ExternalBlocklistSubscription.KIND_LABELS,
             labels = labels,
+            leftOutRows = parsed.leftOutRows,
         )
     }
 

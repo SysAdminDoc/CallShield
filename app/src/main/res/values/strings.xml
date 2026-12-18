@@ -1139,6 +1139,24 @@
         <item quantity="other">Applied %1$s: %2$d numbers, +%3$d / -%4$d</item>
     </plurals>
     <string name="external_blocklist_failed_generic">Blocklist operation failed. Check the URL and your connection, then try again.</string>
+    <string name="external_list_failed_http">The list\'s server answered HTTP %1$d. Check the link, or try again later.</string>
+    <string name="external_list_failed_redirect">The server sent the download to another site or to a plain http:// address. Use the file\'s direct https:// link.</string>
+    <string name="external_list_failed_no_space">There isn\'t enough free space on the phone to save the list while it\'s read. Free up some space and try again.</string>
+    <string name="external_list_failed_url">That link can\'t be used. It has to start with https:// and can\'t have a user name or password in it.</string>
+    <string name="external_list_failed_too_large">That list is over the 1 MB limit for a blocklist.</string>
+    <string name="external_list_failed_too_many_rows">That list has more than 20,000 rows, the most a blocklist can hold.</string>
+    <string name="external_list_failed_unreadable">That link didn\'t lead to a blocklist CallShield can read. Check that it points to the list file itself, not a web page about it.</string>
+    <string name="external_list_failed_certificate">The server\'s certificate couldn\'t be verified, so nothing was downloaded. Check the link, or try again on another network.</string>
+    <string name="external_list_failed_secure_connection">A secure connection to the server couldn\'t be made. Try again later or on another network.</string>
+    <string name="external_list_failed_timeout">The server took too long to answer. Try again later, or on Wi-Fi for a big file.</string>
+    <string name="external_list_failed_no_server">CallShield couldn\'t find that server. Check the link and your connection.</string>
+    <string name="caller_label_list_failed_too_large">That list is too big. A CSV or JSON label list can be up to %1$d MB, and a YACB database up to %2$d MB.</string>
+    <string name="caller_label_list_failed_too_many_rows">That list has more than 100,000 rows, the most a CSV or JSON label list can hold.</string>
+    <string name="caller_label_list_failed_unreadable">That link didn\'t lead to a label list CallShield can read. It needs CSV or JSON rows with a number and a label, or a YACB database (sia.zip).</string>
+    <plurals name="caller_label_list_left_out">
+        <item quantity="one">%1$d more number in the database didn\'t fit under the 100,000-row limit, so it wasn\'t added. Spam numbers went in first, your country\'s ahead of the rest.</item>
+        <item quantity="other">%1$d more numbers in the database didn\'t fit under the 100,000-row limit, so they weren\'t added. Spam numbers went in first, your country\'s ahead of the rest.</item>
+    </plurals>
     <string name="external_blocklist_refresh_failed">The last refresh failed, so the previous copy is still in use.</string>
     <string name="external_blocklist_refresh_http">The list\'s server answered HTTP %1$d on the last refresh, so the previous copy is still in use.</string>
     <string name="external_blocklist_refresh_too_large">The list is now over the 1 MB limit, so the previous copy is still in use.</string>

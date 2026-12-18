@@ -72,6 +72,8 @@ data class ExternalBlocklistPreview(
     val kind: String = ExternalBlocklistSubscription.KIND_BLOCKLIST,
     /** For a label list, how many numbers it labels; [numberCount] is the ones it blocks. */
     val labelCount: Int = 0,
+    /** Numbers a YACB database had worth keeping that didn't fit under the label list row cap. */
+    val leftOutRows: Int = 0,
 )
 
 enum class ExternalBlocklistRefreshOutcome {

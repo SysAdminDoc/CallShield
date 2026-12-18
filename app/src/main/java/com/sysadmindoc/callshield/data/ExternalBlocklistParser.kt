@@ -40,6 +40,8 @@ internal data class ParsedExternalBlocklist(
     val kind: String = ExternalBlocklistSubscription.KIND_BLOCKLIST,
     /** A label list's labels, every number it names; [numbers] holds only the ones it blocks. */
     val labels: List<CallerLabel> = emptyList(),
+    /** Numbers a YACB database had worth keeping that didn't fit under the label list row cap. */
+    val leftOutRows: Int = 0,
 )
 
 private data class ExternalBlocklistRow(

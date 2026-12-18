@@ -104,6 +104,41 @@ class YacbDatabaseParserTest {
     }
 
     @Test
+    fun `past the row cap, the phone's own country comes first and the rest is counted as left out`() {
+        val archive =
+            zip(
+                "data_slice_0.dat" to
+                    community(
+                        Item(442071230001, 0, 7, 0, 0, 1),
+                        Item(442071230002, 0, 7, 0, 0, 1),
+                        Item(12125550301, 0, 7, 0, 0, 10),
+                        Item(442071230003, 0, 7, 0, 0, 1),
+                        Item(12125550302, 0, 7, 0, 0, 10),
+                        Item(12125550303, 7, 0, 0, 0, 100),
+                    ),
+            )
+
+        val read = YacbDatabaseParser.read(ByteArrayInputStream(archive), maxRows = 3, preferredCallingCode = "1")
+
+        assertEquals(listOf("+12125550301", "+12125550302", "+442071230002"), read.rows.map { it.first })
+        // Two UK numbers pushed out or refused, and the safe number that didn't fit after the spam ones.
+        assertEquals(3, read.leftOut)
+        assertEquals(0, YacbDatabaseParser.read(ByteArrayInputStream(archive), maxRows = 100).leftOut)
+    }
+
+    @Test
+    fun `a slice may claim as many items as the byte cap can hold`() {
+        val claimed = (YacbDatabaseParser.MAX_TOTAL_BYTES / 13).toInt()
+        assertEquals(claimed, YacbDatabaseParser.MAX_ITEMS)
+        // Claimed but not there: read until the slice runs out, not refused for its count.
+        val error =
+            assertThrows(ExternalBlocklistValidationException::class.java) {
+                YacbDatabaseParser.parse(ByteArrayInputStream(zip("data_slice_0.dat" to community().also { putInt(it, COUNT_OFFSET, claimed) })), 100)
+            }
+        assertEquals("YACB database: a slice ends early", error.message)
+    }
+
+    @Test
     fun `counts and lengths the file can't back up are refused`() {
         // Claims three items and holds one.
         val short = community(Item(12125550101, 0, 9, 0, 0, 1)).also { putInt(it, COUNT_OFFSET, 3) }

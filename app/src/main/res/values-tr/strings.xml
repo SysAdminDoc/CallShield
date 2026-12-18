@@ -645,6 +645,24 @@
         <item quantity="other">%1$s uygulandı: %2$d numara, +%3$d / -%4$d</item>
     </plurals>
     <string name="external_blocklist_failed_generic">Engelleme listesi işlemi başarısız oldu. URL\'yi ve bağlantınızı kontrol edip tekrar deneyin.</string>
+    <string name="external_list_failed_http">Listenin sunucusu HTTP %1$d yanıtı verdi. Bağlantıyı kontrol edin ya da daha sonra tekrar deneyin.</string>
+    <string name="external_list_failed_redirect">Sunucu indirmeyi başka bir siteye ya da şifresiz bir http:// adresine yönlendirdi. Dosyanın doğrudan https:// bağlantısını kullanın.</string>
+    <string name="external_list_failed_no_space">Liste okunurken kaydedilecek kadar boş alan telefonda yok. Biraz yer açıp tekrar deneyin.</string>
+    <string name="external_list_failed_url">Bu bağlantı kullanılamaz. https:// ile başlamalı ve içinde kullanıcı adı ya da parola olmamalı.</string>
+    <string name="external_list_failed_too_large">Bu liste, engelleme listeleri için olan 1 MB sınırını aşıyor.</string>
+    <string name="external_list_failed_too_many_rows">Bu listede 20.000\'den fazla satır var. Bir engelleme listesi en fazla bu kadarını alabilir.</string>
+    <string name="external_list_failed_unreadable">Bu bağlantı, CallShield\'ın okuyabileceği bir engelleme listesine gitmiyor. Bağlantının, listeyi anlatan bir web sayfasına değil liste dosyasının kendisine gittiğinden emin olun.</string>
+    <string name="external_list_failed_certificate">Sunucunun sertifikası doğrulanamadı, bu yüzden hiçbir şey indirilmedi. Bağlantıyı kontrol edin ya da başka bir ağda deneyin.</string>
+    <string name="external_list_failed_secure_connection">Sunucuyla güvenli bir bağlantı kurulamadı. Daha sonra ya da başka bir ağda tekrar deneyin.</string>
+    <string name="external_list_failed_timeout">Sunucu yanıt vermekte çok gecikti. Daha sonra tekrar deneyin, dosya büyükse Wi-Fi üzerinden.</string>
+    <string name="external_list_failed_no_server">CallShield bu sunucuyu bulamadı. Bağlantıyı ve internet bağlantınızı kontrol edin.</string>
+    <string name="caller_label_list_failed_too_large">Bu liste çok büyük. CSV veya JSON etiket listesi en fazla %1$d MB, YACB veritabanı ise en fazla %2$d MB olabilir.</string>
+    <string name="caller_label_list_failed_too_many_rows">Bu listede 100.000\'den fazla satır var. CSV veya JSON etiket listesi en fazla bu kadarını alabilir.</string>
+    <string name="caller_label_list_failed_unreadable">Bu bağlantı, CallShield\'ın okuyabileceği bir etiket listesine gitmiyor. Numara ve etiket içeren CSV veya JSON satırları ya da bir YACB veritabanı (sia.zip) gerekir.</string>
+    <plurals name="caller_label_list_left_out">
+        <item quantity="one">Veritabanındaki %1$d numara daha 100.000 satır sınırına sığmadığı için eklenmedi. Önce spam numaralar, onlardan da önce ülkenizdekiler eklendi.</item>
+        <item quantity="other">Veritabanındaki %1$d numara daha 100.000 satır sınırına sığmadığı için eklenmedi. Önce spam numaralar, onlardan da önce ülkenizdekiler eklendi.</item>
+    </plurals>
     <string name="external_blocklist_refresh_failed">Son yenileme başarısız oldu, bu nedenle önceki kopya kullanımda.</string>
     <string name="external_blocklist_refresh_http">Listenin sunucusu son yenilemede HTTP %1$d yanıtı verdi, bu nedenle önceki kopya kullanımda.</string>
     <string name="external_blocklist_refresh_too_large">Liste artık 1 MB sınırının üzerinde, bu nedenle önceki kopya kullanımda.</string>

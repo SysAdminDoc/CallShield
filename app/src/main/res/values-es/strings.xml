@@ -1103,6 +1103,24 @@
         <item quantity="other">%1$s aplicada: %2$d números, +%3$d / -%4$d</item>
     </plurals>
     <string name="external_blocklist_failed_generic">Falló la operación con la lista de bloqueo. Revisa la URL y tu conexión, e inténtalo de nuevo.</string>
+    <string name="external_list_failed_http">El servidor de la lista respondió HTTP %1$d. Revisa el enlace o inténtalo más tarde.</string>
+    <string name="external_list_failed_redirect">El servidor mandó la descarga a otro sitio o a una dirección http:// sin cifrar. Usa el enlace https:// directo al archivo.</string>
+    <string name="external_list_failed_no_space">No hay espacio libre suficiente en el teléfono para guardar la lista mientras se lee. Libera espacio e inténtalo de nuevo.</string>
+    <string name="external_list_failed_url">Ese enlace no se puede usar. Tiene que empezar por https:// y no puede llevar usuario ni contraseña.</string>
+    <string name="external_list_failed_too_large">Esa lista supera el límite de 1 MB de una lista de bloqueo.</string>
+    <string name="external_list_failed_too_many_rows">Esa lista tiene más de 20.000 filas, el máximo que admite una lista de bloqueo.</string>
+    <string name="external_list_failed_unreadable">Ese enlace no lleva a una lista de bloqueo que CallShield pueda leer. Comprueba que apunte al archivo de la lista y no a una página web sobre ella.</string>
+    <string name="external_list_failed_certificate">No se pudo verificar el certificado del servidor, así que no se descargó nada. Revisa el enlace o prueba en otra red.</string>
+    <string name="external_list_failed_secure_connection">No se pudo establecer una conexión segura con el servidor. Inténtalo más tarde o en otra red.</string>
+    <string name="external_list_failed_timeout">El servidor tardó demasiado en responder. Inténtalo más tarde, o con Wi-Fi si el archivo es grande.</string>
+    <string name="external_list_failed_no_server">CallShield no encontró ese servidor. Revisa el enlace y tu conexión.</string>
+    <string name="caller_label_list_failed_too_large">Esa lista es demasiado grande. Una lista de etiquetas CSV o JSON puede tener hasta %1$d MB, y una base de datos de YACB hasta %2$d MB.</string>
+    <string name="caller_label_list_failed_too_many_rows">Esa lista tiene más de 100.000 filas, el máximo que admite una lista de etiquetas CSV o JSON.</string>
+    <string name="caller_label_list_failed_unreadable">Ese enlace no lleva a una lista de etiquetas que CallShield pueda leer. Necesita filas CSV o JSON con un número y una etiqueta, o una base de datos de YACB (sia.zip).</string>
+    <plurals name="caller_label_list_left_out">
+        <item quantity="one">%1$d número más de la base de datos no cupo en el límite de 100.000 filas, así que no se agregó. Los números de spam entraron primero, los de tu país antes que el resto.</item>
+        <item quantity="other">%1$d números más de la base de datos no cupieron en el límite de 100.000 filas, así que no se agregaron. Los números de spam entraron primero, los de tu país antes que el resto.</item>
+    </plurals>
     <string name="external_blocklist_refresh_failed">Falló la última actualización, así que se sigue usando la copia anterior.</string>
     <string name="external_blocklist_refresh_http">El servidor de la lista respondió HTTP %1$d en la última actualización, así que se sigue usando la copia anterior.</string>
     <string name="external_blocklist_refresh_too_large">La lista ahora supera el límite de 1 MB, así que se sigue usando la copia anterior.</string>

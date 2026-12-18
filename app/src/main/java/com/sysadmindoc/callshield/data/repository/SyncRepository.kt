@@ -8,6 +8,7 @@ import com.sysadmindoc.callshield.data.ExternalBlocklistParser
 import com.sysadmindoc.callshield.data.ExternalBlocklistRefreshPolicy
 import com.sysadmindoc.callshield.data.ExternalBlocklistValidationException
 import com.sysadmindoc.callshield.data.ListCatalog
+import com.sysadmindoc.callshield.data.ListStorageFullException
 import com.sysadmindoc.callshield.data.ParsedCallerLabels
 import com.sysadmindoc.callshield.data.ParsedExternalBlocklist
 import com.sysadmindoc.callshield.data.ParsedListCatalog
@@ -33,6 +34,7 @@ import com.sysadmindoc.callshield.data.model.SpamShardDescriptor
 import com.sysadmindoc.callshield.data.model.SpamShardManifest
 import com.sysadmindoc.callshield.data.remote.ExternalBlocklistDataSource
 import com.sysadmindoc.callshield.data.remote.ExternalBlocklistHttpException
+import com.sysadmindoc.callshield.data.remote.ExternalBlocklistRedirectException
 import com.sysadmindoc.callshield.data.remote.FeedMirror
 import com.sysadmindoc.callshield.data.remote.GitHubDataSource
 import com.sysadmindoc.callshield.data.remote.GitHubFeedValidationException
@@ -58,6 +60,10 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import java.io.File
+import java.io.InterruptedIOException
+import java.net.UnknownHostException
+import javax.net.ssl.SSLException
 
 @Suppress("LargeClass", "LongParameterList", "TooManyFunctions")
 class SyncRepository(
@@ -70,6 +76,8 @@ class SyncRepository(
     private val runInTransaction: suspend (suspend () -> Unit) -> Unit,
     private val externalBlocklistDataSource: ExternalBlocklistDataSource = OkHttpExternalBlocklistDataSource(),
     private val clock: () -> Long = System::currentTimeMillis,
+    /** The phone's own calling code (digits, no plus), whose numbers a capped YACB import keeps first. */
+    private val homeCallingCode: () -> String? = { null },
 ) {
     private val syncMutex = Mutex()
 
@@ -372,7 +380,7 @@ class SyncRepository(
     ): ExternalBlocklistImportResult =
         withContext(Dispatchers.IO) {
             syncMutex.withLock {
-                runExternalBlocklistOperation {
+                runExternalBlocklistOperation(labelList = kind == ExternalBlocklistSubscription.KIND_LABELS) {
                     val parsed = fetchAndParseTypedList(url, label, kind)
                     val preview = buildExternalBlocklistPreview(parsed)
                     ExternalBlocklistImportResult(
@@ -391,7 +399,7 @@ class SyncRepository(
     ): ExternalBlocklistImportResult =
         withContext(Dispatchers.IO) {
             syncMutex.withLock {
-                runExternalBlocklistOperation {
+                runExternalBlocklistOperation(labelList = kind == ExternalBlocklistSubscription.KIND_LABELS) {
                     val parsed = fetchAndParseTypedList(url, label, kind)
                     commitExternalBlocklist(parsed)
                 }
@@ -406,17 +414,28 @@ class SyncRepository(
     suspend fun importCallerLabelFile(
         fileName: String,
         bytes: ByteArray,
+    ): ExternalBlocklistImportResult = importCallerLabelFile(fileName) { id, name -> parseLabelListBytes(bytes, id, name, url = "") }
+
+    /** [importCallerLabelFile] for a picked file already copied to [file], read from there as a stream. */
+    suspend fun importCallerLabelFile(
+        fileName: String,
+        file: File,
+    ): ExternalBlocklistImportResult = importCallerLabelFile(fileName) { id, name -> parseLabelListFile(file, id, name, url = "") }
+
+    private suspend fun importCallerLabelFile(
+        fileName: String,
+        parse: (id: String, name: String) -> ParsedExternalBlocklist,
     ): ExternalBlocklistImportResult =
         withContext(Dispatchers.IO) {
             syncMutex.withLock {
-                runExternalBlocklistOperation {
+                runExternalBlocklistOperation(labelList = true) {
                     val name =
                         CallerLabelListParser
                             .cleanLabel(fileName.substringBeforeLast('.').ifBlank { fileName })
                             .ifBlank { context.getString(R.string.caller_label_file_default_name) }
                     val id = fileLabelListId(name)
                     try {
-                        commitExternalBlocklist(parseLabelListBytes(bytes, id, name, url = ""))
+                        commitExternalBlocklist(parse(id, name))
                     } catch (e: ExternalBlocklistValidationException) {
                         // A file the user picked gets a reason they can act on,
                         // not the download failure's "check the URL".
@@ -454,7 +473,7 @@ class SyncRepository(
     suspend fun applyCatalogListSubscription(entry: ListCatalogEntry): ExternalBlocklistImportResult =
         withContext(Dispatchers.IO) {
             syncMutex.withLock {
-                runExternalBlocklistOperation {
+                runExternalBlocklistOperation(labelList = entry.kind == ExternalBlocklistSubscription.KIND_LABELS) {
                     val parsed = fetchAndParseExternalBlocklist(entry.url, entry.name, entry.numberPlan, entry.id, entry.kind)
                     commitExternalBlocklist(parsed)
                 }
@@ -947,9 +966,18 @@ class SyncRepository(
             }
         if (kind == ExternalBlocklistSubscription.KIND_LABELS) {
             val safeUrl = ExternalBlocklistParser.validateHttpUrl(url)
-            val bytes = externalBlocklistDataSource.fetchBytes(safeUrl, MAX_LABEL_LIST_DOWNLOAD_BYTES).getOrThrow()
             val name = label.trim().ifBlank { safeUrl.toHttpUrlOrNull()?.host.orEmpty() }
-            return parseLabelListBytes(bytes, ExternalBlocklistParser.idForUrl(safeUrl), name, safeUrl, numberPlan, catalogId, normalize)
+            // Saved to a file and read from there, so a YACB database of any
+            // size up to the cap never sits in memory whole.
+            val file = withContext(Dispatchers.IO) { File.createTempFile(LABEL_LIST_TEMP_PREFIX, ".tmp", context.cacheDir) }
+            try {
+                externalBlocklistDataSource.fetchToFile(safeUrl, file, MAX_LABEL_LIST_DOWNLOAD_BYTES).getOrThrow()
+                return withContext(Dispatchers.IO) {
+                    parseLabelListFile(file, ExternalBlocklistParser.idForUrl(safeUrl), name, safeUrl, numberPlan, catalogId, normalize)
+                }
+            } finally {
+                file.delete()
+            }
         }
         return externalBlocklistDataSource
             .fetchText(url)
@@ -994,6 +1022,7 @@ class SyncRepository(
             blockedByOtherSources = candidates.blockedByOtherSources,
             kind = parsed.kind,
             labelCount = parsed.labels.size,
+            leftOutRows = parsed.leftOutRows,
         )
     }
 
@@ -1240,7 +1269,7 @@ class SyncRepository(
                 preview.label,
                 preview.labelCount,
                 preview.numberCount,
-            )
+            ) + leftOutNotice(preview)
         } else {
             externalBlocklistPreviewMessage(preview)
         }
@@ -1264,9 +1293,17 @@ class SyncRepository(
                 preview.label,
                 preview.labelCount,
                 preview.numberCount,
-            )
+            ) + leftOutNotice(preview)
         } else {
             externalBlocklistAppliedMessage(preview)
+        }
+
+    /** What a YACB database had that didn't fit under the row cap, as a sentence to add, or "". */
+    private fun leftOutNotice(preview: ExternalBlocklistPreview): String =
+        if (preview.leftOutRows > 0) {
+            " " + context.resources.getQuantityString(R.plurals.caller_label_list_left_out, preview.leftOutRows, preview.leftOutRows)
+        } else {
+            ""
         }
 
     private fun externalBlocklistAppliedMessage(preview: ExternalBlocklistPreview): String =
@@ -1294,7 +1331,23 @@ class SyncRepository(
         normalize: (String) -> String = normalizeNumber,
     ): ParsedExternalBlocklist {
         val source = ExternalBlocklistSubscription.sourceFor(id)
-        val parsed = CallerLabelListParser.parseBytes(bytes, source, normalize)
+        val parsed = CallerLabelListParser.parseBytes(bytes, source, normalize, homeCallingCode())
+        return CallerLabelListParser.asSubscribedList(id, name, url, parsed.format, parsed, numberPlan, catalogId)
+    }
+
+    /** [parseLabelListBytes] for a list saved to [file]; a YACB database is read from it as a stream. */
+    @Suppress("LongParameterList")
+    private fun parseLabelListFile(
+        file: File,
+        id: String,
+        name: String,
+        url: String,
+        numberPlan: ListNumberPlan? = null,
+        catalogId: String = "",
+        normalize: (String) -> String = normalizeNumber,
+    ): ParsedExternalBlocklist {
+        val source = ExternalBlocklistSubscription.sourceFor(id)
+        val parsed = CallerLabelListParser.parseFile(file, source, normalize, homeCallingCode())
         return CallerLabelListParser.asSubscribedList(id, name, url, parsed.format, parsed, numberPlan, catalogId)
     }
 
@@ -1339,6 +1392,7 @@ class SyncRepository(
 
     @Suppress("TooGenericExceptionCaught")
     private suspend inline fun runExternalBlocklistOperation(
+        labelList: Boolean = false,
         block: () -> ExternalBlocklistImportResult,
     ): ExternalBlocklistImportResult =
         try {
@@ -1355,12 +1409,86 @@ class SyncRepository(
             }
             // Same hygiene as the v1.7.26 restore/import pass: raw e.message
             // embeds the full user URL (OkHttp) or SQLite constraint names —
-            // log the cause for diagnostics, show a localized generic reason.
+            // log the cause for diagnostics, show a localized reason.
             android.util.Log.w("SyncRepository", "External blocklist operation failed", e)
             ExternalBlocklistImportResult(
                 success = false,
-                message = context.getString(R.string.external_blocklist_failed_generic),
+                message = externalOperationFailureText(e, labelList),
             )
+        }
+
+    /**
+     * Why adding or previewing a list failed, in words that say what to do,
+     * without the URL. Only what none of these explain gets the generic line.
+     */
+    private fun externalOperationFailureText(
+        error: Exception,
+        labelList: Boolean,
+    ): String {
+        val causes = generateSequence<Throwable>(error) { it.cause }.take(MAX_FAILURE_CAUSE_DEPTH).toList()
+        return when {
+            error is ExternalBlocklistHttpException -> {
+                context.getString(R.string.external_list_failed_http, error.code)
+            }
+
+            error is ExternalBlocklistRedirectException -> {
+                context.getString(R.string.external_list_failed_redirect)
+            }
+
+            causes.any { it is ListStorageFullException } -> {
+                context.getString(R.string.external_list_failed_no_space)
+            }
+
+            error is ExternalBlocklistValidationException -> {
+                validationFailureText(error.reason, labelList)
+            }
+
+            HttpClient.isCertificateTrustFailure(error) -> {
+                context.getString(R.string.external_list_failed_certificate)
+            }
+
+            causes.any { it is SSLException } -> {
+                context.getString(R.string.external_list_failed_secure_connection)
+            }
+
+            causes.any { it is UnknownHostException } -> {
+                context.getString(R.string.external_list_failed_no_server)
+            }
+
+            causes.any { it is InterruptedIOException } -> {
+                context.getString(R.string.external_list_failed_timeout)
+            }
+
+            else -> {
+                context.getString(R.string.external_blocklist_failed_generic)
+            }
+        }
+    }
+
+    private fun validationFailureText(
+        reason: ExternalBlocklistFailureReason,
+        labelList: Boolean,
+    ): String =
+        when (reason) {
+            ExternalBlocklistFailureReason.UNSUPPORTED_URL -> {
+                context.getString(R.string.external_list_failed_url)
+            }
+
+            ExternalBlocklistFailureReason.OVERSIZE -> {
+                if (labelList) {
+                    context.getString(R.string.caller_label_list_failed_too_large, labelListLimitMegabytes(), CallerLabelListParser.MAX_ARCHIVE_MEGABYTES)
+                } else {
+                    context.getString(R.string.external_list_failed_too_large)
+                }
+            }
+
+            ExternalBlocklistFailureReason.ROW_LIMIT -> {
+                context.getString(if (labelList) R.string.caller_label_list_failed_too_many_rows else R.string.external_list_failed_too_many_rows)
+            }
+
+            ExternalBlocklistFailureReason.INVALID_FORMAT, ExternalBlocklistFailureReason.EMPTY -> {
+                context.getString(if (labelList) R.string.caller_label_list_failed_unreadable else R.string.external_list_failed_unreadable)
+            }
         }
 
     /**
@@ -1409,6 +1537,12 @@ private const val CALLER_LABEL_INSERT_CHUNK = 2_000
 
 /** The most a label list download may be. */
 private const val MAX_LABEL_LIST_DOWNLOAD_BYTES = CallerLabelListParser.MAX_ARCHIVE_BYTES
+
+/** A downloaded label list's file in the cache folder, deleted once it's read. */
+private const val LABEL_LIST_TEMP_PREFIX = "label-list-"
+
+/** How deep a failure's causes are searched for one with its own message. */
+private const val MAX_FAILURE_CAUSE_DEPTH = 8
 
 /** The source every row of the published spam database is stored under. */
 private const val GITHUB_SOURCE = "github"

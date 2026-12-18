@@ -3,6 +3,7 @@ package com.sysadmindoc.callshield.data.remote
 import com.sysadmindoc.callshield.data.ExternalBlocklistFailureReason
 import com.sysadmindoc.callshield.data.ExternalBlocklistParser
 import com.sysadmindoc.callshield.data.ExternalBlocklistValidationException
+import com.sysadmindoc.callshield.data.copyToFileBounded
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl
@@ -10,6 +11,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.Request
 import okhttp3.ResponseBody
 import okio.Buffer
+import java.io.File
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
@@ -25,6 +27,17 @@ interface ExternalBlocklistDataSource {
         url: String,
         maxBytes: Long,
     ): Result<ByteArray> = fetchText(url).map { it.toByteArray(Charsets.UTF_8) }
+
+    /**
+     * Saves the list to [target], at most [maxBytes], for a caller label list
+     * too big to hold in memory (a YACB database). A source that only hands
+     * back bytes writes those.
+     */
+    suspend fun fetchToFile(
+        url: String,
+        target: File,
+        maxBytes: Long,
+    ): Result<Unit> = fetchBytes(url, maxBytes).map { bytes -> withContext(Dispatchers.IO) { target.writeBytes(bytes) } }
 }
 
 class OkHttpExternalBlocklistDataSource : ExternalBlocklistDataSource {
@@ -53,6 +66,17 @@ class OkHttpExternalBlocklistDataSource : ExternalBlocklistDataSource {
         withContext(Dispatchers.IO) {
             runCatching {
                 fetchValidated(ExternalBlocklistParser.validateHttpUrl(url)) { body -> externalBlocklistBodyBytes(body, maxBytes) }
+            }
+        }
+
+    override suspend fun fetchToFile(
+        url: String,
+        target: File,
+        maxBytes: Long,
+    ): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                fetchValidated(ExternalBlocklistParser.validateHttpUrl(url)) { body -> externalBlocklistBodyToFile(body, target, maxBytes) }
             }
         }
 
@@ -151,11 +175,35 @@ internal fun externalBlocklistBodyBytes(
     return buffer.readByteArray()
 }
 
+/**
+ * Streams [body] into [target], refusing it past [maxBytes] whatever length
+ * it declares, and an empty one the way [externalBlocklistBodyBytes] does.
+ */
+internal fun externalBlocklistBodyToFile(
+    body: ResponseBody,
+    target: File,
+    maxBytes: Long,
+) {
+    body.byteStream().copyToFileBounded(target, maxBytes, body.contentLength())
+    if (target.length() == 0L) {
+        throw ExternalBlocklistValidationException(
+            ExternalBlocklistFailureReason.EMPTY,
+            "External list returned an empty body",
+        )
+    }
+}
+
 private fun refuseOversizeList(maxBytes: Long): Nothing =
     throw ExternalBlocklistValidationException(
         ExternalBlocklistFailureReason.OVERSIZE,
         "External list exceeded $maxBytes byte cap",
     )
+
+/** The list's server sent the download somewhere CallShield won't follow. */
+internal class ExternalBlocklistRedirectException(
+    message: String,
+    cause: Throwable? = null,
+) : IllegalArgumentException(message, cause)
 
 internal fun validatedExternalBlocklistRedirect(
     originalUrl: HttpUrl,
@@ -163,17 +211,22 @@ internal fun validatedExternalBlocklistRedirect(
     location: String?,
     redirectCount: Int,
 ): HttpUrl {
-    require(redirectCount < EXTERNAL_BLOCKLIST_MAX_REDIRECTS) {
-        "External blocklist exceeded redirect limit"
+    if (redirectCount >= EXTERNAL_BLOCKLIST_MAX_REDIRECTS) {
+        throw ExternalBlocklistRedirectException("External blocklist exceeded redirect limit")
     }
     val resolved =
         location
             ?.takeIf(String::isNotBlank)
             ?.let(currentUrl::resolve)
-            ?: throw IllegalArgumentException("External blocklist redirect omitted a valid Location")
-    val validated = ExternalBlocklistParser.validateHttpUrl(resolved.toString()).toHttpUrl()
-    require(validated.host == originalUrl.host) {
-        "External blocklist redirect changed host"
+            ?: throw ExternalBlocklistRedirectException("External blocklist redirect omitted a valid Location")
+    val validated =
+        try {
+            ExternalBlocklistParser.validateHttpUrl(resolved.toString()).toHttpUrl()
+        } catch (e: ExternalBlocklistValidationException) {
+            throw ExternalBlocklistRedirectException("External blocklist redirect left HTTPS", e)
+        }
+    if (validated.host != originalUrl.host) {
+        throw ExternalBlocklistRedirectException("External blocklist redirect changed host")
     }
     return validated
 }

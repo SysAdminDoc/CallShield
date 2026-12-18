@@ -40,6 +40,12 @@ import java.util.zip.ZipInputStream
  * entries and on the bytes each entry and the whole archive inflate to,
  * counts and lengths are checked against fixed limits before use, and
  * every slice must end with its end mark.
+ *
+ * Memory stays flat however big the export is: only the rows that can be
+ * kept are held, at most [parse]'s row cap of each kind. A full export
+ * names millions of numbers from every country, so when the cap is reached
+ * numbers from the phone's own country push out ones from elsewhere, and
+ * what still doesn't fit is counted and reported, never dropped silently.
  */
 @Suppress("MagicNumber", "TooManyFunctions")
 internal object YacbDatabaseParser {
@@ -47,8 +53,15 @@ internal object YacbDatabaseParser {
     const val MAX_ENTRY_BYTES = 64L * 1024L * 1024L
     const val MAX_TOTAL_BYTES = 256L * 1024L * 1024L
 
-    /** Items read across all slices; a real export holds a few million at most. */
-    const val MAX_ITEMS = 8_000_000
+    /** Bytes one community item takes: an int64 number and five vote and category bytes. */
+    private const val COMMUNITY_ITEM_BYTES = 13
+
+    /**
+     * Items read across all slices: as many as [MAX_TOTAL_BYTES] can hold, so a
+     * database within the byte cap is never refused for its count. The byte
+     * cap is what bounds the work; memory is bounded by the row cap.
+     */
+    val MAX_ITEMS: Int = (MAX_TOTAL_BYTES / COMMUNITY_ITEM_BYTES).toInt()
 
     /** Longest featured name read, in bytes; YACB's are short business names. */
     const val MAX_NAME_BYTES = 512
@@ -91,19 +104,38 @@ internal object YacbDatabaseParser {
         val category: Int,
     )
 
-    /**
-     * The (number, label, category) rows in the archive [input], at most
-     * [maxRows] of them. Blocking rows are kept first, then named ones, then
-     * the rest, so a cut drops the least useful rows.
-     */
+    /** The rows read, and how many more were worth keeping but didn't fit under the row cap. */
+    data class Result(
+        val rows: List<Triple<String, String, String>>,
+        val leftOut: Int,
+    )
+
+    /** [read]'s rows alone. */
     fun parse(
         input: InputStream,
         maxRows: Int,
         limits: Limits = Limits(),
-    ): List<Triple<String, String, String>> {
-        val blocking = LinkedHashMap<Long, Rated>()
-        val other = LinkedHashMap<Long, Rated>()
-        val names = LinkedHashMap<Long, String>()
+        preferredCallingCode: String? = null,
+    ): List<Triple<String, String, String>> = read(input, maxRows, limits, preferredCallingCode).rows
+
+    /**
+     * The (number, label, category) rows in the archive [input], at most
+     * [maxRows] of them. Blocking rows are kept first, then named ones, then
+     * the rest, so a cut drops the least useful rows; within each, numbers
+     * under [preferredCallingCode] (the phone's own country, digits with no
+     * plus) come before the rest.
+     */
+    fun read(
+        input: InputStream,
+        maxRows: Int,
+        limits: Limits = Limits(),
+        preferredCallingCode: String? = null,
+    ): Result {
+        val preferred: (Long) -> Boolean =
+            preferredCallingCode?.takeIf { it.isNotEmpty() }?.let { code -> { number -> number.toString().startsWith(code) } } ?: { false }
+        val blocking = Kept<Rated>(maxRows, preferred)
+        val other = Kept<Rated>(maxRows, preferred)
+        val names = Kept<String>(maxRows, preferred)
         var items = 0
         var slices = 0
         // Counted as the entries inflate, never from the sizes the archive declares.
@@ -119,12 +151,12 @@ internal object YacbDatabaseParser {
                     val stream = DataInputStream(BufferedInputStream(counted, READ_BUFFER_BYTES))
                     when {
                         communityName.matches(name) -> {
-                            items += readCommunity(stream, MAX_ITEMS - items, blocking, other, maxRows)
+                            items += readCommunity(stream, MAX_ITEMS - items, blocking, other)
                             slices++
                         }
 
                         featuredName.matches(name) -> {
-                            items += readFeatured(stream, MAX_ITEMS - items, names, maxRows)
+                            items += readFeatured(stream, MAX_ITEMS - items, names)
                             slices++
                         }
                     }
@@ -146,24 +178,31 @@ internal object YacbDatabaseParser {
     }
 
     private fun rows(
-        blocking: Map<Long, Rated>,
-        other: Map<Long, Rated>,
-        names: Map<Long, String>,
+        blocking: Kept<Rated>,
+        other: Kept<Rated>,
+        names: Kept<String>,
         maxRows: Int,
-    ): List<Triple<String, String, String>> {
+    ): Result {
         val rows = ArrayList<Triple<String, String, String>>()
         val used = HashSet<Long>()
+        var leftOut = blocking.leftOut + other.leftOut + names.leftOut
 
         fun add(
             number: Long,
             category: String,
         ) {
-            if (rows.size < maxRows && used.add(number)) rows += Triple("+$number", names[number].orEmpty(), category)
+            if (number in used) return
+            if (rows.size < maxRows) {
+                used += number
+                rows += Triple("+$number", names[number].orEmpty(), category)
+            } else {
+                leftOut++
+            }
         }
-        blocking.forEach { (number, rated) -> add(number, blockingCategory(rated.category)) }
-        names.keys.forEach { number -> add(number, other[number]?.let { labelCategory(it) } ?: CallerLabelCategory.BUSINESS) }
-        other.forEach { (number, rated) -> labelCategory(rated).takeIf { it != CallerLabelCategory.NEUTRAL }?.let { add(number, it) } }
-        return rows
+        blocking.forEach { number, rated -> add(number, blockingCategory(rated.category)) }
+        names.forEach { number, _ -> add(number, other[number]?.let { labelCategory(it) } ?: CallerLabelCategory.BUSINESS) }
+        other.forEach { number, rated -> labelCategory(rated).takeIf { it != CallerLabelCategory.NEUTRAL }?.let { add(number, it) } }
+        return Result(rows, leftOut)
     }
 
     /** The category a negatively rated number blocks as. */
@@ -187,9 +226,8 @@ internal object YacbDatabaseParser {
     private fun readCommunity(
         stream: DataInputStream,
         budget: Int,
-        blocking: MutableMap<Long, Rated>,
-        other: MutableMap<Long, Rated>,
-        maxRows: Int,
+        blocking: Kept<Rated>,
+        other: Kept<Rated>,
     ): Int {
         if (stream.ascii(4).uppercase() !in communityHeaders) refuse("unknown community slice header")
         stream.readUnsignedByte()
@@ -209,14 +247,14 @@ internal object YacbDatabaseParser {
             val rated = Rated(negative > positive + neutral, positive > neutral + negative, category)
             if (rated.negative) {
                 other.remove(number)
-                if (blocking.size < maxRows || number in blocking) blocking[number] = rated
+                blocking.put(number, rated)
             } else {
                 blocking.remove(number)
                 // Most numbers carry no category; keeping them would only fill the cap.
                 if (labelCategory(rated) == CallerLabelCategory.NEUTRAL) {
                     other.remove(number)
-                } else if (other.size < maxRows || number in other) {
-                    other[number] = rated
+                } else {
+                    other.put(number, rated)
                 }
             }
         }
@@ -235,8 +273,7 @@ internal object YacbDatabaseParser {
     private fun readFeatured(
         stream: DataInputStream,
         budget: Int,
-        names: MutableMap<Long, String>,
-        maxRows: Int,
+        names: Kept<String>,
     ): Int {
         if (stream.ascii(4).uppercase() !in featuredHeaders) refuse("unknown featured slice header")
         stream.int32()
@@ -249,7 +286,7 @@ internal object YacbDatabaseParser {
             if (length < 0 || length > MAX_NAME_BYTES) refuse("featured name of $length bytes")
             stream.readFully(buffer, 0, length)
             val name = String(buffer, 0, length, Charsets.UTF_8)
-            if (isUsableNumber(number) && name.isNotBlank() && (names.size < maxRows || number in names)) names[number] = name
+            if (isUsableNumber(number) && name.isNotBlank()) names.put(number, name)
         }
         if (stream.ascii(2) != "CP") refuse("featured slice has no divider")
         if (stream.int32() != 0) refuse("featured slice has extra data")
@@ -321,6 +358,54 @@ internal object YacbDatabaseParser {
         }
 
         private fun add(bytes: Long) = budgets.forEach { it.spend(bytes) }
+    }
+
+    /**
+     * Up to [cap] numbers and their values, in the order first seen. Past the
+     * cap a [preferred] number takes the place of the oldest other one, and
+     * every number that still can't be kept is counted in [leftOut].
+     */
+    private class Kept<V>(
+        private val cap: Int,
+        private val preferred: (Long) -> Boolean,
+    ) {
+        private val mine = LinkedHashMap<Long, V>()
+        private val rest = LinkedHashMap<Long, V>()
+        var leftOut = 0
+            private set
+
+        operator fun get(number: Long): V? = mine[number] ?: rest[number]
+
+        fun put(
+            number: Long,
+            value: V,
+        ) {
+            val target = if (preferred(number)) mine else rest
+            when {
+                number in target || mine.size + rest.size < cap -> {
+                    target[number] = value
+                }
+
+                target === mine && rest.isNotEmpty() -> {
+                    rest.remove(rest.keys.first())
+                    leftOut++
+                    mine[number] = value
+                }
+
+                else -> {
+                    leftOut++
+                }
+            }
+        }
+
+        fun remove(number: Long) {
+            mine.remove(number) ?: rest.remove(number)
+        }
+
+        fun forEach(action: (Long, V) -> Unit) {
+            for ((number, value) in mine) action(number, value)
+            for ((number, value) in rest) action(number, value)
+        }
     }
 
     /** Lets a slice reader close its stream without closing the zip. */

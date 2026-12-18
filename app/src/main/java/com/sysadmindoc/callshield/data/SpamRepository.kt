@@ -148,6 +148,7 @@ class SpamRepository(
             runInTransaction = { block -> db.withTransaction { block() } },
             externalBlocklistDataSource = externalBlocklistDataSource,
             clock = wallClock,
+            homeCallingCode = { RegionCallingCodes.forRegion(canonicalizer().homeRegionIso) },
         )
     private val blocklistRepository =
         BlocklistRepository(
@@ -994,6 +995,12 @@ class SpamRepository(
         fileName: String,
         bytes: ByteArray,
     ) = syncRepository.importCallerLabelFile(fileName, bytes)
+
+    /** The same, for a picked file already copied to [file]; a YACB database is read from it as a stream. */
+    suspend fun importCallerLabelFile(
+        fileName: String,
+        file: java.io.File,
+    ) = syncRepository.importCallerLabelFile(fileName, file)
 
     /** Puts a file label list's labels back from a backup; the caller holds the sync lock. */
     internal suspend fun restoreFileLabelList(
