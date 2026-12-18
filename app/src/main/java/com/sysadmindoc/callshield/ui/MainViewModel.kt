@@ -235,16 +235,10 @@ class MainViewModel
                 .observeLogAreaCodeCounts(STATS_MAP_AREA_CODE_LIMIT)
                 .screenState(emptyList())
 
-        /** Blocked North American numbers of the last 14 days, for the dashboard's exchange suggestion (slowCampaignExchanges). */
-        val recentNanpSightings: StateFlow<List<NumberSighting>> =
-            repo
-                .observeLogNanpSightingsSince(System.currentTimeMillis() - SLOW_CAMPAIGN_WINDOW_MS, EXCHANGE_SIGHTING_LIMIT)
-                .screenState(emptyList())
-
         // Rolling time anchor — re-emits the current wall-clock every minute so the
-        // "today / this week / last week" counts below stay accurate when the app is
-        // left open for long periods instead of baking a frozen timestamp into the
-        // Room query at VM construction time.
+        // "today / this week / last week" and 14-day campaign-suggestion queries
+        // below stay accurate when the app is left open for long periods instead of
+        // baking a frozen timestamp into the Room query at VM construction time.
         private val timeAnchor: Flow<Long> =
             flow {
                 while (true) {
@@ -252,6 +246,13 @@ class MainViewModel
                     delay(60_000)
                 }
             }
+
+        /** Blocked North American numbers of the last 14 days, for the dashboard's exchange suggestion (slowCampaignExchanges). */
+        val recentNanpSightings: StateFlow<List<NumberSighting>> =
+            timeAnchor
+                .flatMapLatest { now ->
+                    repo.observeLogNanpSightingsSince(now - SLOW_CAMPAIGN_WINDOW_MS, EXCHANGE_SIGHTING_LIMIT)
+                }.screenState(emptyList())
 
         val blockedToday: StateFlow<Int> =
             timeAnchor
