@@ -2,13 +2,13 @@
   "schema_version": 1,
   "sources": {
     "fcc_complaints": {
-      "timestamp": "2026-12-05T06:24:16.311Z",
-      "id": "9446758",
+      "timestamp": "2026-12-18T06:36:43.628Z",
+      "id": "9505875",
       "field": ":created_at"
     },
     "ftc_complaints": {
-      "timestamp": "2026-11-16 11:33:52",
-      "id": "ad3285e5748c63a13876556815037070"
+      "timestamp": "2026-11-18 11:34:46",
+      "id": "9ca7eba208fa8fc278a8634fe807038d"
     }
   }
 }

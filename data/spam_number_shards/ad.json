@@ -1320,8 +1320,8 @@
       "type": "robocall",
       "reports": 19,
       "first_seen": "2019-09-03",
-      "last_seen": "2026-11-04",
-      "description": "FCC: Unwanted Calls; FCC caller_id: Unwanted Calls (Prerecorded Voice); FCC caller_id: Unwanted Calls (Live Voice); FCC callback_business: Unwanted Calls (Live Voice); FCC callback_business: Unwanted Calls (Prerecorded Voice); FTC caller ID: Calls pretending to be government, businesses, or family and friends; FTC caller ID: Medical  & prescriptions",
+      "last_seen": "2026-11-17",
+      "description": "FCC: Unwanted Calls; FCC caller_id: Unwanted Calls (Prerecorded Voice); FCC caller_id: Unwanted Calls (Live Voice); FCC callback_business: Unwanted Calls (Live Voice); FCC callback_business: Unwanted Calls (Prerecorded Voice); FTC caller ID: Calls pretending to be government, businesses, or family and friends; FTC caller ID: Medical  & prescriptions; FTC caller ID: Other",
       "sources": [
         "legacy_import"
       ],
@@ -1361,13 +1361,13 @@
           "evidence_type": "unverified_complaint",
           "license": "US government public data",
           "attribution": "US Federal Trade Commission Do Not Call complaints",
-          "first_seen": "2026-11-02",
-          "last_seen": "2026-11-04",
-          "retrieved_at": "2026-11-16T01:23:34+00:00",
+          "first_seen": "2026-11-17",
+          "last_seen": "2026-11-17",
+          "retrieved_at": "2026-12-19T00:00:32+00:00",
           "geography": "US",
           "confidence_tier": "unverified",
           "parser_version": "ftc-v3",
-          "expires_at_epoch_ms": 1826328214000,
+          "expires_at_epoch_ms": 1829174432000,
           "complaint_role": "caller_id",
           "spoof_signal": "unverified_originating_number"
         },

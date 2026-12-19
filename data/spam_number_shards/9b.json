@@ -1359,6 +1359,17 @@
       ]
     },
     {
+      "number": "+13132162024",
+      "type": "spam",
+      "reports": 1,
+      "first_seen": "2026-12-16",
+      "last_seen": "2026-12-16",
+      "description": "Community reported",
+      "sources": [
+        "community"
+      ]
+    },
+    {
       "number": "+13137489003",
       "type": "robocall",
       "reports": 10,
@@ -4443,6 +4454,21 @@
       "description": "Community reported",
       "sources": [
         "community"
+      ],
+      "evidence": [
+        {
+          "source_id": "github_database",
+          "evidence_type": "aggregate_database",
+          "license": "CallShield database terms",
+          "attribution": "CallShield maintained spam database",
+          "first_seen": "2026-11-17",
+          "last_seen": "2026-11-17",
+          "retrieved_at": "2026-12-13T00:00:00+00:00",
+          "geography": "global",
+          "confidence_tier": "unverified",
+          "parser_version": "legacy-v1",
+          "expires_at_epoch_ms": 2112480000000
+        }
       ]
     },
     {

@@ -4824,7 +4824,7 @@
       "type": "robocall",
       "reports": 6,
       "first_seen": "2021-03-16",
-      "last_seen": "2025-11-10",
+      "last_seen": "2026-12-16",
       "description": "FCC: Unwanted Calls; FCC caller_id: Unwanted Calls (Prerecorded Voice); FCC caller_id: Unwanted Calls (Live Voice); FCC callback_business: Unwanted Calls (Prerecorded Voice); FCC callback_business: Unwanted Calls (Live Voice)",
       "sources": [
         "legacy_import"
@@ -4835,13 +4835,13 @@
           "evidence_type": "unverified_complaint",
           "license": "US government public data",
           "attribution": "US Federal Communications Commission unwanted calls dataset",
-          "first_seen": "2022-08-01",
-          "last_seen": "2025-11-10",
-          "retrieved_at": "2026-09-26T16:53:57+00:00",
+          "first_seen": "2026-12-16",
+          "last_seen": "2026-12-16",
+          "retrieved_at": "2026-12-19T00:00:32+00:00",
           "geography": "US",
           "confidence_tier": "unverified",
           "parser_version": "fcc-v3",
-          "expires_at_epoch_ms": 1821977637000,
+          "expires_at_epoch_ms": 1829174432000,
           "complaint_role": "callback_business",
           "spoof_signal": "callback_number_only"
         },
@@ -5368,6 +5368,17 @@
           "parser_version": "legacy-v1",
           "expires_at_epoch_ms": 2105481600000
         }
+      ]
+    },
+    {
+      "number": "+18883510911",
+      "type": "spam",
+      "reports": 1,
+      "first_seen": "2026-12-17",
+      "last_seen": "2026-12-17",
+      "description": "Community reported",
+      "sources": [
+        "community"
       ]
     },
     {
@@ -6020,11 +6031,11 @@
           "attribution": "Saracroche French telemarketing range list",
           "first_seen": "",
           "last_seen": "",
-          "retrieved_at": "2026-12-06T00:01:45+00:00",
+          "retrieved_at": "2026-12-19T00:00:32+00:00",
           "geography": "FR",
           "confidence_tier": "curated",
           "parser_version": "saracroche-v2",
-          "expires_at_epoch_ms": 1804291305000
+          "expires_at_epoch_ms": 1805414432000
         }
       ]
     },
@@ -6040,11 +6051,11 @@
           "attribution": "Saracroche French telemarketing range list",
           "first_seen": "",
           "last_seen": "",
-          "retrieved_at": "2026-12-06T00:01:45+00:00",
+          "retrieved_at": "2026-12-19T00:00:32+00:00",
           "geography": "FR",
           "confidence_tier": "curated",
           "parser_version": "saracroche-v2",
-          "expires_at_epoch_ms": 1804291305000
+          "expires_at_epoch_ms": 1805414432000
         }
       ]
     }

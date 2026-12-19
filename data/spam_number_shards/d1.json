@@ -4747,6 +4747,17 @@
       ]
     },
     {
+      "number": "+18554330774",
+      "type": "spam",
+      "reports": 1,
+      "first_seen": "2026-12-15",
+      "last_seen": "2026-12-15",
+      "description": "Community reported",
+      "sources": [
+        "community"
+      ]
+    },
+    {
       "number": "+18554528564",
       "type": "robocall",
       "reports": 6,
@@ -5267,13 +5278,13 @@
           "evidence_type": "unverified_complaint",
           "license": "US government public data",
           "attribution": "US Federal Communications Commission unwanted calls dataset",
-          "first_seen": "2026-01-01",
-          "last_seen": "2026-01-01",
-          "retrieved_at": "2026-12-06T00:01:45+00:00",
+          "first_seen": "2026-11-13",
+          "last_seen": "2026-11-13",
+          "retrieved_at": "2026-12-19T00:00:32+00:00",
           "geography": "US",
           "confidence_tier": "unverified",
           "parser_version": "fcc-v3",
-          "expires_at_epoch_ms": 1828051305000,
+          "expires_at_epoch_ms": 1829174432000,
           "complaint_role": "callback_business",
           "spoof_signal": "callback_number_only"
         },

@@ -2203,7 +2203,7 @@
       "type": "robocall",
       "reports": 5,
       "first_seen": "2026-09-03",
-      "last_seen": "2026-10-30",
+      "last_seen": "2026-11-03",
       "description": "FTC caller ID: Other; FCC caller_id: Unwanted Calls (Text Message); FCC callback_business: Unwanted Calls (Text Message)",
       "complaint_role": "caller_id",
       "spoof_signal": "unverified_originating_number",
@@ -2228,13 +2228,13 @@
           "evidence_type": "unverified_complaint",
           "license": "US government public data",
           "attribution": "US Federal Communications Commission unwanted calls dataset",
-          "first_seen": "2026-10-13",
-          "last_seen": "2026-10-13",
-          "retrieved_at": "2026-12-06T00:01:45+00:00",
+          "first_seen": "2026-11-03",
+          "last_seen": "2026-11-03",
+          "retrieved_at": "2026-12-19T00:00:32+00:00",
           "geography": "US",
           "confidence_tier": "unverified",
           "parser_version": "fcc-v3",
-          "expires_at_epoch_ms": 1828051305000,
+          "expires_at_epoch_ms": 1829174432000,
           "complaint_role": "caller_id",
           "spoof_signal": "unverified_caller_id"
         },
@@ -5850,11 +5850,11 @@
           "attribution": "Saracroche French telemarketing range list",
           "first_seen": "",
           "last_seen": "",
-          "retrieved_at": "2026-12-06T00:01:45+00:00",
+          "retrieved_at": "2026-12-19T00:00:32+00:00",
           "geography": "FR",
           "confidence_tier": "curated",
           "parser_version": "saracroche-v2",
-          "expires_at_epoch_ms": 1804291305000
+          "expires_at_epoch_ms": 1805414432000
         }
       ]
     },
@@ -5870,11 +5870,11 @@
           "attribution": "Saracroche French telemarketing range list",
           "first_seen": "",
           "last_seen": "",
-          "retrieved_at": "2026-12-06T00:01:45+00:00",
+          "retrieved_at": "2026-12-19T00:00:32+00:00",
           "geography": "FR",
           "confidence_tier": "curated",
           "parser_version": "saracroche-v2",
-          "expires_at_epoch_ms": 1804291305000
+          "expires_at_epoch_ms": 1805414432000
         }
       ]
     },
@@ -5890,11 +5890,11 @@
           "attribution": "Saracroche French telemarketing range list",
           "first_seen": "",
           "last_seen": "",
-          "retrieved_at": "2026-12-06T00:01:45+00:00",
+          "retrieved_at": "2026-12-19T00:00:32+00:00",
           "geography": "FR",
           "confidence_tier": "curated",
           "parser_version": "saracroche-v2",
-          "expires_at_epoch_ms": 1804291305000
+          "expires_at_epoch_ms": 1805414432000
         }
       ]
     }

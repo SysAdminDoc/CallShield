@@ -3024,6 +3024,51 @@
       ]
     },
     {
+      "number": "+16504471504",
+      "type": "robocall",
+      "reports": 2,
+      "first_seen": "2026-11-17",
+      "last_seen": "2026-12-16",
+      "description": "FTC caller ID: Other; FCC callback_business: Unwanted Calls (Prerecorded Voice)",
+      "complaint_role": "caller_id",
+      "spoof_signal": "unverified_originating_number",
+      "evidence": [
+        {
+          "source_id": "fcc_complaints",
+          "evidence_type": "unverified_complaint",
+          "license": "US government public data",
+          "attribution": "US Federal Communications Commission unwanted calls dataset",
+          "first_seen": "2026-12-16",
+          "last_seen": "2026-12-16",
+          "retrieved_at": "2026-12-19T00:00:32+00:00",
+          "geography": "US",
+          "confidence_tier": "unverified",
+          "parser_version": "fcc-v3",
+          "expires_at_epoch_ms": 1829174432000,
+          "complaint_role": "callback_business",
+          "spoof_signal": "callback_number_only"
+        },
+        {
+          "source_id": "ftc_complaints",
+          "evidence_type": "unverified_complaint",
+          "license": "US government public data",
+          "attribution": "US Federal Trade Commission Do Not Call complaints",
+          "first_seen": "2026-11-17",
+          "last_seen": "2026-11-17",
+          "retrieved_at": "2026-12-19T00:00:32+00:00",
+          "geography": "US",
+          "confidence_tier": "unverified",
+          "parser_version": "ftc-v3",
+          "expires_at_epoch_ms": 1829174432000,
+          "complaint_role": "caller_id",
+          "spoof_signal": "unverified_originating_number"
+        }
+      ],
+      "sources": [
+        "legacy_import"
+      ]
+    },
+    {
       "number": "+16513375214",
       "type": "robocall",
       "reports": 3,
@@ -4021,7 +4066,7 @@
       "type": "robocall",
       "reports": 4,
       "first_seen": "2021-03-15",
-      "last_seen": "2026-09-11",
+      "last_seen": "2026-12-15",
       "description": "FCC: Unwanted Calls; FCC caller_id: Unwanted Calls (Live Voice); FCC callback_business: Unwanted Calls (Live Voice)",
       "sources": [
         "legacy_import"
@@ -4032,13 +4077,13 @@
           "evidence_type": "unverified_complaint",
           "license": "US government public data",
           "attribution": "US Federal Communications Commission unwanted calls dataset",
-          "first_seen": "2023-09-25",
-          "last_seen": "2026-04-18",
-          "retrieved_at": "2026-09-26T16:53:57+00:00",
+          "first_seen": "2026-12-15",
+          "last_seen": "2026-12-15",
+          "retrieved_at": "2026-12-19T00:00:32+00:00",
           "geography": "US",
           "confidence_tier": "unverified",
           "parser_version": "fcc-v3",
-          "expires_at_epoch_ms": 1821977637000,
+          "expires_at_epoch_ms": 1829174432000,
           "complaint_role": "callback_business",
           "spoof_signal": "callback_number_only"
         },
@@ -4047,13 +4092,13 @@
           "evidence_type": "unverified_complaint",
           "license": "US government public data",
           "attribution": "US Federal Communications Commission unwanted calls dataset",
-          "first_seen": "2023-09-25",
-          "last_seen": "2026-09-11",
-          "retrieved_at": "2026-09-26T16:53:57+00:00",
+          "first_seen": "2026-12-15",
+          "last_seen": "2026-12-15",
+          "retrieved_at": "2026-12-19T00:00:32+00:00",
           "geography": "US",
           "confidence_tier": "unverified",
           "parser_version": "fcc-v3",
-          "expires_at_epoch_ms": 1821977637000,
+          "expires_at_epoch_ms": 1829174432000,
           "complaint_role": "caller_id",
           "spoof_signal": "unverified_caller_id"
         },
@@ -5536,11 +5581,11 @@
           "attribution": "Saracroche French telemarketing range list",
           "first_seen": "",
           "last_seen": "",
-          "retrieved_at": "2026-12-06T00:01:45+00:00",
+          "retrieved_at": "2026-12-19T00:00:32+00:00",
           "geography": "FR",
           "confidence_tier": "curated",
           "parser_version": "saracroche-v2",
-          "expires_at_epoch_ms": 1804291305000
+          "expires_at_epoch_ms": 1805414432000
         }
       ]
     },
@@ -5556,11 +5601,11 @@
           "attribution": "Saracroche French telemarketing range list",
           "first_seen": "",
           "last_seen": "",
-          "retrieved_at": "2026-12-06T00:01:45+00:00",
+          "retrieved_at": "2026-12-19T00:00:32+00:00",
           "geography": "FR",
           "confidence_tier": "curated",
           "parser_version": "saracroche-v2",
-          "expires_at_epoch_ms": 1804291305000
+          "expires_at_epoch_ms": 1805414432000
         }
       ]
     },
@@ -5576,11 +5621,11 @@
           "attribution": "Saracroche French telemarketing range list",
           "first_seen": "",
           "last_seen": "",
-          "retrieved_at": "2026-12-06T00:01:45+00:00",
+          "retrieved_at": "2026-12-19T00:00:32+00:00",
           "geography": "FR",
           "confidence_tier": "curated",
           "parser_version": "saracroche-v2",
-          "expires_at_epoch_ms": 1804291305000
+          "expires_at_epoch_ms": 1805414432000
         }
       ]
     },
@@ -5596,11 +5641,11 @@
           "attribution": "Saracroche French telemarketing range list",
           "first_seen": "",
           "last_seen": "",
-          "retrieved_at": "2026-12-06T00:01:45+00:00",
+          "retrieved_at": "2026-12-19T00:00:32+00:00",
           "geography": "FR",
           "confidence_tier": "curated",
           "parser_version": "saracroche-v2",
-          "expires_at_epoch_ms": 1804291305000
+          "expires_at_epoch_ms": 1805414432000
         }
       ]
     }

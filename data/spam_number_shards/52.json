@@ -5033,7 +5033,7 @@
       "type": "robocall",
       "reports": 17,
       "first_seen": "2016-06-01",
-      "last_seen": "2026-10-28",
+      "last_seen": "2026-12-06",
       "description": "FCC caller ID: Robocalls; FCC advertiser: Robocalls; FCC caller ID: Telemarketing (including do not call and spoofing); FCC advertiser: Telemarketing (including do not call and spoofing); FCC advertiser: Unwanted Calls; FCC caller ID: Unwanted Calls; FCC callback_business: Unwanted Calls (Prerecorded Voice); FCC callback_business: Unwanted Calls (Live Voice); FCC callback_business: Unwanted Calls (Text Message); FCC caller_id: Unwanted Calls (Live Voice); FCC caller_id: Unwanted Calls (Text Message); FTC caller ID: Other; FCC callback_business: Unwanted Calls (Text Message)",
       "sources": [
         "legacy_import"
@@ -5044,13 +5044,13 @@
           "evidence_type": "unverified_complaint",
           "license": "US government public data",
           "attribution": "US Federal Communications Commission unwanted calls dataset",
-          "first_seen": "2026-06-01",
-          "last_seen": "2026-06-01",
-          "retrieved_at": "2026-10-29T17:03:10+00:00",
+          "first_seen": "2026-12-06",
+          "last_seen": "2026-12-06",
+          "retrieved_at": "2026-12-19T00:00:32+00:00",
           "geography": "US",
           "confidence_tier": "unverified",
           "parser_version": "fcc-v3",
-          "expires_at_epoch_ms": 1824829390000,
+          "expires_at_epoch_ms": 1829174432000,
           "complaint_role": "callback_business",
           "spoof_signal": "callback_number_only"
         },
@@ -5719,11 +5719,11 @@
           "attribution": "Saracroche French telemarketing range list",
           "first_seen": "",
           "last_seen": "",
-          "retrieved_at": "2026-12-06T00:01:45+00:00",
+          "retrieved_at": "2026-12-19T00:00:32+00:00",
           "geography": "FR",
           "confidence_tier": "curated",
           "parser_version": "saracroche-v2",
-          "expires_at_epoch_ms": 1804291305000
+          "expires_at_epoch_ms": 1805414432000
         }
       ]
     }
