@@ -186,7 +186,7 @@ class RcsNotificationListenerTest {
             flaggedTexts().isNotEmpty()
         }
 
-        assertEquals(listOf("rcs_keyword"), flaggedTexts().map { it.second })
+        assertEquals(listOf("rcs_keyword"), runBlocking { flaggedTexts() }.map { it.second })
     }
 
     @Test
@@ -197,7 +197,7 @@ class RcsNotificationListenerTest {
             flaggedTexts().isNotEmpty()
         }
 
-        assertEquals(listOf("rcs_keyword"), flaggedTexts().map { it.second })
+        assertEquals(listOf("rcs_keyword"), runBlocking { flaggedTexts() }.map { it.second })
     }
 
     @Test
