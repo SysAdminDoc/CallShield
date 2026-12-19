@@ -1538,8 +1538,7 @@ class SpamRepository(
      * The callers (blocklist import, restore) change the user's blocks, so the
      * screening copy of them is dropped after the commit.
      */
-    suspend fun <T> runInTransaction(block: suspend () -> T): T =
-        db.withTransaction { block() }.also { spamRepositoryImpl.invalidateOwnBlockCache() }
+    suspend fun <T> runInTransaction(block: suspend () -> T): T = db.withTransaction { block() }.also { spamRepositoryImpl.invalidateOwnBlockCache() }
 
     // ── Search log ───────────────────────────────────────────────────
     fun searchLog(query: String): Flow<List<BlockedCall>> = blocklistRepository.searchLog(query)

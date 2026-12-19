@@ -542,8 +542,7 @@ class SettingsRepository(
 
     suspend fun setOutgoingRingTimeout(enabled: Boolean) = dataStore.edit { it[SpamRepository.KEY_OUTGOING_RING_TIMEOUT] = enabled }
 
-    suspend fun setOutgoingRingTimeoutSeconds(seconds: Int) =
-        dataStore.edit { it[SpamRepository.KEY_OUTGOING_RING_TIMEOUT_SECONDS] = CallTimeLimitPolicy.clampRingTimeoutSeconds(seconds) }
+    suspend fun setOutgoingRingTimeoutSeconds(seconds: Int) = dataStore.edit { it[SpamRepository.KEY_OUTGOING_RING_TIMEOUT_SECONDS] = CallTimeLimitPolicy.clampRingTimeoutSeconds(seconds) }
 
     /** Saves who "Call <name> instead" dials; null forgets them. */
     suspend fun setTrustedPerson(person: CallTimeLimitPolicy.TrustedPerson?) =

@@ -125,7 +125,11 @@ class CaregiverCallControlsTest {
         callControl(granted = true)
         show()
 
-        composeRule.onNodeWithTag(OUTGOING_RING_TIMEOUT_TAG).performScrollTo().assertIsOff().performClick()
+        composeRule
+            .onNodeWithTag(OUTGOING_RING_TIMEOUT_TAG)
+            .performScrollTo()
+            .assertIsOff()
+            .performClick()
 
         waitForText(R.string.settings_outgoing_ring_timeout_after)
         assertEquals(1, composeRule.onAllNodes(hasText("25 seconds")).fetchSemanticsNodes().size)

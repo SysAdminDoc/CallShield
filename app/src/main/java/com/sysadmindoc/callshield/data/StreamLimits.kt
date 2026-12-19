@@ -82,8 +82,7 @@ internal fun InputStream.copyToFileBounded(
     }
 }
 
-private fun refuseOversizeFile(maxBytes: Long): Nothing =
-    throw ExternalBlocklistValidationException(ExternalBlocklistFailureReason.OVERSIZE, "List file exceeded $maxBytes byte cap")
+private fun refuseOversizeFile(maxBytes: Long): Nothing = throw ExternalBlocklistValidationException(ExternalBlocklistFailureReason.OVERSIZE, "List file exceeded $maxBytes byte cap")
 
 private const val COPY_CHUNK_BYTES = 64 * 1024
 

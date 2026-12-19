@@ -126,12 +126,20 @@ class TrustedSourcesInstalledTest {
 
         val googleMessages = hasTestTag("${NOTIFICATION_SCREENING_SOURCE_TAG_PREFIX}com.google.android.apps.messaging")
         list().performScrollToNode(googleMessages)
-        composeRule.onNode(googleMessages).assertIsOff().assertIsNotEnabled().performClick()
+        composeRule
+            .onNode(googleMessages)
+            .assertIsOff()
+            .assertIsNotEnabled()
+            .performClick()
         composeRule.runOnIdle { assertEquals(null, toggled) }
 
         val whatsApp = hasTestTag("$NOTIFICATION_SCREENING_SOURCE_TAG_PREFIX$WHATSAPP")
         list().performScrollToNode(whatsApp)
-        composeRule.onNode(whatsApp).assertIsOff().assertIsEnabled().performClick()
+        composeRule
+            .onNode(whatsApp)
+            .assertIsOff()
+            .assertIsEnabled()
+            .performClick()
 
         composeRule.runOnIdle { assertEquals(WHATSAPP to true, toggled) }
     }

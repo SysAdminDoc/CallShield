@@ -87,6 +87,9 @@ class PostCallActionsTest {
         activity: PostCallActivity,
         action: String,
     ) {
-        PostCallActivity::class.java.getDeclaredMethod(action).apply { isAccessible = true }.invoke(activity)
+        PostCallActivity::class.java
+            .getDeclaredMethod(action)
+            .apply { isAccessible = true }
+            .invoke(activity)
     }
 }

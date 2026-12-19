@@ -209,7 +209,10 @@ private class TelecomLine(
     private val call: Call,
 ) : LiveCalls.Line {
     override val number: String
-        get() = call.details.handle?.schemeSpecificPart.orEmpty()
+        get() =
+            call.details.handle
+                ?.schemeSpecificPart
+                .orEmpty()
 
     override val outgoing: Boolean
         get() = call.details.callDirection == Call.Details.DIRECTION_OUTGOING

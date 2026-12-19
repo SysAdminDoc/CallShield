@@ -63,7 +63,13 @@ class YacbImportTest {
         assertTrue(imported.message, imported.success)
         assertEquals("scam", runBlocking { fixture.dao.findByNumber("+12125550102") }?.type)
         assertNotNull(runBlocking { repository.callerLabelFor("+12125550101") })
-        assertEquals(emptyList<String>(), context.cacheDir.list().orEmpty().filter { it.contains("label-list") })
+        assertEquals(
+            emptyList<String>(),
+            context.cacheDir
+                .list()
+                .orEmpty()
+                .filter { it.contains("label-list") },
+        )
     }
 
     @Test
@@ -147,8 +153,7 @@ class YacbImportTest {
         assertEquals("That link can't be used. It has to start with https:// and can't have a user name or password in it.", result.message)
     }
 
-    private fun preview(): ExternalBlocklistImportResult =
-        runBlocking { repository.previewExternalBlocklistSubscription(YACB_URL, "YACB", ExternalBlocklistSubscription.KIND_LABELS) }
+    private fun preview(): ExternalBlocklistImportResult = runBlocking { repository.previewExternalBlocklistSubscription(YACB_URL, "YACB", ExternalBlocklistSubscription.KIND_LABELS) }
 
     private fun assertFailure(expected: String) {
         val result = preview()
@@ -159,7 +164,13 @@ class YacbImportTest {
     /** A community slice where every number is voted down as a scam. */
     private fun community(numbers: List<Long>): ByteArray {
         val buffer = ByteBuffer.allocate(4 + 1 + 4 + 2 + 4 + 4 + numbers.size * 13 + 2 + 4 + 6).order(ByteOrder.LITTLE_ENDIAN)
-        buffer.put("YABF".toByteArray()).put(1.toByte()).putInt(1).put("ww".toByteArray()).putInt(0).putInt(numbers.size)
+        buffer
+            .put("YABF".toByteArray())
+            .put(1.toByte())
+            .putInt(1)
+            .put("ww".toByteArray())
+            .putInt(0)
+            .putInt(numbers.size)
         numbers.forEach { number ->
             buffer.putLong(number)
             listOf(0, 9, 0, 0, 10).forEach { buffer.put(it.toByte()) }

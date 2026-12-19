@@ -183,7 +183,9 @@ internal object SeniorCare {
                 when {
                     // A newer broadcast has spoken for the call since.
                     phoneStates != seen -> Unit
+
                     sessionKey == CELLULAR && telecomRinging(app) -> recheckLater(app, state, number, hasNumber, seen)
+
                     else -> onPhoneState(app, state, number, hasNumber) { null }
                 }
             }

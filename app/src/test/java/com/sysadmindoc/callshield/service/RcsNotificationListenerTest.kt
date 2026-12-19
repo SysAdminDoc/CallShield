@@ -362,7 +362,11 @@ class RcsNotificationListenerTest {
         fixture.damageTable("sms_keyword_rules")
     }
 
-    private suspend fun flaggedTexts() = fixture.dao.getAllCallLogOnce().filter { !it.isCall }.map { it.number to it.matchReason }
+    private suspend fun flaggedTexts() =
+        fixture.dao
+            .getAllCallLogOnce()
+            .filter { !it.isCall }
+            .map { it.number to it.matchReason }
 
     private fun callLogTypes() =
         fixture.sqlite.query("SELECT type FROM call_log").use { rows ->

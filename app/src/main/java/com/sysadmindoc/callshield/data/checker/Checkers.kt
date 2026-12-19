@@ -128,11 +128,11 @@ internal class ContactWhitelistChecker(
     override suspend fun check(ctx: CheckContext): BlockResult? =
         if (
             !hasOwnBlock(ctx.lookupForms) &&
-                contactLookup(
-                    appContext,
-                    ctx.number,
-                    ctx.prefs[SpamRepository.KEY_SELECTED_CONTACT_GROUPS]?.let(ContactGroupCatalog::preserveScope),
-                )
+            contactLookup(
+                appContext,
+                ctx.number,
+                ctx.prefs[SpamRepository.KEY_SELECTED_CONTACT_GROUPS]?.let(ContactGroupCatalog::preserveScope),
+            )
         ) {
             BlockResult.allow("contact_whitelist")
         } else {
