@@ -4,6 +4,7 @@ All notable changes to CallShield will be documented in this file.
 
 ## Unreleased
 
+- Opening the Blocked log automatically clears active blocked-call and flagged-text notifications (keeping call-time-limit, expecting-a-call, protection-health, sync and phishing alerts), and opening a number's detail screen dismisses that caller's blocked alert.
 - The app trims UI and secondary lookup caches (offline geodata chunks, opened private names, URL threat verdicts and idle HTTP connections) when the UI leaves the foreground or Android trims background memory, while keeping the small call-screening rule caches warm inside the 5-second budget.
 - The build runs on Gradle 9.9.4, which fixes two Gradle security advisories from December 10 (GHSA-586q-8676-p43g and GHSA-882j-w269-vr32). The wrapper's checksum matches Gradle's published SHA-256, and the release check fails if the wrapper drops below 9.9.4.
 - Build and test tooling now floors protobuf-javalite at 3.25.5 (GHSA-735f-pc8j-v9w8), Guava at 33.8.0 (GHSA-v5x9-67m3-7m56), BouncyCastle at 1.87 and jsoup at 1.24.1; none of these ship in the app. The report worker requires wrangler 4.176.2 or newer, and the pipeline requires urllib3 2.8.1 and cryptography 51.0.1.

@@ -24,6 +24,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.BlockReasoning
@@ -87,6 +90,21 @@ fun NumberDetailScreen(
     val blockButtons = rememberBlockButtons(hidesBlockButtons)
 
     val forms = remember(number) { viewModel.lookupForms(number) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, context, number, forms) {
+        val observer =
+            LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_RESUME) {
+                    NotificationHelper.cancelBlockedNotificationForNumber(
+                        context = context.applicationContext,
+                        number = number,
+                        equivalentForms = forms,
+                    )
+                }
+            }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     val isBlocked = userBlocked.any { it.number in forms }
     val inboundOnly by viewModel.inboundOnlyNumbers.collectAsStateWithLifecycle()
     val inboundOnlyMark = inboundOnly.firstOrNull { it.number in forms }

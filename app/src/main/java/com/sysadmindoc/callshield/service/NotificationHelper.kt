@@ -9,6 +9,8 @@ import android.content.Intent
 import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
+import android.service.notification.StatusBarNotification
 import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -18,6 +20,7 @@ import com.sysadmindoc.callshield.data.CallTimeLimitPolicy
 import com.sysadmindoc.callshield.data.CategoryCallPolicy
 import com.sysadmindoc.callshield.data.OutgoingCallGuard
 import com.sysadmindoc.callshield.data.PhoneFormatter
+import com.sysadmindoc.callshield.data.PhoneIdentityCanonicalizer
 import com.sysadmindoc.callshield.data.SmsContentAnalyzer
 import com.sysadmindoc.callshield.data.SpamHeuristics
 import com.sysadmindoc.callshield.data.model.ExternalBlocklistSubscription
@@ -703,6 +706,7 @@ object NotificationHelper {
                 ).setContentIntent(openIntent)
                 .setAutoCancel(true)
                 .setGroup(GROUP_BLOCKED)
+                .addExtras(Bundle().apply { putString(EXTRA_NUMBER, number) })
                 // Android 16 auto-groups same-app notifications and cooldown-mutes
                 // rapid children. Alert via the summary only so a burst of blocks
                 // stays a single coherent, non-muted group.
@@ -747,6 +751,7 @@ object NotificationHelper {
                 .setContentIntent(openNumberIntent(context, number))
                 .setAutoCancel(true)
                 .setGroup(GROUP_BLOCKED)
+                .addExtras(Bundle().apply { putString(EXTRA_NUMBER, number) })
                 .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_SUMMARY)
         return safeNotify(context, notSpamRefusedNotificationId(number), builder)
     }
@@ -944,6 +949,82 @@ object NotificationHelper {
     /** Reset the "blocked recently" summary counter (see [ACTION_CLEAR_SUMMARY]). */
     internal fun clearBlockedSummaryCount() {
         synchronized(lock) { blockedSinceLastNotif = 0 }
+    }
+
+    /**
+     * Dismisses every active notification on [CHANNEL_BLOCKED] (blocked calls,
+     * flagged texts, Not-spam refusal notices, and the group summary) while
+     * preserving active alerts on every other channel (call time limit,
+     * expecting-a-call, protection health, sync, phishing, etc.).
+     */
+    fun cancelAllBlockedNotifications(context: Context) {
+        clearBlockedSummaryCount()
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        try {
+            nm.activeNotifications
+                .filter { it.notification.channelId == CHANNEL_BLOCKED }
+                .forEach { nm.cancel(it.tag, it.id) }
+            nm.cancel(SUMMARY_ID)
+        } catch (_: SecurityException) {
+        }
+    }
+
+    /**
+     * Dismisses active blocked-call, flagged-text, and Not-spam refusal alerts
+     * for [number] (and any [equivalentForms], such as canonical vs national).
+     * Snapshots active [CHANNEL_BLOCKED] alerts before canceling so Android's
+     * asynchronous NotificationManagerService cancellation cannot race with the
+     * empty-group summary cleanup, and matches [EXTRA_NUMBER] via
+     * [PhoneIdentityCanonicalizer] so raw national/formatted/alphanumeric SMS
+     * senders dismiss cleanly from canonical detail screens.
+     */
+    fun cancelBlockedNotificationForNumber(
+        context: Context,
+        number: String,
+        equivalentForms: Collection<String> = emptyList(),
+    ) {
+        val candidates =
+            buildSet {
+                if (number.isNotBlank()) add(number)
+                equivalentForms.filterTo(this) { it.isNotBlank() }
+            }
+        if (candidates.isEmpty()) return
+        val canonicalizer = PhoneIdentityCanonicalizer.cachedFromContext(context)
+        val targetKeys =
+            buildSet {
+                candidates.forEach { candidate ->
+                    add(candidate.trim())
+                    canonicalizer.canonicalizeIdentity(candidate).takeIf { it.isNotBlank() }?.let(::add)
+                }
+            }
+        val targetIds =
+            candidates.flatMapTo(mutableSetOf()) { candidate ->
+                listOf(stableId(candidate, 1), stableId(candidate, 2), notSpamRefusedNotificationId(candidate))
+            }
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        try {
+            val activeBlocked =
+                nm.activeNotifications.filter {
+                    it.id != SUMMARY_ID && it.notification.channelId == CHANNEL_BLOCKED
+                }
+            val matched = activeBlocked.filter { it.matchesBlockedTarget(targetIds, targetKeys, canonicalizer) }
+            matched.forEach { nm.cancel(it.tag, it.id) }
+            if (matched.isNotEmpty() && activeBlocked.size == matched.size) {
+                clearBlockedSummaryCount()
+                nm.cancel(SUMMARY_ID)
+            }
+        } catch (_: SecurityException) {
+        }
+    }
+
+    private fun StatusBarNotification.matchesBlockedTarget(
+        targetIds: Set<Int>,
+        targetKeys: Set<String>,
+        canonicalizer: PhoneIdentityCanonicalizer,
+    ): Boolean {
+        if (tag == null && id in targetIds) return true
+        val postedNumber = notification.extras?.getString(EXTRA_NUMBER) ?: return false
+        return postedNumber.trim() in targetKeys || canonicalizer.canonicalizeIdentity(postedNumber) in targetKeys
     }
 
     /** Lets a test post an alert without the 5-second rate limit left by an earlier one. */
