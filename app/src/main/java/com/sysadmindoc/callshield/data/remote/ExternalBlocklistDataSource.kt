@@ -212,24 +212,29 @@ internal fun validatedExternalBlocklistRedirect(
     redirectCount: Int,
 ): HttpUrl {
     if (redirectCount >= EXTERNAL_BLOCKLIST_MAX_REDIRECTS) {
-        throw ExternalBlocklistRedirectException("External blocklist exceeded redirect limit")
+        failRedirect("External blocklist exceeded redirect limit")
     }
     val resolved =
         location
             ?.takeIf(String::isNotBlank)
             ?.let(currentUrl::resolve)
-            ?: throw ExternalBlocklistRedirectException("External blocklist redirect omitted a valid Location")
+            ?: failRedirect("External blocklist redirect omitted a valid Location")
     val validated =
         try {
             ExternalBlocklistParser.validateHttpUrl(resolved.toString()).toHttpUrl()
         } catch (e: ExternalBlocklistValidationException) {
-            throw ExternalBlocklistRedirectException("External blocklist redirect left HTTPS", e)
+            failRedirect("External blocklist redirect left HTTPS", e)
         }
     if (validated.host != originalUrl.host) {
-        throw ExternalBlocklistRedirectException("External blocklist redirect changed host")
+        failRedirect("External blocklist redirect changed host")
     }
     return validated
 }
+
+private fun failRedirect(
+    message: String,
+    cause: Throwable? = null,
+): Nothing = throw ExternalBlocklistRedirectException(message, cause)
 
 private const val BODY_READ_CHUNK_BYTES = 8_192L
 private const val EXTERNAL_BLOCKLIST_CONNECT_TIMEOUT_SECONDS = 15L

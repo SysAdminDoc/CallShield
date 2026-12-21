@@ -70,15 +70,24 @@ internal fun InputStream.copyToFileBounded(
                 if (read < 0) break
                 total += read
                 if (total > maxBytes) refuseOversizeFile(maxBytes)
-                try {
-                    output.write(chunk, 0, read)
-                } catch (e: IOException) {
-                    // A write that fails with the disk nearly full is the disk, not the list.
-                    if (free() < LIST_FILE_FREE_SPACE_HEADROOM_BYTES) throw ListStorageFullException(e)
-                    throw e
-                }
+                writeChunkChecked(output, chunk, read, free)
             }
         }
+    }
+}
+
+private fun writeChunkChecked(
+    output: FileOutputStream,
+    chunk: ByteArray,
+    read: Int,
+    freeSpace: () -> Long,
+) {
+    try {
+        output.write(chunk, 0, read)
+    } catch (e: IOException) {
+        // A write that fails with the disk nearly full is the disk, not the list.
+        if (freeSpace() < LIST_FILE_FREE_SPACE_HEADROOM_BYTES) throw ListStorageFullException(e)
+        throw e
     }
 }
 

@@ -221,12 +221,12 @@ class LiveCallsTest {
         var disconnects = 0
 
         override fun reject() {
-            if (fails) throw IllegalStateException("Telecom said no")
+            if (fails) error("Telecom said no")
             rejects++
         }
 
         override fun disconnect() {
-            if (fails) throw IllegalStateException("Telecom said no")
+            if (fails) error("Telecom said no")
             disconnects++
         }
     }
