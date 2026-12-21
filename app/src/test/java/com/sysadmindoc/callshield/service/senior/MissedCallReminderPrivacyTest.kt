@@ -1,5 +1,6 @@
 package com.sysadmindoc.callshield.service.senior
 
+import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.sysadmindoc.callshield.data.FakeFieldCipher
@@ -21,9 +22,13 @@ import java.security.GeneralSecurityException
 /**
  * #55: a missed-call reminder can name a trusted caller by the private name
  * the trusted list keeps sealed, so the stored reminder keeps it sealed too.
+ *
+ * A plain Application keeps CallShieldApp's startup seniorCare collector from
+ * calling SeniorCare.onSettings() -> MissedCallReminders.clear() concurrently
+ * while the test inspects senior_missed_calls.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
+@Config(sdk = [34], application = Application::class)
 class MissedCallReminderPrivacyTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val settings = SeniorCareSettings(enabled = true, missedCallReminders = true)
