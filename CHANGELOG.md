@@ -5,6 +5,7 @@ All notable changes to CallShield will be documented in this file.
 ## Unreleased
 
 - The build runs on Gradle 9.9.4, which fixes two Gradle security advisories from December 10 (GHSA-586q-8676-p43g and GHSA-882j-w269-vr32). The wrapper's checksum matches Gradle's published SHA-256, and the release check fails if the wrapper drops below 9.9.4.
+- Build and test tooling now floors protobuf-javalite at 3.25.5 (GHSA-735f-pc8j-v9w8), Guava at 33.8.0 (GHSA-v5x9-67m3-7m56), BouncyCastle at 1.87 and jsoup at 1.24.1; none of these ship in the app. The report worker requires wrangler 4.176.2 or newer, and the pipeline requires urllib3 2.8.1 and cryptography 51.0.1.
 - Blocking a number you saved as a contact now works. Contacts used to ring before your own block list was checked, so the block did nothing. Downloaded rows, rules and the automatic checks still step aside for a contact.
 - Blocking a number while it's calling ends that call, ringing or answered, and leaves any other call alone. With call control on, CallShield can pick the right call; without it, a ringing call is ended only when it's the only one.
 - A keyword rule like "Stop2End" catches campaign texts again. A loose one-time-code check let those texts through as verification messages, and texts arriving over RCS from short codes or business names skipped keyword rules entirely.

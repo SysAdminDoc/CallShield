@@ -25,11 +25,12 @@ dependencyResolutionManagement {
 // configuration and build-script classpath. The BouncyCastle modules move together.
 val securityFloors =
     mapOf(
-        "com.google.guava:guava" to "33.7.2", // GHSA-xxph-c9ww-hj94
-        "org.bouncycastle:bcprov-jdk18on" to "1.85", // GHSA-9pwp-9qqc-pr26
-        "org.bouncycastle:bcpkix-jdk18on" to "1.85",
-        "org.bouncycastle:bcutil-jdk18on" to "1.85",
-        "org.jsoup:jsoup" to "1.23.2", // GHSA-65r4-943x-97jj
+        "com.google.guava:guava" to "33.8.0", // GHSA-xxph-c9ww-hj94, GHSA-v5x9-67m3-7m56
+        "org.bouncycastle:bcprov-jdk18on" to "1.87", // GHSA-9pwp-9qqc-pr26
+        "org.bouncycastle:bcpkix-jdk18on" to "1.87",
+        "org.bouncycastle:bcutil-jdk18on" to "1.87",
+        "org.jsoup:jsoup" to "1.24.1", // GHSA-65r4-943x-97jj
+        "com.google.protobuf:protobuf-javalite" to "3.25.5", // GHSA-735f-pc8j-v9w8
     )
 
 fun numericVersion(version: String): List<Int>? = version.substringBefore('-').split('.').map { it.toIntOrNull() ?: return null }
