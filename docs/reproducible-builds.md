@@ -51,9 +51,8 @@ the live keys of a host that fails.
 
 `verify-release-signing.ps1` is a mandatory release gate. It fails the release
 if the APK is **debug-signed** or carries **more than one signer certificate**.
-Debug or multi-certificate releases break signing-key continuity (they cannot
-co-install with a real-key build), are rejected by Accrescent, and fail Google
-Developer Verification's single-stable-key requirement. When `RELEASE_STORE_*`
+Debug or multi-certificate releases break signing-key continuity so they cannot
+update over a release-signed build. When `RELEASE_STORE_*`
 is absent from `local.properties`, `assembleRelease` produces an *unsigned* APK
 (then debug-signed for local testing). This gate is what stops such a build
 from being shipped as a release.
@@ -136,35 +135,9 @@ python scripts/device_smoke.py --serial <adb serial>
 
 `--report <number>` also checks that Report blocks the number on the phone. It sends a real anonymous report, so only use it for a number you mean to report.
 
-## Accrescent Packaging (Developer Verification survival path)
+## Distribution
 
-Google's Developer Verification (2026-09-30 in BR/ID/SG/TH, global through 2027)
-blocks sideloaded APKs on certified devices from unverified developers, and
-F-Droid has stated it cannot comply. Accrescent. Which self-registered in the
-verification program and is a GrapheneOS-default store. Accepts a
-developer-signed bundletool `.apks` split set and is the viable survival path.
-
-Build and validate an Accrescent-ready split set:
-
-```powershell
-# bundletool >= 1.11.4 (default lookup: $env:BUNDLETOOL_JAR, then ~/repos/bundletool.jar)
-.\scripts\build-accrescent-apks.ps1 `
-    -KeystorePath callshield-release.jks `
-    -KeystorePassword $env:RELEASE_STORE_PASSWORD `
-    -KeyAlias callshield `
-    -KeyPassword $env:RELEASE_KEY_PASSWORD
-```
-
-The script runs `:app:bundleRelease`, generates a signed `.apks` via bundletool,
-and enforces Accrescent's documented requirements: single **non-debug** signer
-certificate, `.apks` ≤ 150 MiB, bundletool ≥ 1.11.4. Upload the resulting
-`.apks` with the 512×512 icon at `app/src/main/ic_launcher-playstore.png`.
-
-Requirements not covered by the script (operator-gated): the release must be
-signed with the real `callshield-release.jks` (Accrescent rejects debug certs ,
-see `verify-release-signing.ps1`), and publishing requires developer-identity
-registration on the Accrescent console. A dry-run with a throwaway key validates
-the pipeline structurally but must not be published.
+CallShield distributes signed APKs directly through GitHub Releases only, accompanied by each release's `.sha256` sidecar, CycloneDX SBOM (`.cdx.json`), and provenance JSON (`.provenance.json`). Releases are not published to Google Play, F-Droid, or third-party app stores.
 
 ## Updating Locks
 

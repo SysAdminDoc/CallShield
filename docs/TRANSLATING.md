@@ -1,9 +1,9 @@
 # Translating CallShield
 
-CallShield ships in English, Simplified Chinese, Brazilian Portuguese and
-Spanish. New languages are welcome, and partial ones help. Android falls back to
-English per string, so a translation that covers the screens people actually
-look at is better than none.
+CallShield ships in English, Simplified Chinese, Brazilian Portuguese, Spanish
+and Turkish. New languages are welcome, and partial ones help. Android falls
+back to English per string, so a translation that covers the screens people
+actually look at is better than none.
 
 The Portuguese and Spanish text hasn't had a native speaker's review yet. If
 something reads wrong, a PR that fixes a few lines is as useful as a whole new
@@ -11,7 +11,7 @@ language.
 
 The general translation thread is
 [issue #7](https://github.com/SysAdminDoc/CallShield/issues/7). Comment there to
-claim a language so two people don't translate the same 1,800 strings.
+claim a language so two people don't translate the same 2,000+ strings.
 
 You can also try a translation on your own phone without building anything.
 CallShield loads a JSON language file at runtime. See
@@ -19,8 +19,8 @@ CallShield loads a JSON language file at runtime. See
 
 ## What to translate
 
-The source of truth is `app/src/main/res/values/strings.xml` (about 1,800 strings
-and 50 `<plurals>`). Create `app/src/main/res/values-<locale>/` and put your
+The source of truth is `app/src/main/res/values/strings.xml` (about 2,095 strings
+and 87 `<plurals>`). Create `app/src/main/res/values-<locale>/` and put your
 translated `<string>` and `<plurals>` elements there. Either layout works,
 everything in one `strings.xml` or split into `strings.xml` + `plurals.xml`.
 Resource filenames carry no meaning to the Android build.
@@ -33,6 +33,7 @@ Locale directory names use Android's qualifier form, not BCP-47:
 | German | `values-de` |
 | Brazilian Portuguese | `values-pt-rBR` |
 | Spanish | `values-es` |
+| Turkish | `values-tr` |
 
 **Priority order**, if you are not translating everything:
 

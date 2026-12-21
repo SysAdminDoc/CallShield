@@ -6,12 +6,12 @@
 
 <p align="center">
   <strong>Open-source spam call blocker and text screener for Android</strong><br>
-  30+ detection layers with an on-device ML model | 51,678 spam numbers | Real-time caller ID | RCS filter | No API keys
+  30+ detection layers with an on-device ML model | 51,722 spam numbers | Real-time caller ID | RCS filter | No API keys
 </p>
 
 <p align="center">
   <a href="https://github.com/SysAdminDoc/CallShield/releases/latest"><img src="https://img.shields.io/github/v/release/SysAdminDoc/CallShield?style=flat-square&color=a6e3a1" alt="Release"></a>
-  <img src="https://img.shields.io/badge/Spam%20Numbers-51%2C678-f38ba8?style=flat-square" alt="51,678 Numbers">
+  <img src="https://img.shields.io/badge/Spam%20Numbers-51%2C722-f38ba8?style=flat-square" alt="51,722 Numbers">
   <img src="https://img.shields.io/badge/JVM%20unit%20tests-2786-94e2d5?style=flat-square" alt="2786 JVM unit tests">
   <img src="https://img.shields.io/badge/Android-10%2B-89b4fa?style=flat-square" alt="Android 10+">
   <img src="https://img.shields.io/badge/License-MIT-cba6f7?style=flat-square" alt="MIT License">
@@ -30,7 +30,7 @@
 
 ---
 
-CallShield blocks spam calls and flags spam texts, all on your phone. Every call and text goes through more than 30 detection layers: a 51,678-number spam database, a trending-numbers feed the app checks every 30 minutes, your own rules, STIR/SHAKEN, campaign detection, an RCS filter and an on-device ML scorer. There are no accounts and no tracking.
+CallShield blocks spam calls and flags spam texts, all on your phone. Every call and text goes through more than 30 detection layers: a 51,722-number spam database, a trending-numbers feed the app checks every 30 minutes, your own rules, STIR/SHAKEN, campaign detection, an RCS filter and an on-device ML scorer. There are no accounts and no tracking.
 
 The database comes from FCC consumer complaints, FTC Do Not Call complaints, numbers the maintainer checked by hand, and community reports that several people confirmed or that a recent FCC complaint backs up. Everything the app downloads is signed, and it refuses any file that doesn't verify against a key built into it.
 
@@ -63,7 +63,7 @@ A small release for people who look after someone's phone, and more privacy for 
 - **Speaker on answer.** Senior care can move an answered call from a contact or a trusted number to the speaker. A headset is left alone. Android 12 and later need a one-time command from a computer, which Settings shows and copies for you.
 - **Stays installed.** The Caregiver card can keep CallShield on the phone. Android greys out Force stop and won't uninstall it until the switch is off, and turning the switch off asks for the Settings PIN.
 - **Sealed reports.** Your spam reports are encrypted before they're stored in the public repo, so the number you reported doesn't show in the file or its commit.
-- **Database v71** with 51,678 numbers.
+- **Database v73** with 51,722 numbers.
 
 The v1.15.0 highlights (Caregiver limits, Senior care, the Settings PIN and more) are in the changelog. Earlier releases are in [CHANGELOG.md](CHANGELOG.md).
 
@@ -248,7 +248,7 @@ CallShield ships in English, Simplified Chinese, Brazilian Portuguese, Spanish a
 | ML | Pure Kotlin gradient-boosted tree (20 features) |
 | Community API | Cloudflare Workers |
 | Tests | 2786 JVM unit tests (JUnit) |
-| Strings | 2058 string resources and 85 plural groups (translation-ready) |
+| Strings | 2095 string resources and 87 plural groups (translation-ready) |
 | SDK | Min 29 (Android 10), target 36 |
 
 ## Credits

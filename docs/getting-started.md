@@ -324,7 +324,7 @@ Three CSV exports of the blocked log: the everyday log, blocked calls laid out f
 
 ### Backup & restore
 
-Choose which sections go into a backup (rules, settings, the log) and which a restore brings back, and whether a restore merges with what's here or replaces it. Backups are plain JSON files. They never hold secrets or this phone's sync state.
+Choose which sections go into a backup (rules, settings, the log) and which a restore brings back, and whether a restore merges with what's here or replaces it. Backups are saved as plain JSON files (`.json`) or, when you set a passphrase, as AES-GCM encrypted files (`.csbackup`). They never hold secrets or this phone's sync state.
 
 Android's cloud backup carries only non-secret settings and an imported language file. Your database goes only into a direct phone-to-phone transfer or a backup file you make here. If Android finds the database damaged, CallShield copies out your own blocks, allow list and rules before Android deletes it, puts them into the fresh database and downloads the spam list again.
 
