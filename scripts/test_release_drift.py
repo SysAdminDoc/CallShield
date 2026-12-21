@@ -39,7 +39,7 @@ class ReleaseDriftTest(unittest.TestCase):
         self.assertEqual("1.16.0", report["version_name"])
         self.assertEqual(76, report["version_code"])
         self.assertEqual(9, report["sources"]["source_count"])
-        self.assertEqual(6, len(report["advisories"]))
+        self.assertEqual(8, len(report["advisories"]))
 
     def test_readme_resource_counts_must_match_the_resource_file(self) -> None:
         """A stale translation-readiness claim must fail the release gate.
@@ -329,8 +329,27 @@ class ReleaseDriftTest(unittest.TestCase):
             failing = sorted(entry for entry in ("GHSA-3cfg-jpcr-gfp3", "GHSA-gqrr-4j89-5267", "GHSA-pcp8-98xm-c6pr")
                              if f"Advisory {entry} is below fixed version 9.9.1 but is marked resolved." in issues)
             self.assertEqual(["GHSA-3cfg-jpcr-gfp3", "GHSA-gqrr-4j89-5267", "GHSA-pcp8-98xm-c6pr"], failing, issues)
-            self.assertEqual(3, len(issues), issues)
-            self.assertEqual(6, len(report))
+            self.assertEqual(5, len(issues), issues)
+            self.assertEqual(8, len(report))
+
+    def test_wrapper_below_the_december_advisories_fails_the_release(self) -> None:
+        # Gradle's 2026-12-10 advisories cover 9.0.0 through 9.9.3 (fixed in
+        # 9.9.4). The checked-in manifest must hold a 9.9.3 wrapper back.
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "scripts").mkdir()
+            (root / "gradle/wrapper").mkdir(parents=True)
+            shutil.copy(ROOT / "scripts/release_advisories.json", root / "scripts/release_advisories.json")
+            shutil.copy(ROOT / "gradle/libs.versions.toml", root / "gradle/libs.versions.toml")
+            (root / "gradle/wrapper/gradle-wrapper.properties").write_text("fixture", encoding="utf-8")
+            report, issues = verify_release_drift.advisory_audit(
+                root, {"versions": {"kotlin": "2.4.21"}, "wrapper": "9.9.3"}
+            )
+            failing = sorted(entry for entry in ("GHSA-586q-8676-p43g", "GHSA-882j-w269-vr32")
+                             if f"Advisory {entry} is below fixed version 9.9.4 but is marked resolved." in issues)
+            self.assertEqual(["GHSA-586q-8676-p43g", "GHSA-882j-w269-vr32"], failing, issues)
+            self.assertEqual(2, len(issues), issues)
+            self.assertEqual(8, len(report))
 
 
 if __name__ == "__main__":

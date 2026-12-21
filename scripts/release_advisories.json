@@ -60,6 +60,26 @@
       "evidence_files": ["gradle/wrapper/gradle-wrapper.properties"],
       "source": "https://github.com/advisories/GHSA-pcp8-98xm-c6pr",
       "rationale": "Stale daemon registry entries let another process take a daemon's port. The wrapper is pinned to the fixed Gradle release and its distribution checksum is checked in."
+    },
+    {
+      "id": "GHSA-586q-8676-p43g",
+      "component": "Gradle wrapper",
+      "dependency_key": "gradle_wrapper",
+      "fixed_in": "9.9.4",
+      "disposition": "resolved",
+      "evidence_files": ["gradle/wrapper/gradle-wrapper.properties"],
+      "source": "https://github.com/gradle/gradle/security/advisories/GHSA-586q-8676-p43g",
+      "rationale": "Kotlin DSL plugin accessors allowed code injection from dependency plugin descriptors through Gradle 9.9.3. The wrapper is pinned to Gradle 9.9.4 with its verified distribution SHA-256."
+    },
+    {
+      "id": "GHSA-882j-w269-vr32",
+      "component": "Gradle wrapper",
+      "dependency_key": "gradle_wrapper",
+      "fixed_in": "9.9.4",
+      "disposition": "resolved",
+      "evidence_files": ["gradle/wrapper/gradle-wrapper.properties"],
+      "source": "https://github.com/gradle/gradle/security/advisories/GHSA-882j-w269-vr32",
+      "rationale": "Repository content filter includeModule matched by regex through Gradle 9.9.3, admitting unintended modules. The wrapper is pinned to Gradle 9.9.4 with its verified distribution SHA-256."
     }
   ]
 }
