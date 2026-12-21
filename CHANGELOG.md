@@ -4,6 +4,7 @@ All notable changes to CallShield will be documented in this file.
 
 ## Unreleased
 
+- Bundled offline place, carrier, and international geographic area-code tables are refreshed from `phonenumbers` 9.0.46 (up from 9.0.42), and the weekly pipeline liveness check warns when a recommended `list_catalog.json` GitHub upstream has not been updated within 120 days.
 - Opening the Blocked log automatically clears active blocked-call and flagged-text notifications (keeping call-time-limit, expecting-a-call, protection-health, sync and phishing alerts), and opening a number's detail screen dismisses that caller's blocked alert.
 - The app trims UI and secondary lookup caches (offline geodata chunks, opened private names, URL threat verdicts and idle HTTP connections) when the UI leaves the foreground or Android trims background memory, while keeping the small call-screening rule caches warm inside the 5-second budget.
 - The build runs on Gradle 9.9.4, which fixes two Gradle security advisories from December 10 (GHSA-586q-8676-p43g and GHSA-882j-w269-vr32). The wrapper's checksum matches Gradle's published SHA-256, and the release check fails if the wrapper drops below 9.9.4.

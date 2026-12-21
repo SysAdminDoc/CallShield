@@ -7,15 +7,19 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from pipeline_liveness import (
+    CATALOG_STALE_DAYS,
     EVIDENCE_EXPIRY_WARNING_DAYS,
     MAX_QUEUE_AGE_DAYS,
     MAX_QUEUE_DEPTH,
     MIN_BUCKET_SAMPLE,
+    check_catalog_upstreams,
+    evaluate_catalog_staleness,
     evaluate_evidence_expiry,
     evaluate_queue_health,
     EXIT_WARNING,
     SOURCE_STALE_WARNING_DAYS,
     evaluate_source_freshness,
+    github_repo_from_homepage,
     load_database_updated,
     load_queue,
     row_expiry_epoch_ms,
@@ -247,6 +251,7 @@ def scheduled_checks() -> None:
     evidence_expiry_checks()
     check_scheduled_switch()
     check_scheduled_warning()
+    check_catalog_staleness()
 
 
 def source_warning_checks() -> None:
@@ -449,6 +454,49 @@ def check_scheduled_switch() -> None:
             assert "1 published numbers stop blocking on phones" in report, report
         finally:
             liveness.REPORTS_DIR, liveness.DB_FILE, liveness.MANIFEST_FILE, liveness.FRESHNESS_FILE = saved
+
+
+def check_catalog_staleness() -> None:
+    """Catalog upstreams older than the review window emit warnings, never hard offline failures."""
+    assert github_repo_from_homepage("https://github.com/symbuzzer/Turkish-Spam-Numbers") == "symbuzzer/Turkish-Spam-Numbers"
+    assert github_repo_from_homepage("https://github.com/jhonsu01/OpenCallShield/") == "jhonsu01/OpenCallShield"
+    assert github_repo_from_homepage("https://listahu.org") is None
+    assert github_repo_from_homepage("https://github.com/owner/repo/tree/main") is None
+    assert github_repo_from_homepage(None) is None
+
+    catalog = {
+        "version": 1,
+        "revision": 2,
+        "lists": [
+            {"id": "fresh-co", "homepage": "https://github.com/example/fresh"},
+            {"id": "stale-tr", "homepage": "https://github.com/example/stale"},
+            {"id": "non-github-py", "homepage": "https://listahu.org"},
+            {"id": "unreachable-cl", "homepage": "https://github.com/example/unreachable"},
+        ],
+    }
+    pushed = {
+        "example/fresh": BASE - timedelta(days=30),
+        "example/stale": BASE - timedelta(days=CATALOG_STALE_DAYS + 12),
+        "example/unreachable": None,
+    }
+    warnings = evaluate_catalog_staleness(catalog, pushed, BASE, max_age_days=CATALOG_STALE_DAYS)
+    assert len(warnings) == 1, warnings
+    assert "stale-tr" in warnings[0] and "example/stale" in warnings[0], warnings
+    assert f"{CATALOG_STALE_DAYS + 12} days ago" in warnings[0], warnings
+
+    # Configurable window: raising the window past the push age clears the warning.
+    assert evaluate_catalog_staleness(catalog, pushed, BASE, max_age_days=CATALOG_STALE_DAYS + 20) == []
+
+    # check_catalog_upstreams queries each unique GitHub repo once via the injected fetcher.
+    seen: list[str] = []
+
+    def fake_fetcher(repo: str, token: str | None = None):
+        seen.append(repo)
+        return pushed.get(repo)
+
+    fetched_warnings = check_catalog_upstreams(catalog, BASE, max_age_days=CATALOG_STALE_DAYS, fetcher=fake_fetcher)
+    assert seen == ["example/fresh", "example/stale", "example/unreachable"], seen
+    assert fetched_warnings == warnings
 
 
 if __name__ == "__main__":

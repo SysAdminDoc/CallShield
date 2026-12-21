@@ -20,7 +20,7 @@ import java.util.concurrent.TimeUnit
 
 /**
  * Reads the bundled assets/number_geodata.bin as the app does. The expected
- * names are libphonenumber's own (phonenumbers 9.0.42's geocoder and carrier
+ * names are libphonenumber's own (phonenumbers 9.0.46's geocoder and carrier
  * answers for the same numbers).
  */
 @RunWith(RobolectricTestRunner::class)

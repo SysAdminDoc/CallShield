@@ -7,4 +7,4 @@ publicsuffixlist>=1.0.2.20260625
 cryptography>=51.0.1
 # generate_geographic_area_codes.py and generate_number_geodata.py: the
 # table and the asset are pinned to this version.
-phonenumbers==9.0.42
+phonenumbers==9.0.46

@@ -54,7 +54,7 @@ from phonenumbers.geodata import GEOCODE_DATA
 
 ROOT = Path(__file__).resolve().parent.parent
 OUTPUT = ROOT / "app/src/main/assets/number_geodata.bin"
-PHONENUMBERS_VERSION = "9.0.42"
+PHONENUMBERS_VERSION = "9.0.46"
 MAGIC = b"CSGD"
 FORMAT_VERSION = 1
 LANGUAGES = ("en", "ru")

@@ -21,9 +21,9 @@ class AreaCodeBlockTest {
 
     @Test
     fun `an international number blocks its own area code under its own calling code`() {
-        val paris = areaCodeBlock("+33 1 45 23 00 01", homeRegionIso = "FR")
-        assertEquals(AreaCodeBlock("1", "+331*", "33"), paris)
-        assertEquals("+33 1", paris?.label)
+        val brussels = areaCodeBlock("+32 2 555 01 01", homeRegionIso = "BE")
+        assertEquals(AreaCodeBlock("2", "+322*", "32"), brussels)
+        assertEquals("+32 2", brussels?.label)
         assertEquals(AreaCodeBlock("30", "+4930*", "49"), areaCodeBlock("+49301234567", homeRegionIso = "DE"))
         assertEquals(AreaCodeBlock("20", "+4420*", "44"), areaCodeBlock("+442079460018", homeRegionIso = "US"))
         // Italy keeps the 0 in international form.
@@ -56,6 +56,8 @@ class AreaCodeBlockTest {
     @Test
     fun `a country without area codes offers nothing`() {
         assertNull(areaCodeBlock("+34912345678", homeRegionIso = "ES"))
+        // France ended geographic restrictions on 01-05 (removed from libphonenumber geocoding data).
+        assertNull(areaCodeBlock("+33 1 45 23 00 01", homeRegionIso = "FR"))
         // A bare number outside North America isn't read for an area code.
         assertNull(areaCodeBlock("0145230001", homeRegionIso = "FR"))
     }

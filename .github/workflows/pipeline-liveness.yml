@@ -33,9 +33,11 @@ jobs:
 
       - name: Run the liveness checks
         id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set +e
-          python scripts/pipeline_liveness.py --scheduled > liveness.txt 2>&1
+          python scripts/pipeline_liveness.py --scheduled --check-catalog-upstreams > liveness.txt 2>&1
           echo "status=$?" >> "$GITHUB_OUTPUT"
           cat liveness.txt
 

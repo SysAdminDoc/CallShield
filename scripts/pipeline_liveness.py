@@ -55,7 +55,9 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
+import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -67,10 +69,13 @@ REPORTS_DIR = Path(os.environ.get("CALLSHIELD_REPORTS_DIR", DATA_DIR / "reports"
 DB_FILE = DATA_DIR / "spam_numbers.json"
 MANIFEST_FILE = DATA_DIR / "source-manifest.json"
 FRESHNESS_FILE = DATA_DIR / "source-freshness.json"
+CATALOG_FILE = DATA_DIR / "list_catalog.json"
 
 MAX_QUEUE_DEPTH = 20
 MAX_QUEUE_AGE_DAYS = 7
 MIN_BUCKET_COVERAGE = 0.5
+CATALOG_STALE_DAYS = 120
+_GITHUB_HOMEPAGE_RE = re.compile(r"^https://github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)/?$")
 # Bucket-less reports are a supported input: the pipeline merges them into the
 # database at reports:1 and simply never counts them as independent evidence.
 # A handful of them is normal, so the coverage ratio only becomes meaningful
@@ -339,6 +344,89 @@ def evaluate_evidence_expiry(database: object, now: datetime) -> list[str]:
     return problems
 
 
+def github_repo_from_homepage(homepage: object) -> str | None:
+    """Return `owner/repo` when [homepage] points to a GitHub repository root, else None."""
+    if not isinstance(homepage, str):
+        return None
+    match = _GITHUB_HOMEPAGE_RE.match(homepage.strip())
+    return match.group(1) if match else None
+
+
+def fetch_github_pushed_at(
+    repo: str,
+    token: str | None = None,
+    timeout: float = 10.0,
+) -> datetime | None:
+    """Fetch a GitHub repo's `pushed_at` timestamp using stdlib HTTP, or None on error."""
+    headers = {
+        "Accept": "application/vnd.github+json",
+        "User-Agent": "CallShield-Pipeline-Liveness",
+    }
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    request = urllib.request.Request(f"https://api.github.com/repos/{repo}", headers=headers)
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(payload, dict):
+        return None
+    return _parse_instant(payload.get("pushed_at"))
+
+
+def evaluate_catalog_staleness(
+    catalog: object,
+    pushed_at_by_repo: dict[str, datetime | None],
+    now: datetime,
+    max_age_days: int = CATALOG_STALE_DAYS,
+) -> list[str]:
+    """Warn on catalog entries whose GitHub upstream has not been pushed within [max_age_days]."""
+    lists = catalog.get("lists") if isinstance(catalog, dict) else None
+    if not isinstance(lists, list) or max_age_days <= 0:
+        return []
+    warnings: list[str] = []
+    threshold = timedelta(days=max_age_days)
+    for entry in lists:
+        if not isinstance(entry, dict):
+            continue
+        repo = github_repo_from_homepage(entry.get("homepage"))
+        if not repo:
+            continue
+        pushed_at = pushed_at_by_repo.get(repo)
+        if pushed_at is None:
+            continue
+        age = now - pushed_at
+        if age > threshold:
+            entry_id = entry.get("id") or repo
+            warnings.append(
+                f"catalog list {entry_id} ({repo}) was last pushed {pushed_at.date().isoformat()}, "
+                f"{age.days} days ago (past {max_age_days}-day review window)"
+            )
+    return warnings
+
+
+def check_catalog_upstreams(
+    catalog: object,
+    now: datetime,
+    max_age_days: int = CATALOG_STALE_DAYS,
+    fetcher=fetch_github_pushed_at,
+) -> list[str]:
+    """Query GitHub for each catalog repo's last push and return staleness warnings."""
+    lists = catalog.get("lists") if isinstance(catalog, dict) else None
+    if not isinstance(lists, list):
+        return []
+    token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
+    pushed_at_by_repo: dict[str, datetime | None] = {}
+    for entry in lists:
+        if not isinstance(entry, dict):
+            continue
+        repo = github_repo_from_homepage(entry.get("homepage"))
+        if repo and repo not in pushed_at_by_repo:
+            pushed_at_by_repo[repo] = fetcher(repo, token=token)
+    return evaluate_catalog_staleness(catalog, pushed_at_by_repo, now, max_age_days=max_age_days)
+
+
 def _load_json(path: Path) -> object:
     try:
         with Path(path).open(encoding="utf-8") as handle:
@@ -388,18 +476,36 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="measure queue age against the clock and check upstream source freshness (weekly workflow only)",
     )
+    parser.add_argument(
+        "--check-catalog-upstreams",
+        action="store_true",
+        help="query GitHub API for recommended list_catalog.json upstream push age and warn when stale",
+    )
+    parser.add_argument(
+        "--catalog-stale-days",
+        type=int,
+        default=CATALOG_STALE_DAYS,
+        help=f"staleness warning window in days for catalog upstreams (default: {CATALOG_STALE_DAYS})",
+    )
     args = parser.parse_args(argv)
-    now = datetime.now(timezone.utc) if args.scheduled else None
+    now = datetime.now(timezone.utc) if (args.scheduled or args.check_catalog_upstreams) else None
 
     reports, unreadable = load_queue(REPORTS_DIR)
     total = len(reports) + unreadable
-    problems = evaluate_queue_health(reports, load_database_updated(DB_FILE), unreadable, now=now)
+    problems = evaluate_queue_health(
+        reports,
+        load_database_updated(DB_FILE),
+        unreadable,
+        now=now if args.scheduled else None,
+    )
     warnings: list[str] = []
-    if now is not None:
+    if args.scheduled and now is not None:
         manifest, freshness = _load_json(MANIFEST_FILE), _load_json(FRESHNESS_FILE)
         problems += evaluate_source_freshness(manifest, freshness, now)
         problems += evaluate_evidence_expiry(_load_json(DB_FILE), now)
-        warnings = warn_source_staleness(manifest, freshness, now)
+        warnings += warn_source_staleness(manifest, freshness, now)
+    if args.check_catalog_upstreams and now is not None:
+        warnings += check_catalog_upstreams(_load_json(CATALOG_FILE), now, max_age_days=args.catalog_stale_days)
     if problems:
         print(f"Report pipeline is not healthy ({total} queued file(s) in {REPORTS_DIR}):", file=sys.stderr)
         for problem in problems + [f"warning: {warning}" for warning in warnings]:
