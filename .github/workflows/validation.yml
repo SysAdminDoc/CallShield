@@ -1,9 +1,9 @@
 name: Validation
 
-# Correctness suites for the parts Gradle does not cover: the Cloudflare Worker
-# (Node) and the data pipeline (Python). No Android build and no artifacts.
-# Report-queue liveness runs in its own weekly workflow, so this one stays green
-# on a healthy tree even while a drain is due.
+# Correctness suites for the Cloudflare Worker (Node), the data pipeline
+# (Python), and Android static/unit checks (Gradle). No release APK build and
+# no signed artifacts. Report-queue liveness runs in its own weekly workflow,
+# so this one stays green on a healthy tree even while a drain is due.
 
 on:
   push:
@@ -46,3 +46,32 @@ jobs:
 
       - name: Run Worker and pipeline suites
         run: pwsh -NoProfile -File scripts/run-pipeline-tests.ps1 -CorrectnessOnly
+
+  android-checks:
+    name: Android lint, static checks, and JVM unit tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - name: Ensure Android SDK 37.2 platform is installed
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" "platforms;android-37.2"
+
+      - name: Run ktlint, detekt, lintDebug, unit tests, and Kover floor
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon --stacktrace -PbenchHeadroom=3 \
+            :app:ktlintCheck :app:detekt :app:lintDebug :app:testDebugUnitTest :app:koverVerifyDebug
