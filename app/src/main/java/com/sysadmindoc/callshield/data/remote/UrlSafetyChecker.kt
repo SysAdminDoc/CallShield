@@ -40,13 +40,22 @@ object UrlSafetyChecker {
     /** Cache keys include source and version; no URL evidence is persisted. */
     private val threatCache = UrlThreatCache()
 
+    private val defaultAdaptersDelegate = lazy { UrlThreatAdapterCatalog.enabled() }
+
+    @Volatile
+    private var overrideAdapters: List<UrlThreatAdapter>? = null
+
     /**
      * Keyed adapters stay disabled until their key is supplied. PhishTank's
      * low-rate endpoint and the OpenPhish public feed are available for the
      * explicit remote-lookup setting without embedding credentials. Tests
      * replace the list to see which adapters a check reaches.
      */
-    internal var enabledAdapters = UrlThreatAdapterCatalog.enabled()
+    internal var enabledAdapters: List<UrlThreatAdapter>
+        get() = overrideAdapters ?: defaultAdaptersDelegate.value
+        set(value) {
+            overrideAdapters = value
+        }
 
     /**
      * Extract URLs from an SMS body and return only malicious evidence.
@@ -260,9 +269,22 @@ object UrlSafetyChecker {
             .toString()
     }
 
-    internal fun clearThreatCacheForTests() {
+    /** Clears cached URL threat verdicts so background memory trim can reclaim heap. */
+    fun clearCache() {
         threatCache.clear()
     }
+
+    internal fun clearThreatCacheForTests() {
+        clearCache()
+    }
+
+    internal fun putThreatCacheEntryForTests(result: UrlThreatResult) {
+        threatCache.put(result)
+    }
+
+    internal fun cachedEntryCountForTests(): Int = threatCache.sizeForTests()
+
+    internal fun hasInitializedDefaultAdaptersForTests(): Boolean = defaultAdaptersDelegate.isInitialized()
 
     private fun isIpLiteral(host: String): Boolean =
         ':' in host ||

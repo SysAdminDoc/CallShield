@@ -170,6 +170,14 @@ object PrivateText {
         }
     }
 
+    /** Drops decrypted UI strings from RAM; call screening never opens private fields. */
+    fun clearCache() {
+        opened.clear()
+    }
+
+    @VisibleForTesting
+    internal fun cachedEntryCountForTests(): Int = opened.size
+
     @VisibleForTesting
     fun useCipherForTest(cipher: PrivateFieldCipher?) {
         this.cipher = cipher

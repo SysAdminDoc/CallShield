@@ -214,6 +214,13 @@ class SpamRepositoryImpl(
         hasOwnBlockCachedInternal(emptyList())
     }
 
+    internal fun hasWarmScreeningCachesForTests(): Boolean =
+        cachedPrefixes != null &&
+            cachedWildcardRules != null &&
+            cachedKeywordRules != null &&
+            cachedHashWildcardRules != null &&
+            cachedOwnBlocks != null
+
     internal suspend fun getCallFrequencySinceInternal(
         number: String,
         since: Long,

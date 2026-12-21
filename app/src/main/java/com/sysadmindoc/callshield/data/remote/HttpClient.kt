@@ -148,23 +148,34 @@ object HttpClient {
             }
         }
 
-    val shared: OkHttpClient =
-        OkHttpClient
-            .Builder()
-            .certificatePinner(certificatePinner)
-            .addInterceptor(StrictOfflineInterceptor)
-            .connectTimeout(15, TimeUnit.SECONDS)
-            .readTimeout(15, TimeUnit.SECONDS)
-            .followRedirects(true)
-            .apply {
-                if (System.getProperty(UNIT_TEST_PROPERTY) == "true") {
-                    dns(loopbackOnlyDns)
-                    // An address given as an IP skips DNS, and a proxy would connect
-                    // for the test, so the socket itself refuses anything but loopback.
-                    socketFactory(LoopbackOnlySocketFactory)
-                    proxy(Proxy.NO_PROXY)
-                }
-            }.build()
+    private val sharedDelegate =
+        lazy {
+            OkHttpClient
+                .Builder()
+                .certificatePinner(certificatePinner)
+                .addInterceptor(StrictOfflineInterceptor)
+                .connectTimeout(15, TimeUnit.SECONDS)
+                .readTimeout(15, TimeUnit.SECONDS)
+                .followRedirects(true)
+                .apply {
+                    if (System.getProperty(UNIT_TEST_PROPERTY) == "true") {
+                        dns(loopbackOnlyDns)
+                        // An address given as an IP skips DNS, and a proxy would connect
+                        // for the test, so the socket itself refuses anything but loopback.
+                        socketFactory(LoopbackOnlySocketFactory)
+                        proxy(Proxy.NO_PROXY)
+                    }
+                }.build()
+        }
+
+    val shared: OkHttpClient by sharedDelegate
+
+    /** Evicts idle pooled sockets without initializing OkHttp in a fresh screening-only process. */
+    fun evictIdleConnections() {
+        if (sharedDelegate.isInitialized()) {
+            shared.connectionPool.evictAll()
+        }
+    }
 
     /**
      * True when [error], or anything in its cause chain, is a TLS peer

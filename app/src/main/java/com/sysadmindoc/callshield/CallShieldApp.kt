@@ -2,6 +2,7 @@ package com.sysadmindoc.callshield
 
 import android.Manifest
 import android.app.Application
+import android.content.ComponentCallbacks2
 import android.content.pm.PackageManager
 import android.content.res.Resources
 import android.database.ContentObserver
@@ -19,13 +20,17 @@ import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import com.sysadmindoc.callshield.data.BackupRestore
 import com.sysadmindoc.callshield.data.CorruptionRescue
+import com.sysadmindoc.callshield.data.PrivateText
 import com.sysadmindoc.callshield.data.RestoreSentinel
 import com.sysadmindoc.callshield.data.SpamHeuristics
 import com.sysadmindoc.callshield.data.SpamRepository
 import com.sysadmindoc.callshield.data.SystemBlockList
+import com.sysadmindoc.callshield.data.areacodes.NumberGeodata
 import com.sysadmindoc.callshield.data.checker.CheckerDependencies
 import com.sysadmindoc.callshield.data.remote.FeedMirror
+import com.sysadmindoc.callshield.data.remote.HttpClient
 import com.sysadmindoc.callshield.data.remote.StrictOffline
+import com.sysadmindoc.callshield.data.remote.UrlSafetyChecker
 import com.sysadmindoc.callshield.di.ApplicationScope
 import com.sysadmindoc.callshield.i18n.LanguageFileResourcesSlot
 import com.sysadmindoc.callshield.i18n.LanguageFiles
@@ -92,6 +97,24 @@ class CallShieldApp :
         // value, the HTTP client reads the stored switch itself and treats a failure as on.
         StrictOffline.installReader { runBlocking { SpamRepository.readStrictOffline(this@CallShieldApp) } }
         initializeAfterUserUnlock()
+    }
+
+    /**
+     * Releases UI and secondary lookup caches when the UI leaves the foreground or
+     * the system trims background memory (including Android 18 `memory.high` cgroup
+     * limits on UI-less `CallScreeningService` processes), while keeping the small
+     * hot-path screening caches warm inside the 5-second call-screening budget.
+     */
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) {
+            NumberGeodata.trimSharedCache()
+            PrivateText.clearCache()
+        }
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) {
+            UrlSafetyChecker.clearCache()
+            HttpClient.evictIdleConnections()
+        }
     }
 
     /**

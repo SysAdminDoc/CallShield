@@ -98,6 +98,15 @@ class NumberGeodata internal constructor(
         return NumberPlace(place?.name, carrier?.name, place?.digits ?: 0)
     }
 
+    /** Drops decoded country chunks so background processes stay under Android's memory limits. */
+    fun clearCache() {
+        synchronized(this) {
+            chunks.clear()
+        }
+    }
+
+    internal fun cachedChunkCountForTests(): Int = synchronized(this) { chunks.size }
+
     private fun find(
         chunk: Chunk,
         table: Table,
@@ -241,6 +250,19 @@ class NumberGeodata internal constructor(
                 // Keyed by the application so a test that starts a new one never reads through the last one's assets.
                 shared?.takeIf { it.first === application }?.second
                     ?: NumberGeodata { application.assets.open(ASSET_NAME) }.also { shared = application to it }
+            }
+        }
+
+        /** Clears decoded country chunks on the shared instance if it has already been initialized. */
+        fun trimSharedCache() {
+            shared?.second?.clearCache()
+        }
+
+        internal fun hasSharedInstanceForTests(): Boolean = shared != null
+
+        internal fun resetSharedForTests() {
+            synchronized(this) {
+                shared = null
             }
         }
 

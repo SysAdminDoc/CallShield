@@ -866,6 +866,8 @@ class SpamRepository(
 
     internal suspend fun warmScreeningCaches() = spamRepositoryImpl.warmScreeningCaches()
 
+    internal fun hasWarmScreeningCachesForTests(): Boolean = spamRepositoryImpl.hasWarmScreeningCachesForTests()
+
     internal suspend fun hasActiveWhitelistEntry(normalized: String): Boolean = activeWhitelistEntry(normalized) != null
 
     /** The allow-list entry that lets [normalized] through now, with the description the user gave it, or null. */
