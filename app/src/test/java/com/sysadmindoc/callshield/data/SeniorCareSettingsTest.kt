@@ -128,13 +128,15 @@ class SeniorCareSettingsTest {
                 attentionSince = 20_000,
                 varyReminders = true,
                 vibrationPattern = VibrationPattern.SOS,
+                soundGainDb = -4,
+                soundShape = SoundShape.THROUGH_WALLS,
             )
         val prefs = mutablePreferencesOf()
 
         settings.writeTo(prefs)
 
         assertEquals(settings, SeniorCareSettings.from(prefs))
-        assertEquals(23, prefs.asMap().size)
+        assertEquals(25, prefs.asMap().size)
     }
 
     /** #53: a choice of its own, like the flash, and it has to have something to play. */

@@ -12,6 +12,7 @@ import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.AttentionRotation
 import com.sysadmindoc.callshield.data.AttentionSound
 import com.sysadmindoc.callshield.data.SeniorCareSettings
+import com.sysadmindoc.callshield.data.SoundTuning
 import com.sysadmindoc.callshield.data.TrustedMedia
 import java.io.IOException
 import java.time.LocalDate
@@ -39,7 +40,7 @@ internal object AttentionPlayer {
                 since = settings.attentionSince.toLong(),
                 today = today,
             ) ?: return null
-        val clip = RingClip(context, sources.getValue(id))
+        val clip = RingClip(context, sources.getValue(id), settings.soundTuning)
         return object : SeniorRingSession.ClipPlayer by clip {
             override fun play(onDone: (Boolean) -> Unit) {
                 // Written down once it's heard: a ring that a person's own sound took doesn't use up a turn.
@@ -74,12 +75,13 @@ internal class AttentionPreview(
     /** Plays [id] once; [onDone] says whether it could, and isn't called for a sound another one replaced. */
     fun play(
         id: String,
+        tuning: SoundTuning,
         onDone: (Boolean) -> Unit,
     ): Start {
         stop()
         if (context.getSystemService(AudioManager::class.java)?.ringerMode != AudioManager.RINGER_MODE_NORMAL) return Start.RINGER_OFF
         val source = AttentionPlayer.source(context, id) ?: return Start.UNREADABLE
-        val player = RingClip(context, source)
+        val player = RingClip(context, source, tuning)
         clip = player
         player.play { played ->
             if (clip === player) {

@@ -14,13 +14,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.lifecycle.ViewModelStore
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.Configuration
@@ -31,6 +35,7 @@ import com.sysadmindoc.callshield.data.AttentionRotation
 import com.sysadmindoc.callshield.data.IsolatedRepositoryFixture
 import com.sysadmindoc.callshield.data.OwnSound
 import com.sysadmindoc.callshield.data.SeniorCareSettings
+import com.sysadmindoc.callshield.data.SoundShape
 import com.sysadmindoc.callshield.data.TrustedMedia
 import com.sysadmindoc.callshield.data.VibrationPattern
 import com.sysadmindoc.callshield.data.repository.SpamRepositoryAdapter
@@ -234,6 +239,31 @@ class SeniorCareControlsTest {
         context.getSystemService(AudioManager::class.java).ringerMode = AudioManager.RINGER_MODE_SILENT
         tryIt.performClick()
         assertEquals(context.getString(R.string.settings_senior_vibration_silent), ShadowToast.getTextOfLatestToast())
+    }
+
+    @Test
+    fun `CallShield's own sounds can be turned down and shaped`() {
+        // #53
+        show()
+        val slider = composeRule.onNode(hasContentDescription(context.getString(R.string.settings_senior_sound_gain)))
+        slider.performScrollTo().assert(hasStateDescription("+10 dB"))
+
+        slider.performSemanticsAction(SemanticsActions.SetProgress) { it(-6f) }
+        awaitSettings { it.soundGainDb != 10 }
+        assertEquals(-6, settings().soundGainDb)
+        composeRule.waitUntil(TIMEOUT_MS) { composeRule.onAllNodes(hasStateDescription("-6 dB")).fetchSemanticsNodes().isNotEmpty() }
+
+        composeRule.onNode(hasText(context.getString(R.string.settings_senior_sound_shape_walls))).performScrollTo().performClick()
+        awaitSettings { it.soundShape == SoundShape.THROUGH_WALLS }
+    }
+
+    @Test
+    fun `with no aid that makes a sound there's nothing to turn down`() {
+        await { fixture.repository.updateSeniorCare { SeniorCareSettings(enabled = true, hideBlockButtons = true) } }
+        show()
+
+        assertEquals(0, count(R.string.settings_senior_sound_gain))
+        assertEquals(0, count(R.string.settings_senior_sound_shape))
     }
 
     private fun toggle(label: Int) =

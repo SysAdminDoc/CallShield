@@ -212,6 +212,27 @@ internal object SettingsSearchIndex {
                     R.string.settings_senior_vibration_sos,
                 ),
             ),
+            basic(
+                "KEY_SENIOR_SOUND_GAIN_DB",
+                listOf("KEY_SENIOR_SOUND_GAIN_DB"),
+                R.string.settings_senior_sound_gain,
+                R.string.settings_senior_sound_gain_desc,
+                R.string.settings_senior_care,
+                listOf(R.string.feature_guide_sounds_title),
+            ),
+            basic(
+                "KEY_SENIOR_SOUND_SHAPE",
+                listOf("KEY_SENIOR_SOUND_SHAPE"),
+                R.string.settings_senior_sound_shape,
+                null,
+                R.string.settings_senior_care,
+                listOf(
+                    R.string.settings_senior_sound_shape_recorded,
+                    R.string.settings_senior_sound_shape_speech,
+                    R.string.settings_senior_sound_shape_walls,
+                    R.string.settings_senior_sound_shape_soft,
+                ),
+            ),
             basic("KEY_SENIOR_HIDE_BLOCK_BUTTONS", listOf("KEY_SENIOR_HIDE_BLOCK_BUTTONS"), R.string.settings_senior_hide_block_buttons, R.string.settings_senior_hide_block_buttons_desc, R.string.settings_senior_care),
             basic("KEY_SENIOR_SPEAKER_ON_ANSWER", listOf("KEY_SENIOR_SPEAKER_ON_ANSWER"), R.string.settings_senior_speaker_on_answer, R.string.settings_senior_speaker_on_answer_desc, R.string.settings_senior_care),
             basic(

@@ -631,6 +631,10 @@
     <string name="feature_guide_missed_calls_for">错过联系人或允许名单中号码的来电后，手机会再次发出提示音，直到有人看到通知。</string>
     <string name="feature_guide_missed_calls_helps">家人打来的未接电话不会一下午都没人注意到。</string>
     <string name="feature_guide_missed_calls_in_the_way">手机旁没人时，提示音最多会响一个小时。点按或滑走通知，或解锁手机，就会停止。</string>
+    <string name="feature_guide_sounds_title">更响、更轻或更清晰的声音</string>
+    <string name="feature_guide_sounds_for">设置 CallShield 自己的声音相对铃声有多响，以及突出哪些音高。</string>
+    <string name="feature_guide_sounds_helps">适合铃声太响盖过了朗读的名字，或觉得高音刺耳的人。手机在另一个房间响铃时，可选“隔墙也能听到”。</string>
+    <string name="feature_guide_sounds_in_the_way">调到接近最大时，小扬声器的声音可能发破。调得太低时，朗读的名字会被铃声盖住。</string>
     <string name="feature_guide_call_volume_for">通话时，不让通话音量停在你设定的音量以下。</string>
     <string name="feature_guide_call_volume_helps">不小心按到侧边按键，也不会让对方的声音小到听不见。音量会在一秒内恢复。</string>
     <string name="feature_guide_call_volume_in_the_way">即使有意调低，通话音量也不能低于这个音量。</string>
@@ -646,6 +650,17 @@
     <string name="settings_senior_reminder_every">提醒间隔</string>
     <string name="settings_senior_vary_reminders">提醒间隔时长时短</string>
     <string name="settings_senior_vary_reminders_desc">总按同一节奏响起的提示音很容易被忽略。开启后，每次等待都会比上面所选的时间略短或略长，但不会少于 45 秒。</string>
+    <string name="settings_senior_sound_gain">CallShield 自己的声音</string>
+    <string name="settings_senior_sound_gain_desc">可以比铃声更响或更轻：朗读的名字、提醒声音、某个人专属的响铃声音，以及未接来电提示音。手机铃声本身不变。</string>
+    <string name="settings_senior_sound_gain_value">%1$s dB</string>
+    <string name="settings_senior_sound_shape">声音调校</string>
+    <string name="settings_senior_sound_shape_recorded">原声</string>
+    <string name="settings_senior_sound_shape_speech">人声更清晰</string>
+    <string name="settings_senior_sound_shape_walls">隔墙也能听到</string>
+    <string name="settings_senior_sound_shape_soft">高音更柔和</string>
+    <string name="settings_senior_sound_shape_note">使用手机自带的均衡器。没有均衡器的手机会按原声播放。</string>
+    <string name="settings_senior_sound_hear">试听</string>
+    <string name="settings_senior_sound_stop">停止</string>
     <plurals name="settings_senior_reminder_minutes">
         <item quantity="other">%d 分钟</item>
     </plurals>

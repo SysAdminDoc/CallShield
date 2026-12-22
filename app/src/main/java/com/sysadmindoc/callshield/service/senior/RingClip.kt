@@ -3,11 +3,12 @@ package com.sysadmindoc.callshield.service.senior
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.MediaPlayer
-import android.media.audiofx.LoudnessEnhancer
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import androidx.annotation.RawRes
+import com.sysadmindoc.callshield.data.SoundTuning
 import java.io.File
 import java.io.IOException
 
@@ -22,12 +23,17 @@ internal sealed interface SoundSource {
     data class BuiltIn(
         @param:RawRes val sound: Int,
     ) : SoundSource
+
+    /** A sound Android keeps: the reminder's chime is the phone's own notification sound. */
+    data class Content(
+        val uri: Uri,
+    ) : SoundSource
 }
 
 /**
  * A trusted person's own ring sound (#60) or an attention sound (#53), played
- * where the spoken name would go. It uses the speech's stream and loudness
- * boost, so it follows the ring volume and its escalation, goes quiet on
+ * where the spoken name would go. It uses the speech's stream and its
+ * [tuning], so it follows the ring volume and its escalation, goes quiet on
  * Silent, Vibrate and Do Not Disturb, and the speech content type keeps it
  * apart from Telecom's ringtone in [SystemRingAudio.ringtonePlaying]. Each play
  * stops after [MAX_PLAY_MS], so a long song can't run on past the ring. Main
@@ -36,10 +42,11 @@ internal sealed interface SoundSource {
 internal class RingClip(
     private val context: Context,
     private val source: SoundSource,
+    private val tuning: SoundTuning = SoundTuning(),
     private val attributes: AudioAttributes = SeniorAudioAttributes.speech,
 ) : SeniorRingSession.ClipPlayer {
     private val main = Handler(Looper.getMainLooper())
-    private val boost: Pair<Int, LoudnessEnhancer>? = TtsSpeaker.boostedSession(context)
+    private val tuned: TunedSession? = TunedSession.open(context, tuning)
     private val cap = Runnable { finish(true) }
     private var player: MediaPlayer? = null
     private var onDone: ((Boolean) -> Unit)? = null
@@ -67,21 +74,18 @@ internal class RingClip(
         if (released) return
         finish(true)
         released = true
-        try {
-            boost?.second?.release()
-        } catch (e: RuntimeException) {
-            Log.w(TAG, "Couldn't release the ring sound's boost", e)
-        }
+        tuned?.release()
     }
 
     private fun start(): MediaPlayer? {
         val media = MediaPlayer()
         return try {
             media.setAudioAttributes(attributes)
-            boost?.let { (session, _) -> media.audioSessionId = session }
+            tuned?.let { media.audioSessionId = it.id }
             when (source) {
                 is SoundSource.Stored -> media.setDataSource(source.file.path)
                 is SoundSource.BuiltIn -> context.resources.openRawResourceFd(source.sound).use(media::setDataSource)
+                is SoundSource.Content -> media.setDataSource(context, source.uri)
             }
             media.setOnCompletionListener { finish(true) }
             media.setOnErrorListener { _, _, _ ->
@@ -90,6 +94,7 @@ internal class RingClip(
             }
             // A local file, so preparing it here is quick.
             media.prepare()
+            if (tuning.volume < 1f) media.setVolume(tuning.volume, tuning.volume)
             media.start()
             media
         } catch (e: IOException) {

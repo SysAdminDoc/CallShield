@@ -153,6 +153,13 @@ internal object FeatureGuide {
                 rows = listOf(R.string.settings_senior_missed_call_reminders, R.string.settings_senior_vary_reminders),
             ),
             GuideEntry(
+                R.string.feature_guide_sounds_title,
+                R.string.feature_guide_sounds_for,
+                R.string.feature_guide_sounds_helps,
+                R.string.feature_guide_sounds_in_the_way,
+                rows = listOf(R.string.settings_senior_sound_gain, R.string.settings_senior_sound_shape),
+            ),
+            GuideEntry(
                 R.string.settings_senior_call_volume,
                 R.string.feature_guide_call_volume_for,
                 R.string.feature_guide_call_volume_helps,

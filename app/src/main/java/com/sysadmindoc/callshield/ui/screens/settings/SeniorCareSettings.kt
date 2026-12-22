@@ -174,6 +174,10 @@ internal fun SeniorCareSettings(
                 icon = Icons.Default.Contacts,
             ) { requestCallerAccess(SeniorAccess.CALLER_PERMISSIONS) }
         }
+        if (aids.actsOnRing || aids.remindMissedCalls) {
+            GradientDivider()
+            SoundTuningControls(aids, update)
+        }
         GradientDivider()
         RingTimeRow()
         FeatureGuideRow { showGuide = true }

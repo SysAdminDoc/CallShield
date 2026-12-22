@@ -48,6 +48,9 @@ data class SeniorCareSettings(
     val varyReminders: Boolean = false,
     // The strong vibration's rhythm (#53).
     val vibrationPattern: VibrationPattern = VibrationPattern.LONG_PULSES,
+    // How loud CallShield's own sounds play next to the ringtone, and their shape (#53).
+    val soundGainDb: Int = SoundTuning.DEFAULT_GAIN_DB,
+    val soundShape: SoundShape = SoundShape.AS_RECORDED,
 ) {
     val keepRingerAudible: Boolean get() = enabled && ringerFloor
     val ringLouder: Boolean get() = enabled && escalatingRing
@@ -66,6 +69,9 @@ data class SeniorCareSettings(
         get() = AttentionSound.entries.map { it.id }.filter { it in attentionSounds } + ownSounds.filter { it.picked }.map { it.file }
     val playAttention: Boolean get() = enabled && attentionSound && attentionPicks.isNotEmpty()
 
+    /** How the spoken name, the attention sound, a person's ring sound and the reminder chime play. */
+    val soundTuning: SoundTuning get() = SoundTuning(soundGainDb, soundShape)
+
     /** Whether any aid does something while a call rings. */
     val actsOnRing: Boolean
         get() = keepRingerAudible || ringLouder || flash || announceCaller || vibrateStrongly || screenPulse || playAttention
@@ -79,6 +85,7 @@ data class SeniorCareSettings(
             attentionSounds = attentionSounds.filterTo(linkedSetOf()) { AttentionSound.of(it) != null },
             ownSounds = ownSounds.distinctBy { it.file }.take(OwnSound.MAX_SOUNDS),
             attentionSince = attentionSince.coerceAtLeast(0),
+            soundGainDb = soundGainDb.coerceIn(SoundTuning.MIN_GAIN_DB, SoundTuning.MAX_GAIN_DB),
         )
 
     fun writeTo(preferences: MutablePreferences) {
@@ -110,6 +117,8 @@ data class SeniorCareSettings(
         preferences[SpamRepository.KEY_SENIOR_ATTENTION_SINCE] = clean.attentionSince
         preferences[SpamRepository.KEY_SENIOR_VARY_REMINDERS] = clean.varyReminders
         preferences[SpamRepository.KEY_SENIOR_VIBRATION_PATTERN] = clean.vibrationPattern.id
+        preferences[SpamRepository.KEY_SENIOR_SOUND_GAIN_DB] = clean.soundGainDb
+        preferences[SpamRepository.KEY_SENIOR_SOUND_SHAPE] = clean.soundShape.id
     }
 
     companion object {
@@ -181,6 +190,8 @@ data class SeniorCareSettings(
                 attentionSince = preferences[SpamRepository.KEY_SENIOR_ATTENTION_SINCE] ?: 0,
                 varyReminders = preferences[SpamRepository.KEY_SENIOR_VARY_REMINDERS] ?: false,
                 vibrationPattern = VibrationPattern.of(preferences[SpamRepository.KEY_SENIOR_VIBRATION_PATTERN]),
+                soundGainDb = preferences[SpamRepository.KEY_SENIOR_SOUND_GAIN_DB] ?: SoundTuning.DEFAULT_GAIN_DB,
+                soundShape = SoundShape.of(preferences[SpamRepository.KEY_SENIOR_SOUND_SHAPE]),
             ).sanitized()
 
         /**

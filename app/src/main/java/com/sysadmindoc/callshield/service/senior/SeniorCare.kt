@@ -278,7 +278,7 @@ internal object SeniorCare {
                             }
                         withContext(Dispatchers.Main) {
                             if (session === current) {
-                                if (clip != null) current.useClip(RingClip(app, SoundSource.Stored(clip)))
+                                if (clip != null) current.useClip(RingClip(app, SoundSource.Stored(clip), settings.soundTuning))
                                 current.announce(text)
                             }
                         }
@@ -306,7 +306,7 @@ internal object SeniorCare {
                 clock = SystemClock::elapsedRealtime,
                 audio = SystemRingAudio(app),
                 memory = PrefsVolumeMemory(app),
-                speaker = if (settings.announceCaller) TtsSpeaker(app) else null,
+                speaker = if (settings.announceCaller) TtsSpeaker(app, settings.soundTuning) else null,
                 torch = if (settings.flash) TorchBlinker.forCall(app) else null,
                 haptics = if (settings.vibrateStrongly) StrongVibration(app, settings.vibrationPattern) else null,
                 screen = if (settings.screenPulse) ScreenPulse(app) else null,

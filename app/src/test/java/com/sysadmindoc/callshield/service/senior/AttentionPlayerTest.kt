@@ -16,6 +16,7 @@ import com.sysadmindoc.callshield.data.AttentionRotation
 import com.sysadmindoc.callshield.data.AttentionSound
 import com.sysadmindoc.callshield.data.OwnSound
 import com.sysadmindoc.callshield.data.SeniorCareSettings
+import com.sysadmindoc.callshield.data.SoundTuning
 import com.sysadmindoc.callshield.data.TrustedMedia
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
@@ -104,18 +105,35 @@ class AttentionPlayerTest {
 
         (AttentionSound.entries.map { it.id } + own).forEach { id ->
             var done: Boolean? = null
-            assertEquals(id, AttentionPreview.Start.PLAYING, preview.play(id) { done = it })
+            assertEquals(id, AttentionPreview.Start.PLAYING, preview.play(id, SoundTuning()) { done = it })
             shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(4))
             assertEquals(id, true, done)
         }
-        assertEquals(AttentionPreview.Start.UNREADABLE, preview.play("ring-0b4d2c55-7f3e-4b7a-9a59-1c2d3e4f5a6c.mp3") {})
+        assertEquals(AttentionPreview.Start.UNREADABLE, preview.play("ring-0b4d2c55-7f3e-4b7a-9a59-1c2d3e4f5a6c.mp3", SoundTuning()) {})
     }
 
     @Test
     fun `Play says so instead of playing nothing on silent`() {
         context.getSystemService(AudioManager::class.java).ringerMode = AudioManager.RINGER_MODE_VIBRATE
 
-        assertEquals(AttentionPreview.Start.RINGER_OFF, AttentionPreview(context).play("horn") {})
+        assertEquals(AttentionPreview.Start.RINGER_OFF, AttentionPreview(context).play("horn", SoundTuning()) {})
+    }
+
+    @Test
+    fun `turned down below zero a sound plays at a lower volume`() {
+        var player: ShadowMediaPlayer? = null
+        ShadowMediaPlayer.setCreateListener { _, shadow -> player = shadow }
+        try {
+            ring(settings)
+            // The shadow holds 0 until setVolume is called; a real player starts at full.
+            assertEquals("the boost leaves the player's own volume alone", 0f, checkNotNull(player).leftVolume, 0f)
+
+            ring(settings.copy(soundGainDb = -6))
+            assertEquals(0.501f, checkNotNull(player).leftVolume, 0.001f)
+            assertEquals(0.501f, checkNotNull(player).rightVolume, 0.001f)
+        } finally {
+            ShadowMediaPlayer.setCreateListener(null)
+        }
     }
 
     @Test

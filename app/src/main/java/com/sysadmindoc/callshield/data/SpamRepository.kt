@@ -306,6 +306,10 @@ class SpamRepository(
         /** Senior care: the strong vibration's rhythm, by VibrationPattern.id (#53). */
         val KEY_SENIOR_VIBRATION_PATTERN = stringPreferencesKey("senior_vibration_pattern")
 
+        /** Senior care: how many dB CallShield's own sounds are raised or lowered, and their SoundShape.id (#53). */
+        val KEY_SENIOR_SOUND_GAIN_DB = intPreferencesKey("senior_sound_gain_db")
+        val KEY_SENIOR_SOUND_SHAPE = stringPreferencesKey("senior_sound_shape")
+
         // "Expecting a call": unknown callers ring until this wall-clock time (0 = off).
         val KEY_EXPECTING_CALL_UNTIL = longPreferencesKey("expecting_call_until")
 

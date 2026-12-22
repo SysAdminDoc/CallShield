@@ -310,6 +310,8 @@ object BackupRestore {
         val attentionSince: Int = 0,
         val varyReminders: Boolean = false,
         val vibrationPattern: String? = null,
+        val soundGainDb: Int = SoundTuning.DEFAULT_GAIN_DB,
+        val soundShape: String? = null,
     ) {
         fun toSettings(): SeniorCareSettings =
             SeniorCareSettings(
@@ -335,6 +337,8 @@ object BackupRestore {
                 attentionSince = attentionSince,
                 varyReminders = varyReminders,
                 vibrationPattern = VibrationPattern.of(vibrationPattern),
+                soundGainDb = soundGainDb,
+                soundShape = SoundShape.of(soundShape),
             ).sanitized()
 
         companion object {
@@ -363,6 +367,8 @@ object BackupRestore {
                         attentionSince = attentionSince,
                         varyReminders = varyReminders,
                         vibrationPattern = vibrationPattern.id,
+                        soundGainDb = soundGainDb,
+                        soundShape = soundShape.id,
                     )
                 }
         }

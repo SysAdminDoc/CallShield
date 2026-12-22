@@ -4,8 +4,6 @@ import android.app.NotificationManager
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioManager
-import android.media.audiofx.AudioEffect
-import android.media.audiofx.LoudnessEnhancer
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -15,6 +13,7 @@ import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice
 import android.util.Log
 import androidx.annotation.VisibleForTesting
+import com.sysadmindoc.callshield.data.SoundTuning
 import java.util.Locale
 import java.util.UUID
 
@@ -134,10 +133,12 @@ internal class PrefsVolumeMemory(
  *
  * The speech plays on the ring stream, the same as the ringtone it talks over,
  * so no volume can lift one above the other (#67). It gets an audio session of
- * its own with a loudness boost on it instead; the ringtone keeps its level.
+ * its own with a loudness boost on it instead (see [TunedSession]); the
+ * ringtone keeps its level.
  */
 internal class TtsSpeaker(
     context: Context,
+    private val tuning: SoundTuning = SoundTuning(),
     private val attributes: AudioAttributes = SeniorAudioAttributes.speech,
 ) : SeniorRingSession.Speaker {
     private val main = Handler(Looper.getMainLooper())
@@ -147,9 +148,9 @@ internal class TtsSpeaker(
     private var released = false
     private var waiting: Pair<String, () -> Unit>? = null
 
-    /** The speech's own audio session and the boost on it; null speaks on the engine's own session. */
+    /** The speech's own audio session and the effects on it; null speaks on the engine's own session. */
     @VisibleForTesting
-    internal val boost: Pair<Int, LoudnessEnhancer>? = boostedSession(context)
+    internal val tuned: TunedSession? = TunedSession.open(context, tuning)
     private val tts: TextToSpeech =
         TextToSpeech(context.applicationContext) { status -> main.post { onInit(status) } }
 
@@ -186,11 +187,7 @@ internal class TtsSpeaker(
         } catch (e: RuntimeException) {
             Log.w(TAG, "Couldn't shut speech down", e)
         }
-        try {
-            boost?.second?.release()
-        } catch (e: RuntimeException) {
-            Log.w(TAG, "Couldn't release the speech boost", e)
-        }
+        tuned?.release()
     }
 
     private fun onInit(status: Int) {
@@ -266,7 +263,8 @@ internal class TtsSpeaker(
         val params =
             Bundle().apply {
                 putString(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, id)
-                boost?.let { (session, _) -> putInt(TextToSpeech.Engine.KEY_PARAM_SESSION_ID, session) }
+                tuned?.let { putInt(TextToSpeech.Engine.KEY_PARAM_SESSION_ID, it.id) }
+                if (tuning.volume < 1f) putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, tuning.volume)
             }
         val result =
             try {
@@ -288,34 +286,7 @@ internal class TtsSpeaker(
         pending.forEach { main.post(it) }
     }
 
-    internal companion object {
-        private const val TAG = "TtsSpeaker"
-
-        /** About twice as loud to the ear; the effect's limiter keeps it from clipping. */
-        private const val SPEECH_BOOST_MB = 1_000
-
-        /**
-         * A fresh audio session with the boost on it, or null to play on the
-         * player's own. A person's ring sound (RingClip) gets one too.
-         */
-        fun boostedSession(context: Context): Pair<Int, LoudnessEnhancer>? {
-            var effect: LoudnessEnhancer? = null
-            return try {
-                val session = context.getSystemService(AudioManager::class.java)?.generateAudioSessionId() ?: AudioManager.ERROR
-                if (session <= 0) return null
-                effect = LoudnessEnhancer(session)
-                effect.setTargetGain(SPEECH_BOOST_MB)
-                if (effect.setEnabled(true) != AudioEffect.SUCCESS) {
-                    effect.release()
-                    null
-                } else {
-                    session to effect
-                }
-            } catch (e: RuntimeException) {
-                Log.w(TAG, "Speech plays without a loudness boost", e)
-                effect?.release()
-                null
-            }
-        }
+    private companion object {
+        const val TAG = "TtsSpeaker"
     }
 }

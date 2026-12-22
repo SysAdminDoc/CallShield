@@ -49,6 +49,7 @@ import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.AttentionRotation
 import com.sysadmindoc.callshield.data.AttentionSound
 import com.sysadmindoc.callshield.data.OwnSound
+import com.sysadmindoc.callshield.data.SoundTuning
 import com.sysadmindoc.callshield.service.senior.AttentionPreview
 import com.sysadmindoc.callshield.ui.MainViewModel
 import com.sysadmindoc.callshield.ui.theme.CatBlue
@@ -91,7 +92,7 @@ internal fun AttentionSoundControls(
             picked = sound.id in aids.attentionSounds,
             onPick = { on -> update { it.copy(attentionSounds = if (on) it.attentionSounds + sound.id else it.attentionSounds - sound.id) } },
             playing = preview.playing == sound.id,
-            onPlay = { preview.toggle(sound.id) },
+            onPlay = { preview.toggle(sound.id, aids.soundTuning) },
         ) {
             SoundButton(Icons.Default.SaveAlt, stringResource(R.string.settings_senior_attention_save_ringtone, label), CatBlue) {
                 viewModel.saveAttentionRingtone(sound, openSounds)
@@ -104,7 +105,7 @@ internal fun AttentionSoundControls(
             picked = own.picked,
             onPick = { on -> update { it.pickOwn(own.file, on) } },
             playing = preview.playing == own.file,
-            onPlay = { preview.toggle(own.file) },
+            onPlay = { preview.toggle(own.file, aids.soundTuning) },
         ) {
             SoundButton(Icons.Default.Delete, stringResource(R.string.settings_senior_attention_own_remove, own.name), CatRed) {
                 preview.stop()
@@ -231,14 +232,17 @@ internal class SoundPreviewState(
     var playing by mutableStateOf<String?>(null)
         private set
 
-    fun toggle(id: String) {
+    fun toggle(
+        id: String,
+        tuning: SoundTuning,
+    ) {
         if (playing == id) {
             stop()
             return
         }
         playing = null
         val started =
-            player.play(id) { played ->
+            player.play(id, tuning) { played ->
                 playing = null
                 if (!played) tell(R.string.trusted_ring_unreadable)
             }
@@ -256,7 +260,7 @@ internal class SoundPreviewState(
 }
 
 @Composable
-private fun rememberSoundPreview(): SoundPreviewState {
+internal fun rememberSoundPreview(): SoundPreviewState {
     val context = LocalContext.current
     val preview =
         remember(context) {

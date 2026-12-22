@@ -21,6 +21,7 @@ import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.PhoneFormatter
 import com.sysadmindoc.callshield.data.PrivateText
 import com.sysadmindoc.callshield.data.SeniorCareSettings
+import com.sysadmindoc.callshield.data.SoundTuning
 import com.sysadmindoc.callshield.permissions.CallShieldPermissions
 import com.sysadmindoc.callshield.service.NotificationHelper
 import kotlinx.coroutines.Dispatchers
@@ -336,9 +337,9 @@ internal object ReminderAlert {
                 finish()
                 return
             }
-            chime(context)
+            chime(context, settings.soundTuning.chime)
             // The speech engine starts up during the chime, so the words follow it closely.
-            val voice = if (settings.speakReminder) TtsSpeaker(context).also { speaker = it } else null
+            val voice = if (settings.speakReminder) TtsSpeaker(context, settings.soundTuning).also { speaker = it } else null
             main.postDelayed({
                 if (voice != null && !once.get()) voice.speak(spokenText(context, calls), finish) else finish()
             }, CHIME_MS)
@@ -348,11 +349,37 @@ internal object ReminderAlert {
         }
     }
 
-    private fun chime(context: Context) {
+    /**
+     * The phone's notification sound. Android's Ringtone gives no audio session
+     * to put an effect on, so a chime that needs one plays through [RingClip];
+     * a sound that can't open there still plays the plain way.
+     */
+    private fun chime(
+        context: Context,
+        tuning: SoundTuning,
+    ) {
+        val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION) ?: return
+        if (!tuning.needsEffect) {
+            plainChime(context, uri, tuning)
+            return
+        }
+        val clip = RingClip(context, SoundSource.Content(uri), tuning, SeniorAudioAttributes.chime)
+        clip.play { played ->
+            clip.release()
+            if (!played) plainChime(context, uri, tuning)
+        }
+        Handler(Looper.getMainLooper()).postDelayed({ clip.release() }, CHIME_MS)
+    }
+
+    private fun plainChime(
+        context: Context,
+        uri: Uri,
+        tuning: SoundTuning,
+    ) {
         try {
-            val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION) ?: return
             val ringtone = RingtoneManager.getRingtone(context, uri) ?: return
             ringtone.audioAttributes = SeniorAudioAttributes.chime
+            if (tuning.volume < 1f) ringtone.volume = tuning.volume
             ringtone.play()
             Handler(Looper.getMainLooper()).postDelayed({ ringtone.stop() }, CHIME_MS)
         } catch (e: RuntimeException) {
