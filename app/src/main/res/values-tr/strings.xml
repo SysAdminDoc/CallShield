@@ -244,7 +244,7 @@
     <string name="recent_detail">Ayrıntı</string>
     <string name="recent_temporary_allow_reason">Son aramalardan izin verildi</string>
     <string name="recent_temporary_block_reason">Son aramalardan engellendi</string>
-    <string name="action_failed">İşlem gerçekleşmedi. Tekrar deneyin.</string>
+    <string name="action_failed">İşlem yapılamadı. Tekrar deneyin.</string>
     <string name="nav_home">Ana ekran</string>
     <string name="nav_activity">Etkinlik</string>
     <string name="nav_lookup">Sorgulama</string>
@@ -365,7 +365,7 @@
         <item quantity="one">Yakın zamanda %d spam yakalandı</item>
         <item quantity="other">Yakın zamanda %d spam yakalandı</item>
     </plurals>
-    <string name="notification_action_failed">İşlem olmadı. Uygulamadan tekrar deneyin.</string>
+    <string name="notification_action_failed">Uygulamadan tekrar deneyin.</string>
     <string name="widget_protection_active">KORUMA ETKİN</string>
     <string name="widget_protection_off">KORUMA KAPALI</string>
     <string name="widget_placeholder_zero">0</string>
@@ -403,7 +403,7 @@
     <string name="blocked_log_show_all">Tüm etkinliği göster</string>
     <string name="blocked_log_deleted">Silindi</string>
     <string name="blocked_log_undo">Geri al</string>
-    <string name="blocked_log_undo_failed">Geri alınamadı. Kurallar\'dan engeli kaldırın.</string>
+    <string name="blocked_log_undo_failed">Geri alınamadı. Kurallar\'a bakın.</string>
     <string name="blocked_log_number_blocked">%s engellendi</string>
     <string name="blocked_log_log_cleared">Kayıt temizlendi</string>
     <string name="blocked_log_blocked_call">Engellenen arama</string>
@@ -1282,7 +1282,7 @@
     <string name="post_call_call_back">Geri ara</string>
     <string name="post_call_add_contact">Kişilere ekle</string>
     <string name="post_call_done">Şimdi değil</string>
-    <string name="post_call_contact_unavailable">Kullanılabilir bir kişiler uygulaması yok</string>
+    <string name="post_call_contact_unavailable">Kişiler uygulaması yok</string>
     <string name="cd_search">Arama</string>
     <string name="cd_close">Kapat</string>
     <string name="cd_close_search">Aramayı kapat</string>
@@ -1514,7 +1514,7 @@
     <string name="settings_outgoing_call_hold_desc">Yine de ara\'ya dokunana kadar engellenmiş, spam veya yüksek tarifeli numaralara yapılan aramaları bekletir.</string>
     <string name="settings_outgoing_call_hold_unavailable">Bu telefon, uygulamaların giden aramaları bekletmesine izin vermiyor.</string>
     <string name="settings_outgoing_call_hold_role_missing">Bunu kullanmak için CallShield\'i arama yönlendirme uygulaması olarak ayarlayın.</string>
-    <string name="settings_outgoing_call_hold_not_granted">Arama yönlendirmeye izin verilmedi.</string>
+    <string name="settings_outgoing_call_hold_not_granted">Yönlendirmeye izin verilmedi.</string>
     <string name="settings_db_prefix_expansion">Veritabanı ön ek genişletmesi</string>
     <string name="settings_db_prefix_expansion_desc">Bilinen bir spam ön ekini paylaşan kampanya numaralarını engelle</string>
     <string name="settings_db_prefix_min_matches">Gereken spam numarası</string>
@@ -1782,9 +1782,9 @@
     <string name="backup_restore_undone">Geri yükleme geri alındı. Önceden sahip olduğunuz her şey geri geldi.</string>
     <string name="backup_restore_undo_failed">Geri yükleme geri alınamadı.</string>
     <string name="backup_restore_not_protected">Bu dosya parola korumalı bir yedek değil. Olduğu gibi geri yüklemek için parola alanını temizleyin.</string>
-    <string name="export_share_failed">Dışa aktarma başarısız. Depolama dolu olabilir.</string>
-    <string name="export_log_empty">Henüz engellenen veya işaretlenen bir şey yok.</string>
-    <string name="export_redress_empty">Henüz dışa aktarılacak engellenen arama yok.</string>
+    <string name="export_share_failed">Dışa aktarılamadı. Depolama dolu mu?</string>
+    <string name="export_log_empty">Engellenen veya işaretlenen yok.</string>
+    <string name="export_redress_empty">Henüz engellenen arama yok.</string>
     <string name="settings_export">Dışa aktar</string>
     <string name="settings_export_csv">Engellenen kaydı CSV olarak dışa aktar</string>
     <string name="settings_export_csv_desc">Engellenen aramaları ve işaretlenen SMS\'leri CSV dosyası olarak dışa aktarır. Mesaj gövdeleri varsayılan olarak sansürlenir.</string>

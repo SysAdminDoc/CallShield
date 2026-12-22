@@ -16,12 +16,13 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.xmlpull.v1.XmlPullParser
 import java.util.Locale
 
 /**
  * Android 12 and later draw a toast in SystemUI's text_toast layout, which
  * shows two lines of 14sp text and cuts the rest. Measured with native text
- * layout at Android 14's largest font size, in both shipped locales.
+ * layout at Android 14's largest font size, in every language the app ships.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "w360dp-h640dp")
@@ -29,10 +30,28 @@ import java.util.Locale
 class ToastTextFitTest {
     private val base: Context = ApplicationProvider.getApplicationContext()
 
+    /** Read from locales_config, so a language added there is measured too. */
+    private val shippedLocales: List<Locale> by lazy {
+        val parser = base.resources.getXml(R.xml.locales_config)
+        buildList {
+            while (parser.next() != XmlPullParser.END_DOCUMENT) {
+                if (parser.eventType == XmlPullParser.START_TAG && parser.name == "locale") {
+                    add(Locale.forLanguageTag(parser.getAttributeValue(ANDROID_NS, "name")))
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `the measure covers every shipped language`() {
+        val tags = shippedLocales.map { it.toLanguageTag() }
+        assertTrue(tags.toString(), tags.containsAll(listOf("en", "zh-CN", "pt-BR", "es", "tr")))
+    }
+
     @Test
     fun `every toast fits two lines at the largest font`() {
         val cut = mutableListOf<String>()
-        for (locale in LOCALES) {
+        for (locale in shippedLocales) {
             val context = largestFont(locale)
             for (message in TOASTS) {
                 val text = context.getString(message)
@@ -45,7 +64,7 @@ class ToastTextFitTest {
     /** The reason moved into a notification because it can't fit, which also shows the measure rejects long text. */
     @Test
     fun `the refusal's full reason would be cut off in a toast`() {
-        for (locale in LOCALES) {
+        for (locale in shippedLocales) {
             val context = largestFont(locale)
             assertTrue(locale.toString(), toastLines(context, context.getString(R.string.notif_not_spam_refused_text)) > 2)
         }
@@ -86,7 +105,7 @@ class ToastTextFitTest {
     private fun toastTextSizePx(metrics: DisplayMetrics): Float = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, TOAST_TEXT_SP, metrics)
 
     private companion object {
-        val LOCALES = listOf(Locale.US, Locale.SIMPLIFIED_CHINESE)
+        const val ANDROID_NS = "http://schemas.android.com/apk/res/android"
 
         // Every string the app shows in a toast. None names a number: a stored
         // one can be 15 digits, which formats as one word too wide for a line.

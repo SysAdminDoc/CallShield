@@ -194,7 +194,7 @@
     <string name="blocked_log_show_all">Mostrar toda la actividad</string>
     <string name="blocked_log_deleted">Eliminado</string>
     <string name="blocked_log_undo">Deshacer</string>
-    <string name="blocked_log_undo_failed">No se pudo deshacer. Desbloquéalo en Reglas.</string>
+    <string name="blocked_log_undo_failed">Error al deshacer. Ve a Reglas.</string>
     <string name="blocked_log_number_blocked">%s bloqueado</string>
     <string name="blocked_log_log_cleared">Registro borrado</string>
     <string name="blocked_log_blocked_call">Llamada bloqueada</string>
@@ -208,7 +208,7 @@
     <string name="blocked_log_detail">Detalle</string>
     <string name="blocked_log_temporary_allow_reason">Permitido desde el registro de bloqueos</string>
     <string name="blocked_log_temporary_block_reason">Bloqueado desde el registro de bloqueos</string>
-    <string name="emergency_number_block_refused">Las líneas de emergencia no se pueden bloquear.</string>
+    <string name="emergency_number_block_refused">Emergencias no se pueden bloquear.</string>
     <string name="blocked_log_call">Llamada</string>
     <string name="blocked_log_sms">SMS</string>
     <string name="blocklist_heading">Lista de bloqueo y reglas</string>
@@ -694,7 +694,7 @@
     <string name="settings_senior_flash_safety">Déjalo desactivado si alguien cerca es sensible a las luces que parpadean.</string>
     <string name="settings_senior_flash_notifications">Notificaciones con flash de Android</string>
     <string name="settings_senior_flash_notifications_where">Es un ajuste del propio Android, no de CallShield. Hace destellar la pantalla o la luz con cada notificación. “Hacer parpadear la luz”, más arriba, funciona por sí solo y no necesita ningún servicio de accesibilidad.</string>
-    <string name="settings_senior_flash_notifications_find">Busca Notificaciones con flash aquí.</string>
+    <string name="settings_senior_flash_notifications_find">Notificaciones con flash está aquí.</string>
     <string name="settings_senior_missed_call_reminders">Recordar las llamadas perdidas</string>
     <string name="settings_senior_missed_call_reminders_desc">Después de una llamada perdida de un contacto o de un número de tu lista de permitidos, el teléfono vuelve a sonar hasta que tocas o deslizas el aviso, o desbloqueas el teléfono. Los recordatorios se detienen después de una hora.</string>
     <string name="settings_senior_reminder_every">Recordar cada</string>
@@ -850,7 +850,7 @@
     <string name="settings_outgoing_call_hold_desc">Retiene las llamadas a números bloqueados, de spam o premium hasta que toques Llamar de todos modos.</string>
     <string name="settings_outgoing_call_hold_unavailable">Este teléfono no permite que las apps retengan llamadas salientes.</string>
     <string name="settings_outgoing_call_hold_role_missing">Establece CallShield como app de redirección de llamadas para usar esto.</string>
-    <string name="settings_outgoing_call_hold_not_granted">No se permitió la redirección de llamadas.</string>
+    <string name="settings_outgoing_call_hold_not_granted">No se permitió redirigir llamadas.</string>
     <string name="settings_db_prefix_expansion">Expansión de prefijos de la base de datos</string>
     <string name="settings_db_prefix_expansion_desc">Bloquea números de campañas que comparten un prefijo de spam conocido</string>
     <string name="settings_db_prefix_min_matches">Números de spam necesarios</string>
@@ -1300,10 +1300,10 @@
     <string name="more_report_spam_number_subtitle">Consúltalo y luego toca Reportar</string>
     <string name="more_share_crash_log_subtitle">Exporta el último registro con datos ocultos</string>
     <string name="more_appearance">Apariencia</string>
-    <string name="ftc_report_toast">Número copiado. Pégalo en el formulario.</string>
-    <string name="ftc_report_no_browser">No hay un navegador para abrir el formulario.</string>
-    <string name="link_no_browser">No hay un navegador para abrir este enlace.</string>
-    <string name="link_no_activity">Este dispositivo no puede abrir esa pantalla.</string>
+    <string name="ftc_report_toast">Copiado. Pégalo en el formulario.</string>
+    <string name="ftc_report_no_browser">No hay navegador para el formulario.</string>
+    <string name="link_no_browser">No hay navegador para el enlace.</string>
+    <string name="link_no_activity">Este dispositivo no abre esa pantalla.</string>
     <string name="emergency_contacts_subtitle">Siempre suenan, incluso con tu lista de bloqueo, las horas de silencio y el modo agresivo.</string>
     <string name="emergency_contacts_add">Agregar contacto de emergencia</string>
     <string name="emergency_contacts_added">Contacto de emergencia agregado</string>
@@ -1654,7 +1654,7 @@
     <string name="temporary_decision_unchanged">No cambió nada. %1$s tiene una regla permanente o es un número de emergencia.</string>
     <string name="temporary_decision_failed">No se pudo cambiar %1$s. Inténtalo de nuevo.</string>
     <string name="undo_failed">No se pudo deshacer.</string>
-    <string name="action_failed">No se pudo completar. Inténtalo de nuevo.</string>
+    <string name="action_failed">No funcionó. Inténtalo de nuevo.</string>
     <string name="detail_copied">Copiado</string>
     <string name="detail_block_area_code">Bloquear todos los números %s</string>
     <string name="detail_statistics">Estadísticas</string>
@@ -1916,7 +1916,7 @@
     <string name="notif_type_sms">SMS</string>
     <string name="notif_action_block_forever">Bloquear siempre</string>
     <string name="desc_allowed_from_notification">Permitido desde una alerta de llamada bloqueada</string>
-    <string name="notif_not_spam_allowed">Este número puede llamar durante 24 horas.</string>
+    <string name="notif_not_spam_allowed">Este número puede sonar 24 horas.</string>
     <string name="notif_not_spam_refused">Tu propio bloqueo sigue vigente.</string>
     <string name="notif_not_spam_refused_title">%1$s sigue bloqueado</string>
     <string name="notif_not_spam_refused_text">Tu propio bloqueo de este número sigue vigente, así que no sonará. Toca para abrirlo en CallShield, donde puedes quitar el bloqueo.</string>
@@ -1963,10 +1963,10 @@
     <string name="feedback_not_spam">No es spam</string>
     <string name="feedback_blocked">Número bloqueado y reportado</string>
     <string name="feedback_whitelisted">Número marcado como seguro</string>
-    <string name="notification_action_failed">No funcionó. Inténtalo de nuevo desde la app.</string>
-    <string name="export_share_failed">Falló la exportación. Puede que el almacenamiento esté lleno.</string>
-    <string name="export_log_empty">Aún no hay nada bloqueado ni marcado.</string>
-    <string name="export_redress_empty">Aún no hay llamadas bloqueadas para exportar.</string>
+    <string name="notification_action_failed">No funcionó. Hazlo desde la app.</string>
+    <string name="export_share_failed">Error al exportar. ¿Sin espacio?</string>
+    <string name="export_log_empty">Nada bloqueado ni marcado aún.</string>
+    <string name="export_redress_empty">Sin llamadas bloqueadas aún.</string>
     <string name="backup_restore_not_protected">Este archivo no es una copia protegida con frase de contraseña. Borra el campo de la frase para restaurarlo tal cual.</string>
     <string name="settings_post_call_screen">Pantalla posterior a la llamada de Android</string>
     <string name="settings_post_call_screen_desc">Opcionalmente abre CallShield después de llamadas elegibles con acciones de spam, devolver llamada y guardar contacto. Desactivada por defecto; las notificaciones de calificación siguen activas.</string>
@@ -1983,7 +1983,7 @@
     <string name="post_call_call_back">Devolver llamada</string>
     <string name="post_call_add_contact">Agregar a contactos</string>
     <string name="post_call_done">Ahora no</string>
-    <string name="post_call_contact_unavailable">No hay una app de contactos disponible</string>
+    <string name="post_call_contact_unavailable">No hay app de contactos</string>
     <string name="cd_search">Buscar</string>
     <string name="cd_close">Cerrar</string>
     <string name="cd_close_search">Cerrar búsqueda</string>

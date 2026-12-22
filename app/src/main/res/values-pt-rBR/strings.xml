@@ -194,7 +194,7 @@
     <string name="blocked_log_show_all">Mostrar toda a atividade</string>
     <string name="blocked_log_deleted">Excluído</string>
     <string name="blocked_log_undo">Desfazer</string>
-    <string name="blocked_log_undo_failed">Não foi possível desfazer. Desbloqueie em Regras.</string>
+    <string name="blocked_log_undo_failed">Erro ao desfazer. Veja Regras.</string>
     <string name="blocked_log_number_blocked">%s bloqueado</string>
     <string name="blocked_log_log_cleared">Registro limpo</string>
     <string name="blocked_log_blocked_call">Chamada bloqueada</string>
@@ -208,7 +208,7 @@
     <string name="blocked_log_detail">Detalhes</string>
     <string name="blocked_log_temporary_allow_reason">Permitido a partir do registro de bloqueios</string>
     <string name="blocked_log_temporary_block_reason">Bloqueado a partir do registro de bloqueios</string>
-    <string name="emergency_number_block_refused">Linhas de emergência não podem ser bloqueadas.</string>
+    <string name="emergency_number_block_refused">Emergências não são bloqueadas.</string>
     <string name="blocked_log_call">Chamada</string>
     <string name="blocked_log_sms">SMS</string>
     <string name="blocklist_heading">Lista de bloqueio e regras</string>
@@ -694,7 +694,7 @@
     <string name="settings_senior_flash_safety">Deixe desligado perto de quem é sensível a luz piscando.</string>
     <string name="settings_senior_flash_notifications">Notificações com flash do Android</string>
     <string name="settings_senior_flash_notifications_where">É uma configuração do próprio Android, não do CallShield. Pisca a tela ou a luz a cada notificação. “Piscar a luz”, mais acima, funciona sozinho e não precisa de nenhum serviço de acessibilidade.</string>
-    <string name="settings_senior_flash_notifications_find">Procure Notificações com flash aqui.</string>
+    <string name="settings_senior_flash_notifications_find">Notificações com flash fica aqui.</string>
     <string name="settings_senior_missed_call_reminders">Lembrar de chamadas perdidas</string>
     <string name="settings_senior_missed_call_reminders_desc">Depois de uma chamada perdida de um contato ou de um número da sua lista de permitidos, o telefone repete um aviso sonoro até você tocar na notificação, deslizá-la para o lado ou desbloquear o telefone. Os lembretes param depois de uma hora.</string>
     <string name="settings_senior_reminder_every">Lembrar a cada</string>
@@ -850,7 +850,7 @@
     <string name="settings_outgoing_call_hold_desc">Retém chamadas para números bloqueados, de spam ou premium até você tocar em Ligar mesmo assim.</string>
     <string name="settings_outgoing_call_hold_unavailable">Este telefone não permite que apps retenham chamadas feitas.</string>
     <string name="settings_outgoing_call_hold_role_missing">Defina o CallShield como app de redirecionamento de chamadas para usar este recurso.</string>
-    <string name="settings_outgoing_call_hold_not_granted">O redirecionamento de chamadas não foi permitido.</string>
+    <string name="settings_outgoing_call_hold_not_granted">Redirecionamento não permitido.</string>
     <string name="settings_db_prefix_expansion">Expansão de prefixos do banco de dados</string>
     <string name="settings_db_prefix_expansion_desc">Bloquear números de campanhas que compartilham um prefixo de spam conhecido</string>
     <string name="settings_db_prefix_min_matches">Números de spam necessários</string>
@@ -1300,10 +1300,10 @@
     <string name="more_report_spam_number_subtitle">Consulte o número e depois toque em Denunciar</string>
     <string name="more_share_crash_log_subtitle">Exporte o registro mais recente com dados ocultados</string>
     <string name="more_appearance">Aparência</string>
-    <string name="ftc_report_toast">Número copiado. Cole-o no formulário.</string>
-    <string name="ftc_report_no_browser">Não há navegador para abrir o formulário.</string>
+    <string name="ftc_report_toast">Copiado. Cole no formulário.</string>
+    <string name="ftc_report_no_browser">Sem navegador para o formulário.</string>
     <string name="link_no_browser">Não há navegador para abrir este link.</string>
-    <string name="link_no_activity">Este aparelho não consegue abrir essa tela.</string>
+    <string name="link_no_activity">Este aparelho não abre essa tela.</string>
     <string name="emergency_contacts_subtitle">Eles sempre tocam, mesmo com a sua lista de bloqueio, o horário silencioso e o modo agressivo.</string>
     <string name="emergency_contacts_add">Adicionar contato de emergência</string>
     <string name="emergency_contacts_added">Contato de emergência adicionado</string>
@@ -1917,7 +1917,7 @@
     <string name="notif_action_block_forever">Bloquear para sempre</string>
     <string name="desc_allowed_from_notification">Permitido a partir de um alerta de chamada bloqueada</string>
     <string name="notif_not_spam_allowed">Este número pode tocar por 24 horas.</string>
-    <string name="notif_not_spam_refused">Seu próprio bloqueio continua valendo.</string>
+    <string name="notif_not_spam_refused">Seu bloqueio continua valendo.</string>
     <string name="notif_not_spam_refused_title">%1$s continua bloqueado</string>
     <string name="notif_not_spam_refused_text">Seu próprio bloqueio deste número continua valendo, então ele não vai tocar. Toque para abrir no CallShield, onde você pode remover o bloqueio.</string>
     <string name="notif_action_not_spam">Não é spam</string>
@@ -1963,10 +1963,10 @@
     <string name="feedback_not_spam">Não é spam</string>
     <string name="feedback_blocked">Número bloqueado e denunciado</string>
     <string name="feedback_whitelisted">Número marcado como seguro</string>
-    <string name="notification_action_failed">Não deu certo. Tente de novo pelo app.</string>
-    <string name="export_share_failed">A exportação falhou. O armazenamento pode estar cheio.</string>
-    <string name="export_log_empty">Nada foi bloqueado nem sinalizado ainda.</string>
-    <string name="export_redress_empty">Ainda não há chamadas bloqueadas para exportar.</string>
+    <string name="notification_action_failed">Não deu certo. Tente pelo app.</string>
+    <string name="export_share_failed">Erro ao exportar. Sem espaço?</string>
+    <string name="export_log_empty">Nada bloqueado nem sinalizado.</string>
+    <string name="export_redress_empty">Nenhuma chamada bloqueada ainda.</string>
     <string name="backup_restore_not_protected">Este arquivo não é um backup protegido por senha. Limpe o campo da senha para restaurá-lo como está.</string>
     <string name="settings_post_call_screen">Tela pós-chamada do Android</string>
     <string name="settings_post_call_screen_desc">Abre o CallShield opcionalmente depois de chamadas elegíveis, com ações de spam, retorno e salvar contato. Desativado por padrão; as notificações de avaliação continuam ativas.</string>
