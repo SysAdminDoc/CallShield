@@ -23,12 +23,10 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onClick
@@ -722,9 +720,9 @@ internal fun ExternalBlocklistSubscriptionRow(
     // A label list from a file has no link to fetch it again, so there's
     // nothing to turn back on: it can only be removed, or imported again.
     val toggleable = !subscription.isFromFile
-    // One TalkBack item per list that toggles it, with remove as an action on it.
-    // By touch only the switch toggles: turning a list off deletes its numbers,
-    // and a tap on its name shouldn't do that.
+    // One item per list that toggles it, read with the list's name, and a Remove
+    // button beside it. By touch only the switch toggles: turning a list off
+    // deletes its numbers, and a tap on its name shouldn't do that.
     Row(
         modifier =
             Modifier
@@ -738,13 +736,6 @@ internal fun ExternalBlocklistSubscriptionRow(
                             true
                         }
                     }
-                    customActions =
-                        listOf(
-                            CustomAccessibilityAction(removeAction) {
-                                onRemove()
-                                true
-                            },
-                        )
                 }.padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -817,10 +808,10 @@ internal fun ExternalBlocklistSubscriptionRow(
                     ),
             )
         }
-        // Hidden from accessibility services, which reach remove through the row's
-        // custom action. Voice Access has no label for it and needs its grid.
-        IconButton(onClick = onRemove, modifier = Modifier.clearAndSetSemantics { }) {
-            Icon(Icons.Default.Delete, contentDescription = null, tint = CatPeach)
+        // Its own named button, so Voice Access can be told "Tap Remove Daily list"
+        // and Switch Access stops on it. A custom action on the row reached neither.
+        IconButton(onClick = onRemove) {
+            Icon(Icons.Default.Delete, contentDescription = removeAction, tint = CatPeach)
         }
     }
 }

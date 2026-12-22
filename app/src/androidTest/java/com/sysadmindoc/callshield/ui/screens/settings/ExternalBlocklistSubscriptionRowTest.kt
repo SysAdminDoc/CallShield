@@ -6,11 +6,13 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -24,9 +26,9 @@ import org.junit.Rule
 import org.junit.Test
 
 /**
- * TalkBack reads a subscription row as one item that toggles the list, with
- * removing it as an action on that item. By touch only the switch toggles:
- * turning a list off deletes its numbers, and a tap on its name mustn't.
+ * TalkBack reads a subscription row as one item that toggles the list, and a
+ * Remove button named after it. By touch only the switch toggles: turning a
+ * list off deletes its numbers, and a tap on its name mustn't.
  */
 class ExternalBlocklistSubscriptionRowTest {
     @get:Rule
@@ -41,7 +43,7 @@ class ExternalBlocklistSubscriptionRowTest {
         )
 
     @Test
-    fun eachRowIsOneNodeThatTogglesAndOffersRemove() {
+    fun eachRowTogglesAndHasItsOwnRemoveButton() {
         val toggled = mutableListOf<Boolean>()
         var removed = false
         composeRule.setThemedContent {
@@ -52,7 +54,7 @@ class ExternalBlocklistSubscriptionRowTest {
             )
         }
 
-        composeRule.onAllNodes(hasClickAction()).assertCountEquals(1)
+        composeRule.onAllNodes(hasClickAction()).assertCountEquals(2)
         val row = composeRule.onNode(hasText("Daily list") and hasText("lists.example.test") and hasClickAction())
         row.assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch))
         row.assertIsOn()
@@ -68,12 +70,7 @@ class ExternalBlocklistSubscriptionRowTest {
         composeRule.onNodeWithTag(EXTERNAL_BLOCKLIST_SWITCH_TAG, useUnmergedTree = true).performClick()
         assertEquals(listOf(false, false), toggled)
 
-        val remove =
-            row
-                .fetchSemanticsNode()
-                .config[SemanticsActions.CustomActions]
-                .single { it.label.contains("Daily list") }
-        remove.action()
+        composeRule.onNodeWithContentDescription("Daily list", substring = true).assertHasClickAction().performClick()
         assertTrue(removed)
 
         composeRule.runStrictAccessibilityChecks()

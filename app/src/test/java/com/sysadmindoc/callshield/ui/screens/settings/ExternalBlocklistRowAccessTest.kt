@@ -1,0 +1,61 @@
+package com.sysadmindoc.callshield.ui.screens.settings
+
+import android.app.Application
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import com.sysadmindoc.callshield.data.model.ExternalBlocklistSubscription
+import com.sysadmindoc.callshield.ui.theme.CallShieldTheme
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/**
+ * Voice Access and Switch Access work from the nodes a row has, not from
+ * TalkBack's custom actions, so removing a list needs a button of its own
+ * with the list's name on it.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class, sdk = [34], qualifiers = "en-rUS-w411dp-h891dp")
+class ExternalBlocklistRowAccessTest {
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    private val subscription =
+        ExternalBlocklistSubscription(id = "daily", label = "Daily list", url = "https://lists.example.test/daily.txt", lastNumberCount = 3)
+
+    @Test
+    fun `the row toggles its list and the remove button carries the list's name`() {
+        val toggled = mutableListOf<Boolean>()
+        var removed = 0
+        composeRule.setContent {
+            CallShieldTheme { ExternalBlocklistSubscriptionRow(subscription, onToggle = { toggled += it }, onRemove = { removed++ }) }
+        }
+
+        composeRule.onAllNodes(hasClickAction()).assertCountEquals(2)
+        composeRule
+            .onNode(hasText("Daily list") and hasClickAction())
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch))
+            .performSemanticsAction(SemanticsActions.OnClick)
+        assertEquals(listOf(false), toggled)
+        assertEquals("toggling doesn't remove", 0, removed)
+
+        composeRule.onNodeWithContentDescription("Remove Daily list").assertHasClickAction().performClick()
+
+        assertEquals(1, removed)
+        assertEquals("removing doesn't toggle", listOf(false), toggled)
+    }
+}
