@@ -38,6 +38,26 @@ All notable changes to CallShield will be documented in this file.
 - Backups, exports, the feeds and the list catalog are read and written by code made at build time instead of by reflection, so the app no longer ships kotlin-reflect.
 - `scripts/test_ml_feature_contract.py` checks the scorer's three prefix tables against the trainer's, and `train_spam_model.py --broad-negatives` draws its clean numbers from every area code in service instead of the 20 it used, ready for the v4 retrain.
 - The Rules, Home and Release notes screens are split into smaller files, with no change on screen. The coverage floor is 75% (the suite measures 83%).
+- Numbers outside North America are grouped the way their own country writes them, so +78619913378 reads as +7 861 991-33-78 (#55).
+- A Russian mobile number shows the region its range belongs to next to the carrier. The regions come from the Russian numbering plan register and read in Russian (#55).
+- The number page, Recent and the after-call screen can start a call in MAX, WhatsApp or Telegram when the app is installed. Settings > Appearance has a switch for each one, and a number can remember which app to use (#57).
+- Trusted numbers can carry a question to ask, a photo and a ring sound. The question shows in large type while the phone rings, so a cloned voice or a faked number has something to answer. Senior care plays the sound in place of the spoken name. Photos and sounds stay on the phone and out of backups (#53, #60). Database v26 holds the three new fields.
+- Senior care can pulse a yellow frame around the screen along with the camera light. Touches go through it, so Answer and Decline work as usual (#53).
+- The Senior care and Caregiver cards have a guide to what each feature is for, when it helps and when it gets in the way (#53).
+- Ring time and voicemail, a new row in Senior care, opens the phone app with your carrier's code to ring for 30 seconds, stop voicemail and carrier assistants from answering, or turn them back on. It also says where a Pixel or a Galaxy can take the message by itself (#65).
+- Settings has a search field. It looks through titles, descriptions and cards in whatever language the app is in, then opens the right tab and lights up the row (#62).
+- A phone that's been offline from the first start now loads the spam list that ships with the app. Before, strict offline mode left it with no numbers at all (#62).
+- Strict offline mode hides the buttons that can't work without a connection. Update lists once runs a single download and stays offline after it, and the last setup step offers Stay offline (#62).
+- Safety explains what 2G costs and where to turn it off, and can tell you when a call is on 2G (off by default) (#68).
+- Safety also shows where Android lists the apps that can read your call log and texts (#62).
+- Italy's 0844 sales code can be blocked, and it starts on with an Italian SIM. The 0843 survey code has its own switch, which starts off (#61).
+- A language can be imported from a zip of Android strings files, as well as from the JSON language file (#7).
+- With several missed calls, the spoken reminder says how many there were and who called last. It used to read out every caller and got cut off (#70).
+- Long toasts in Spanish, Portuguese and Turkish fit on two lines. 35 of them were losing their ending (#58).
+- The setup hint about SMS and call log access is translated into Simplified Chinese.
+- Help sheets in Settings scroll, so large text can't push their buttons off the screen.
+- Voice Access and Switch Access can reach the Remove button on an outside blocklist by its name.
+- `MainViewModel` is split into one file per area, 897 lines down from about 2,300, with no change on screen.
 
 ## v1.16.0 (2026-12-12)
 

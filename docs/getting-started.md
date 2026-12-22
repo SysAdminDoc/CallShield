@@ -170,7 +170,7 @@ Any wildcard, range or SMS keyword rule can be limited to certain days of the we
 
 ## Settings reference
 
-Settings opens on **Basic**: Blocking, Safety, Caregiver, Notifications, Senior care and Appearance. **Advanced** holds what happens to a blocked call, quiet hours, detection, lists, exports and backup. Each section below matches a card in the app, with the DataStore key and default of every setting it holds. Rows without a key open a list, a dialog or an Android screen.
+The search field at the top finds any setting by its name, description or card. Settings opens on **Basic**: Blocking, Safety, Caregiver, Notifications, Senior care and Appearance. **Advanced** holds what happens to a blocked call, quiet hours, detection, lists, exports and backup. Each section below matches a card in the app, with the DataStore key and default of every setting it holds. Rows without a key open a list, a dialog or an Android screen.
 
 ### Protection level
 
@@ -198,6 +198,7 @@ Shows whether Phone & messages, Call screening, the caller ID overlay, notificat
 | Warn before known-risk outgoing calls | `outgoing_risk_warning_enabled` | off |
 | Stop calls to flagged numbers | `outgoing_call_hold_enabled` | off (needs the call redirection role) |
 | Region & caller-name rules | `region_block_enabled`, `allowed_call_regions`, `cnap_trust_patterns`, `cnap_block_patterns` | off, all empty |
+| Tell me when a call is on 2G | `two_g_call_notice` | off |
 
 Allowed regions take two-letter US state and Canadian province codes (`NY`, `ON`), `TF` for toll-free, and `+` with a calling code for a country (`+39`). A Caribbean country that shares +1 goes in by each of its area codes, so the Dominican Republic is `+1809`, `+1829` and `+1849`. A bare `+1` isn't accepted.
 
@@ -230,11 +231,23 @@ Thirty seconds before the limit a notice counts down and offers Extend 5 min, or
 | Say who's calling | `senior_speak_caller` | off |
 | Strong vibration | `senior_strong_vibration` | off |
 | Flash the light | `senior_flash_alerts` | off |
+| Pulse the screen too | `senior_pulse_screen` | off (needs Display over other apps) |
 | Remind about missed calls | `senior_missed_call_reminders`, `senior_reminder_minutes` | off, every 2 minutes |
 | Say the reminder out loud | `senior_spoken_reminder` | off |
 | Hide block buttons | `senior_hide_block_buttons` | off |
 
 The rows for Do Not Disturb access, Call logs and contacts, Alarms and reminders and Android flash notifications open the matching Android screen. WhatsApp, Telegram and Signal calls count when notification access is on. Do Not Disturb is never turned off.
+
+**Ring time and voicemail** is there whether Senior care is on or off. Your carrier decides how long a call rings before voicemail or its assistant picks up, and these buttons open your phone app with the carrier's code typed in. Nothing changes until you press call.
+
+| Button | Code | What it does |
+|--------|------|--------------|
+| See where missed calls go | `*#61#` | Asks the carrier. Changes nothing |
+| Ring for 30 seconds | `**61*<voicemail number>*11*30#` | The longest ring the standard allows. Shows on a phone with one SIM whose voicemail number is known |
+| Stop voicemail and assistants | `#004#` | Turns off the forwards for no answer, busy and out of reach |
+| Turn them back on | `*004#` | Brings the same forwards back |
+
+Some carriers don't accept these codes and keep the setting in their own app.
 
 ### Appearance
 
@@ -242,7 +255,8 @@ The rows for Do Not Disturb access, Call logs and contacts, Alarms and reminders
 |---------|-----|---------|
 | Theme | `app_theme` | AMOLED black |
 | Language | Android's per-app language | System default |
-| Language file | an imported JSON translation | none |
+| Language file | an imported JSON or zip translation | none |
+| Messenger call buttons | `messenger_call_buttons_off`, `messenger_call_defaults` | on for each installed app |
 
 ### When a call is blocked
 
@@ -269,6 +283,8 @@ The rows for Do Not Disturb access, Call logs and contacts, Alarms and reminders
 | Block Spain 400 telemarketing | `reg_spain_400_enabled` | off |
 | Block India 140 promotional | `reg_india_140_enabled` | off |
 | Block Brazil 0303 telemarketing | `reg_brazil_0303_enabled` | on with a Brazilian SIM, otherwise off |
+| Block Italy 0844 telemarketing | `reg_italy_0844_enabled` | on with an Italian SIM, otherwise off |
+| Block Italy 0843 surveys | `reg_italy_0843_enabled` | off |
 | Protect India 1600 series | `reg_india_1600_allow_enabled` | on with an Indian SIM, otherwise off |
 | Protect India 1601 series | `reg_india_1601_allow_enabled` | on with an Indian SIM, otherwise off |
 

@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://github.com/SysAdminDoc/CallShield/releases/latest"><img src="https://img.shields.io/github/v/release/SysAdminDoc/CallShield?style=flat-square&color=a6e3a1" alt="Release"></a>
   <img src="https://img.shields.io/badge/Spam%20Numbers-51%2C722-f38ba8?style=flat-square" alt="51,722 Numbers">
-  <img src="https://img.shields.io/badge/JVM%20unit%20tests-2812-94e2d5?style=flat-square" alt="2812 JVM unit tests">
+  <img src="https://img.shields.io/badge/JVM%20unit%20tests-2964-94e2d5?style=flat-square" alt="2964 JVM unit tests">
   <img src="https://img.shields.io/badge/Android-10%2B-89b4fa?style=flat-square" alt="Android 10+">
   <img src="https://img.shields.io/badge/License-MIT-cba6f7?style=flat-square" alt="MIT License">
   <img src="https://img.shields.io/badge/API%20Keys-None-fab387?style=flat-square" alt="No required API keys">
@@ -80,7 +80,7 @@ The v1.15.0 highlights (Caregiver limits, Senior care, the Settings PIN and more
 - Answer and hang up (opt-in) picks spam up with your mic muted and hangs up, so it can't leave a voicemail
 - Silent voicemail, auto-mute, and a choice of how blocked calls show in your call log
 - Meeting mode sends strangers to voicemail while a meeting app you pick shows a call in progress
-- Quiet hours, contacts-only mode, region rules, caller-name patterns and regulator telemarketing ranges (Spain 400, India 140, Brazil 0303)
+- Quiet hours, contacts-only mode, region rules, caller-name patterns and regulator telemarketing ranges (Spain 400, India 140, Brazil 0303, Italy 0844)
 - Mark your bank's published number as one that never calls, and a call faking it is blocked even from your contacts
 
 **Texts and links**
@@ -105,10 +105,13 @@ The v1.15.0 highlights (Caregiver limits, Senior care, the Settings PIN and more
 - Senior care keeps the ringer loud enough and rings louder when nobody answers. It can say who's calling and flash the camera light, and a missed call from a contact chimes until someone sees it
 - Speaker on answer for contacts and trusted numbers (Android 12 and later need a one-time `adb` command, which Settings shows and copies)
 - Hide block buttons, so nobody blocks family by mistake
+- A trusted number can carry a question to ask, a photo and its own ring sound, so a faked call from "family" has something to answer
+- Carrier codes to ring for longer, or to keep voicemail and carrier assistants from picking up, one tap away
 - Keep CallShield on the phone stops a force stop or an uninstall in one step
 
 **Activity and statistics**
 - Recent shows ring and talk time, why an unanswered call ended, and where any number is from with the carrier it started with
+- Call back in MAX, WhatsApp or Telegram from a number's page, Recent or the after-call screen
 - The Blocked log has filters and swipe with Undo, and a long-press lets you block, report or mark several calls not spam at once
 - Statistics: weekly and monthly charts, detection sources, the last 30 days, heatmaps and a US and Canada map
 - A home screen widget and app shortcuts, plus Quick Settings tiles for protection and for Expecting a call
@@ -224,11 +227,11 @@ Where things live:
 ## Testing
 
 ```bash
-./gradlew testDebugUnitTest   # 2812 tests
+./gradlew testDebugUnitTest   # 2964 tests
 ./gradlew verifyPipelineTests # Cloudflare Worker (node) + data-pipeline and translation checks (python)
 ```
 
-The suite is **2812 total JVM unit tests**, run with Robolectric wherever a screen, a service or the database is involved. The Validation workflow runs the Worker and pipeline suites on every push, and a weekly liveness run catches stale reports and sources ([details](data/README.md#checks-on-github)).
+The suite is **2964 total JVM unit tests**, run with Robolectric wherever a screen, a service or the database is involved. The Validation workflow runs the Worker and pipeline suites on every push, and a weekly liveness run catches stale reports and sources ([details](data/README.md#checks-on-github)).
 
 ## Translations
 
@@ -247,8 +250,8 @@ CallShield ships in English, Simplified Chinese, Brazilian Portuguese, Spanish a
 | Background | WorkManager 2.12.0 |
 | ML | Pure Kotlin gradient-boosted tree (20 features) |
 | Community API | Cloudflare Workers |
-| Tests | 2812 JVM unit tests (JUnit) |
-| Strings | 2095 string resources and 87 plural groups (translation-ready) |
+| Tests | 2964 JVM unit tests (JUnit) |
+| Strings | 2237 string resources and 89 plural groups (translation-ready) |
 | SDK | Min 29 (Android 10), target 36 |
 
 ## Credits

@@ -137,6 +137,8 @@ On the phone, go to Settings, Appearance, Language file.
   that file's text, so you can keep working on it.
 - Fill in the `translation` fields, then **Import file**. A summary says how many
   entries applied and lists the keys it skipped, with the reason.
+- **Import file** also takes a zip of Android resources: one `values-xx/strings.xml`,
+  with `plurals.xml` beside it if you have one. One language per zip.
 - **Export file** shares the installed file exactly as it was imported.
   **Remove** takes it out, and Undo puts it back for 30 seconds.
 
