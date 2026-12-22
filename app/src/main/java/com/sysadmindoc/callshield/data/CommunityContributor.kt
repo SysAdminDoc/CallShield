@@ -89,6 +89,9 @@ object CommunityContributor {
          * again once the switch is off.
          */
         OFFLINE_MODE,
+
+        /** On an Indian phone a report goes to the operator ([OperatorReporting]); nothing was sent or kept. */
+        OPERATOR_ROUTE,
         ;
 
         /** A failure that trying again later can fix. */
@@ -104,14 +107,20 @@ object CommunityContributor {
     )
 
     /**
-     * Report a number as spam.
+     * Report a number as spam. On an Indian phone this sends and keeps
+     * nothing: every surface that reports points at the operator instead.
      */
     suspend fun contribute(
         context: Context,
         number: String,
         type: String = "spam",
         smsIndicators: SmsContentAnalyzer.SmsReportIndicators? = null,
-    ): ContributeResult = submitter(context).submit(number, type, smsIndicators)
+    ): ContributeResult =
+        if (OperatorReporting.appliesTo(context)) {
+            operatorRouteResult()
+        } else {
+            submitter(context).submit(number, type, smsIndicators)
+        }
 
     /**
      * Report a false positive: this number is NOT spam. The merge files it as
@@ -182,6 +191,9 @@ object CommunityContributor {
 
     /** What a report gets while strict offline mode is on. */
     internal fun offlineResult() = ContributeResult(false, "Strict offline mode is on", ContributeOutcome.OFFLINE_MODE)
+
+    /** What a spam report gets on an Indian phone, where it isn't CallShield's to collect. */
+    internal fun operatorRouteResult() = ContributeResult(false, "Reports go to the operator here", ContributeOutcome.OPERATOR_ROUTE)
 
     /** How the app reads the Worker's answer to one report. */
     internal fun resultFor(

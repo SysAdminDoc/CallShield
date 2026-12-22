@@ -9,6 +9,7 @@ import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.CommunityContributor
 import com.sysadmindoc.callshield.data.EmergencyNumberFloor
 import com.sysadmindoc.callshield.data.FalsePositiveReport
+import com.sysadmindoc.callshield.data.OperatorReporting
 import com.sysadmindoc.callshield.data.SpamRepository
 import com.sysadmindoc.callshield.data.SpamSharer
 import com.sysadmindoc.callshield.data.repository.BlocklistRepository
@@ -57,6 +58,11 @@ internal class CommunityReportViewModelDelegate(
     private var reportRequests = SystemClock.elapsedRealtime()
     private var reportJob: Job? = null
 
+    private val _operatorReport = MutableStateFlow<MainViewModel.OperatorReport?>(null)
+
+    /** Set where Report has nothing to send ([OperatorReporting]); the root shows it as a sheet. */
+    val operatorReport: StateFlow<MainViewModel.OperatorReport?> = _operatorReport
+
     private val _notSpamOutcome = MutableStateFlow<MainViewModel.NotSpamOutcome?>(null)
     val notSpamOutcome: StateFlow<MainViewModel.NotSpamOutcome?> = _notSpamOutcome
     private var notSpamRequests = SystemClock.elapsedRealtime()
@@ -95,10 +101,28 @@ internal class CommunityReportViewModelDelegate(
                     } else {
                         null
                     }
+                if (OperatorReporting.appliesTo(appContext)) {
+                    showOperatorReport(listOfNotNull(blockUndo))
+                    return@launch
+                }
                 val result = CommunityContributor.contribute(appContext, repo.normalizeNumber(number), reportType)
                 _reportOutcome.value = MainViewModel.ReportOutcome(requestId, result.toStatusMessage(), blockUndo)
             }
         return requestId
+    }
+
+    fun showOperatorReport(blockUndos: List<BlocklistRepository.BlockUndo> = emptyList()) {
+        _operatorReport.value = MainViewModel.OperatorReport(blockUndos)
+    }
+
+    /** Takes back the blocks the open sheet names. The sheet stays, since the report is still theirs to make. */
+    fun undoOperatorReportBlock() {
+        val undos = _operatorReport.value?.blockUndos.orEmpty()
+        undoSelection(MainViewModel.SelectionOutcome(done = 0, blockUndos = undos))
+    }
+
+    fun dismissOperatorReport() {
+        _operatorReport.value = null
     }
 
     fun clearReportOutcome() {
@@ -204,10 +228,12 @@ internal class CommunityReportViewModelDelegate(
             var already = 0
             var failed = 0
             val blockedFromReport = appContext.getString(R.string.detail_blocked_from_report)
+            val toOperator = OperatorReporting.appliesTo(appContext)
             for (number in pickedNumbers(numbers, blocking = true)) {
                 val normalized = repo.normalizeNumber(number)
                 val blockedHere = repo.lookupForms(normalized).any { repo.observeNumber(it).first()?.isUserBlocked == true }
                 if (!blockedHere) blockPicked(number, "spam", blockedFromReport)?.let { undos += it }
+                if (toOperator) continue
                 val result = CommunityContributor.contribute(appContext, normalized, "spam")
                 when {
                     result.outcome == CommunityContributor.ContributeOutcome.ALREADY_SUBMITTED -> already++
@@ -215,7 +241,13 @@ internal class CommunityReportViewModelDelegate(
                     else -> failed++
                 }
             }
-            MainViewModel.SelectionOutcome(done = done, alreadyReported = already, failed = failed, blockUndos = undos)
+            if (toOperator) {
+                // The sheet says what happened and holds the Undo, so there's no snackbar to add.
+                showOperatorReport(undos)
+                MainViewModel.SelectionOutcome(done = 0)
+            } else {
+                MainViewModel.SelectionOutcome(done = done, alreadyReported = already, failed = failed, blockUndos = undos)
+            }
         }
 
     fun markPickedNotSpam(numbers: Collection<String>): MainViewModel.SelectionOutcome {
@@ -291,6 +323,10 @@ internal class CommunityReportViewModelDelegate(
 
                 CommunityContributor.ContributeOutcome.OFFLINE_MODE -> {
                     appContext.getString(R.string.contribute_offline_mode)
+                }
+
+                CommunityContributor.ContributeOutcome.OPERATOR_ROUTE -> {
+                    appContext.getString(R.string.operator_report_not_sent)
                 }
             }
         return StatusMessage(text, success)

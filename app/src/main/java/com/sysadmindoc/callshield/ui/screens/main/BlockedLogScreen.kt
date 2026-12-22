@@ -77,6 +77,7 @@ import com.sysadmindoc.callshield.ui.isStaleFor
 import com.sysadmindoc.callshield.ui.rememberBlockButtons
 import com.sysadmindoc.callshield.ui.rememberHomeRegion
 import com.sysadmindoc.callshield.ui.rememberNumberPlaceLine
+import com.sysadmindoc.callshield.ui.rememberReportsToOperator
 import com.sysadmindoc.callshield.ui.rememberTemporaryDecisionDurations
 import com.sysadmindoc.callshield.ui.singleChoiceChip
 import com.sysadmindoc.callshield.ui.theme.*
@@ -226,7 +227,7 @@ fun BlockedLogScreen(
                     onAction = ::applyToPicked,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
                     blockButtons = blockButtons,
-                    online = !strictOffline,
+                    online = !strictOffline || rememberReportsToOperator(),
                 )
             }
         },

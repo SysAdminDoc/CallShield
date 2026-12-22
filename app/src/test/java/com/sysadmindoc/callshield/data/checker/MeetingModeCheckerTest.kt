@@ -131,12 +131,13 @@ class MeetingModeCheckerTest {
     }
 
     @Test
-    fun `meeting mode is the last checker in the production call chain`() {
+    fun `meeting mode is the last checker that can stop a call`() {
         IsolatedRepositoryFixture(context).use { fixture ->
             val entries = runBlocking { fixture.repository.traceRules("+12125550123") }.entries
 
-            assertEquals(MeetingModeChecker.MATCH_SOURCE, entries.last().checkerName)
-            assertTrue(entries.dropLast(1).all { it.priority > CheckerPriority.MEETING_MODE })
+            // Only the allow for a protected series comes after it, so meeting mode silences those too.
+            assertEquals(listOf(MeetingModeChecker.MATCH_SOURCE, "regulatory_allow"), entries.takeLast(2).map { it.checkerName })
+            assertTrue(entries.dropLast(2).all { it.priority > CheckerPriority.MEETING_MODE })
         }
     }
 }

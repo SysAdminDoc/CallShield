@@ -9,6 +9,7 @@ import android.widget.Toast
 import com.sysadmindoc.callshield.CallShieldApp
 import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.CommunityContributor
+import com.sysadmindoc.callshield.data.OperatorReporting
 import com.sysadmindoc.callshield.data.SmsContentAnalyzer
 import com.sysadmindoc.callshield.data.SpamRepository
 import com.sysadmindoc.callshield.domain.model.BlockReasonCode
@@ -73,7 +74,13 @@ class SpamActionReceiver : BroadcastReceiver() {
                         notificationManager.cancel(notifId)
                     }
                     suspend {
-                        CommunityContributor.contribute(appContext, repo.normalizeNumber(number), reportType, smsIndicators)
+                        val result = CommunityContributor.contribute(appContext, repo.normalizeNumber(number), reportType, smsIndicators)
+                        // An alert posted before the phone had an Indian SIM. Newer ones open the report sheet.
+                        if (result.outcome == CommunityContributor.ContributeOutcome.OPERATOR_ROUTE) {
+                            withContext(Dispatchers.Main) {
+                                Toast.makeText(appContext, appContext.getString(R.string.operator_report_not_sent), Toast.LENGTH_LONG).show()
+                            }
+                        }
                     }
                 }
 
@@ -184,7 +191,11 @@ class SpamActionReceiver : BroadcastReceiver() {
         ): suspend () -> Unit {
             val notificationManager = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             notificationManager.cancel(NotificationHelper.feedbackNotificationId(number))
-            Toast.makeText(appContext, appContext.getString(R.string.feedback_blocked), Toast.LENGTH_SHORT).show()
+            if (OperatorReporting.appliesTo(appContext)) {
+                Toast.makeText(appContext, appContext.getString(R.string.feedback_blocked_operator), Toast.LENGTH_LONG).show()
+            } else {
+                Toast.makeText(appContext, appContext.getString(R.string.feedback_blocked), Toast.LENGTH_SHORT).show()
+            }
             val repo = SpamRepository.getInstance(appContext)
             return {
                 if (repo.blockNumber(number, "spam", appContext.getString(R.string.desc_blocked_from_after_call_feedback))) {

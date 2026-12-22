@@ -70,6 +70,7 @@ import com.sysadmindoc.callshield.ui.rememberBlockButtons
 import com.sysadmindoc.callshield.ui.rememberHomeRegion
 import com.sysadmindoc.callshield.ui.rememberMessengerCallOptions
 import com.sysadmindoc.callshield.ui.rememberNumberPlaceLine
+import com.sysadmindoc.callshield.ui.rememberReportsToOperator
 import com.sysadmindoc.callshield.ui.rememberTemporaryDecisionDurations
 import com.sysadmindoc.callshield.ui.singleChoiceChip
 import com.sysadmindoc.callshield.ui.startMessengerCall
@@ -568,7 +569,7 @@ fun RecentCallsScreen(
                 onAction = ::applyToPicked,
                 modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
                 blockButtons = blockButtons,
-                online = !strictOffline,
+                online = !strictOffline || rememberReportsToOperator(),
             )
         }
         SnackbarHost(snackbarHost, modifier = Modifier.align(Alignment.BottomCenter))

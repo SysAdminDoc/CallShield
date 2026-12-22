@@ -172,11 +172,20 @@ object BlockReasoning {
                 }
 
                 BlockReasonCode.REGULATORY_ALLOW -> {
-                    reasoning(
-                        s(R.string.reasoning_regulatory_allow_headline),
-                        s(R.string.reasoning_regulatory_allow_detail),
-                        s(R.string.reasoning_still_win_protected_series),
-                    )
+                    if (namedRange(description) == RegulatoryPrefix.INDIA_140) {
+                        reasoning(
+                            s(R.string.reasoning_india_140_headline),
+                            s(R.string.reasoning_india_140_detail),
+                            s(R.string.reasoning_still_win_protected_series),
+                            s(R.string.reasoning_india_140_switch, s(R.string.reg_prefix_india_140)),
+                        )
+                    } else {
+                        reasoning(
+                            s(R.string.reasoning_regulatory_allow_headline),
+                            s(R.string.reasoning_regulatory_allow_detail),
+                            s(R.string.reasoning_still_win_protected_series),
+                        )
+                    }
                 }
 
                 BlockReasonCode.RECENTLY_DIALED -> {
@@ -548,11 +557,10 @@ object BlockReasoning {
          * 32 is the system language when the app has a language of its own,
          * and a logged row keeps the language it was written in.
          */
-        private fun rangeName(description: String): String =
-            RegulatoryPrefix.entries
-                .firstOrNull { range -> shippedContexts.any { it.getString(range.descriptionRes) == description } }
-                ?.let { s(it.descriptionRes) }
-                ?: description
+        private fun rangeName(description: String): String = namedRange(description)?.let { s(it.descriptionRes) } ?: description
+
+        /** The range [description] names, in whichever language the app ships. */
+        private fun namedRange(description: String): RegulatoryPrefix? = RegulatoryPrefix.entries.firstOrNull { range -> shippedContexts.any { it.getString(range.descriptionRes) == description } }
 
         /** A context for each language the app ships, from res/xml/locales_config.xml. */
         private val shippedContexts: List<Context> by lazy {

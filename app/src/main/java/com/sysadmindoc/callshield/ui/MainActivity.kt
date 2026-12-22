@@ -53,6 +53,7 @@ import androidx.paging.compose.itemKey
 import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.i18n.LanguageFileResourcesSlot
 import com.sysadmindoc.callshield.i18n.LanguageFiles
+import com.sysadmindoc.callshield.service.NotificationHelper
 import com.sysadmindoc.callshield.service.ProtectionHealthWorker
 import com.sysadmindoc.callshield.ui.screens.activity.ActivityScreen
 import com.sysadmindoc.callshield.ui.screens.details.NumberDetailScreen
@@ -71,6 +72,8 @@ data class LaunchRequest(
     val id: Int,
     val deepLinkNumber: String? = null,
     val shortcutAction: String? = null,
+    /** Show how to report to the operator, which an Indian phone's Report button on an alert asks for. */
+    val operatorReport: Boolean = false,
 )
 
 @AndroidEntryPoint
@@ -104,6 +107,7 @@ class MainActivity : AppCompatActivity() {
         // not re-run a scan, re-open a closed detail screen, or yank the
         // user's tab back to the shortcut target.
         launchRequest = launchRequestFor(intent, savedInstanceState)
+        dismissReportedAlert(launchRequest, intent)
         consumeLaunchIntent()
 
         setContent { CallShieldRoot(launchRequest = launchRequest) }
@@ -118,7 +122,21 @@ class MainActivity : AppCompatActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         launchRequest = intent.toLaunchRequest(nextId = launchRequest.id + 1)
+        dismissReportedAlert(launchRequest, intent)
         consumeLaunchIntent()
+    }
+
+    /**
+     * An alert's action button doesn't close the alert, and only a number's own
+     * page does that later, so a text from a lettered sender, which has no page,
+     * would keep its alert after Report.
+     */
+    private fun dismissReportedAlert(
+        request: LaunchRequest,
+        intent: Intent,
+    ) {
+        if (!request.operatorReport) return
+        intent.getStringExtra("open_number")?.let { NotificationHelper.cancelBlockedNotificationForNumber(this, it) }
     }
 
     /**
@@ -159,6 +177,7 @@ fun CallShieldRoot(
     val initialTab = launchTab(launchRequest.shortcutAction)
     LaunchedEffect(launchRequest.id) {
         launchRequest.deepLinkNumber?.let { viewModel.openNumberDetail(it) }
+        if (launchRequest.operatorReport) viewModel.showOperatorReport()
         when (launchRequest.shortcutAction) {
             "com.sysadmindoc.callshield.SCAN" -> viewModel.scanCallLog()
 
@@ -176,8 +195,17 @@ fun CallShieldRoot(
     // Holding both branches in a SaveableStateHolder preserves each subtree's
     // saveable state across the switch (the same mechanism the tab row uses).
     val rootStateHolder = rememberSaveableStateHolder()
+    val operatorReport by viewModel.operatorReport.collectAsStateWithLifecycle()
 
     CallShieldTheme(themeMode = appTheme) {
+        // Report on an Indian phone, from whichever screen or alert asked.
+        operatorReport?.let { report ->
+            OperatorReportSheet(
+                blocked = report.blockUndos.isNotEmpty(),
+                onUndo = viewModel::undoOperatorReportBlock,
+                onDismiss = viewModel::dismissOperatorReport,
+            )
+        }
         when {
             onboardingDone == null -> {
                 // First DataStore emission not yet resolved — neutral surface,
@@ -1078,8 +1106,12 @@ internal fun Intent?.toLaunchRequest(nextId: Int): LaunchRequest {
         // selected tab to the "shortcut target" (Home), defeating the tab's
         // rememberSaveable.
         shortcutAction = action?.takeIf { it in KNOWN_SHORTCUT_ACTIONS },
+        operatorReport = getBooleanExtra(EXTRA_OPERATOR_REPORT, false),
     )
 }
+
+/** On an alert's Report button in India, next to the number's own extra. */
+internal const val EXTRA_OPERATOR_REPORT = "operator_report"
 
 /** Opens Activity on its Blocked tab. The blocked-summary notification sends it. */
 internal const val ACTION_OPEN_BLOCKED_LOG = "com.sysadmindoc.callshield.BLOCKED_LOG"

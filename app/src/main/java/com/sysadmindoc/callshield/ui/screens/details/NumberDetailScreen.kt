@@ -59,6 +59,7 @@ import com.sysadmindoc.callshield.ui.rememberHomeRegion
 import com.sysadmindoc.callshield.ui.rememberMessengerCallOptions
 import com.sysadmindoc.callshield.ui.rememberNumberPlace
 import com.sysadmindoc.callshield.ui.rememberPredictiveBack
+import com.sysadmindoc.callshield.ui.rememberReportsToOperator
 import com.sysadmindoc.callshield.ui.screens.lookup.SpamScoreGauge
 import com.sysadmindoc.callshield.ui.screens.lookup.detectionIcon
 import com.sysadmindoc.callshield.ui.screens.main.TrustedPhotoAvatar
@@ -153,8 +154,14 @@ fun NumberDetailScreen(
     val reportIssueUrl = reportIssueUrl(context.resources, number, numberCalls.size)
     val myReports by viewModel.communityReports.collectAsStateWithLifecycle()
     val lastReport = remember(myReports, forms) { CommunityReportHistory.lastSpamReport(myReports, forms) }
+    val reportsToOperator = rememberReportsToOperator()
     val reportNote =
         when {
+            // Both notes are about CallShield's own reports, which India doesn't send.
+            reportsToOperator -> {
+                null
+            }
+
             isListedInSharedDatabase(dbEntry, System.currentTimeMillis()) -> {
                 stringResource(R.string.detail_report_note_listed)
             }
@@ -434,6 +441,7 @@ fun NumberDetailScreen(
                         },
                         onReportOnGitHub = { context.launchViewUrlSafely(reportIssueUrl) },
                         online = !strictOffline,
+                        reportsToOperator = reportsToOperator,
                         messengers = messengers,
                         preferredMessenger = messengerDefaults[messengerKey],
                         onMessengerCall = { option -> context.startMessengerCall(coroutineScope, option.app, option.label, number) },
@@ -976,6 +984,9 @@ internal fun NumberReportActions(
     onReportOnGitHub: () -> Unit,
     // False in strict offline mode: both reports go over the network, so they're hidden (#62).
     online: Boolean = true,
+    // In India Report opens a sheet about the operator instead of sending, so it needs no
+    // network, and the public GitHub report goes away (OperatorReporting).
+    reportsToOperator: Boolean = false,
     messengers: List<MessengerCallOption> = emptyList(),
     preferredMessenger: String? = null,
     onMessengerCall: (MessengerCallOption) -> Unit = {},
@@ -994,7 +1005,7 @@ internal fun NumberReportActions(
         )
     }
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (online) {
+        if (online || reportsToOperator) {
             PremiumActionButton(
                 label = stringResource(R.string.detail_report),
                 icon = Icons.Default.Flag,
@@ -1023,7 +1034,7 @@ internal fun NumberReportActions(
         }
         MessengerDefaultChooser(messengers, preferredMessenger, onChooseDefault)
     }
-    if (online) {
+    if (online && !reportsToOperator) {
         TextButton(onClick = onReportOnGitHub) {
             Text(stringResource(R.string.detail_report_github), style = MaterialTheme.typography.labelMedium, color = CatSubtext)
         }

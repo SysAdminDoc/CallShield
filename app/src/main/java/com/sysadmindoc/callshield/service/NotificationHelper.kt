@@ -18,6 +18,7 @@ import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.AppUpdateRelease
 import com.sysadmindoc.callshield.data.CallTimeLimitPolicy
 import com.sysadmindoc.callshield.data.CategoryCallPolicy
+import com.sysadmindoc.callshield.data.OperatorReporting
 import com.sysadmindoc.callshield.data.OutgoingCallGuard
 import com.sysadmindoc.callshield.data.PhoneFormatter
 import com.sysadmindoc.callshield.data.PhoneIdentityCanonicalizer
@@ -31,6 +32,7 @@ import com.sysadmindoc.callshield.permissions.CallShieldPermissions
 import com.sysadmindoc.callshield.ui.ACTION_OPEN_BLOCKED_LOG
 import com.sysadmindoc.callshield.ui.CallAnywayActivity
 import com.sysadmindoc.callshield.ui.CallInsteadActivity
+import com.sysadmindoc.callshield.ui.EXTRA_OPERATOR_REPORT
 import com.sysadmindoc.callshield.ui.MainActivity
 import com.sysadmindoc.callshield.util.SettingsPages
 import com.sysadmindoc.callshield.util.filterAsciiDigits
@@ -768,18 +770,33 @@ object NotificationHelper {
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
 
+        // In India a report goes to the person's operator, so Report opens the
+        // number's page with the sheet that says how, and sends nothing.
         val reportIntent =
-            PendingIntent.getBroadcast(
-                context,
-                stableId(number, if (isCall) 20 else 21),
-                Intent(context, SpamActionReceiver::class.java).apply {
-                    action = ACTION_REPORT
-                    putExtra(EXTRA_NUMBER, number)
-                    putExtra(EXTRA_NOTIF_ID, nid)
-                    putReportExtras(isCall, smsIndicators)
-                },
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-            )
+            if (OperatorReporting.appliesTo(context)) {
+                PendingIntent.getActivity(
+                    context,
+                    stableId(number, if (isCall) 22 else 23),
+                    Intent(context, MainActivity::class.java).apply {
+                        putExtra("open_number", number)
+                        putExtra(EXTRA_OPERATOR_REPORT, true)
+                        flags = Intent.FLAG_ACTIVITY_SINGLE_TOP
+                    },
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                )
+            } else {
+                PendingIntent.getBroadcast(
+                    context,
+                    stableId(number, if (isCall) 20 else 21),
+                    Intent(context, SpamActionReceiver::class.java).apply {
+                        action = ACTION_REPORT
+                        putExtra(EXTRA_NUMBER, number)
+                        putExtra(EXTRA_NOTIF_ID, nid)
+                        putReportExtras(isCall, smsIndicators)
+                    },
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                )
+            }
 
         val builder =
             NotificationCompat

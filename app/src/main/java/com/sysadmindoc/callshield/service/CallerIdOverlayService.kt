@@ -25,6 +25,7 @@ import com.sysadmindoc.callshield.CallShieldApp
 import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.CallerCountry
 import com.sysadmindoc.callshield.data.OfficialLines
+import com.sysadmindoc.callshield.data.OperatorReporting
 import com.sysadmindoc.callshield.data.OutgoingRiskWarning
 import com.sysadmindoc.callshield.data.PhoneFormatter
 import com.sysadmindoc.callshield.data.PhoneIdentityCanonicalizer
@@ -1577,7 +1578,9 @@ class CallerIdOverlayService : Service() {
             blockedStrip = this
             addView(
                 TextView(context).apply {
-                    text = context.getString(R.string.overlay_blocked_status)
+                    // In India Block sends no report, so the strip says where one goes.
+                    val status = if (OperatorReporting.appliesTo(context)) R.string.overlay_blocked_operator else R.string.overlay_blocked_status
+                    text = context.getString(status)
                     setTextColor(palette.error)
                     textSize = OVERLAY_TEXT_SP
                     layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)

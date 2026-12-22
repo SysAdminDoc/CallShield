@@ -649,6 +649,7 @@
     <string name="overlay_action_block">Bloquear</string>
     <string name="overlay_action_dismiss">Descartar</string>
     <string name="overlay_blocked_status">Bloqueado</string>
+    <string name="overlay_blocked_operator">Bloqueado. Repórtalo al 1909.</string>
     <string name="overlay_block_undone">Bloqueo deshecho</string>
     <string name="overlay_action_sit_tone">Reproducir tono SIT</string>
     <string name="overlay_source_flagged">Marcado</string>
@@ -2116,6 +2117,7 @@
     <string name="feedback_spam">Spam</string>
     <string name="feedback_not_spam">No es spam</string>
     <string name="feedback_blocked">Número bloqueado y reportado</string>
+    <string name="feedback_blocked_operator">Bloqueado. Para reportarlo, usa la app DND de TRAI o el 1909.</string>
     <string name="feedback_whitelisted">Número marcado como seguro</string>
     <string name="notification_action_failed">No funcionó. Hazlo desde la app.</string>
     <string name="export_share_failed">Error al exportar. ¿Sin espacio?</string>
@@ -2314,7 +2316,7 @@
     <string name="reg_prefix_spain_400">Bloquear telemarketing 400 de España</string>
     <string name="reg_prefix_spain_400_desc">España exige que las llamadas comerciales salgan de un número 400 desde el 17 de octubre de 2026.</string>
     <string name="reg_prefix_india_140">Bloquear promocionales 140 de India</string>
-    <string name="reg_prefix_india_140_desc">India reserva la serie 140 para llamadas promocionales y de telemarketing (TRAI).</string>
+    <string name="reg_prefix_india_140_desc">India reserva la serie 140 para llamadas promocionales y de telemarketing. En India, CallShield no las bloquea por su cuenta, porque el regulador (TRAI) deja esa decisión en tus manos. Activa esto si quieres bloquearlas.</string>
     <string name="reg_prefix_brazil_0303">Bloquear telemarketing 0303 de Brasil</string>
     <string name="reg_prefix_brazil_0303_desc">En Brasil, muchas llamadas de telemarketing usan el código 0303 que asigna ANATEL. Activado de forma predeterminada con una SIM de Brasil.</string>
     <string name="reg_prefix_italy_0844">Bloquear telemarketing 0844 de Italia</string>
@@ -2415,7 +2417,10 @@
     <string name="reasoning_temporary_allow_headline">Permitiste este número por un tiempo.</string>
     <string name="reasoning_temporary_allow_detail">Suena hasta que termine el permiso temporal.</string>
     <string name="reasoning_regulatory_allow_headline">Este número está en una serie que protege el regulador.</string>
-    <string name="reasoning_regulatory_allow_detail">Está reservada para llamadas de servicio y de gobierno, así que suena sin pasar por la base de datos de spam, la heurística, las horas de silencio ni las reglas de región.</string>
+    <string name="reasoning_regulatory_allow_detail">Está reservada para llamadas de servicio y de gobierno, así que suena sin que la detengan la base de datos de spam, la lista de prefijos descargada, la heurística, la detección de campañas, los patrones de nombre ni las reglas de región.</string>
+    <string name="reasoning_india_140_headline">Este número está en la serie 140 de telemarketing de India.</string>
+    <string name="reasoning_india_140_detail">En India, el regulador (TRAI) no permite que las apps de llamadas las bloqueen por su cuenta, así que suena sin que la detengan la base de datos de spam, la heurística ni ninguna otra comprobación automática.</string>
+    <string name="reasoning_india_140_switch">Para detener estas llamadas, activa \"%1$s\" en Ajustes.</string>
     <string name="reasoning_recently_dialed_headline">Llamaste a este número hace poco, así que la devolución de llamada sonó.</string>
     <string name="reasoning_recently_dialed_detail">Cualquier número al que llamaste en las últimas 24 horas pasa las reglas de región, las horas de silencio y la heurística de spam.</string>
     <string name="reasoning_emergency_callback_headline">El margen para devoluciones de llamada de emergencia está activo.</string>
@@ -2435,7 +2440,7 @@
     <string name="reasoning_expecting_call_headline">Esperabas una llamada</string>
     <string name="reasoning_expecting_call_detail">Las llamadas desconocidas suenan hasta que termine el periodo que configuraste.</string>
     <string name="reasoning_still_win_expecting_call">Tus números bloqueados, reglas de comodín y una verificación fallida del identificador de llamadas siguen bloqueando.</string>
-    <string name="reasoning_still_win_protected_series">El modo Solo contactos, una verificación fallida de la operadora, tu lista de bloqueados, las reglas de comodín y de rango, los números que bloqueaste en Android y la lista de prefijos descargada siguen ganando.</string>
+    <string name="reasoning_still_win_protected_series">El modo Solo contactos, una verificación fallida de la operadora, tu lista de bloqueados, las reglas de comodín y de rango, los números que bloqueaste en Android, las horas de silencio y el modo reunión siguen ganando.</string>
     <string name="reasoning_still_win_trust_signals">El modo Solo contactos, una verificación fallida de la operadora, tu lista de bloqueados, las reglas de comodín y de rango, los números que bloqueaste en Android, la lista de prefijos descargada, los rangos de telemarketing que bloqueas, la expansión de prefijos de la base de datos y la base de datos de spam siguen ganando.</string>
     <string name="reasoning_user_blocklist_headline">Bloqueaste este número.</string>
     <string name="reasoning_user_blocklist_detail">Está en tu lista personal de bloqueados.</string>
@@ -2590,6 +2595,11 @@
     <string name="settings_strict_offline">Modo sin conexión estricto</string>
     <string name="settings_strict_offline_desc">Pausa todo lo que usa internet: la sincronización, la búsqueda de actualizaciones, las consultas en tiempo real y los reportes a la comunidad. La protección sigue usando los datos que ya están en este teléfono</string>
     <string name="contribute_offline_mode">El modo sin conexión está activado, así que este reporte no se envió ni se guardó. Desactívalo en Ajustes y vuelve a reportar.</string>
+    <string name="operator_report_title">Repórtalo a tu operadora</string>
+    <string name="operator_report_blocked">Bloqueado en este teléfono.</string>
+    <string name="operator_report_body">En India, los reportes de spam van a tu operadora por la app DND de TRAI, o llamando o enviando un SMS al 1909. CallShield no envía este reporte a ningún lado.</string>
+    <string name="operator_report_open_app">Abrir la app DND de TRAI</string>
+    <string name="operator_report_not_sent">No se envió. En India, repórtalo en la app DND de TRAI o al 1909.</string>
     <string name="sync_strict_offline">El modo sin conexión está activado, así que no se descargó nada. La protección sigue usando los datos de este teléfono.</string>
     <string name="strict_offline_lists">El modo sin conexión está activado, así que ahora no se pueden descargar listas.</string>
     <string name="remote_lookup_status_offline_mode">Modo sin conexión activado</string>

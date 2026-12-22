@@ -11,6 +11,10 @@ import com.sysadmindoc.callshield.R
  * code the regulator set aside for telemarketing (Brazil's 0303, Italy's
  * 0844). A person can still turn either off.
  *
+ * India is a case of its own: TRAI bars call apps from blocking or flagging
+ * 140, 1600 and 1601 calls by themselves (its section 34A direction), while a
+ * person may still block what they like. [ringsPastAutomatic] is that rule.
+ *
  * Matched in E.164 form and in the national form a caller ID keeps when
  * Android can't put it in E.164, which happens for a range newer than the
  * phone's numbering data (Spain's 400 range dates from 2026, and
@@ -57,6 +61,7 @@ enum class RegulatoryPrefix(
         descriptionRes = R.string.reg_prefix_india_140_match,
         titleRes = R.string.reg_prefix_india_140,
         summaryRes = R.string.reg_prefix_india_140_desc,
+        // Never on by itself: blocking 140 has to be the person's own choice.
     ),
     BRAZIL_0303(
         key = SpamRepository.KEY_REG_BRAZIL_0303,
@@ -138,16 +143,21 @@ enum class RegulatoryPrefix(
     fun matches(
         number: String,
         homeRegionIso: () -> String?,
-    ): Boolean =
-        number.startsWith(e164Prefix) ||
+    ): Boolean {
+        // Indian networks also deliver the national form with the trunk 0 in front.
+        val national = if (regionIso == INDIA) number.removePrefix("0") else number
+        return number.startsWith(e164Prefix) ||
             (
                 !number.startsWith("+") &&
-                    number.length == nationalLength &&
-                    number.startsWith(nationalPrefix) &&
+                    national.length == nationalLength &&
+                    national.startsWith(nationalPrefix) &&
                     homeRegionIso() == regionIso
             )
+    }
 
     companion object {
+        private const val INDIA = "IN"
+
         /** The enabled range of the given kind that [number] falls in, if any. */
         fun enabledMatch(
             prefs: Preferences,
@@ -158,5 +168,20 @@ enum class RegulatoryPrefix(
             entries.firstOrNull {
                 it.allows == allows && it.isOn(prefs, homeRegionIso) && it.matches(number, homeRegionIso)
             }
+
+        /**
+         * The series [number] is in when nothing automatic may stop it: a
+         * protected series that's on, or for a call on an Indian phone, 140.
+         * The 140 switch doesn't change that. It adds the person's own block,
+         * which comes first in the checker order.
+         */
+        fun ringsPastAutomatic(
+            prefs: Preferences,
+            number: String,
+            isCall: Boolean,
+            homeRegionIso: () -> String?,
+        ): RegulatoryPrefix? =
+            enabledMatch(prefs, number, allows = true, homeRegionIso)
+                ?: INDIA_140.takeIf { isCall && homeRegionIso() == it.regionIso && it.matches(number, homeRegionIso) }
     }
 }

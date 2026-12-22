@@ -844,6 +844,11 @@ class MainViewModel
             val blockUndo: BlocklistRepository.BlockUndo?,
         )
 
+        /** Report spam on an Indian phone: nothing was sent, and these blocks landed on this phone. */
+        data class OperatorReport(
+            val blockUndos: List<BlocklistRepository.BlockUndo> = emptyList(),
+        )
+
         data class NotSpamOutcome(
             val requestId: Long,
             val result: CommunityContributor.ContributeResult,
@@ -871,6 +876,14 @@ class MainViewModel
             type: String,
             blockHere: Boolean,
         ): Long? = communityDelegate.reportSpam(number, type, blockHere)
+
+        val operatorReport: StateFlow<OperatorReport?> get() = communityDelegate.operatorReport
+
+        fun showOperatorReport() = communityDelegate.showOperatorReport()
+
+        fun undoOperatorReportBlock() = communityDelegate.undoOperatorReportBlock()
+
+        fun dismissOperatorReport() = communityDelegate.dismissOperatorReport()
 
         fun clearReportOutcome() = communityDelegate.clearReportOutcome()
 

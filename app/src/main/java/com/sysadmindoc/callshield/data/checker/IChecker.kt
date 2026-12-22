@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import androidx.datastore.preferences.core.Preferences
 import com.sysadmindoc.callshield.data.NumberingPlan
+import com.sysadmindoc.callshield.data.RegulatoryPrefix
 import com.sysadmindoc.callshield.data.SenderProvenance
 import com.sysadmindoc.callshield.data.SpamRepository
 import com.sysadmindoc.callshield.data.repository.SpamRepositoryImpl
@@ -51,6 +52,14 @@ interface IChecker {
      * persisted in the blocked-call log.
      */
     val name: String
+
+    /**
+     * True for a layer that judges a caller by itself, from downloaded data,
+     * a score, a pattern or a region. The pipeline skips those for a number
+     * whose series has to ring past them ([CheckContext.ringsPastAutomatic]).
+     * A block the person chose, quiet hours and contacts-only mode aren't.
+     */
+    val isAutomatic: Boolean get() = false
 
     /**
      * Optional gate — returning `false` causes the pipeline to skip this
@@ -154,6 +163,11 @@ data class CheckContext(
 ) {
     /** Shared plan classification for NANP-only checkers in this evaluation. */
     val numberingPlan: NumberingPlan = NumberingPlan.from(number, homeRegionIso)
+
+    /** The number is in a series no automatic layer may stop ([RegulatoryPrefix.ringsPastAutomatic]). */
+    val ringsPastAutomatic: Boolean by lazy {
+        RegulatoryPrefix.ringsPastAutomatic(prefs, number, isCall = smsBody == null) { homeRegionIso } != null
+    }
 
     /**
      * Set by [HeuristicChecker] when a live call scores too low to block. A
@@ -304,7 +318,6 @@ object CheckerPriority {
     const val PREFIX_MATCH = 5_320 // downloaded prefix reputation rows (country/NPA ranges)
     const val REGULATORY_PREFIX = 5_310 // opt-in country telemarketing prefix blocks
     const val STIR_SHAKEN_TRUSTED = 5_300
-    const val REGULATORY_ALLOW = 5_250 // protected series (India 1600 and 1601)
     const val GITHUB_DATABASE = 5_200 // downloaded exact reputation rows
     const val DB_PREFIX_EXPANSION = 5_150 // auto-block last-2-digit siblings of DB entries
     const val RECENTLY_DIALED = 5_000 // user just called this number
@@ -327,9 +340,15 @@ object CheckerPriority {
 
     // ── Last word for calls that would otherwise ring ────────────────
     // Meeting mode silences (never rejects) a non-contact call during a
-    // meeting. Below every allow and every spam layer: spam keeps its real
-    // verdict and a trusted caller is never held back.
+    // meeting. Below every trusted caller's allow and every spam layer: spam
+    // keeps its real verdict and a trusted caller is never held back.
     const val MEETING_MODE = 1_500
+
+    // Names a protected series (India 1600, 1601 and 140) once nothing the
+    // person chose has stopped the call. It can sit this low because the
+    // pipeline skips every automatic layer for such a number, so only their
+    // own rules, quiet hours, contacts-only and meeting mode come before it.
+    const val REGULATORY_ALLOW = 1_400
 
     // ── SMS-only extension chain ─────────────────────────────────────
     // These run in a separate pipeline (`smsExtensions`) after the shared
@@ -385,6 +404,7 @@ object CheckerPipeline {
                         ),
                 )
             }
+            if (checker.isAutomatic && ctx.ringsPastAutomatic) continue
             val enabled =
                 try {
                     checker.isEnabled(ctx)
@@ -442,6 +462,10 @@ object CheckerPipeline {
                 }
             if (!enabled) {
                 entries.add(PipelineTraceEntry(checker.name, checker.priority, PipelineTraceVerdict.DISABLED))
+                continue
+            }
+            if (checker.isAutomatic && ctx.ringsPastAutomatic) {
+                entries.add(PipelineTraceEntry(checker.name, checker.priority, PipelineTraceVerdict.PASS))
                 continue
             }
             var failed = false

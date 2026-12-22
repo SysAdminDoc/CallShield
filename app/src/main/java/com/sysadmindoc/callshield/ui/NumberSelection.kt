@@ -174,6 +174,7 @@ internal fun NumberSelectionBar(
     modifier: Modifier = Modifier,
     blockButtons: BlockButtons = BlockButtons.Shown,
     // False in strict offline mode, which hides Report: it goes over the network (#62).
+    // An Indian phone's Report sends nothing (OperatorReporting), so callers pass true there.
     online: Boolean = true,
 ) {
     Surface(

@@ -89,12 +89,20 @@ class BlockReasoningTest {
 
     @Test
     fun `regulatory allow explanation names what it overrides and what still wins`() {
-        // REGULATORY_ALLOW (5250) sits above quiet hours and region rules but
-        // below the blocklist, wildcard, range and Android block-list layers.
+        // Every automatic layer is skipped for these numbers, and whatever
+        // the person chose comes before the allow.
         val r = BlockReasoning.explain(context, "regulatory_allow", "", 100)
         assertTrue(r.headline.contains("regulator protects"))
-        assertTrue(r.bullets.any { it.contains("quiet hours and region rules") })
-        assertTrue(r.bullets.any { it.contains("downloaded prefix list still win") })
+        assertTrue(r.bullets.any { it.contains("past the spam database") && it.contains("region rules") })
+        assertTrue(r.bullets.any { it.contains("quiet hours and meeting mode still win") })
+    }
+
+    @Test
+    fun `a 140 call on an Indian phone says why it rang and how to stop the series`() {
+        val r = BlockReasoning.explain(context, "regulatory_allow", context.getString(R.string.reg_prefix_india_140_match), 100)
+        assertEquals(context.getString(R.string.reasoning_india_140_headline), r.headline)
+        assertTrue(r.bullets.any { it.contains(context.getString(R.string.reg_prefix_india_140)) })
+        assertTrue(r.bullets.any { it.contains("your blocklist") })
     }
 
     @Test
@@ -103,7 +111,6 @@ class BlockReasoningTest {
             mapOf(
                 BlockReasonCode.TEMPORARY_ALLOW to CheckerPriority.TEMPORARY_ALLOW,
                 BlockReasonCode.STIR_SHAKEN_TRUSTED to CheckerPriority.STIR_SHAKEN_TRUSTED,
-                BlockReasonCode.REGULATORY_ALLOW to CheckerPriority.REGULATORY_ALLOW,
                 BlockReasonCode.RECENTLY_DIALED to CheckerPriority.RECENTLY_DIALED,
                 BlockReasonCode.EMERGENCY_CALLBACK to CheckerPriority.EMERGENCY_CALLBACK,
                 BlockReasonCode.ANSWERED_CALLER to CheckerPriority.ANSWERED_CALLER,

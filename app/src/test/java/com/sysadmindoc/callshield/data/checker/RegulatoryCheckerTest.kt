@@ -353,21 +353,54 @@ class RegulatoryCheckerTest {
         }
 
     @Test
-    fun `regulatory allow sits above database and heuristic blocks`() {
-        val allow = RegulatoryAllowChecker()
-        assertTrue(allow.priority > CheckerPriority.GITHUB_DATABASE)
-        assertTrue(allow.priority > CheckerPriority.HEURISTIC)
+    fun `everything the person chose comes before the protected series`() {
+        val theirs =
+            listOf(
+                CheckerPriority.CONTACTS_ONLY,
+                CheckerPriority.USER_BLOCKLIST,
+                CheckerPriority.SYSTEM_BLOCK_LIST,
+                CheckerPriority.WILDCARD_RULE,
+                CheckerPriority.HASH_WILDCARD_RULE,
+                CheckerPriority.REGULATORY_PREFIX,
+                CheckerPriority.TIME_BLOCK,
+                CheckerPriority.MEETING_MODE,
+            )
+        assertTrue(theirs.all { it > CheckerPriority.REGULATORY_ALLOW })
     }
 
     @Test
-    fun `the protected series outranks quiet hours and region rules but not explicit blocks`() {
-        assertTrue(CheckerPriority.REGULATORY_ALLOW > CheckerPriority.TIME_BLOCK)
-        assertTrue(CheckerPriority.REGULATORY_ALLOW > CheckerPriority.REGION_BLOCK)
-        assertTrue(CheckerPriority.REGULATORY_ALLOW < CheckerPriority.USER_BLOCKLIST)
-        assertTrue(CheckerPriority.REGULATORY_ALLOW < CheckerPriority.SYSTEM_BLOCK_LIST)
-        assertTrue(CheckerPriority.REGULATORY_ALLOW < CheckerPriority.WILDCARD_RULE)
-        assertTrue(CheckerPriority.REGULATORY_ALLOW < CheckerPriority.HASH_WILDCARD_RULE)
-    }
+    fun `on an Indian phone 140 rings past automatic layers whatever its switch says`() =
+        runBlocking {
+            val allow = RegulatoryAllowChecker(homeRegion = { "IN" })
+            for (switch in listOf(true, false)) {
+                val prefs = preferencesOf(SpamRepository.KEY_REG_INDIA_140 to switch)
+                for (number in listOf("+911401234567", "1401234567", "01401234567")) {
+                    assertTrue(allow.isEnabled(ctx(number, prefs)))
+                    val result = allow.check(ctx(number, prefs))
+                    assertEquals("$number, switch $switch", false, result?.shouldBlock)
+                    assertEquals(context.getString(R.string.reg_prefix_india_140_match), result?.description)
+                    assertTrue(ctx(number, prefs).copy(homeRegionIso = "IN").ringsPastAutomatic)
+                }
+            }
+        }
+
+    @Test
+    fun `140 gets no such pass elsewhere or for a text`() =
+        runBlocking {
+            assertNull(RegulatoryAllowChecker(homeRegion = { "US" }).check(ctx("+911401234567")))
+            assertNull(RegulatoryAllowChecker(homeRegion = { null }).check(ctx("+911401234567")))
+            assertNull(RegulatoryAllowChecker(homeRegion = { "IN" }).check(ctx("+911401234567").copy(smsBody = "Sale today")))
+            assertTrue(!ctx("+911401234567").copy(homeRegionIso = "US").ringsPastAutomatic)
+            assertTrue(!ctx("+911401234567").copy(homeRegionIso = "IN", smsBody = "Sale today").ringsPastAutomatic)
+        }
+
+    @Test
+    fun `turning a protected series off gives it back to the automatic layers`() =
+        runBlocking {
+            val off = preferencesOf(SpamRepository.KEY_REG_INDIA_1600_ALLOW to false)
+            assertTrue(!ctx("+911600123456", off).copy(homeRegionIso = "IN").ringsPastAutomatic)
+            assertTrue(ctx("+911601123456", off).copy(homeRegionIso = "IN").ringsPastAutomatic)
+        }
 
     @Test
     fun `regulatory prefix sits below the downloaded prefix matcher`() {

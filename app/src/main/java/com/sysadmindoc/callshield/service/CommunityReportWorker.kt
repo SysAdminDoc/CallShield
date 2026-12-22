@@ -18,6 +18,7 @@ import com.sysadmindoc.callshield.data.CommunityContributor.ContributeResult
 import com.sysadmindoc.callshield.data.CommunityReport
 import com.sysadmindoc.callshield.data.CommunityReportHistory.Delivery
 import com.sysadmindoc.callshield.data.CommunityReportLedger
+import com.sysadmindoc.callshield.data.OperatorReporting
 import com.sysadmindoc.callshield.data.SmsContentAnalyzer.SmsReportIndicators
 import com.sysadmindoc.callshield.data.SpamRepository
 import com.sysadmindoc.callshield.data.remote.StrictOffline
@@ -42,6 +43,7 @@ class CommunityReportWorker internal constructor(
     private val transport: suspend (CommunityReport) -> ContributeResult,
     private val record: suspend (CommunityReport, Delivery) -> Unit = { _, _ -> },
     private val offline: () -> Boolean = { StrictOffline.blocksRequests() },
+    private val reportsToOperator: () -> Boolean = { OperatorReporting.appliesTo(context) },
     private val release: suspend (number: String, vote: String) -> Unit,
 ) : CoroutineWorker(context, params) {
     constructor(context: Context, params: WorkerParameters) : this(
@@ -54,8 +56,16 @@ class CommunityReportWorker internal constructor(
 
     override suspend fun doWork(): Result {
         val report = reportFrom(inputData, fallbackId = id.toString()) ?: return Result.failure()
-        val result = if (offline()) CommunityContributor.offlineResult() else transport(report)
-        if (result.outcome == ContributeOutcome.OFFLINE_MODE) {
+        val result =
+            when {
+                offline() -> CommunityContributor.offlineResult()
+
+                // Queued before an Indian SIM went in, or before the app knew not to collect these.
+                report.type != NOT_SPAM_TYPE && reportsToOperator() -> CommunityContributor.operatorRouteResult()
+
+                else -> transport(report)
+            }
+        if (result.outcome == ContributeOutcome.OFFLINE_MODE || result.outcome == ContributeOutcome.OPERATOR_ROUTE) {
             // Strict offline mode: nothing is sent while it is on. Skip with success rather than
             // retry, but free the day's claim and mark the report Not sent so My reports shows
             // the truth and the person can report it again.
@@ -105,6 +115,7 @@ class CommunityReportWorker internal constructor(
         private const val KEY_TYPE = "type"
         private const val KEY_SMS_DOMAINS = "sms_domains"
         private const val KEY_SMS_URL_INDICATORS = "sms_url_indicators"
+        private const val NOT_SPAM_TYPE = "not_spam"
         private const val BACKOFF_MINUTES = 5L
 
         /** Longer than the direct attempt's whole-call timeout, so the two never overlap. */

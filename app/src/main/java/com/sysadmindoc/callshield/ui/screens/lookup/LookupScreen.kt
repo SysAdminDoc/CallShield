@@ -114,6 +114,7 @@ import com.sysadmindoc.callshield.ui.rememberBlockButtons
 import com.sysadmindoc.callshield.ui.rememberCanonicalNumber
 import com.sysadmindoc.callshield.ui.rememberHomeRegion
 import com.sysadmindoc.callshield.ui.rememberNumberPlaceLine
+import com.sysadmindoc.callshield.ui.rememberReportsToOperator
 import com.sysadmindoc.callshield.ui.showReportOutcome
 import com.sysadmindoc.callshield.ui.theme.CatBlue
 import com.sysadmindoc.callshield.ui.theme.CatGreen
@@ -247,6 +248,7 @@ fun LookupScreen(viewModel: MainViewModel) {
     // phone too, with Undo. An outcome another screen asked for is dropped. The
     // request ids are saved, so a tap's result still shows after a rotation.
     var reportRequestId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val reportsToOperator = rememberReportsToOperator()
     val reportOutcome by viewModel.reportOutcome.collectAsStateWithLifecycle()
     LaunchedEffect(reportOutcome, reportRequestId) {
         reportOutcome?.let { outcome ->
@@ -689,7 +691,8 @@ fun LookupScreen(viewModel: MainViewModel) {
                         }
                         // Report on every result: a number nothing flags yet is the one
                         // worth reporting, and More's Report spam number lands here.
-                        if (!strictOffline) {
+                        // In India it sends nothing, so strict offline mode keeps it too.
+                        if (!strictOffline || reportsToOperator) {
                             PremiumActionButton(
                                 label = stringResource(R.string.lookup_report),
                                 icon = Icons.Default.Flag,

@@ -2,6 +2,7 @@
 
 package com.sysadmindoc.callshield.ui
 
+import android.app.NotificationManager
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -50,11 +51,14 @@ import androidx.lifecycle.lifecycleScope
 import com.sysadmindoc.callshield.CallShieldApp
 import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.CallerDisplayName
+import com.sysadmindoc.callshield.data.OperatorReporting
 import com.sysadmindoc.callshield.data.PhoneFormatter
 import com.sysadmindoc.callshield.data.SpamRepository
+import com.sysadmindoc.callshield.data.repository.BlocklistRepository
 import com.sysadmindoc.callshield.i18n.LanguageFileResourcesSlot
 import com.sysadmindoc.callshield.i18n.LanguageFiles
 import com.sysadmindoc.callshield.service.BlockedCallEnder
+import com.sysadmindoc.callshield.service.NotificationHelper
 import com.sysadmindoc.callshield.service.SpamActionReceiver
 import com.sysadmindoc.callshield.ui.theme.AppThemeMode
 import com.sysadmindoc.callshield.ui.theme.Black
@@ -91,6 +95,10 @@ class PostCallActivity : AppCompatActivity() {
     private var messengers by mutableStateOf<List<MessengerCallOption>>(emptyList())
     private var preferredMessenger by mutableStateOf<String?>(null)
     private var messengerNumber: String? = null
+
+    // Set once an Indian phone's Mark spam & block has blocked the number: the
+    // sheet says how to report it and closing it closes this screen.
+    private var operatorReport by mutableStateOf<MainViewModel.OperatorReport?>(null)
     private var contentInstalled = false
     private val languageFileResources = LanguageFileResourcesSlot()
 
@@ -185,6 +193,13 @@ class PostCallActivity : AppCompatActivity() {
                     preferredMessenger = preferredMessenger,
                     onMessengerCall = ::messengerCall,
                 )
+                operatorReport?.let { report ->
+                    OperatorReportSheet(
+                        blocked = report.blockUndos.isNotEmpty(),
+                        onUndo = { undoBlocks(report.blockUndos) },
+                        onDismiss = ::finishAndRemoveTask,
+                    )
+                }
             }
         }
     }
@@ -196,6 +211,10 @@ class PostCallActivity : AppCompatActivity() {
         // log is unverified, so it is deliberately local-only as well.
         val number = details.number
         val app = applicationContext
+        if (OperatorReporting.appliesTo(app)) {
+            blockAndPointAtOperator(app, number)
+            return
+        }
         CallShieldApp.appScope.launch {
             if (!PostCallReportPolicy.canContribute(PostCallCallLogVerifier.hasRecentCall(app, number))) {
                 runCatching {
@@ -219,6 +238,31 @@ class PostCallActivity : AppCompatActivity() {
             }
         }
         finishAndRemoveTask()
+    }
+
+    /** In India there's no community report to send: block here, then say how to report it. */
+    private fun blockAndPointAtOperator(
+        app: Context,
+        number: String,
+    ) {
+        CallShieldApp.appScope.launch {
+            SpamActionReceiver.runAction(app) {
+                val undo =
+                    SpamRepository
+                        .getInstance(app)
+                        .blockNumberUndoable(number, "spam", app.getString(R.string.desc_blocked_from_after_call_feedback))
+                if (undo != null) BlockedCallEnder.afterBlock(app, number)
+                app.getSystemService(NotificationManager::class.java).cancel(NotificationHelper.feedbackNotificationId(number))
+                withContext(Dispatchers.Main) { operatorReport = MainViewModel.OperatorReport(listOfNotNull(undo)) }
+            }
+        }
+    }
+
+    private fun undoBlocks(undos: List<BlocklistRepository.BlockUndo>) {
+        val app = applicationContext
+        CallShieldApp.appScope.launch {
+            SpamActionReceiver.runAction(app) { undos.forEach { SpamRepository.getInstance(app).undoBlock(it) } }
+        }
     }
 
     private fun callBack() {

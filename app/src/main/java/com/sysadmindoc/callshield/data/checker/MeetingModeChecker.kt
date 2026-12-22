@@ -12,11 +12,11 @@ import com.sysadmindoc.callshield.data.SpamRepository
  * [MeetingModeRegistry]). It rides on the notification access CallShield
  * already has, so there's no calendar permission.
  *
- * It runs last, below every allow and every spam layer, so it only catches a
- * call that would otherwise ring: spam still gets its own verdict and a
- * trusted caller still gets through. The screening service delivers it as a
- * silence, never a reject, so the caller reaches voicemail and Android still
- * shows the missed call.
+ * It runs last of all that can stop a call, below every trusted caller's
+ * allow and every spam layer, so it only catches a call that would otherwise
+ * ring: spam still gets its own verdict and a trusted caller still gets
+ * through. The screening service delivers it as a silence, never a reject, so
+ * the caller reaches voicemail and Android still shows the missed call.
  */
 internal class MeetingModeChecker(
     private val appContext: Context,

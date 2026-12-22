@@ -469,6 +469,7 @@ internal class DatabaseChecker(
 ) : IChecker {
     override val priority = CheckerPriority.GITHUB_DATABASE
     override val name = "database"
+    override val isAutomatic = true
 
     override suspend fun check(ctx: CheckContext): BlockResult? {
         val entry = ctx.lookupForms.firstNotNullOfOrNull { form -> repo.findByNumberInternal(form)?.takeUnless { it.isUserBlocked } }
@@ -503,6 +504,7 @@ internal class DbPrefixExpansionChecker(
 ) : IChecker {
     override val priority = CheckerPriority.DB_PREFIX_EXPANSION
     override val name = "db_prefix_expansion"
+    override val isAutomatic = true
 
     override suspend fun isEnabled(ctx: CheckContext): Boolean = ctx.prefs[SpamRepository.KEY_DB_PREFIX_EXPANSION] ?: false
 
@@ -527,6 +529,7 @@ internal class PrefixChecker(
 ) : IChecker {
     override val priority = CheckerPriority.PREFIX_MATCH
     override val name = "prefix"
+    override val isAutomatic = true
 
     override suspend fun check(ctx: CheckContext): BlockResult? {
         val forms = ctx.lookupForms
@@ -557,19 +560,22 @@ internal class RegulatoryPrefixChecker(
         }
 }
 
-/** Allow for a protected series ([RegulatoryPrefix]), above the downloaded data and statistics. */
+/** Names the series behind a call no automatic layer may stop ([RegulatoryPrefix.ringsPastAutomatic]). */
 internal class RegulatoryAllowChecker(
     private val homeRegion: (Context) -> String? = phoneHomeRegion,
 ) : IChecker {
     override val priority = CheckerPriority.REGULATORY_ALLOW
     override val name = "regulatory_allow"
 
-    override suspend fun isEnabled(ctx: CheckContext): Boolean = RegulatoryPrefix.entries.any { it.allows && it.isOn(ctx.prefs) { homeRegion(ctx.appContext) } }
+    override suspend fun isEnabled(ctx: CheckContext): Boolean {
+        val home = homeRegion(ctx.appContext)
+        return home == RegulatoryPrefix.INDIA_140.regionIso || RegulatoryPrefix.entries.any { it.allows && it.isOn(ctx.prefs) { home } }
+    }
 
     override suspend fun check(ctx: CheckContext): BlockResult? =
-        RegulatoryPrefix.enabledMatch(ctx.prefs, ctx.number, allows = true) { homeRegion(ctx.appContext) }?.let { series ->
-            BlockResult.allow(name, description = ctx.appContext.getString(series.descriptionRes))
-        }
+        RegulatoryPrefix
+            .ringsPastAutomatic(ctx.prefs, ctx.number, isCall = ctx.smsBody == null) { homeRegion(ctx.appContext) }
+            ?.let { series -> BlockResult.allow(name, description = ctx.appContext.getString(series.descriptionRes)) }
 }
 
 /**
@@ -782,6 +788,7 @@ internal class CallerNameTrustChecker : IChecker {
 internal class CallerNameBlockChecker : IChecker {
     override val priority = CheckerPriority.CALLER_NAME_BLOCK
     override val name = "caller_name"
+    override val isAutomatic = true
 
     override suspend fun isEnabled(ctx: CheckContext): Boolean =
         ctx.smsBody == null &&
@@ -822,6 +829,7 @@ internal class RegionBlockChecker(
 ) : IChecker {
     override val priority = CheckerPriority.REGION_BLOCK
     override val name = "region_block"
+    override val isAutomatic = true
 
     override suspend fun isEnabled(ctx: CheckContext): Boolean =
         ctx.smsBody == null &&
@@ -883,6 +891,7 @@ internal class CampaignRecorderChecker(
 ) : IChecker {
     override val priority = CheckerPriority.CAMPAIGN_RECORDER
     override val name = "campaign_recorder"
+    override val isAutomatic = true
 
     override suspend fun check(ctx: CheckContext): BlockResult? {
         // Campaigns are grouped by NPA-NXX, which only a North American number has.
@@ -970,6 +979,7 @@ internal class FrequencyEscalationChecker(
 ) : IChecker {
     override val priority = CheckerPriority.FREQUENCY_ESCALATION
     override val name = "frequency"
+    override val isAutomatic = true
 
     override suspend fun isEnabled(ctx: CheckContext): Boolean =
         shouldRun(
@@ -1007,6 +1017,7 @@ internal class HeuristicChecker(
 ) : IChecker {
     override val priority = CheckerPriority.HEURISTIC
     override val name = "heuristic"
+    override val isAutomatic = true
 
     override suspend fun isEnabled(ctx: CheckContext): Boolean = ctx.prefs[SpamRepository.KEY_HEURISTICS] ?: true
 
@@ -1101,6 +1112,7 @@ internal class CampaignBurstChecker(
 ) : IChecker {
     override val priority = CheckerPriority.CAMPAIGN_BURST
     override val name = "campaign_burst"
+    override val isAutomatic = true
 
     override suspend fun check(ctx: CheckContext): BlockResult? {
         if (ctx.numberingPlan != NumberingPlan.NANP) return null
@@ -1166,6 +1178,7 @@ internal class MlScorerChecker(
 ) : IChecker {
     override val priority = CheckerPriority.ML_SCORER
     override val name = "ml_scorer"
+    override val isAutomatic = true
 
     override suspend fun isEnabled(ctx: CheckContext): Boolean = ctx.prefs[SpamRepository.KEY_ML_SCORER] ?: true
 

@@ -448,6 +448,7 @@
     <string name="overlay_action_block">拦截</string>
     <string name="overlay_action_dismiss">忽略</string>
     <string name="overlay_blocked_status">已拦截</string>
+    <string name="overlay_blocked_operator">已拦截。可通过 1909 举报。</string>
     <string name="overlay_block_undone">已撤销拦截</string>
     <string name="overlay_action_sit_tone">播放 SIT 提示音</string>
     <string name="overlay_source_flagged">已标记</string>
@@ -1658,6 +1659,7 @@
     <string name="feedback_spam">垃圾</string>
     <string name="feedback_not_spam">非垃圾</string>
     <string name="feedback_blocked">号码已拦截并举报</string>
+    <string name="feedback_blocked_operator">已拦截。如需举报，请用 TRAI 的 DND 应用或 1909。</string>
     <string name="feedback_whitelisted">号码已标记为安全</string>
     <string name="notification_action_failed">操作失败 — 请在应用中重试</string>
     <string name="export_share_failed">无法创建导出文件 — 存储空间可能已满</string>
@@ -1760,7 +1762,7 @@
     <string name="reg_prefix_spain_400">拦截西班牙 400 电话营销</string>
     <string name="reg_prefix_spain_400_desc">自 2026 年 10 月 17 日起，西班牙要求商业电话从 400 号码拨出。</string>
     <string name="reg_prefix_india_140">拦截印度 140 推广来电</string>
-    <string name="reg_prefix_india_140_desc">印度将 140 号段保留给推广和电话营销来电（TRAI）。</string>
+    <string name="reg_prefix_india_140_desc">印度将 140 号段保留给推广和电话营销来电。在印度，CallShield 不会自行拦截这些来电，因为监管机构（TRAI）把这个选择留给你。如果想拦截，请开启此项。</string>
     <string name="reg_prefix_brazil_0303">拦截巴西 0303 电话营销</string>
     <string name="reg_prefix_brazil_0303_desc">在巴西，许多电话营销来电使用 ANATEL 指定的 0303 代码。使用巴西 SIM 卡时默认开启。</string>
     <string name="reg_prefix_italy_0844">拦截意大利 0844 电话营销</string>
@@ -1903,7 +1905,10 @@
     <string name="reasoning_temporary_allow_headline">你已临时允许此号码。</string>
     <string name="reasoning_temporary_allow_detail">在临时允许到期前，它的来电会响铃。</string>
     <string name="reasoning_regulatory_allow_headline">此号码属于监管机构保护的号段。</string>
-    <string name="reasoning_regulatory_allow_detail">该号段专用于服务和政府来电，因此它会越过垃圾号码库、启发式分析、勿扰时段和地区规则直接响铃。</string>
+    <string name="reasoning_regulatory_allow_detail">该号段专用于服务和政府来电，因此它会越过垃圾号码库、下载的前缀列表、启发式分析、群呼检测、来电名称规则和地区规则直接响铃。</string>
+    <string name="reasoning_india_140_headline">此号码属于印度的 140 电话营销号段。</string>
+    <string name="reasoning_india_140_detail">在印度，监管机构（TRAI）不允许来电应用自行拦截这类来电，因此它会越过垃圾号码库、启发式分析和其他所有自动检查直接响铃。</string>
+    <string name="reasoning_india_140_switch">如果你想拦截这些来电，请在“设置”中开启“%1$s”。</string>
     <string name="reasoning_recently_dialed_headline">你最近拨打过此号码，所以回电已放行。</string>
     <string name="reasoning_recently_dialed_detail">过去 24 小时内你拨打过的号码可以越过地区规则、勿扰时段和垃圾来电启发式分析。</string>
     <string name="reasoning_emergency_callback_headline">紧急回拨宽限期已生效。</string>
@@ -1923,7 +1928,7 @@
     <string name="reasoning_expecting_call_headline">你正在等待来电</string>
     <string name="reasoning_expecting_call_detail">在你设定的时段结束前，陌生来电会响铃。</string>
     <string name="reasoning_still_win_expecting_call">你拦截的号码、通配规则以及来电号码验证失败仍会拦截。</string>
-    <string name="reasoning_still_win_protected_series">仅联系人模式、运营商验证失败、你的拦截列表、通配符和号段规则、你在 Android 中拦截的号码以及下载的前缀列表仍然优先。</string>
+    <string name="reasoning_still_win_protected_series">仅联系人模式、运营商验证失败、你的拦截列表、通配符和号段规则、你在 Android 中拦截的号码、勿扰时段以及会议模式仍然优先。</string>
     <string name="reasoning_still_win_trust_signals">仅联系人模式、运营商验证失败、你的拦截列表、通配符和号段规则、你在 Android 中拦截的号码、下载的前缀列表、你拦截的电话营销号段、号码库前缀扩展以及垃圾号码库仍然优先。</string>
     <string name="reasoning_user_blocklist_headline">你已拦截此号码。</string>
     <string name="reasoning_user_blocklist_detail">它在你的个人拦截列表中。</string>
@@ -2443,6 +2448,11 @@
     <string name="settings_strict_offline">严格离线模式</string>
     <string name="settings_strict_offline_desc">暂停所有使用互联网的功能：同步、更新检查、实时查询和社区举报。防护会继续使用这部手机上已有的数据</string>
     <string name="contribute_offline_mode">离线模式已开启，所以这条举报没有发送，也没有保存。请在设置中关闭离线模式，然后重新举报。</string>
+    <string name="operator_report_title">向你的运营商举报</string>
+    <string name="operator_report_blocked">已在本机拦截。</string>
+    <string name="operator_report_body">在印度，垃圾来电和短信要通过 TRAI 的 DND 应用，或拨打 1909、发短信到 1909，向你的运营商举报。CallShield 不会发送这次举报。</string>
+    <string name="operator_report_open_app">打开 TRAI 的 DND 应用</string>
+    <string name="operator_report_not_sent">未发送。在印度，请用 TRAI 的 DND 应用或 1909 举报。</string>
     <string name="sync_strict_offline">离线模式已开启，所以没有下载任何内容。防护仍在使用这部手机上的数据。</string>
     <string name="strict_offline_lists">离线模式已开启，所以现在无法下载名单。</string>
     <string name="remote_lookup_status_offline_mode">离线模式已开启</string>

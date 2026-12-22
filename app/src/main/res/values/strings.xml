@@ -675,6 +675,7 @@
     <string name="overlay_action_block">Block</string>
     <string name="overlay_action_dismiss">Dismiss</string>
     <string name="overlay_blocked_status">Blocked</string>
+    <string name="overlay_blocked_operator">Blocked. Report it on 1909.</string>
     <string name="overlay_block_undone">Block undone</string>
     <string name="overlay_action_sit_tone">Play SIT tone</string>
     <string name="overlay_source_flagged">Flagged</string>
@@ -2201,6 +2202,7 @@
     <string name="feedback_spam">Spam</string>
     <string name="feedback_not_spam">Not spam</string>
     <string name="feedback_blocked">Number blocked and reported</string>
+    <string name="feedback_blocked_operator">Blocked. To report it, use TRAI\'s DND app or 1909.</string>
     <string name="feedback_whitelisted">Number marked as safe</string>
     <string name="notification_action_failed">That didn\'t work. Try again from the app.</string>
     <string name="export_share_failed">Export failed. Storage may be full.</string>
@@ -2409,7 +2411,7 @@
     <string name="reg_prefix_spain_400">Block Spain 400 telemarketing</string>
     <string name="reg_prefix_spain_400_desc">Spain requires commercial calls to come from a 400 number from 17 October 2026.</string>
     <string name="reg_prefix_india_140">Block India 140 promotional</string>
-    <string name="reg_prefix_india_140_desc">India reserves the 140 series for promotional and telemarketing calls (TRAI).</string>
+    <string name="reg_prefix_india_140_desc">India reserves the 140 series for promotional and telemarketing calls. CallShield doesn\'t block them on its own in India, because the regulator (TRAI) leaves that to you. Turn this on if you want them blocked.</string>
     <string name="reg_prefix_brazil_0303">Block Brazil 0303 telemarketing</string>
     <string name="reg_prefix_brazil_0303_desc">In Brazil, many telemarketing calls use the 0303 code assigned by ANATEL. On by default with a Brazilian SIM.</string>
     <string name="reg_prefix_italy_0844">Block Italy 0844 telemarketing</string>
@@ -2511,7 +2513,10 @@
     <string name="reasoning_temporary_allow_headline">You allowed this number for a while.</string>
     <string name="reasoning_temporary_allow_detail">It rings until the temporary allow runs out.</string>
     <string name="reasoning_regulatory_allow_headline">This number is in a series the regulator protects.</string>
-    <string name="reasoning_regulatory_allow_detail">It\'s set aside for service and government calls, so it rings through past the spam database, the heuristics, quiet hours and region rules.</string>
+    <string name="reasoning_regulatory_allow_detail">It\'s set aside for service and government calls, so it rings through past the spam database, the downloaded prefix list, the heuristics, campaign detection, caller name patterns and region rules.</string>
+    <string name="reasoning_india_140_headline">This number is in India\'s 140 telemarketing series.</string>
+    <string name="reasoning_india_140_detail">In India the regulator (TRAI) doesn\'t let call apps block these on their own, so it rings through past the spam database, the heuristics and every other automatic check.</string>
+    <string name="reasoning_india_140_switch">To stop these calls yourself, turn on \"%1$s\" in Settings.</string>
     <string name="reasoning_recently_dialed_headline">You called this number recently, so the callback rang through.</string>
     <string name="reasoning_recently_dialed_detail">Any number you called in the last 24 hours gets past region rules, quiet hours and the spam heuristics.</string>
     <string name="reasoning_emergency_callback_headline">Emergency callback grace is active.</string>
@@ -2531,7 +2536,7 @@
     <string name="reasoning_expecting_call_headline">You were expecting a call</string>
     <string name="reasoning_expecting_call_detail">Unknown callers ring until the window you set ends.</string>
     <string name="reasoning_still_win_expecting_call">Your blocked numbers, wildcard rules and a failed caller ID check still block.</string>
-    <string name="reasoning_still_win_protected_series">Contacts-only mode, a failed carrier check, your blocklist, wildcard and range rules, numbers you blocked in Android and the downloaded prefix list still win.</string>
+    <string name="reasoning_still_win_protected_series">Contacts-only mode, a failed carrier check, your blocklist, wildcard and range rules, numbers you blocked in Android, quiet hours and meeting mode still win.</string>
     <string name="reasoning_still_win_trust_signals">Contacts-only mode, a failed carrier check, your blocklist, wildcard and range rules, numbers you blocked in Android, the downloaded prefix list, telemarketing ranges you block, database prefix expansion and the spam database still win.</string>
     <string name="reasoning_user_blocklist_headline">You blocked this number.</string>
     <string name="reasoning_user_blocklist_detail">It\'s on your personal blocklist.</string>
@@ -2686,6 +2691,11 @@
     <string name="settings_strict_offline">Strict offline mode</string>
     <string name="settings_strict_offline_desc">Pauses everything that uses the internet: syncing, update checks, live lookups and community reports. Protection keeps using the data already on this phone</string>
     <string name="contribute_offline_mode">Offline mode is on, so this report was not sent or saved. Turn it off in Settings, then report again.</string>
+    <string name="operator_report_title">Report it to your operator</string>
+    <string name="operator_report_blocked">Blocked on this phone.</string>
+    <string name="operator_report_body">In India, spam reports go to your operator through TRAI\'s DND app, or by calling or texting 1909. CallShield doesn\'t send this one anywhere.</string>
+    <string name="operator_report_open_app">Open TRAI\'s DND app</string>
+    <string name="operator_report_not_sent">Not sent. In India, report it in TRAI\'s DND app or on 1909.</string>
     <string name="sync_strict_offline">Offline mode is on, so nothing was downloaded. Protection still uses the data on this phone.</string>
     <string name="strict_offline_lists">Offline mode is on, so lists cannot be downloaded right now.</string>
     <string name="remote_lookup_status_offline_mode">Offline mode is on</string>

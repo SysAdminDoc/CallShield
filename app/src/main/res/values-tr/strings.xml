@@ -743,7 +743,7 @@
     <string name="reg_prefix_spain_400">İspanya 400 pazarlamayı engelle</string>
     <string name="reg_prefix_spain_400_desc">İspanya, 17 Ekim 2026\'dan itibaren ticari aramaların 400 numarasından gelmesini zorunlu tutuyor.</string>
     <string name="reg_prefix_india_140">Hindistan 140 tanıtım aramalarını engelle</string>
-    <string name="reg_prefix_india_140_desc">Hindistan, 140 serisini tanıtım ve telemarketing aramaları için ayırmıştır (TRAI).</string>
+    <string name="reg_prefix_india_140_desc">Hindistan, 140 serisini tanıtım ve telemarketing aramaları için ayırmıştır. CallShield Hindistan\'da bu aramaları kendiliğinden engellemez, çünkü düzenleyici kurum (TRAI) bu kararı size bırakır. Engellenmelerini istiyorsanız bunu açın.</string>
     <string name="reg_prefix_brazil_0303">Brezilya 0303 pazarlamayı engelle</string>
     <string name="reg_prefix_brazil_0303_desc">Brezilya\'da birçok pazarlama araması, ANATEL\'in belirlediği 0303 kodunu kullanır. Brezilya SIM ile varsayılan olarak açıktır.</string>
     <string name="reg_prefix_italy_0844">İtalya 0844 pazarlamayı engelle</string>
@@ -983,6 +983,7 @@
     <string name="overlay_action_block">Engelle</string>
     <string name="overlay_action_dismiss">Kapat</string>
     <string name="overlay_blocked_status">Engellendi</string>
+    <string name="overlay_blocked_operator">Engellendi. 1909\'dan bildirin.</string>
     <string name="overlay_block_undone">Engel kaldırıldı</string>
     <string name="overlay_action_sit_tone">SIT tonunu çal</string>
     <string name="overlay_source_flagged">İşaretlendi</string>
@@ -2201,7 +2202,10 @@
     <string name="reasoning_temporary_allow_headline">Bu numaraya bir süreliğine izin verdiniz.</string>
     <string name="reasoning_temporary_allow_detail">Geçici izin bitene kadar çalar.</string>
     <string name="reasoning_regulatory_allow_headline">Bu numara, düzenleyicinin koruduğu bir seride.</string>
-    <string name="reasoning_regulatory_allow_detail">Hizmet ve devlet aramaları için ayrılmıştır; bu yüzden spam veritabanını, sezgisel yöntemleri, sessiz saatleri ve bölge kurallarını geçerek çalar.</string>
+    <string name="reasoning_regulatory_allow_detail">Hizmet ve devlet aramaları için ayrılmıştır; bu yüzden spam veritabanını, indirilen ön ek listesini, sezgisel yöntemleri, kampanya algılamayı, arayan adı kalıplarını ve bölge kurallarını geçerek çalar.</string>
+    <string name="reasoning_india_140_headline">Bu numara, Hindistan\'ın 140 telemarketing serisinde.</string>
+    <string name="reasoning_india_140_detail">Hindistan\'da düzenleyici kurum (TRAI), arama uygulamalarının bunları kendiliğinden engellemesine izin vermez; bu yüzden spam veritabanını, sezgisel yöntemleri ve diğer tüm otomatik kontrolleri geçerek çalar.</string>
+    <string name="reasoning_india_140_switch">Bu aramaları durdurmak isterseniz Ayarlar\'da \"%1$s\" seçeneğini açın.</string>
     <string name="reasoning_recently_dialed_headline">Bu numarayı yakın zamanda aradınız, bu yüzden geri arama geçti.</string>
     <string name="reasoning_recently_dialed_detail">Son 24 saatte aradığınız her numara, bölge kurallarını, sessiz saatleri ve spam sezgisel yöntemlerini geçer.</string>
     <string name="reasoning_emergency_callback_headline">Acil durum geri arama süresi etkin.</string>
@@ -2221,7 +2225,7 @@
     <string name="reasoning_expecting_call_headline">Bir arama bekliyordunuz</string>
     <string name="reasoning_expecting_call_detail">Belirlediğiniz pencere bitene kadar bilinmeyen arayanlar çalar.</string>
     <string name="reasoning_still_win_expecting_call">Engellediğiniz numaralar, joker kurallarınız ve başarısız bir arayan kimliği kontrolü yine de engeller.</string>
-    <string name="reasoning_still_win_protected_series">Yalnızca rehber modu, başarısız bir operatör kontrolü, engelleme listeniz, joker ve aralık kurallarınız, Android\'de engellediğiniz numaralar ve indirilen ön ek listesi yine de önceliklidir.</string>
+    <string name="reasoning_still_win_protected_series">Yalnızca rehber modu, başarısız bir operatör kontrolü, engelleme listeniz, joker ve aralık kurallarınız, Android\'de engellediğiniz numaralar, sessiz saatler ve toplantı modu yine de önceliklidir.</string>
     <string name="reasoning_still_win_trust_signals">Yalnızca rehber modu, başarısız bir operatör kontrolü, engelleme listeniz, joker ve aralık kurallarınız, Android\'de engellediğiniz numaralar, indirilen ön ek listesi, engellediğiniz pazarlama aralıkları, veritabanı ön ek genişletmesi ve spam veritabanı yine de önceliklidir.</string>
     <string name="reasoning_user_blocklist_headline">Bu numarayı engellediniz.</string>
     <string name="reasoning_user_blocklist_detail">Kişisel engelleme listenizde.</string>
@@ -2333,6 +2337,11 @@
     <string name="contribute_already_submitted">Bu numarayı son bir gün içinde zaten bildirdiniz.</string>
     <string name="contribute_queued">Kaydedildi. CallShield, gönderebildiği anda gönderecek.</string>
     <string name="contribute_offline_mode">Çevrimdışı mod açık olduğundan bu rapor gönderilmedi veya kaydedilmedi. Ayarlar\'dan kapatın, sonra tekrar bildirin.</string>
+    <string name="operator_report_title">Operatörünüze bildirin</string>
+    <string name="operator_report_blocked">Bu telefonda engellendi.</string>
+    <string name="operator_report_body">Hindistan\'da spam bildirimleri TRAI\'nin DND uygulamasıyla ya da 1909\'u arayarak veya 1909\'a SMS göndererek operatörünüze yapılır. CallShield bunu hiçbir yere göndermez.</string>
+    <string name="operator_report_open_app">TRAI\'nin DND uygulamasını aç</string>
+    <string name="operator_report_not_sent">Gönderilmedi. Hindistan\'da TRAI\'nin DND uygulamasından veya 1909\'dan bildirin.</string>
     <string name="inbound_only_mark">Bu numara bana asla aramaz</string>
     <string name="inbound_only_unmark">Bu numaranın tekrar aramasına izin ver</string>
     <string name="inbound_only_mark_desc">Bir bankanın veya şirketin yayınlanmış hattı için. Bu numarayı gösteren aramalar engellenir; kişi bile olsa. Yine de kendiniz arayabilirsiniz.</string>
@@ -2531,6 +2540,7 @@
     <string name="feedback_spam">Spam</string>
     <string name="feedback_not_spam">Spam değil</string>
     <string name="feedback_blocked">Numara engellendi ve bildirildi</string>
+    <string name="feedback_blocked_operator">Engellendi. Bildirmek için TRAI\'nin DND uygulamasını veya 1909\'u kullanın.</string>
     <string name="feedback_whitelisted">Numara güvenli işaretlendi</string>
     <plurals name="duration_hours">
         <item quantity="one">%d saat</item>
