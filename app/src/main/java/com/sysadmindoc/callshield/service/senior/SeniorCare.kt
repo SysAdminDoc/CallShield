@@ -80,6 +80,8 @@ internal object SeniorCare {
                 RingerFloor.apply(app, settings.ringerFloorPercent, settings.nightCapAt(NightHours.now()))
             } else {
                 SeniorCareWorker.cancel(app)
+                // A ring in progress has the volume now; its end puts the floor's level back too.
+                main.post { if (session == null) releaseFloor(app) }
             }
         }
         guarded("reminders") { if (!settings.remindMissedCalls) MissedCallReminders.clear(app) }
@@ -380,6 +382,11 @@ internal object SeniorCare {
         return started
     }
 
+    /** Puts back what the ringer floor raised, unless the floor is on again by now. */
+    private fun releaseFloor(app: Context) {
+        if (cached?.keepRingerAudible == false) RingerFloor.release(app)
+    }
+
     private fun endRing(
         app: Context,
         key: String,
@@ -390,6 +397,7 @@ internal object SeniorCare {
                 session = null
                 sessionKey = null
                 announced = false
+                releaseFloor(app)
             }
 
             // A ring volume moved by a process that died mid-ring.

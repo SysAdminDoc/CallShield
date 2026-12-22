@@ -117,6 +117,51 @@ class RingerFloorTest {
         assertEquals(emptyList<Pair<Int, Int>>(), audio.writes)
     }
 
+    private class FakeMemory : RingerFloor.Memory {
+        val raises = mutableMapOf<Int, RingerFloor.Raise>()
+
+        override fun load(stream: Int): RingerFloor.Raise? = raises[stream]
+
+        override fun save(
+            stream: Int,
+            raise: RingerFloor.Raise,
+        ) {
+            raises[stream] = raise
+        }
+
+        override fun clear() = raises.clear()
+    }
+
+    @Test
+    fun `turned off, the floor puts back the volume it first found`() {
+        val audio = FakeAudio(ring = 6, notification = 3)
+        val memory = FakeMemory()
+        RingerFloor.apply(audio, 60, memory = memory)
+        // Pushed down in a pocket and raised again: what it first found still counts.
+        audio.levels[AudioManager.STREAM_RING] = 1
+        RingerFloor.apply(audio, 60, memory = memory)
+        assertEquals(9, audio.levels[AudioManager.STREAM_RING])
+
+        RingerFloor.release(audio, memory)
+
+        assertEquals(6, audio.levels[AudioManager.STREAM_RING])
+        assertEquals(3, audio.levels[AudioManager.STREAM_NOTIFICATION])
+        assertEquals(emptyMap<Int, RingerFloor.Raise>(), memory.raises)
+    }
+
+    @Test
+    fun `turned off, the floor leaves a volume picked since`() {
+        val audio = FakeAudio(ring = 6, notification = 14)
+        val memory = FakeMemory()
+        RingerFloor.apply(audio, 60, memory = memory)
+        audio.levels[AudioManager.STREAM_RING] = 12
+
+        RingerFloor.release(audio, memory)
+
+        assertEquals(12, audio.levels[AudioManager.STREAM_RING])
+        assertEquals("never raised", 14, audio.levels[AudioManager.STREAM_NOTIFICATION])
+    }
+
     @Test
     fun `a phone with fixed volume is left alone`() {
         val audio = FakeAudio(volumeFixed = true, ring = 0)

@@ -126,6 +126,37 @@ internal class PrefsVolumeMemory(
     }
 }
 
+/** Keeps what the ringer floor found on each stream, for as long as the floor is on. */
+internal class PrefsFloorMemory(
+    context: Context,
+) : RingerFloor.Memory {
+    private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    override fun load(stream: Int): RingerFloor.Raise? {
+        if (!prefs.contains("$KEY_FROM$stream")) return null
+        return RingerFloor.Raise(prefs.getInt("$KEY_FROM$stream", 0), prefs.getInt("$KEY_TO$stream", 0))
+    }
+
+    override fun save(
+        stream: Int,
+        raise: RingerFloor.Raise,
+    ) {
+        prefs
+            .edit()
+            .putInt("$KEY_FROM$stream", raise.from)
+            .putInt("$KEY_TO$stream", raise.to)
+            .apply()
+    }
+
+    override fun clear() = prefs.edit().clear().apply()
+
+    private companion object {
+        const val PREFS = "senior_care_floor"
+        const val KEY_FROM = "from_"
+        const val KEY_TO = "to_"
+    }
+}
+
 /**
  * Offline speech in the phone's language. It asks the engine for a voice that
  * needs no network and is installed; when the engine has none for the

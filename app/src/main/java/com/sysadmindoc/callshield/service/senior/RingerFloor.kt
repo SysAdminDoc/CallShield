@@ -22,6 +22,9 @@ import kotlin.math.floor
  *
  * With "Softer at night" (#53) on, the floor never goes above the night's cap,
  * and a call that has to stay soft leaves a muted ringer muted.
+ *
+ * What the volume was before the first raise is written down, so turning the
+ * floor off can put it back ([release]).
  */
 internal object RingerFloor {
     private const val TAG = "RingerFloor"
@@ -48,6 +51,23 @@ internal object RingerFloor {
         fun setRingerModeNormal()
     }
 
+    /** A stream's volume before the floor first raised it, and the level the floor last gave it. */
+    data class Raise(
+        val from: Int,
+        val to: Int,
+    )
+
+    interface Memory {
+        fun load(stream: Int): Raise?
+
+        fun save(
+            stream: Int,
+            raise: Raise,
+        )
+
+        fun clear()
+    }
+
     /** The lowest volume step at or above [percent] of [max]; never 0 while the stream has steps. */
     fun floorIndex(
         max: Int,
@@ -65,6 +85,7 @@ internal object RingerFloor {
         percent: Int,
         capPercent: Int? = null,
         unmute: Boolean = true,
+        memory: Memory? = null,
     ): Outcome {
         if (audio.volumeFixed) return Outcome.FIXED_VOLUME
         if (audio.doNotDisturb) return Outcome.DO_NOT_DISTURB
@@ -91,6 +112,7 @@ internal object RingerFloor {
                 val target = if (capPercent == null) lowest else minOf(lowest, capIndex(max, capPercent))
                 val level = audio.volume(stream)
                 if (level < target && (unmute || level > 0)) {
+                    memory?.save(stream, Raise(memory.load(stream)?.from ?: level, target))
                     audio.setVolume(stream, target)
                     raised = true
                 }
@@ -109,11 +131,37 @@ internal object RingerFloor {
         unmute: Boolean = true,
     ): Outcome =
         try {
-            apply(SystemAudio(context), percent, capPercent, unmute)
+            apply(SystemAudio(context), percent, capPercent, unmute, PrefsFloorMemory(context))
         } catch (e: RuntimeException) {
             Log.w(TAG, "Couldn't check the ringer", e)
             Outcome.ALREADY_AUDIBLE
         }
+
+    /**
+     * The floor is off: a stream still at the level it gave goes back to where
+     * it was. One the person has moved since stays where they put it.
+     */
+    fun release(
+        audio: Audio,
+        memory: Memory,
+    ) {
+        try {
+            STREAMS.forEach { stream ->
+                val raise = memory.load(stream) ?: return@forEach
+                if (audio.volume(stream) == raise.to) audio.setVolume(stream, raise.from)
+            }
+        } finally {
+            memory.clear()
+        }
+    }
+
+    fun release(context: Context) {
+        try {
+            release(SystemAudio(context), PrefsFloorMemory(context))
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "Couldn't put the volume back", e)
+        }
+    }
 
     /** Whether Do Not Disturb holds anything back now. */
     fun doNotDisturbOn(notificationManager: NotificationManager?): Boolean {

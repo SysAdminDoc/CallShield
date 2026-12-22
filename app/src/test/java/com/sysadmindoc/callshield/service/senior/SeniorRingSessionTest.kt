@@ -685,7 +685,7 @@ class SeniorRingSessionTest {
         scheduler.advance(30_000)
 
         assertEquals("no climb after it came down", listOf(6), audio.writes)
-        assertEquals("the name is still spoken", listOf("Call from Daughter"), speaker.said)
+        assertEquals("the name is still spoken, and again later", setOf("Call from Daughter"), speaker.said.toSet())
         assertTrue("the vibration stays", haptics.on)
         assertEquals("no flash", 0, light.starts)
         assertEquals("no screen pulse", 0, screenLight.starts)

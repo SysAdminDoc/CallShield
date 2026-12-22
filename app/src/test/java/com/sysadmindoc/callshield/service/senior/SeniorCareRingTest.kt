@@ -2,12 +2,17 @@ package com.sysadmindoc.callshield.service.senior
 
 import android.Manifest
 import android.app.Application
+import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioManager
 import android.os.Looper
 import android.telephony.TelephonyManager
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.Configuration
+import androidx.work.ListenableWorker
+import androidx.work.Worker
+import androidx.work.WorkerFactory
+import androidx.work.WorkerParameters
 import androidx.work.testing.SynchronousExecutor
 import androidx.work.testing.WorkManagerTestInitHelper
 import com.sysadmindoc.callshield.CallShieldApp
@@ -47,7 +52,11 @@ class SeniorCareRingTest {
         appScope.set(null, scope)
         WorkManagerTestInitHelper.initializeTestWorkManager(
             application,
-            Configuration.Builder().setExecutor(SynchronousExecutor()).build(),
+            Configuration
+                .Builder()
+                .setExecutor(SynchronousExecutor())
+                .setWorkerFactory(NoWork)
+                .build(),
         )
         shadowOf(application).grantPermissions(Manifest.permission.READ_PHONE_STATE)
         audio.setStreamVolume(AudioManager.STREAM_RING, QUIET, 0)
@@ -104,6 +113,37 @@ class SeniorCareRingTest {
     }
 
     @Test
+    fun `turning Senior care off puts back the ring volume it raised`() {
+        // #53, on a Galaxy S25: the ring went 6 to 9 when Senior care went on and stayed there after it was off.
+        val floor = SeniorCareSettings(enabled = true, ringerFloor = true, ringerFloorPercent = 60)
+        SeniorCare.onSettings(application, floor)
+        idle()
+        val raised = RingerFloor.floorIndex(audio.getStreamMaxVolume(AudioManager.STREAM_RING), 60)
+        assertEquals(raised, audio.getStreamVolume(AudioManager.STREAM_RING))
+
+        SeniorCare.onSettings(application, floor.copy(enabled = false))
+        idle()
+        assertEquals(QUIET, audio.getStreamVolume(AudioManager.STREAM_RING))
+    }
+
+    @Test
+    fun `Senior care turned off during a ring puts the volume back when the ring ends`() {
+        val floor =
+            SeniorCareSettings(enabled = true, escalatingRing = true, escalateAfterSeconds = 5, ringerFloor = true, ringerFloorPercent = 60)
+        SeniorCare.onSettings(application, floor)
+        ring()
+        idleFor(8_000)
+        SeniorCare.onSettings(application, floor.copy(enabled = false))
+        idle()
+
+        shadowOf(phone).setCallState(TelephonyManager.CALL_STATE_IDLE)
+        SeniorCare.onPhoneState(application, TelephonyManager.EXTRA_STATE_IDLE, null, false) { null }
+        idle()
+
+        assertEquals(QUIET, audio.getStreamVolume(AudioManager.STREAM_RING))
+    }
+
+    @Test
     fun `with the call volume kept up, a call turned down mid-call goes back up until it ends`() {
         // #60: a cheek or hand on the side key turned the call down mid-call.
         SeniorCare.onSettings(application, SeniorCareSettings(enabled = true, callVolumeFloor = true, callVolumePercent = 70))
@@ -149,7 +189,7 @@ class SeniorCareRingTest {
 
         ring()
         awaitVolume(RingerFloor.capIndex(max(), 40))
-        idleFor(10_000)
+        idleFor(12_000)
         assertEquals("the louder ring stays off", RingerFloor.capIndex(max(), 40), audio.getStreamVolume(AudioManager.STREAM_RING))
 
         shadowOf(phone).setCallState(TelephonyManager.CALL_STATE_IDLE)
@@ -191,6 +231,8 @@ class SeniorCareRingTest {
                 enabled = true,
                 ringerFloor = true,
                 ringerFloorPercent = 60,
+                escalatingRing = true,
+                escalateAfterSeconds = 8,
                 softerAtNight = true,
                 nightStartMinutes = 0,
                 nightEndMinutes = 0,
@@ -228,6 +270,21 @@ class SeniorCareRingTest {
     private fun idle() = shadowOf(Looper.getMainLooper()).idle()
 
     private fun idleFor(millis: Long) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(millis))
+
+    /**
+     * The ringer floor's worker reads the stored settings, which are empty here,
+     * over the ones a test handed to [SeniorCare.onSettings], so it doesn't run.
+     */
+    private object NoWork : WorkerFactory() {
+        override fun createWorker(
+            appContext: Context,
+            workerClassName: String,
+            workerParameters: WorkerParameters,
+        ): ListenableWorker =
+            object : Worker(appContext, workerParameters) {
+                override fun doWork(): Result = Result.success()
+            }
+    }
 
     private companion object {
         const val QUIET = 2
