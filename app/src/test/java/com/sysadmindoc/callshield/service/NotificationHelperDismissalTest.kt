@@ -9,6 +9,7 @@ import android.telephony.TelephonyManager
 import androidx.test.core.app.ApplicationProvider
 import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.PhoneIdentityCanonicalizer
+import com.sysadmindoc.callshield.data.remote.StrictOffline
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -39,12 +40,37 @@ class NotificationHelperDismissalTest {
 
     @After
     fun tearDown() {
+        StrictOffline.resetForTest()
         nm.cancelAll()
         NotificationHelper.clearBlockedSummaryCount()
         NotificationHelper.resetRateLimitForTest()
         shadowOf(context.getSystemService(TelephonyManager::class.java)).setSimCountryIso("")
         PhoneIdentityCanonicalizer.resetCacheForTests()
     }
+
+    /** #62: Report opens a website, which strict offline mode keeps the app away from. */
+    @Test
+    fun `a blocked call's Report button goes with strict offline on`() {
+        val report = context.getString(R.string.notif_action_report)
+        NotificationHelper.notifyBlocked(context, "+12125550101", "database", isCall = true)
+        assertTrue(report in actionTitles())
+        nm.cancelAll()
+        NotificationHelper.resetRateLimitForTest()
+
+        StrictOffline.set(true)
+        NotificationHelper.notifyBlocked(context, "+12125550102", "database", isCall = true)
+
+        val offline = actionTitles()
+        assertTrue("the alert is up with its other buttons", offline.isNotEmpty())
+        assertFalse(offline.toString(), report in offline)
+    }
+
+    private fun actionTitles(): List<String> =
+        nm.activeNotifications.flatMap { shown ->
+            shown.notification.actions
+                .orEmpty()
+                .map { it.title.toString() }
+        }
 
     @Test
     fun `cancelAllBlockedNotifications clears blocked calls, flagged texts, Not spam refusals, and summary`() {

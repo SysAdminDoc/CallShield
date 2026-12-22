@@ -2,6 +2,7 @@ package com.sysadmindoc.callshield.data
 
 import android.app.Application
 import android.content.Context
+import androidx.datastore.preferences.core.edit
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.ListenableWorker
 import androidx.work.WorkerFactory
@@ -61,6 +62,24 @@ class StrictOfflineBundledDatabaseTest {
         assertTrue("the bundled list is on the phone", runBlocking { fixture.dao.getSpamCount() } > 0)
         assertEquals(SpamRepository.SYNC_SOURCE_BUNDLED, runBlocking { fixture.repository.lastSyncSource.first() })
         assertTrue("says the bundled list was loaded: ${result.message}", result.message.contains("came with the app"))
+    }
+
+    /** A new phone restores the settings, the last feed's version among them, but not the database. */
+    @Test
+    fun `a restored feed version newer than the app's doesn't keep the bundled list out`() {
+        runBlocking {
+            fixture.settingsStore.edit {
+                it[SpamRepository.KEY_DB_VERSION] = 99_999
+                it[SpamRepository.KEY_DB_UPDATED] = "2099-01-01"
+            }
+        }
+        StrictOffline.set(true)
+
+        val result = runBlocking { fixture.repository.syncFromGitHub(force = true) }
+
+        assertTrue(result.message, result.success)
+        assertTrue("the bundled list is on the phone", runBlocking { fixture.dao.getSpamCount() } > 0)
+        assertEquals(0, remote.requests)
     }
 
     @Test

@@ -10,6 +10,7 @@ import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
 import com.sysadmindoc.callshield.data.FakeFieldCipher
 import com.sysadmindoc.callshield.data.PrivateText
+import com.sysadmindoc.callshield.data.remote.StrictOffline
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -47,6 +48,7 @@ class CallerIdOverlayHiddenBlockTest {
     @After
     fun tearDown() {
         controller.destroy()
+        StrictOffline.resetForTest()
         PrivateText.useCipherForTest(null)
     }
 
@@ -82,6 +84,22 @@ class CallerIdOverlayHiddenBlockTest {
 
         val params = overlayViews().single().layoutParams as WindowManager.LayoutParams
         assertTrue(params.flags and SHOW_OVER_LOCKED_CALL != 0)
+    }
+
+    /** #62: Search opens a web page about the caller. */
+    @Test
+    fun `strict offline takes Search off the popup and leaves Block`() {
+        CallerIdOverlayService.startIncoming(application, CALLER, 40, "invalid_format")
+        deliverNextStart()
+        assertEquals(View.VISIBLE, button(SEARCH).visibility)
+
+        // A higher score, since the same one keeps the popup that's already up.
+        StrictOffline.set(true)
+        CallerIdOverlayService.startIncoming(application, CALLER, 60, "invalid_format")
+        deliverNextStart()
+
+        assertEquals(View.GONE, button(SEARCH).visibility)
+        assertEquals(View.VISIBLE, button(BLOCK).visibility)
     }
 
     @Test
@@ -160,6 +178,7 @@ class CallerIdOverlayHiddenBlockTest {
         const val CALLER = "+12025550142"
         const val PLACE = "Washington, DC"
         const val BLOCK = "Block"
+        const val SEARCH = "Search"
         const val SHOW = "Show block buttons"
     }
 }

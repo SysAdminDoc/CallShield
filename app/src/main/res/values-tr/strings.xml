@@ -1187,7 +1187,7 @@
     <string name="lookup_idle_signal_title">Açıklanabilir sonuçlar</string>
     <string name="lookup_idle_signal_body">Bir numaranın neden riskli göründüğünü görün.</string>
     <string name="lookup_idle_trusted_title">Güvenilir numaraları kaydedin</string>
-    <string name="lookup_idle_trusted_body">Tek dokunuşla izin verin veya bildirin.</string>
+    <string name="lookup_idle_trusted_body">Tek dokunuşla bir numaraya izin verin.</string>
     <string name="lookup_progress_title">Bu numara şu anda kontrol ediliyor</string>
     <string name="lookup_progress_body">Sonucu sınıflandırmadan önce yerel veritabanı, sezgisel yöntemler ve ML kontrolleri çalışıyor.</string>
     <string name="lookup_error_title">Sorgulama tamamlanamadı</string>

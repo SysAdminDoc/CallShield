@@ -833,8 +833,13 @@ class SyncRepository(
         syncSource: String,
         shardHashes: Map<String, String>,
     ): Pair<Int, Int> {
+        // The accepted version describes the rows only while they're here. A cloud
+        // restore keeps it and leaves the database out, and so does a rebuild after
+        // corruption; judged against it, the older list in the app would be refused
+        // and the phone left with no numbers at all.
+        val bundledIntoEmpty = syncSource == SpamRepository.SYNC_SOURCE_BUNDLED && dao.getCountBySource(GITHUB_SOURCE) == 0
         validateSpamDatabasePolicy(
-            previous = settingsRepository.readAcceptedSpamFeedMetadata(),
+            previous = if (bundledIntoEmpty) AcceptedSpamFeedMetadata.NONE else settingsRepository.readAcceptedSpamFeedMetadata(),
             database = database,
         )
         val now = System.currentTimeMillis()

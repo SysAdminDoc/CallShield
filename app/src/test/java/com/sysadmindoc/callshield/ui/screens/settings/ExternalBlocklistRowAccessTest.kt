@@ -1,6 +1,9 @@
 package com.sysadmindoc.callshield.ui.screens.settings
 
 import android.app.Application
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -8,6 +11,8 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -58,4 +63,24 @@ class ExternalBlocklistRowAccessTest {
         assertEquals(1, removed)
         assertEquals("removing doesn't toggle", listOf(false), toggled)
     }
+
+    /** #62: turning one on downloads it at once, so offline a list can only be turned off. */
+    @Test
+    fun `offline a list that's off can't be turned on, and one that's on can be turned off`() {
+        val toggled = mutableListOf<Boolean>()
+        var shown by mutableStateOf(subscription.copy(enabled = false))
+        composeRule.setContent {
+            CallShieldTheme { ExternalBlocklistSubscriptionRow(shown, onToggle = { toggled += it }, onRemove = {}, online = false) }
+        }
+
+        composeRule.onNode(hasText("Daily list") and hasRole(Role.Switch)).assertIsNotEnabled().performClick()
+        assertEquals(emptyList<Boolean>(), toggled)
+
+        shown = subscription.copy(enabled = true)
+        composeRule.waitForIdle()
+        composeRule.onNode(hasText("Daily list") and hasRole(Role.Switch)).assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
+        assertEquals(listOf(false), toggled)
+    }
+
+    private fun hasRole(role: Role) = SemanticsMatcher.expectValue(SemanticsProperties.Role, role)
 }

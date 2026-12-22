@@ -25,6 +25,7 @@ import com.sysadmindoc.callshield.data.SmsContentAnalyzer
 import com.sysadmindoc.callshield.data.SpamHeuristics
 import com.sysadmindoc.callshield.data.model.ExternalBlocklistSubscription
 import com.sysadmindoc.callshield.data.normalizePhoneNumber
+import com.sysadmindoc.callshield.data.remote.StrictOffline
 import com.sysadmindoc.callshield.domain.model.BlockReasonCode
 import com.sysadmindoc.callshield.permissions.CallShieldPermissions
 import com.sysadmindoc.callshield.ui.ACTION_OPEN_BLOCKED_LOG
@@ -810,7 +811,10 @@ object NotificationHelper {
                 firstIntent,
             )
         }
-        builder.addAction(android.R.drawable.ic_menu_send, context.getString(R.string.notif_action_report), reportIntent)
+        // A report needs the network, so strict offline mode leaves it off (#62).
+        if (!StrictOffline.isOn()) {
+            builder.addAction(android.R.drawable.ic_menu_send, context.getString(R.string.notif_action_report), reportIntent)
+        }
         builder.addSmsSafeAction(context, number, nid, isCall)
 
         safeNotify(context, nid, builder)

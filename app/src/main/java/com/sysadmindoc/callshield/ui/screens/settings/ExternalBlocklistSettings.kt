@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onClick
@@ -272,6 +273,7 @@ internal fun ExternalBlocklistSettings(
                     subscription = subscription,
                     onToggle = { enabled -> onToggle(subscription, enabled) },
                     onRemove = { onRemove(subscription) },
+                    online = online,
                 )
                 if (index < subscriptions.lastIndex) {
                     GradientDivider()
@@ -715,11 +717,15 @@ internal fun ExternalBlocklistSubscriptionRow(
     subscription: ExternalBlocklistSubscription,
     onToggle: (Boolean) -> Unit,
     onRemove: () -> Unit,
+    online: Boolean = true,
 ) {
     val removeAction = stringResource(R.string.settings_external_blocklist_remove_action, subscription.label)
     // A label list from a file has no link to fetch it again, so there's
     // nothing to turn back on: it can only be removed, or imported again.
     val toggleable = !subscription.isFromFile
+    // Turning a list on downloads it, which strict offline mode can't do (#62).
+    // Turning one off only takes its numbers out.
+    val switchable = online || subscription.enabled
     // One item per list that toggles it, read with the list's name, and a Remove
     // button beside it. By touch only the switch toggles: turning a list off
     // deletes its numbers, and a tap on its name shouldn't do that.
@@ -731,9 +737,13 @@ internal fun ExternalBlocklistSubscriptionRow(
                     if (toggleable) {
                         role = Role.Switch
                         toggleableState = ToggleableState(subscription.enabled)
-                        onClick {
-                            onToggle(!subscription.enabled)
-                            true
+                        if (switchable) {
+                            onClick {
+                                onToggle(!subscription.enabled)
+                                true
+                            }
+                        } else {
+                            disabled()
                         }
                     }
                 }.padding(vertical = 8.dp),
@@ -799,6 +809,7 @@ internal fun ExternalBlocklistSubscriptionRow(
             Switch(
                 checked = subscription.enabled,
                 onCheckedChange = onToggle,
+                enabled = switchable,
                 // The row carries the switch for accessibility services, with the list's name.
                 modifier = Modifier.clearAndSetSemantics { testTag = EXTERNAL_BLOCKLIST_SWITCH_TAG },
                 colors =

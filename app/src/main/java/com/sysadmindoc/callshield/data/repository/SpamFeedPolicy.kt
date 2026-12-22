@@ -11,7 +11,12 @@ internal data class AcceptedSpamFeedMetadata(
     val version: Int?,
     val updated: String?,
     val manifestDigest: String?,
-)
+) {
+    companion object {
+        /** Nothing accepted yet, so any well-formed feed is newer. */
+        val NONE = AcceptedSpamFeedMetadata(version = null, updated = null, manifestDigest = null)
+    }
+}
 
 /** A remote feed was well-formed enough to fetch but would move local data backwards. */
 internal class SpamFeedManifestRejectedException(

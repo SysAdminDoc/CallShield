@@ -35,6 +35,7 @@ import com.sysadmindoc.callshield.data.TrustedMedia
 import com.sysadmindoc.callshield.data.areacodes.CallerPlaceLookup
 import com.sysadmindoc.callshield.data.remote.ExternalLookup
 import com.sysadmindoc.callshield.data.remote.RemoteLookupStatus
+import com.sysadmindoc.callshield.data.remote.StrictOffline
 import com.sysadmindoc.callshield.data.repository.BlocklistRepository
 import com.sysadmindoc.callshield.i18n.LanguageFileResourcesSlot
 import com.sysadmindoc.callshield.ui.oneLine
@@ -1057,9 +1058,10 @@ class CallerIdOverlayService : Service() {
             actionRow = this
             setPadding(0, context.overlayDp(16f), 0, 0)
 
-            // Google search
+            // Google search, which strict offline mode leaves out (#62).
             addView(
                 context.overlayButton(R.string.overlay_action_search, palette.blue, palette.surfaceVariant, 8f).apply {
+                    visibility = goneIf(StrictOffline.isOn())
                     setOnClickListener {
                         try {
                             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(overlaySearchUrl(context, digits))).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })

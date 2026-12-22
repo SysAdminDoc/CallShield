@@ -422,7 +422,7 @@
     <string name="lookup_idle_signal_title">了解号码为何显得高风险</string>
     <string name="lookup_idle_signal_body">检测来源、置信度与匹配详情始终可见，让每条结果都可解释。</string>
     <string name="lookup_idle_trusted_title">快速保存可信号码</string>
-    <string name="lookup_idle_trusted_body">将好号码排除出激进过滤器，或在有漏网之鱼时将其举报回社区。</string>
+    <string name="lookup_idle_trusted_body">一键放行号码，让激进过滤器不再拦截它。</string>
     <string name="lookup_progress_title">正在核查此号码</string>
     <string name="lookup_progress_body">在分类结果前运行本地数据库、启发式与 ML 检查。</string>
     <string name="lookup_error_title">查询未能完成</string>

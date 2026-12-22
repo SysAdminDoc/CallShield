@@ -594,7 +594,7 @@
     <string name="lookup_idle_signal_title">Resultados explicáveis</string>
     <string name="lookup_idle_signal_body">Veja por que um número parece arriscado.</string>
     <string name="lookup_idle_trusted_title">Salve números confiáveis</string>
-    <string name="lookup_idle_trusted_body">Permita ou denuncie com um toque.</string>
+    <string name="lookup_idle_trusted_body">Permita um número com um toque.</string>
     <string name="lookup_progress_title">Verificando este número agora</string>
     <string name="lookup_progress_body">Executando as verificações do banco de dados local, da heurística e do aprendizado de máquina antes de classificar o resultado.</string>
     <string name="lookup_error_title">A consulta não pôde ser concluída</string>

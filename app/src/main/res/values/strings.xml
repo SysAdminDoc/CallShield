@@ -616,7 +616,7 @@
     <string name="lookup_idle_signal_title">Explainable results</string>
     <string name="lookup_idle_signal_body">See why a number looks risky.</string>
     <string name="lookup_idle_trusted_title">Save trusted numbers</string>
-    <string name="lookup_idle_trusted_body">Allow or report in one tap.</string>
+    <string name="lookup_idle_trusted_body">Allow a number in one tap.</string>
     <string name="lookup_progress_title">Checking this number now</string>
     <string name="lookup_progress_body">Running local database, heuristics, and ML checks before we classify the result.</string>
     <string name="lookup_error_title">Lookup couldn\'t finish</string>
