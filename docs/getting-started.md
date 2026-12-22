@@ -118,7 +118,6 @@ All detection layers implement a shared `IChecker` interface and run in priority
 |  5320 | **Prefix Rules** | Block | Downloaded wangiri country codes, US premium rate (+1900), international premium |
 |  5310 | **Regulatory Prefix** | Block | Blocks ranges regulators set aside for sales calls, each with its own switch in Settings > Telemarketing ranges. Spain 400 (from October 17, 2026) and India 140 (TRAI) are opt-in. Brazil 0303 (ANATEL) starts on with a Brazilian SIM. Matches the number with its country code, and without it on a phone from that country |
 |  5300 | **STIR/SHAKEN Authenticated** | Allow | Carrier-authenticated caller ID allows through heuristic and ML suspicion, and through a database match only when that row's newest evidence, community reports included, is over a year old and the number isn't trending right now. Explicit blocks still win first |
-|  5250 | **Regulatory Allow** | Allow | Protected series that rings through past the database and statistics. India 1600 (banks, insurers and government offices) and 1601 (utilities, logistics and courier companies), per TRAI. On by default with an Indian SIM, and you can turn each one off |
 |  5200 | **Spam Database** | Block | The imported spam database plus the trending-numbers feed |
 |  5150 | **Database Prefix Expansion** | Block | Blocks last-two-digit siblings of confirmed database entries once enough of them are listed (one by default, up to ten in Settings) |
 |  5000 | **Recently Dialed** | Allow | Numbers you called in the last 24 hours. They're probably calling back |
@@ -128,6 +127,7 @@ All detection layers implement a shared `IChecker` interface and run in priority
 |  4850 | **Caller Name Trust** | Allow | Carrier-presented name matches one of your trust patterns (requires the device to provide a name during screening) |
 |  4700 | **Push-Alert Bridge** | Allow | An Uber, DoorDash, Amazon or Gmail notification about an arriving call lets it through |
 |  4500 | *Campaign Recorder* | None | Side effect only. It records the call for the burst detection below |
+|  4310 | **International Calls** | Block | Opt-in. Blocks calls from any country but your own, which it takes from the SIM or the mobile network, unless you allow that country. With no SIM or network it blocks nothing |
 |  4300 | **Region Rules** | Block | Opt-in offline blocking outside the US/Canadian regions and country calling codes you allow |
 |  4000 | **Quiet Hours** | Block | Block all non-contact calls during configurable hours (calls only) |
 |  3500 | **Frequency Auto-Block** | Block | With call log access, numbers with 3+ incoming calls that rang in 7 days get auto-blocked. Screened blocks and silences don't count |
@@ -135,7 +135,8 @@ All detection layers implement a shared `IChecker` interface and run in priority
 |  2500 | **Campaign Burst** | Block | NPA-NXX prefix clustering detects coordinated spam waves |
 |  2250 | **Caller Name Rules** | Block | Carrier-presented names can match bounded, user-defined `*`/`?` patterns after every allow layer (requires the device to provide a name during screening) |
 |  2000 | **ML Spam Scorer** | Block | 20-feature on-device gradient-boosted tree model |
-|  1500 | **Meeting Mode** | Silence | Opt-in. While a meeting app you pick shows a call in progress, calls from outside your contacts go quietly to voicemail. Runs on notification access, with no calendar permission |
+|  1500 | **Meeting Mode** | Silence | Opt-in. While a meeting app you pick shows a call in progress, or a busy calendar event is running if you turned that on, calls from outside your contacts go quietly to voicemail |
+|  1400 | **Regulatory Allow** | Allow | Series that TRAI doesn't let call apps block on their own, so every automatic layer above skips them. India 140 on an Indian SIM, 1600 (banks, insurers and government offices) and 1601 (utilities, logistics and courier companies). The last two are on by default with an Indian SIM, and you can turn each one off. A failed caller ID check, your own rules, quiet hours, contacts-only mode and meeting mode still apply |
 
 One check runs before the ladder for calls. A number you marked as never calling you (a bank's published line, say) is blocked right away, ahead of your contacts and your allow list, because a call showing it has to be spoofed. Emergency numbers can't be marked.
 
@@ -198,9 +199,11 @@ Shows whether Phone & messages, Call screening, the caller ID overlay, notificat
 | Warn before known-risk outgoing calls | `outgoing_risk_warning_enabled` | off |
 | Stop calls to flagged numbers | `outgoing_call_hold_enabled` | off (needs the call redirection role) |
 | Region & caller-name rules | `region_block_enabled`, `allowed_call_regions`, `cnap_trust_patterns`, `cnap_block_patterns` | off, all empty |
+| Block international calls | `block_international_calls` | off (needs a SIM or a mobile network) |
+| Allow these countries | `international_allowed_countries` | none |
 | Tell me when a call is on 2G | `two_g_call_notice` | off |
 
-Allowed regions take two-letter US state and Canadian province codes (`NY`, `ON`), `TF` for toll-free, and `+` with a calling code for a country (`+39`). A Caribbean country that shares +1 goes in by each of its area codes, so the Dominican Republic is `+1809`, `+1829` and `+1849`. A bare `+1` isn't accepted.
+Allowed regions take two-letter US state and Canadian province codes (`NY`, `ON`), `TF` for toll-free, and `+` with a calling code for a country (`+39`). A Caribbean country that shares +1 goes in by each of its area codes, so the Dominican Republic is `+1809`, `+1829` and `+1849`. A bare `+1` isn't accepted. The countries allowed past Block international calls go in the same way, except that `+1` alone means the US and Canada there.
 
 ### Caregiver
 
@@ -230,14 +233,25 @@ Thirty seconds before the limit a notice counts down and offers Extend 5 min, or
 | Keep the ringer loud enough | `senior_ringer_floor`, `senior_ringer_floor_percent` | off, 60% |
 | Ring louder if not answered | `senior_escalating_ring`, `senior_escalate_after_seconds` | off, after 10 seconds |
 | Say who's calling | `senior_speak_caller` | off |
+| Attention sound | `senior_attention_sound`, `senior_attention_sounds`, `senior_own_sounds` | off, with Twin bell picked |
+| When to change the sound | `senior_attention_rotation`, `senior_attention_since_day` | same sound |
+| CallShield's own sounds | `senior_sound_gain_db` | 10 dB over the ringtone |
+| Sound shape | `senior_sound_shape` | as recorded |
 | Strong vibration | `senior_strong_vibration` | off |
+| Vibration pattern | `senior_vibration_pattern` | long pulses |
 | Flash the light | `senior_flash_alerts` | off |
 | Pulse the screen too | `senior_pulse_screen` | off (needs Display over other apps) |
 | Remind about missed calls | `senior_missed_call_reminders`, `senior_reminder_minutes` | off, every 2 minutes |
+| Vary the time between reminders | `senior_vary_reminders` | off |
 | Say the reminder out loud | `senior_spoken_reminder` | off |
+| Softer at night | `senior_softer_at_night`, `senior_night_start_minutes`, `senior_night_end_minutes` | off, 10:00 PM to 7:00 AM |
+| Ring no louder than | `senior_night_cap_percent` | 40% |
+| Trusted callers ring as usual | `senior_night_trusted_exempt` | on |
+| Speaker on answer | `senior_speaker_on_answer` | off (Android 12 and later need a one-time command from a computer) |
+| Keep the call volume up | `senior_call_volume_floor`, `senior_call_volume_percent` | off, 70% |
 | Hide block buttons | `senior_hide_block_buttons` | off |
 
-The rows for Do Not Disturb access, Call logs and contacts, Alarms and reminders and Android flash notifications open the matching Android screen. WhatsApp, Telegram and Signal calls count when notification access is on. Do Not Disturb is never turned off.
+The rows for Do Not Disturb access, Call logs and contacts, Alarms and reminders and Android flash notifications open the matching Android screen. WhatsApp, Telegram and Signal calls count when notification access is on. Do Not Disturb is never turned off. Your own sound files stay on the phone and out of backups. Turning Senior care off puts the ring and notification volume back, unless you've changed them since.
 
 **Ring time and voicemail** is there whether Senior care is on or off. Your carrier decides how long a call rings before voicemail or its assistant picks up, and these buttons open your phone app with the carrier's code typed in. Nothing changes until you press call.
 
@@ -289,6 +303,8 @@ Some carriers don't accept these codes and keep the setting in their own app.
 | Protect India 1600 series | `reg_india_1600_allow_enabled` | on with an Indian SIM, otherwise off |
 | Protect India 1601 series | `reg_india_1601_allow_enabled` | on with an Indian SIM, otherwise off |
 
+On an Indian SIM, CallShield never blocks a 140 call on its own, because the regulator (TRAI) leaves that choice to you. Turn on Block India 140 promotional to stop those calls. Report spam there shows how to report the number to your operator, in TRAI's DND app or on 1909, and sends nothing to the community list.
+
 ### Detection engines
 
 | Setting | Key | Default |
@@ -321,6 +337,9 @@ Some carriers don't accept these codes and keep the setting in their own app.
 |---------|-----|---------|
 | Silence unknown callers in meetings | `meeting_mode_enabled` | off |
 | Choose meeting apps | `meeting_mode_packages` | none |
+| During calendar events | `meeting_mode_calendar` | off (asks for calendar access) |
+
+During calendar events counts a busy event as a meeting. It reads an event's times, whether you're busy and whether you declined, and nothing about what it's for. All-day events don't count.
 
 ### Power mode
 

@@ -63,6 +63,16 @@ All notable changes to CallShield will be documented in this file.
 - The database import no longer drops numbers that both the FTC and the FCC reported when the FTC data is running behind. The FCC read now goes back as far as the FTC one, and if the FCC can't be reached, the same FTC days are read again next time.
 - The caller ID popup, the call time limit card and the yellow frame show over the call screen on a locked phone. Android kept them hidden until it was unlocked (#53, #60).
 - Password managers leave the Settings PIN alone. They used to offer to save it, and then to fill it in for whoever had the phone (#53).
+- Senior care can play an attention sound while the phone rings, in turns with the spoken name. Five come with the app: a twin bell, a horn, a sonar ping, a caution chime and a two tone. You can add your own files too, and the sound can change with each call, every 7 days or every 14, so it doesn't fade into the background. A built-in one can also be saved as the phone's ringtone (#53).
+- Strong vibration comes in three rhythms, long pulses, quick taps or SOS, with a button to try the one you picked (#53).
+- Missed call reminders can vary the wait between chimes (#53).
+- A slider sets how loud CallShield's own sounds are next to the ringtone, from 15 dB softer to 15 dB louder. They can also be shaped for clearer speech, to carry through walls, or with softer highs (#53).
+- Softer at night keeps rings and reminders under a volume you pick between two times, with nothing flashing. It never blocks a call, and numbers on your allow list can keep their usual ring (#53).
+- Turning off Senior care, or its Keep the ringer loud enough switch, puts the ring and notification volume back where they were. A volume you've picked since then stays (#53).
+- Block international calls is a new switch in Safety, off by default. Contacts, trusted numbers and people you just called still ring, and you can list countries that are allowed to call.
+- Meeting mode can count a busy calendar event as a meeting (off by default). It reads when the event starts and ends and whether you're busy, never what it's about.
+- On an Indian SIM, calls from the 140, 1600 and 1601 series ring past CallShield's automatic checks, as India's telecom regulator (TRAI) requires. Your own blocks still stop them, and so do quiet hours and meeting mode.
+- On an Indian SIM, Report spam shows how to report the number to your operator, in TRAI's DND app or on 1909. It sends nothing to the community list.
 
 ## v1.16.0 (2026-12-12)
 
