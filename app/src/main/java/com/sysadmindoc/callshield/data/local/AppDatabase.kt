@@ -13,7 +13,7 @@ import com.sysadmindoc.callshield.data.PhoneIdentityCanonicalizer
 import com.sysadmindoc.callshield.data.model.*
 
 /** Single source of truth for the Room database version. */
-const val DB_VERSION = 25
+const val DB_VERSION = 26
 private const val DB_VERSION_9 = 9
 private const val DB_VERSION_10 = 10
 private const val DB_VERSION_11 = 11
@@ -30,6 +30,7 @@ private const val DB_VERSION_21 = 21
 private const val DB_VERSION_22 = 22
 private const val DB_VERSION_23 = 23
 private const val DB_VERSION_24 = 24
+private const val DB_VERSION_25 = 25
 
 /**
  * v5 → v6: Add `isEmergency INTEGER NOT NULL DEFAULT 0` to the whitelist
@@ -346,7 +347,7 @@ val MIGRATION_23_24 =
 
 /** v24 -> v25: targeted indexes on spam_numbers for user blocks, sync-by-source, and paged browsing. */
 val MIGRATION_24_25 =
-    object : Migration(DB_VERSION_24, DB_VERSION) {
+    object : Migration(DB_VERSION_24, DB_VERSION_25) {
         override fun migrate(db: SupportSQLiteDatabase) {
             db.execSQL(
                 "CREATE INDEX IF NOT EXISTS `index_spam_numbers_isUserBlocked_number` " +
@@ -360,6 +361,20 @@ val MIGRATION_24_25 =
                 "CREATE INDEX IF NOT EXISTS `index_spam_numbers_reports_id` " +
                     "ON `spam_numbers` (`reports`, `id`)",
             )
+        }
+    }
+
+/**
+ * v25 -> v26: a trusted caller's reminder question (sealed like the private
+ * name) and the file names of its private photo and ring sound, all empty for
+ * the rows already there.
+ */
+val MIGRATION_25_26 =
+    object : Migration(DB_VERSION_25, DB_VERSION) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE whitelist ADD COLUMN reminder TEXT NOT NULL DEFAULT ''")
+            db.execSQL("ALTER TABLE whitelist ADD COLUMN photoFile TEXT NOT NULL DEFAULT ''")
+            db.execSQL("ALTER TABLE whitelist ADD COLUMN ringFile TEXT NOT NULL DEFAULT ''")
         }
     }
 
@@ -480,6 +495,7 @@ abstract class AppDatabase : RoomDatabase() {
                     MIGRATION_22_23,
                     MIGRATION_23_24,
                     MIGRATION_24_25,
+                    MIGRATION_25_26,
                 )
 
         /** SQLite corruption messages that a rebuild can recover from. */

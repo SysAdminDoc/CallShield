@@ -1458,16 +1458,43 @@ class SpamRepository(
         rangeDigits: Int? = null,
         keepLocal: Boolean = false,
         name: String? = null,
-    ) = blocklistRepository.addToWhitelist(number, description, isEmergency, expiresAt, rangeDigits, keepLocal, name)
+        reminder: String? = null,
+    ) = blocklistRepository.addToWhitelist(number, description, isEmergency, expiresAt, rangeDigits, keepLocal, name, reminder)
 
     suspend fun removeFromWhitelist(entry: WhitelistEntry) = blocklistRepository.removeFromWhitelist(entry)
 
-    /** Set a trusted entry's private name and note; returns the entry as it was, for an Undo. */
+    /** Set a trusted entry's private name, note and (unless null) reminder; returns the entry as it was, for an Undo. */
     suspend fun setWhitelistName(
         id: Long,
         name: String,
         note: String,
-    ): WhitelistEntry? = blocklistRepository.setWhitelistName(id, name, note)
+        reminder: String? = null,
+    ): WhitelistEntry? = blocklistRepository.setWhitelistName(id, name, note, reminder)
+
+    /** Point a trusted entry at a photo file ("" for none); returns the file it named before, or null when it's gone. */
+    suspend fun setWhitelistPhoto(
+        id: Long,
+        photoFile: String,
+    ): String? = blocklistRepository.setWhitelistPhoto(id, photoFile)
+
+    /** Point a trusted entry at a ring sound file ("" for none); returns the file it named before, or null when it's gone. */
+    suspend fun setWhitelistRing(
+        id: Long,
+        ringFile: String,
+    ): String? = blocklistRepository.setWhitelistRing(id, ringFile)
+
+    /** Puts a photo and ring sound back on [number]'s entry when it has none, after a restore replaced the list. */
+    internal suspend fun restoreTrustedMedia(
+        number: String,
+        photoFile: String,
+        ringFile: String,
+    ) = blocklistRepository.restoreTrustedMedia(number, photoFile, ringFile)
+
+    /** Deletes the photo and ring sound files no trusted entry names any more. */
+    suspend fun forgetUnusedTrustedMedia(): Int = blocklistRepository.forgetUnusedTrustedMedia()
+
+    /** The live trusted entry for [number], private text opened, or null. Not for screening. */
+    suspend fun trustedEntryFor(number: String): WhitelistEntry? = blocklistRepository.trustedEntryFor(number)
 
     /** The private name the user gave [number] on the trusted list, or null. See [CallerDisplayName]. */
     suspend fun privateNameFor(number: String): String? = blocklistRepository.privateNameFor(number)
@@ -1652,6 +1679,8 @@ internal fun BlockResult.toSpamCheckResult(diagnostics: ScreeningDiagnostics?): 
         ruleId = ruleId,
         screeningDiagnostics = diagnostics,
         signals = signals,
+        trustedReminder = trustedReminder,
+        trustedPhoto = trustedPhoto,
     )
 
 internal fun sanitizeDatabaseNumbers(

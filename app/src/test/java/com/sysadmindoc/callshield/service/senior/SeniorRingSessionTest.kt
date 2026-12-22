@@ -129,6 +129,34 @@ class SeniorRingSessionTest {
         }
     }
 
+    private class FakeClip : SeniorRingSession.ClipPlayer {
+        var plays = 0
+        var stops = 0
+        var released = false
+        private var pending: ((Boolean) -> Unit)? = null
+
+        override fun play(onDone: (Boolean) -> Unit) {
+            plays++
+            pending = onDone
+        }
+
+        fun finish(played: Boolean = true) {
+            val done = pending
+            pending = null
+            done?.invoke(played)
+        }
+
+        override fun stop() {
+            stops++
+            finish()
+        }
+
+        override fun release() {
+            released = true
+            finish()
+        }
+    }
+
     private val all =
         SeniorCareSettings(
             enabled = true,
@@ -384,5 +412,93 @@ class SeniorRingSessionTest {
         assertFalse(light.on)
         assertEquals(5, audio.volume)
         assertTrue(scheduler.tasks.isEmpty())
+    }
+
+    /** #60: a trusted person's own sound takes the spoken name's slot, on the same timing. */
+    @Test
+    fun `a trusted person's ring sound plays in place of the spoken name, again after a pause`() {
+        val clip = FakeClip()
+        val session = session()
+        session.start()
+        session.announce("Call from Rosa")
+        session.useClip(clip)
+        audio.playing = true
+
+        scheduler.advance(2_500)
+        assertEquals(1, clip.plays)
+        clip.finish()
+        scheduler.advance(3_000)
+        assertEquals(1, clip.plays)
+        scheduler.advance(1_500)
+        assertEquals(2, clip.plays)
+        assertEquals(emptyList<String>(), speaker.said)
+    }
+
+    @Test
+    fun `a ring sound that won't play hands the slot back to the spoken name`() {
+        val clip = FakeClip()
+        val session = session()
+        session.start()
+        session.announce("Call from Rosa")
+        session.useClip(clip)
+        audio.playing = true
+        scheduler.advance(2_500)
+
+        clip.finish(played = false)
+        scheduler.advance(500)
+
+        assertTrue(clip.released)
+        assertFalse(session.playsClip)
+        assertEquals(listOf("Call from Rosa"), speaker.said)
+    }
+
+    @Test
+    fun `the ring sound plays with the spoken name switched off`() {
+        val clip = FakeClip()
+        val session = SeniorRingSession(all.copy(speakCaller = false), scheduler, { now }, audio, memory, null, light, haptics)
+        session.start()
+        session.useClip(clip)
+        audio.playing = true
+
+        scheduler.advance(2_500)
+
+        assertEquals(1, clip.plays)
+    }
+
+    @Test
+    fun `the ring sound stays quiet with no ringtone, stops on a silence and goes with the call`() {
+        val clip = FakeClip()
+        val session = session()
+        session.start()
+        session.useClip(clip)
+
+        scheduler.advance(5_000)
+        assertEquals("silent, vibrate or do not disturb", 0, clip.plays)
+        audio.playing = true
+        scheduler.advance(2_000)
+        assertEquals(1, clip.plays)
+        audio.playing = false
+        scheduler.advance(500)
+        assertTrue(session.isSilenced)
+        assertEquals(1, clip.stops)
+        audio.playing = true
+        scheduler.advance(10_000)
+        assertEquals("a silence is never undone", 1, clip.plays)
+
+        session.end()
+        assertTrue(clip.released)
+    }
+
+    @Test
+    fun `a ring sound that arrives after the call ended is let go at once`() {
+        val clip = FakeClip()
+        val session = session()
+        session.start()
+        session.end()
+
+        session.useClip(clip)
+
+        assertTrue(clip.released)
+        assertFalse(session.playsClip)
     }
 }

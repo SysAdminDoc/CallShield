@@ -112,8 +112,20 @@ internal object CorruptionRescue {
                     BackupNumber(it.getString(0), it.getString(1), it.getString(2), it.longOrNull(3))
                 },
             whitelistNumbers =
-                readRows(db, "SELECT number, description, isEmergency, expiresAt, rangeDigits, ${whitelistNameColumn(db)} FROM whitelist") {
-                    BackupWhitelist(it.getString(0), it.getString(1), it.getInt(2) != 0, it.longOrNull(3), it.getInt(4), it.getString(5).orEmpty())
+                readRows(
+                    db,
+                    "SELECT number, description, isEmergency, expiresAt, rangeDigits, " +
+                        "${whitelistColumn(db, "name")}, ${whitelistColumn(db, "reminder")} FROM whitelist",
+                ) {
+                    BackupWhitelist(
+                        it.getString(0),
+                        it.getString(1),
+                        it.getInt(2) != 0,
+                        it.longOrNull(3),
+                        it.getInt(4),
+                        it.getString(5).orEmpty(),
+                        it.getString(6).orEmpty(),
+                    )
                 },
             wildcardRules =
                 readRows(
@@ -159,12 +171,18 @@ internal object CorruptionRescue {
 
     private fun Cursor.longOrNull(column: Int): Long? = if (isNull(column)) null else getLong(column)
 
-    /** The private-name column, or an empty literal for a database from before v23 that has none. */
-    private fun whitelistNameColumn(db: SupportSQLiteDatabase): String {
-        val hasName =
+    /**
+     * A whitelist column added after v22 (the private name in v23, the
+     * reminder in v26), or an empty literal for a database too old to have it.
+     */
+    private fun whitelistColumn(
+        db: SupportSQLiteDatabase,
+        column: String,
+    ): String {
+        val present =
             readRows(db, "PRAGMA table_info(whitelist)") { it.getString(it.getColumnIndexOrThrow("name")) }
-                .contains("name")
-        return if (hasName) "name" else "''"
+                .contains(column)
+        return if (present) column else "''"
     }
 
     private fun merge(

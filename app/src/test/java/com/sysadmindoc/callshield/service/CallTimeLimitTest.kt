@@ -53,6 +53,7 @@ class CallTimeLimitTest {
     private var now = 1_000_000L
     private var wall = 1_700_000_000_000L
     private var settings = CallTimeLimitPolicy.Settings(enabled = true)
+    private var reminder = ""
 
     @Before
     fun setUp() {
@@ -65,6 +66,7 @@ class CallTimeLimitTest {
         CallTimeLimit.callControl = calls
         CallTimeLimit.readSettings = { settings }
         CallTimeLimit.isKnownCaller = { _, number -> number in knownNumbers }
+        CallTimeLimit.readReminder = { _, _ -> reminder }
         CallTimeLimitReceiver.scope = { CoroutineScope(Dispatchers.Unconfined) }
         // The ring timeout's own tests are in LiveCallsTest; here it stays off without reading the store.
         LiveCalls.readRingTimeout = { null }
@@ -284,6 +286,31 @@ class CallTimeLimitTest {
             ),
             texts(card),
         )
+    }
+
+    /** #53: during the call the card is what's on screen, so it carries the question to ask. */
+    @Test
+    fun `the card shows the question the user set for this caller, and none when there is none`() {
+        ShadowSettings.setCanDrawOverlays(true)
+        reminder = "What's the dog's name?"
+        answer(STRANGER)
+        reachWarning()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        val line = context.getString(R.string.overlay_trusted_reminder, "What's the dog's name?")
+        assertEquals(context.getString(R.string.call_time_limit_warning_text), texts(CallTimeLimitCard.shownForTests!!)[1])
+        assertEquals(line, texts(CallTimeLimitCard.shownForTests!!)[2])
+    }
+
+    @Test
+    fun `a failed reminder lookup still shows the warning card`() {
+        ShadowSettings.setCanDrawOverlays(true)
+        CallTimeLimit.readReminder = { _, _ -> error("database gone") }
+        answer(STRANGER)
+        reachWarning()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        assertTrue(context.getString(R.string.call_time_limit_warning_text) in texts(CallTimeLimitCard.shownForTests!!))
     }
 
     @Test

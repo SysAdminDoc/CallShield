@@ -60,7 +60,11 @@ import java.util.UUID
  *   reader ignores it, and a backup without it leaves the phone's alone.
  *   A whitelist entry may also carry `name`, the private name the user gave
  *   the caller; an older reader ignores it, and an entry without it keeps
- *   the name a local entry for the number already has.
+ *   the name a local entry for the number already has. It may also carry
+ *   `reminder`, the question to ask that caller, which travels the same way
+ *   as the name. A trusted entry's photo and ring sound never go in a backup;
+ *   a restore that replaces the trusted list keeps them for the numbers it
+ *   brings back.
  *   A subscribed list may also carry `kind` ("labels" for a caller label
  *   list) and `format`; one with neither is a blocklist, as before. A label
  *   list's link goes in `labelListUrl`, not `url`, and one imported from a
@@ -148,6 +152,7 @@ object BackupRestore {
         val expiresAt: Long? = null,
         val rangeDigits: Int = 0,
         val name: String = "",
+        val reminder: String = "",
     )
 
     @JsonClass(generateAdapter = true)
@@ -536,7 +541,7 @@ object BackupRestore {
                 // has another key. A restore seals them again.
                 dao.getAllWhitelist().first().map { stored ->
                     val entry = stored.openedPrivateFields()
-                    BackupWhitelist(entry.number, entry.description, entry.isEmergency, entry.expiresAt, entry.rangeDigits, entry.name)
+                    BackupWhitelist(entry.number, entry.description, entry.isEmergency, entry.expiresAt, entry.rangeDigits, entry.name, entry.reminder)
                 }
             } else {
                 emptyList()
@@ -983,6 +988,18 @@ object BackupRestore {
                 // Atomic within Room: in REPLACE mode the clear and every
                 // re-insert either commit together or roll back together.
                 repo.runInTransaction {
+                    // Photos and ring sounds aren't in a backup, so a restore that
+                    // replaces the trusted list puts them back on the numbers it keeps.
+                    val keptMedia =
+                        if (mode == RestoreMode.REPLACE && BackupSection.WHITELIST in selectedSections) {
+                            dao
+                                .getAllWhitelist()
+                                .first()
+                                .filter { it.photoFile.isNotEmpty() || it.ringFile.isNotEmpty() }
+                                .associate { it.number to (it.photoFile to it.ringFile) }
+                        } else {
+                            emptyMap()
+                        }
                     if (mode == RestoreMode.REPLACE) {
                         clearSelectedBackupSections(dao, selectedSections)
                     }
@@ -1042,9 +1059,11 @@ object BackupRestore {
                                 keepLocal = w.number !in blockedByRestore,
                                 // A backup from before names has none; that keeps a local one.
                                 name = w.name.takeIf { it.isNotBlank() },
+                                reminder = w.reminder.takeIf { it.isNotBlank() },
                             )
                         if (applied) whitelistRestored++
                     }
+                    keptMedia.forEach { (number, media) -> repo.restoreTrustedMedia(number, media.first, media.second) }
 
                     for (r in payload.wildcardRules) {
                         dao.insertWildcardRule(
@@ -1449,6 +1468,7 @@ object BackupRestore {
                 // A database rescue carries names still sealed; trimming one to a
                 // name's length would leave it unopenable.
                 name = if (PrivateText.isSealed(name)) name else CallerDisplayName.sanitize(name),
+                reminder = if (PrivateText.isSealed(reminder)) reminder else TrustedReminder.sanitize(reminder),
             )
         }
     }

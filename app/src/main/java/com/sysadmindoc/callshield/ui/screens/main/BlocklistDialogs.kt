@@ -9,10 +9,12 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Block
@@ -63,6 +65,7 @@ import com.sysadmindoc.callshield.data.RuleConflictAnalyzer
 import com.sysadmindoc.callshield.data.RuleConflictRule
 import com.sysadmindoc.callshield.data.RuleConflictWinner
 import com.sysadmindoc.callshield.data.TimeSchedule
+import com.sysadmindoc.callshield.data.TrustedReminder
 import com.sysadmindoc.callshield.data.model.HashWildcardRule
 import com.sysadmindoc.callshield.data.model.SpamNumber
 import com.sysadmindoc.callshield.data.model.WhitelistEntry
@@ -509,21 +512,33 @@ private fun TrustedNameField(
     )
 }
 
-/** Edits a trusted entry's private name and note. Saving is immediate; the snackbar offers Undo. */
+/**
+ * Edits a trusted entry's private name, note and the question to ask (#53);
+ * those save with Save, and the snackbar offers Undo. The photo and ring
+ * sound (#60) change at once through [media], each with its own toast, and
+ * stay on this phone only.
+ */
 @Composable
 internal fun EditTrustedNameDialog(
     entry: WhitelistEntry,
     onDismiss: () -> Unit,
-    onSave: (name: String, note: String) -> Unit,
+    media: TrustedMediaActions = TrustedMediaActions(),
+    recorderAvailable: Boolean = hasSoundRecorder(androidx.compose.ui.platform.LocalContext.current),
+    onSave: (name: String, note: String, reminder: String) -> Unit,
 ) {
     var name by rememberSaveable(entry.id) { mutableStateOf(entry.name) }
     var note by rememberSaveable(entry.id) { mutableStateOf(entry.description) }
+    var reminder by rememberSaveable(entry.id) { mutableStateOf(entry.reminder) }
+    val save = { onSave(name.trim(), note.trim(), TrustedReminder.sanitize(reminder)) }
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = com.sysadmindoc.callshield.ui.theme.SurfaceBright,
         title = { Text(stringResource(R.string.trusted_edit_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
                 Text(PhoneFormatter.formatIsolated(entry.number), fontWeight = FontWeight.SemiBold, color = CatText)
                 TrustedNameField(name) { name = it }
                 androidx.compose.material3.OutlinedTextField(
@@ -533,11 +548,7 @@ internal fun EditTrustedNameDialog(
                     singleLine = true,
                     keyboardOptions =
                         androidx.compose.foundation.text.KeyboardOptions(
-                            imeAction = androidx.compose.ui.text.input.ImeAction.Done,
-                        ),
-                    keyboardActions =
-                        androidx.compose.foundation.text.KeyboardActions(
-                            onDone = { onSave(name.trim(), note.trim()) },
+                            imeAction = androidx.compose.ui.text.input.ImeAction.Next,
                         ),
                     colors =
                         androidx.compose.material3.OutlinedTextFieldDefaults.colors(
@@ -545,6 +556,11 @@ internal fun EditTrustedNameDialog(
                             cursorColor = CatGreen,
                         ),
                 )
+                TrustedReminderField(reminder) { reminder = it }
+                GradientDivider(color = CatGreen)
+                TrustedPhotoSection(entry, media)
+                TrustedRingSection(entry, media, recorderAvailable)
+                Text(stringResource(R.string.trusted_media_local_only), style = MaterialTheme.typography.labelSmall, color = CatSubtext)
             }
         },
         confirmButton = {
@@ -552,7 +568,7 @@ internal fun EditTrustedNameDialog(
                 label = stringResource(R.string.settings_save),
                 icon = Icons.Default.Check,
                 color = CatGreen,
-                onClick = { onSave(name.trim(), note.trim()) },
+                onClick = save,
             )
         },
         dismissButton = {

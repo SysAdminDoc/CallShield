@@ -812,12 +812,15 @@ fun WhitelistItem(
                     .padding(14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                if (entry.isEmergency) Icons.Default.PriorityHigh else Icons.Default.CheckCircle,
-                null,
-                tint = accent,
-                modifier = Modifier.size(24.dp),
-            )
+            // The private photo (#60) in the icon's place, when there is one.
+            TrustedPhotoAvatar(entry.photoFile, 40.dp) {
+                Icon(
+                    if (entry.isEmergency) Icons.Default.PriorityHigh else Icons.Default.CheckCircle,
+                    null,
+                    tint = accent,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
             Spacer(Modifier.width(12.dp))
             Column(
                 modifier = Modifier.weight(1f),
@@ -831,6 +834,13 @@ fun WhitelistItem(
                 }
                 if (entry.description.isNotEmpty()) {
                     Text(entry.description, style = MaterialTheme.typography.bodySmall, color = CatSubtext)
+                }
+                if (entry.reminder.isNotBlank()) {
+                    Text(
+                        stringResource(R.string.trusted_reminder_line, entry.reminder),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = CatText,
+                    )
                 }
                 if (entry.isEmergency) {
                     StatusPill(

@@ -63,9 +63,11 @@ import com.sysadmindoc.callshield.data.KeywordPreset
 import com.sysadmindoc.callshield.data.PhoneFormatter
 import com.sysadmindoc.callshield.data.StandingRuleConflictKind
 import com.sysadmindoc.callshield.data.TrustedListTransfer
+import com.sysadmindoc.callshield.data.TrustedReminder
 import com.sysadmindoc.callshield.data.model.SpamNumber
 import com.sysadmindoc.callshield.domain.model.BlocklistSort
 import com.sysadmindoc.callshield.ui.MainViewModel
+import com.sysadmindoc.callshield.ui.rememberSettingsPinGuard
 import com.sysadmindoc.callshield.ui.theme.CatBlue
 import com.sysadmindoc.callshield.ui.theme.CatGreen
 import com.sysadmindoc.callshield.ui.theme.CatMauve
@@ -209,6 +211,8 @@ fun BlocklistScreen(
         delete: () -> Unit,
         restore: () -> Unit,
         message: String = ruleRemovedMessage,
+        // Runs once the Undo is gone unused (a trusted entry's photo and ring sound go then).
+        settled: () -> Unit = {},
     ) {
         delete()
         hapticTick(context)
@@ -220,7 +224,7 @@ fun BlocklistScreen(
                     actionLabel = undoLabel,
                     duration = SnackbarDuration.Short,
                 )
-            if (result == SnackbarResult.ActionPerformed) restore()
+            if (result == SnackbarResult.ActionPerformed) restore() else settled()
         }
     }
 
@@ -285,10 +289,12 @@ fun BlocklistScreen(
             rows: List<T>,
             delete: (T) -> Unit,
             restore: (T) -> Unit,
+            settled: () -> Unit = {},
         ) = deleteWithUndo(
             delete = { rows.forEach(delete) },
             restore = { rows.forEach(restore) },
             message = resources.getQuantityString(R.plurals.blocklist_selection_removed, rows.size, rows.size),
+            settled = settled,
         )
 
         when (tabIndex) {
@@ -315,7 +321,12 @@ fun BlocklistScreen(
             }
 
             BLOCKLIST_TAB_WHITELIST -> {
-                removeRules(whitelistEntries.filter { it.id in ids }, { viewModel.removeFromWhitelist(it) }, { viewModel.restoreWhitelistEntry(it) })
+                removeRules(
+                    whitelistEntries.filter { it.id in ids },
+                    { viewModel.removeFromWhitelist(it) },
+                    { viewModel.restoreWhitelistEntry(it) },
+                    settled = { viewModel.forgetUnusedTrustedMedia() },
+                )
             }
         }
     }
@@ -791,6 +802,7 @@ fun BlocklistScreen(
                                                 deleteWithUndo(
                                                     delete = { viewModel.removeFromWhitelist(entry) },
                                                     restore = { viewModel.restoreWhitelistEntry(entry) },
+                                                    settled = { viewModel.forgetUnusedTrustedMedia() },
                                                 )
                                             },
                                             onToggleEmergency = { viewModel.toggleWhitelistEmergency(entry.id, !entry.isEmergency) },
@@ -954,20 +966,37 @@ fun BlocklistScreen(
         }
     }
     val renaming = renamingTrustedId?.let { id -> whitelistEntries.firstOrNull { it.id == id } }
+    // Clearing or changing the question to ask takes a check away, so it asks the Settings PIN (#53).
+    val pinGuard = rememberSettingsPinGuard(viewModel)
+    val trustedMedia =
+        remember(viewModel) {
+            TrustedMediaActions(
+                setPhoto = viewModel::setTrustedPhoto,
+                removePhoto = viewModel::removeTrustedPhoto,
+                setRing = viewModel::setTrustedRing,
+                removeRing = viewModel::removeTrustedRing,
+                saveRingCopy = viewModel::saveTrustedRingCopy,
+            )
+        }
     if (renaming != null) {
         val nameSavedMessage = stringResource(R.string.trusted_name_saved)
         EditTrustedNameDialog(
             entry = renaming,
             onDismiss = { renamingTrustedId = null },
-        ) { name, note ->
-            renamingTrustedId = null
-            hapticTick(context)
-            scope.launch {
-                val previous = viewModel.renameTrusted(renaming.id, name, note) ?: return@launch
-                snackbarHost.currentSnackbarData?.dismiss()
-                val result = snackbarHost.showSnackbar(nameSavedMessage, actionLabel = undoLabel, duration = SnackbarDuration.Short)
-                if (result == SnackbarResult.ActionPerformed) viewModel.restoreTrustedName(previous)
+            media = trustedMedia,
+        ) { name, note, reminder ->
+            val save = {
+                renamingTrustedId = null
+                hapticTick(context)
+                scope.launch {
+                    val previous = viewModel.renameTrusted(renaming.id, name, note, reminder) ?: return@launch
+                    snackbarHost.currentSnackbarData?.dismiss()
+                    val result = snackbarHost.showSnackbar(nameSavedMessage, actionLabel = undoLabel, duration = SnackbarDuration.Short)
+                    if (result == SnackbarResult.ActionPerformed) viewModel.restoreTrustedName(previous)
+                }
+                Unit
             }
+            if (TrustedReminder.lowersProtection(renaming.reminder, reminder)) pinGuard(save) else save()
         }
     }
     if (showKeywordDialog) {

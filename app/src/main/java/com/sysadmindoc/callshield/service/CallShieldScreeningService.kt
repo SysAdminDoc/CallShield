@@ -213,6 +213,7 @@ class CallShieldScreeningService : CallScreeningService() {
                         // check reads the in-memory list of their blocks, not the database.
                         if (!repository.hasOwnBlock(number) && isKnownContact(appContext, number, prefs, heuristics)) {
                             respondAllow(responseGate)
+                            showContactReminder(appContext, repository, number, prefs)
                             return@withTimeoutOrNull
                         }
 
@@ -404,6 +405,33 @@ class CallShieldScreeningService : CallScreeningService() {
         }
     }
 
+    /**
+     * A saved contact rings through the fast path with no popup, since the
+     * dialer names them. When the user also trusted that number and gave it a
+     * question to ask (#53) or a photo (#60), the popup still shows those.
+     * It runs after the response, so the call never waits on the lookup.
+     */
+    private fun showContactReminder(
+        appContext: android.content.Context,
+        repository: SpamRepository,
+        number: String,
+        prefs: androidx.datastore.preferences.core.Preferences,
+    ) {
+        applicationScope.launch {
+            try {
+                val entry = repository.trustedEntryFor(number) ?: return@launch
+                val identity = CallerOverlayIdentity(reminder = entry.reminder, photo = entry.photoFile)
+                if (identity.isNotEmpty()) {
+                    incomingOverlayLauncher(appContext, number, 0, "", false, identity, hidesBlockButtons(prefs))
+                }
+            } catch (failure: CancellationException) {
+                throw failure
+            } catch (failure: Exception) {
+                Log.w(TAG, "Contact reminder lookup failed", failure)
+            }
+        }
+    }
+
     /** Whether [number] is on the user's allow list now, in any spelling. */
     private suspend fun isOnAllowList(
         repository: SpamRepository,
@@ -426,15 +454,19 @@ class CallShieldScreeningService : CallScreeningService() {
         number: String,
         result: SpamCheckResult,
     ): CallerOverlayIdentity {
+        val trusted = result.matchSource in TRUSTED_MATCH_SOURCES
         val privateName =
             result.description
-                .takeIf { result.matchSource in TRUSTED_MATCH_SOURCES && it.isNotBlank() }
+                .takeIf { trusted && it.isNotBlank() }
                 ?.takeUnless { contactLookup?.invoke(appContext, number, null) ?: heuristics.isInContacts(appContext, number) }
         val label = callerLabelOf(repository, number)
         return CallerOverlayIdentity(
             name = privateName.orEmpty(),
             label = label?.let { CallerLabelText.shown(appContext, it) }.orEmpty(),
             listName = label?.listName.orEmpty(),
+            // Sealed like the name; the overlay opens it off this path.
+            reminder = result.trustedReminder.takeIf { trusted }.orEmpty(),
+            photo = result.trustedPhoto.takeIf { trusted }.orEmpty(),
         )
     }
 

@@ -211,6 +211,13 @@ data class BlockResult(
      * classifies a result reads these instead.
      */
     val signals: List<String> = emptyList(),
+    /**
+     * A trusted entry's reminder question, still sealed, and its photo file
+     * name, so the call popup can show them without a second lookup inside
+     * the screening deadline. Empty for every other result.
+     */
+    val trustedReminder: String = "",
+    val trustedPhoto: String = "",
 ) {
     companion object {
         fun block(

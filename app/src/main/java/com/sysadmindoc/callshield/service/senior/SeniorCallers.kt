@@ -82,9 +82,17 @@ internal object SeniorCallers {
         context: Context,
         number: String,
         flagged: Boolean,
+    ): SeniorCaller = forCall(context, number, flagged, if (number.isBlank()) null else trustedEntry(context, number))
+
+    /** The same, with the allow-list entry for [number] already read. */
+    suspend fun forCall(
+        context: Context,
+        number: String,
+        flagged: Boolean,
+        trusted: WhitelistEntry?,
     ): SeniorCaller {
         if (number.isBlank()) return if (flagged) SeniorCaller.PossibleSpam else SeniorCaller.Unknown
-        return SeniorCaller.pick(contactName(context, number), trustedEntry(context, number), flagged)
+        return SeniorCaller.pick(contactName(context, number), trusted, flagged)
     }
 
     /** The name a reminder for a missed call from [number] uses, or null when it gets no reminder. */

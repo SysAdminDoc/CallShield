@@ -752,6 +752,30 @@ interface SpamDao {
         note: String,
     ): Int
 
+    @Query("UPDATE whitelist SET name = :name, description = :note, reminder = :reminder WHERE id = :id")
+    suspend fun setWhitelistText(
+        id: Long,
+        name: String,
+        note: String,
+        reminder: String,
+    ): Int
+
+    @Query("UPDATE whitelist SET photoFile = :photoFile WHERE id = :id")
+    suspend fun setWhitelistPhoto(
+        id: Long,
+        photoFile: String,
+    ): Int
+
+    @Query("UPDATE whitelist SET ringFile = :ringFile WHERE id = :id")
+    suspend fun setWhitelistRing(
+        id: Long,
+        ringFile: String,
+    ): Int
+
+    /** Every photo and ring sound file a trusted entry still names. */
+    @Query("SELECT photoFile FROM whitelist WHERE photoFile != '' UNION SELECT ringFile FROM whitelist WHERE ringFile != ''")
+    suspend fun getTrustedMediaFiles(): List<String>
+
     /**
      * Sets a trusted entry's name and note only while it still holds
      * [oldName] and [oldNote], so an edit made in the meantime wins.

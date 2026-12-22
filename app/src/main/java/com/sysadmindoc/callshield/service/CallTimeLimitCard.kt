@@ -67,9 +67,10 @@ internal object CallTimeLimitCard : CallTimeLimit.WarningCard {
         deadline: Long,
         canExtend: Boolean,
         callInstead: CallTimeLimitPolicy.TrustedPerson?,
+        reminder: String,
     ) {
         val app = context.applicationContext
-        main.post { showNow(app, deadline, canExtend, callInstead) }
+        main.post { showNow(app, deadline, canExtend, callInstead, reminder) }
     }
 
     override fun hide(context: Context) {
@@ -81,11 +82,12 @@ internal object CallTimeLimitCard : CallTimeLimit.WarningCard {
         deadline: Long,
         canExtend: Boolean,
         callInstead: CallTimeLimitPolicy.TrustedPerson?,
+        reminder: String,
     ) {
         hideNow()
         if (!Settings.canDrawOverlays(app)) return
         val manager = app.getSystemService(WindowManager::class.java) ?: return
-        val view = build(app, canExtend, callInstead)
+        val view = build(app, canExtend, callInstead, reminder)
         val params =
             WindowManager
                 .LayoutParams(
@@ -140,6 +142,7 @@ internal object CallTimeLimitCard : CallTimeLimit.WarningCard {
         app: Context,
         canExtend: Boolean,
         callInstead: CallTimeLimitPolicy.TrustedPerson?,
+        reminder: String,
     ): View {
         val systemDark =
             app.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
@@ -169,6 +172,28 @@ internal object CallTimeLimitCard : CallTimeLimit.WarningCard {
                     setPadding(0, app.dp(6f).toInt(), 0, app.dp(6f).toInt())
                 },
             )
+            reminder.trim().takeIf { it.isNotEmpty() }?.let { question ->
+                addView(
+                    TextView(app).apply {
+                        text = app.getString(R.string.overlay_trusted_reminder, question)
+                        textSize = 20f
+                        typeface = Typeface.DEFAULT_BOLD
+                        setTextColor(palette.background)
+                        background =
+                            GradientDrawable().apply {
+                                setColor(palette.text)
+                                cornerRadius = app.dp(8f)
+                            }
+                        setPadding(app.dp(12f).toInt(), app.dp(8f).toInt(), app.dp(12f).toInt(), app.dp(8f).toInt())
+                        layoutParams =
+                            LinearLayout
+                                .LayoutParams(
+                                    LinearLayout.LayoutParams.MATCH_PARENT,
+                                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                                ).apply { bottomMargin = app.dp(8f).toInt() }
+                    },
+                )
+            }
             if (canExtend) {
                 addView(button(app, app.getString(R.string.call_time_limit_extend), palette.primary) { extend(app) })
             }

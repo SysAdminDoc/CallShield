@@ -66,6 +66,7 @@ class AppDatabaseMigrationTest {
                 MIGRATION_22_23,
                 MIGRATION_23_24,
                 MIGRATION_24_25,
+                MIGRATION_25_26,
             )
 
         db.assertSingleInt("SELECT COUNT(*) FROM spam_numbers", 1)
@@ -118,6 +119,7 @@ class AppDatabaseMigrationTest {
                 MIGRATION_22_23,
                 MIGRATION_23_24,
                 MIGRATION_24_25,
+                MIGRATION_25_26,
             )
 
         db.assertSingleInt("SELECT isEmergency FROM whitelist WHERE number = '+15550000003'", 1)
@@ -152,6 +154,7 @@ class AppDatabaseMigrationTest {
                 MIGRATION_22_23,
                 MIGRATION_23_24,
                 MIGRATION_24_25,
+                MIGRATION_25_26,
             )
 
         db.assertSingleInt(
@@ -191,6 +194,7 @@ class AppDatabaseMigrationTest {
                 MIGRATION_22_23,
                 MIGRATION_23_24,
                 MIGRATION_24_25,
+                MIGRATION_25_26,
             )
 
         db.assertSingleInt("SELECT scheduleDays FROM wildcard_rules WHERE pattern = '+1666*'", 0)
@@ -228,6 +232,7 @@ class AppDatabaseMigrationTest {
                 MIGRATION_22_23,
                 MIGRATION_23_24,
                 MIGRATION_24_25,
+                MIGRATION_25_26,
             )
 
         db.assertSingleInt("SELECT COUNT(*) FROM call_log WHERE number = '+17770000001'", 1)
@@ -296,6 +301,7 @@ class AppDatabaseMigrationTest {
                 MIGRATION_22_23,
                 MIGRATION_23_24,
                 MIGRATION_24_25,
+                MIGRATION_25_26,
             )
 
         db.assertSingleInt("SELECT COUNT(*) FROM spam_numbers WHERE number = '+12125551234'", 1)
@@ -304,6 +310,9 @@ class AppDatabaseMigrationTest {
         db.assertSingleInt("SELECT COUNT(*) FROM whitelist WHERE number = '+14155550100'", 1)
         db.assertSingleInt("SELECT isEmergency FROM whitelist WHERE number = '+14155550100'", 1)
         db.assertSingleInt("SELECT rangeDigits FROM whitelist WHERE number = '+14155550100'", 0)
+        db.assertSingleText("SELECT reminder FROM whitelist WHERE number = '+14155550100'", "")
+        db.assertSingleText("SELECT photoFile FROM whitelist WHERE number = '+14155550100'", "")
+        db.assertSingleText("SELECT ringFile FROM whitelist WHERE number = '+14155550100'", "")
         db.assertSingleInt("SELECT COUNT(*) FROM flagged_text_numbers", 0)
         db.assertSingleText("SELECT number FROM call_log WHERE logKey = 'phone-log'", "+16505550100")
         db.assertSingleText("SELECT number FROM call_log WHERE logKey = 'sender-log'", "BANK-ALERT")

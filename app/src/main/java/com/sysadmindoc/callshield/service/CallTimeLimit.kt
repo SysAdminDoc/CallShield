@@ -18,6 +18,7 @@ import com.sysadmindoc.callshield.data.PhoneIdentityCanonicalizer
 import com.sysadmindoc.callshield.data.SpamHeuristics
 import com.sysadmindoc.callshield.data.SpamRepository
 import com.sysadmindoc.callshield.permissions.CallShieldPermissions
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 
 /**
@@ -116,6 +117,7 @@ object CallTimeLimit {
             deadline: Long,
             canExtend: Boolean,
             callInstead: CallTimeLimitPolicy.TrustedPerson?,
+            reminder: String = "",
         )
 
         fun hide(context: Context)
@@ -134,6 +136,9 @@ object CallTimeLimit {
 
     /** Whether a number is a contact or on the allow list. The trusted person is checked apart from this. */
     internal var isKnownCaller: suspend (Context, String) -> Boolean = ::contactOrAllowListed
+
+    /** The question the user set for a trusted number (#53), opened, or "" when there's none. */
+    internal var readReminder: suspend (Context, String) -> String = ::trustedReminderFor
 
     /**
      * Notes a PHONE_STATE broadcast. Quick and synchronous, so the order of
@@ -267,7 +272,9 @@ object CallTimeLimit {
             now = now,
         )
         // Only with "Display over other apps"; the card checks that itself.
-        warningCard.show(context, deadline, canExtend, callInstead)
+        // The card is the only thing on screen during the call, so it also
+        // carries the question the user wants asked of this caller (#53).
+        warningCard.show(context, deadline, canExtend, callInstead, reminderFor(context, session.number))
     }
 
     /** The limit: hangs up, unless the call already ended or isn't covered after all. */
@@ -379,6 +386,31 @@ object CallTimeLimit {
         }
     }
 
+    /** A failed lookup costs only the reminder line, never the warning. */
+    @Suppress("TooGenericExceptionCaught")
+    private suspend fun reminderFor(
+        context: Context,
+        number: String,
+    ): String =
+        try {
+            if (number.isBlank()) "" else readReminder(context, number)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Couldn't read the trusted reminder", e)
+            ""
+        }
+
+    private suspend fun trustedReminderFor(
+        context: Context,
+        number: String,
+    ): String =
+        SpamRepository
+            .getInstance(context)
+            .trustedEntryFor(number)
+            ?.reminder
+            .orEmpty()
+
     private suspend fun isKnown(
         context: Context,
         number: String,
@@ -482,6 +514,7 @@ object CallTimeLimit {
         callControl = ProductionCallControl
         readSettings = { context -> SpamRepository.getInstance(context).callTimeLimitSettings.first() }
         isKnownCaller = ::contactOrAllowListed
+        readReminder = ::trustedReminderFor
         warningCard = CallTimeLimitCard
         CallTimeLimitCard.resetForTests()
     }

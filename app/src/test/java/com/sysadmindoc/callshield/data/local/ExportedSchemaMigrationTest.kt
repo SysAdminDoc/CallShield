@@ -118,7 +118,7 @@ class ExportedSchemaMigrationTest {
 
     @Test
     fun `v25 adds spam_numbers indexes and prefix range lookup uses the number index`() {
-        val before = DB_VERSION - 1
+        val before = SPAM_INDEX_VERSION - 1
         context.deleteDatabase(TEST_DB)
         createFromSchema(before, exportedSchemas().getValue(before))
         val database =
@@ -142,6 +142,36 @@ class ExportedSchemaMigrationTest {
                     }
             assertTrue("expected index search, got: $plan", plan.contains("USING COVERING INDEX index_spam_numbers_isUserBlocked_number") || plan.contains("USING INDEX index_spam_numbers_number"))
             assertTrue("expected no full table scan, got: $plan", !plan.contains("SCAN"))
+        } finally {
+            database.close()
+        }
+    }
+
+    /**
+     * #53, #60: v26 adds the question to ask and the photo and ring sound files,
+     * empty for every row. The name stays short: Robolectric puts it in the test
+     * database's path, and Windows stops at 260 characters.
+     */
+    @Test
+    fun `v26 keeps a trusted caller's name and note`() {
+        val before = TRUSTED_MEDIA_VERSION - 1
+        context.deleteDatabase(TEST_DB)
+        createFromSchema(before, exportedSchemas().getValue(before))
+        val database =
+            AppDatabase
+                .builder(context, TEST_DB)
+                .setJournalMode(RoomDatabase.JournalMode.TRUNCATE)
+                .build()
+        try {
+            val sqlite = database.openHelper.writableDatabase
+            assertEquals("whitelist rows", "3", sqlite.single("SELECT COUNT(*) FROM whitelist"))
+            assertEquals(
+                "rows with nothing new set",
+                "3",
+                sqlite.single("SELECT COUNT(*) FROM whitelist WHERE reminder = '' AND photoFile = '' AND ringFile = ''"),
+            )
+            assertEquals("seed", sqlite.single("SELECT description FROM whitelist WHERE id = 1"))
+            assertEquals("seed", sqlite.single("SELECT name FROM whitelist WHERE id = 1"))
         } finally {
             database.close()
         }
@@ -395,6 +425,12 @@ class ExportedSchemaMigrationTest {
 
         /** MIGRATION_23_24 adds the caller_labels table for imported caller label lists. */
         const val CALLER_LABELS_VERSION = 24
+
+        /** MIGRATION_24_25 adds the spam_numbers indexes. */
+        const val SPAM_INDEX_VERSION = 25
+
+        /** MIGRATION_25_26 adds a trusted entry's reminder, photo file and ring sound file. */
+        const val TRUSTED_MEDIA_VERSION = 26
         const val LABEL_SOURCE_A = "subscription:0123456789abcdef"
         const val LABEL_SOURCE_B = "subscription:fedcba9876543210"
 

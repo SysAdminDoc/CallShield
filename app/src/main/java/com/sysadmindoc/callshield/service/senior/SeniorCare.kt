@@ -14,6 +14,7 @@ import androidx.core.content.ContextCompat
 import com.sysadmindoc.callshield.CallShieldApp
 import com.sysadmindoc.callshield.data.SeniorCareSettings
 import com.sysadmindoc.callshield.data.SpamRepository
+import com.sysadmindoc.callshield.data.TrustedMedia
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -258,21 +259,35 @@ internal object SeniorCare {
                     return
                 }
             }
-        if (announced || !settings.announceCaller) return
+        if (announced) return
         val flagged = note?.flagged == true
         when {
+            // The trusted entry is read whenever the number is known: its own
+            // ring sound (#60) plays with the spoken name switched off too.
             hasNumber -> {
                 announced = true
                 CallShieldApp.appScope.launch {
                     guardedSuspend("caller name") {
-                        val text = SeniorCallers.announcement(app, SeniorCallers.forCall(app, number.orEmpty(), flagged))
-                        withContext(Dispatchers.Main) { if (session === current) current.announce(text) }
+                        val trusted = SeniorCallers.trustedEntry(app, number.orEmpty())
+                        val clip = TrustedMedia.file(app, trusted?.ringFile)
+                        val text =
+                            if (settings.announceCaller) {
+                                SeniorCallers.announcement(app, SeniorCallers.forCall(app, number.orEmpty(), flagged, trusted))
+                            } else {
+                                null
+                            }
+                        withContext(Dispatchers.Main) {
+                            if (session === current) {
+                                if (clip != null) current.useClip(RingClip(app, clip))
+                                current.announce(text)
+                            }
+                        }
                     }
                 }
             }
 
             // Without call log access the number never comes; a flagged call can still be named.
-            flagged -> {
+            flagged && settings.announceCaller -> {
                 announced = true
                 current.announce(SeniorCallers.announcement(app, SeniorCaller.PossibleSpam))
             }

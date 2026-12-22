@@ -195,8 +195,8 @@ object PrivateText {
     }
 }
 
-/** The entry with its private name and note opened, for a screen or an export. */
+/** The entry with its private name, note and reminder opened, for a screen or an export. */
 fun WhitelistEntry.openedPrivateFields(): WhitelistEntry {
-    if (!PrivateText.isSealed(name) && !PrivateText.isSealed(description)) return this
-    return copy(name = PrivateText.open(name), description = PrivateText.open(description))
+    if (!PrivateText.isSealed(name) && !PrivateText.isSealed(description) && !PrivateText.isSealed(reminder)) return this
+    return copy(name = PrivateText.open(name), description = PrivateText.open(description), reminder = PrivateText.open(reminder))
 }

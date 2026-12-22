@@ -26,6 +26,13 @@ import androidx.room.PrimaryKey
  * "Plumber"). It shows wherever the app names a caller, below a device
  * contact name (see [com.sysadmindoc.callshield.data.CallerDisplayName]).
  * [description] stays a free-form note. Schema added in DB v23.
+ *
+ * [reminder] is a question the family agreed on, shown on the call popup so
+ * the person can check a caller is really who the number says (#53). It's
+ * sealed like [name] and travels with it in a backup. [photoFile] and
+ * [ringFile] name a private photo and ring sound in the app's own files
+ * ([com.sysadmindoc.callshield.data.TrustedMedia], #60); they stay on this
+ * phone and never go in a backup. Schema added in DB v26.
  */
 @Entity(
     tableName = "whitelist",
@@ -43,6 +50,9 @@ data class WhitelistEntry(
     val expiresAt: Long? = null,
     val rangeDigits: Int = 0,
     val name: String = "",
+    val reminder: String = "",
+    val photoFile: String = "",
+    val ringFile: String = "",
 ) {
     fun isExpired(now: Long = System.currentTimeMillis()): Boolean = expiresAt != null && expiresAt <= now
 

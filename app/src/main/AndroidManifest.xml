@@ -96,6 +96,10 @@
         <intent>
             <action android:name="android.settings.APPLICATION_SETTINGS" />
         </intent>
+        <!-- A sound recorder app, for a trusted number's own ring sound (TrustedRingSection) -->
+        <intent>
+            <action android:name="android.provider.MediaStore.RECORD_SOUND" />
+        </intent>
     </queries>
 
     <application

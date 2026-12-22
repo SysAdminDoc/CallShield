@@ -288,13 +288,16 @@ internal class TtsSpeaker(
         pending.forEach { main.post(it) }
     }
 
-    private companion object {
-        const val TAG = "TtsSpeaker"
+    internal companion object {
+        private const val TAG = "TtsSpeaker"
 
         /** About twice as loud to the ear; the effect's limiter keeps it from clipping. */
-        const val SPEECH_BOOST_MB = 1_000
+        private const val SPEECH_BOOST_MB = 1_000
 
-        /** A fresh audio session with the boost on it, or null to speak on the engine's own. */
+        /**
+         * A fresh audio session with the boost on it, or null to play on the
+         * player's own. A person's ring sound (RingClip) gets one too.
+         */
         fun boostedSession(context: Context): Pair<Int, LoudnessEnhancer>? {
             var effect: LoudnessEnhancer? = null
             return try {

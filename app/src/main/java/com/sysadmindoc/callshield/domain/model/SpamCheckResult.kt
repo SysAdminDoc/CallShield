@@ -13,6 +13,9 @@ data class SpamCheckResult(
     val signals: List<String> = emptyList(),
     /** A live call's below-threshold heuristic score, shown only if the call goes on to ring. */
     val suspicion: CallSuspicion? = null,
+    /** A trusted match's reminder question (sealed) and photo file name; see BlockResult. */
+    val trustedReminder: String = "",
+    val trustedPhoto: String = "",
 )
 
 /** A heuristic [score] too low to block, and the first [reason] behind it. */

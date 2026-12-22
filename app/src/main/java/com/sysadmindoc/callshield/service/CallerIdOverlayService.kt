@@ -31,6 +31,7 @@ import com.sysadmindoc.callshield.data.PhoneIdentityCanonicalizer
 import com.sysadmindoc.callshield.data.PrivateText
 import com.sysadmindoc.callshield.data.SpamHeuristics
 import com.sysadmindoc.callshield.data.SpamRepository
+import com.sysadmindoc.callshield.data.TrustedMedia
 import com.sysadmindoc.callshield.data.areacodes.CallerPlaceLookup
 import com.sysadmindoc.callshield.data.remote.ExternalLookup
 import com.sysadmindoc.callshield.data.remote.RemoteLookupStatus
@@ -68,17 +69,25 @@ internal const val OVERLAY_NAME_SP = 20f
 /** Every overlay button's minimum touch target, in dp. */
 internal const val OVERLAY_TOUCH_TARGET_DP = 48f
 
+/** A trusted caller's photo, in the overlay's design pixels (56dp). */
+private const val OVERLAY_PHOTO_PX = 168f
+
 /**
  * What the incoming overlay says about who is calling, besides the number:
  * the private name the user gave a trusted caller, and the [label] an
  * imported caller label list gives the number, from the list [listName].
+ * A trusted caller may also carry the [reminder] question to ask (#53) and a
+ * private [photo] file (#60); those show even for a saved contact, whose
+ * private name the dialer's own name replaces.
  */
 internal data class CallerOverlayIdentity(
     val name: String = "",
     val label: String = "",
     val listName: String = "",
+    val reminder: String = "",
+    val photo: String = "",
 ) {
-    fun isNotEmpty(): Boolean = name.isNotBlank() || label.isNotBlank()
+    fun isNotEmpty(): Boolean = name.isNotBlank() || label.isNotBlank() || reminder.isNotBlank() || photo.isNotBlank()
 
     companion object {
         val NONE = CallerOverlayIdentity()
@@ -86,11 +95,11 @@ internal data class CallerOverlayIdentity(
 }
 
 /**
- * True when screening opened the popup only for a trusted caller's name and
- * that name doesn't open on this phone. Without it the caller is like any
- * other, and screening gives any other caller a popup only for a suspicion, a
- * place to name or community reports, so this one gets none either rather
- * than a popup with a blank where the name was.
+ * True when screening opened the popup only for a trusted caller's name or
+ * reminder and neither opens on this phone (nor is there a photo). Without
+ * them the caller is like any other, and screening gives any other caller a
+ * popup only for a suspicion, a place to name or community reports, so this
+ * one gets none either rather than a popup with a blank where the name was.
  */
 internal fun overlayLostItsOnlyReason(
     sentName: String,
@@ -106,6 +115,26 @@ internal fun overlayLostItsOnlyReason(
         confidence <= 0 &&
         reason.isEmpty() &&
         watchReporters() < SpamHeuristics.COMMUNITY_WATCH_MIN_REPORTERS
+
+/**
+ * The line that asks the user to check a trusted caller (#53), or null when
+ * there is no reminder or the popup is an outgoing-call warning.
+ */
+internal fun overlayReminderLine(
+    context: Context,
+    identity: CallerOverlayIdentity,
+    outgoingRiskWarning: Boolean,
+): String? =
+    identity.reminder
+        .trim()
+        .takeIf { it.isNotEmpty() && !outgoingRiskWarning }
+        ?.let { context.getString(R.string.overlay_trusted_reminder, it) }
+
+/** Whether the incoming popup has a trusted caller's private photo (#60) to load. */
+internal fun overlayShowsPhoto(
+    identity: CallerOverlayIdentity,
+    outgoingRiskWarning: Boolean,
+): Boolean = identity.photo.isNotBlank() && !outgoingRiskWarning
 
 /** The web search the overlay's Search button opens, in the phone's language. */
 internal fun overlaySearchUrl(
@@ -403,6 +432,8 @@ class CallerIdOverlayService : Service() {
         private const val EXTRA_CALLER_NAME = "caller_name"
         private const val EXTRA_CALLER_LABEL = "caller_label"
         private const val EXTRA_CALLER_LABEL_LIST = "caller_label_list"
+        private const val EXTRA_CALLER_REMINDER = "caller_reminder"
+        private const val EXTRA_CALLER_PHOTO = "caller_photo"
         private const val FAST_SPAM_HIT_TIMEOUT_MS = 1_500L
         private const val AUTO_DISMISS_MS = 20_000L
 
@@ -437,6 +468,8 @@ class CallerIdOverlayService : Service() {
                     putExtra(EXTRA_CALLER_NAME, identity.name)
                     putExtra(EXTRA_CALLER_LABEL, identity.label)
                     putExtra(EXTRA_CALLER_LABEL_LIST, identity.listName)
+                    putExtra(EXTRA_CALLER_REMINDER, identity.reminder)
+                    putExtra(EXTRA_CALLER_PHOTO, identity.photo)
                 },
             )
             incomingStartedFor = number
@@ -535,6 +568,7 @@ class CallerIdOverlayService : Service() {
         val outgoingRiskWarning = intent?.getBooleanExtra(EXTRA_OUTGOING_RISK_WARNING, false) ?: false
         val hideBlock = intent?.getBooleanExtra(EXTRA_HIDE_BLOCK, false) ?: false
         val sentName = intent?.getStringExtra(EXTRA_CALLER_NAME).orEmpty()
+        val sentReminder = intent?.getStringExtra(EXTRA_CALLER_REMINDER).orEmpty()
         val identity =
             CallerOverlayIdentity(
                 // Screening passes the trusted name sealed, so the call never
@@ -542,6 +576,8 @@ class CallerIdOverlayService : Service() {
                 name = PrivateText.open(sentName),
                 label = intent?.getStringExtra(EXTRA_CALLER_LABEL).orEmpty(),
                 listName = intent?.getStringExtra(EXTRA_CALLER_LABEL_LIST).orEmpty(),
+                reminder = PrivateText.open(sentReminder),
+                photo = intent?.getStringExtra(EXTRA_CALLER_PHOTO).orEmpty(),
             )
         val liveEnrichmentEnabled =
             !outgoingRiskWarning &&
@@ -569,7 +605,7 @@ class CallerIdOverlayService : Service() {
         // key is gone) leaves the caller as any other: no popup unless the
         // number has something else to show.
         val watchReporters = { SpamHeuristics.communityWatchReporterCount(this, number) }
-        if (overlayLostItsOnlyReason(sentName, identity, confidence, reason, outgoingRiskWarning, watchReporters)) {
+        if (overlayLostItsOnlyReason(sentName.ifBlank { sentReminder }, identity, confidence, reason, outgoingRiskWarning, watchReporters)) {
             if (!isOverlayActive) stopSelf(startId)
             return START_NOT_STICKY
         }
@@ -699,6 +735,35 @@ class CallerIdOverlayService : Service() {
         }
     }
 
+    /**
+     * Decodes the trusted caller's photo off the main thread and shows it in
+     * [view] if this popup is still the current one. A missing or unreadable
+     * file leaves the popup as it was, with no photo.
+     */
+    private fun showTrustedPhoto(
+        view: android.widget.ImageView,
+        photo: String,
+        sessionId: Long,
+    ) {
+        serviceScope.launch {
+            val bitmap =
+                try {
+                    TrustedMedia.loadPhoto(applicationContext, photo)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    android.util.Log.w("CallerIdOverlay", "Trusted photo failed to load", e)
+                    null
+                } ?: return@launch
+            handler.post {
+                if (isCurrentSession(sessionId)) {
+                    view.setImageBitmap(bitmap)
+                    view.visibility = android.view.View.VISIBLE
+                }
+            }
+        }
+    }
+
     private fun showOverlay(
         number: String,
         confidence: Int,
@@ -767,30 +832,95 @@ class CallerIdOverlayService : Service() {
                     }
                 addView(headerText)
 
-                // The private name the user gave a trusted caller, above its number.
-                if (identity.name.isNotBlank() && !outgoingRiskWarning) {
+                // The trusted caller's private photo (#60) beside the name and
+                // number. It's read off the main thread once the popup is up.
+                val photoView =
+                    if (overlayShowsPhoto(identity, outgoingRiskWarning)) {
+                        android.widget.ImageView(context).apply {
+                            layoutParams =
+                                LinearLayout.LayoutParams(context.overlayDp(OVERLAY_PHOTO_PX), context.overlayDp(OVERLAY_PHOTO_PX)).apply {
+                                    marginEnd = context.overlayDp(36f)
+                                    gravity = Gravity.CENTER_VERTICAL
+                                }
+                            scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
+                            clipToOutline = true
+                            outlineProvider =
+                                object : android.view.ViewOutlineProvider() {
+                                    override fun getOutline(
+                                        view: android.view.View,
+                                        outline: android.graphics.Outline,
+                                    ) {
+                                        outline.setOval(0, 0, view.width, view.height)
+                                    }
+                                }
+                            importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                            visibility = android.view.View.GONE
+                        }
+                    } else {
+                        null
+                    }
+                val whoColumn =
+                    LinearLayout(context).apply {
+                        orientation = LinearLayout.VERTICAL
+                        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                        // The private name the user gave a trusted caller, above its number.
+                        if (identity.name.isNotBlank() && !outgoingRiskWarning) {
+                            addView(
+                                TextView(context).apply {
+                                    text = identity.name
+                                    setTextColor(palette.primary)
+                                    textSize = OVERLAY_NAME_SP
+                                    typeface = Typeface.DEFAULT_BOLD
+                                    setPadding(0, context.overlayDp(8f), 0, 0)
+                                },
+                            )
+                        }
+
+                        // Number + location
+                        addView(
+                            TextView(context).apply {
+                                text = formatted
+                                setTextColor(palette.text)
+                                textSize = 24f
+                                typeface = Typeface.DEFAULT_BOLD
+                                letterSpacing = -0.02f
+                                setPadding(0, context.overlayDp(8f), 0, context.overlayDp(2f))
+                            },
+                        )
+                    }
+                addView(
+                    LinearLayout(context).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        photoView?.let(::addView)
+                        addView(whoColumn)
+                    },
+                )
+                photoView?.let { showTrustedPhoto(it, identity.photo, sessionId) }
+
+                // The question the user wants asked before trusting the
+                // voice (#53): large, on a contrasting band, under the name.
+                overlayReminderLine(context, identity, outgoingRiskWarning)?.let { line ->
                     addView(
                         TextView(context).apply {
-                            text = identity.name
-                            setTextColor(palette.primary)
+                            text = line
+                            setTextColor(palette.background)
                             textSize = OVERLAY_NAME_SP
                             typeface = Typeface.DEFAULT_BOLD
-                            setPadding(0, context.overlayDp(8f), 0, 0)
+                            background =
+                                GradientDrawable().apply {
+                                    setColor(palette.text)
+                                    cornerRadius = context.overlayDpF(24f)
+                                }
+                            setPadding(context.overlayDp(36f), context.overlayDp(24f), context.overlayDp(36f), context.overlayDp(24f))
+                            layoutParams =
+                                LinearLayout
+                                    .LayoutParams(
+                                        LinearLayout.LayoutParams.MATCH_PARENT,
+                                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                                    ).apply { topMargin = context.overlayDp(24f) }
                         },
                     )
                 }
-
-                // Number + location
-                addView(
-                    TextView(context).apply {
-                        text = formatted
-                        setTextColor(palette.text)
-                        textSize = 24f
-                        typeface = Typeface.DEFAULT_BOLD
-                        letterSpacing = -0.02f
-                        setPadding(0, context.overlayDp(8f), 0, context.overlayDp(2f))
-                    },
-                )
                 // What an imported label list calls the number. It's someone
                 // else's description, so it reads as a label from that list.
                 if (identity.label.isNotBlank() && !outgoingRiskWarning) {

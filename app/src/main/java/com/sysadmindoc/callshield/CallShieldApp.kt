@@ -279,6 +279,16 @@ class CallShieldApp :
                 }
             }
 
+            // A trusted number's photo or ring sound whose entry went (removed, replaced
+            // by a restore, or the app closed during an Undo) is deleted here.
+            appScope.launch {
+                try {
+                    SpamRepository.getInstance(this@CallShieldApp).forgetUnusedTrustedMedia()
+                } catch (e: Exception) {
+                    Log.w("CallShieldApp", "Failed to clear unused trusted media", e)
+                }
+            }
+
             appScope.launch {
                 try {
                     SpamRepository.getInstance(this@CallShieldApp).clearEndedExpectingCall(System.currentTimeMillis())

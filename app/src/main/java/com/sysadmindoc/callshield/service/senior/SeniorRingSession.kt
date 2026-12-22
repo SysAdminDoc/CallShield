@@ -20,6 +20,10 @@ import kotlin.math.ceil
  * louder ring inside Android's quiet modes: with the ringer on Silent or
  * Vibrate, or Do Not Disturb holding the call back, no ringtone plays, so
  * nothing gets spoken or raised.
+ *
+ * A trusted person's own ring sound (#60) takes the spoken name's place: it
+ * plays in the same slot, on the same stream, under the same rules. A sound
+ * that won't play hands the slot back to the speech for the rest of the ring.
  */
 @Suppress("LongParameterList", "TooManyFunctions")
 internal class SeniorRingSession(
@@ -84,6 +88,16 @@ internal class SeniorRingSession(
         fun stop()
     }
 
+    /** A trusted person's ring sound, one play at a time. */
+    internal interface ClipPlayer {
+        /** Plays once (capped), then calls [onDone] on the main thread: true when it played, false when it couldn't. */
+        fun play(onDone: (Boolean) -> Unit)
+
+        fun stop()
+
+        fun release()
+    }
+
     internal interface Haptics {
         fun startRing()
 
@@ -100,6 +114,7 @@ internal class SeniorRingSession(
     private var speechStartedAt = 0L
     private var nextSpeechAt = 0L
     private var lit = false
+    private var clip: ClipPlayer? = null
     private var vibrating = false
     private var escalatedFrom: Int? = null
     private var escalatedTo: Int? = null
@@ -133,11 +148,26 @@ internal class SeniorRingSession(
         announcement = text?.takeIf { it.isNotBlank() }
     }
 
+    /** The caller's own ring sound, played in place of the spoken name. */
+    fun useClip(player: ClipPlayer?) {
+        if (ended) {
+            player?.release()
+            return
+        }
+        if (clip !== player) clip?.release()
+        clip = player
+    }
+
+    /** Whether the person's ring sound, not speech, has the slot now. */
+    val playsClip: Boolean get() = clip != null
+
     fun end() {
         if (ended) return
         ended = true
         scheduler.cancelAll()
         speaker?.release()
+        clip?.release()
+        clip = null
         speaking = false
         if (lit) torch?.stop()
         lit = false
@@ -175,23 +205,42 @@ internal class SeniorRingSession(
 
     private fun silence() {
         silenced = true
-        if (speaking) speaker?.stop()
+        if (speaking) {
+            speaker?.stop()
+            clip?.stop()
+        }
         speaking = false
     }
 
     private fun maybeSpeak(now: Long) {
-        val speaker = speaker ?: return
-        val text = announcement ?: return
-        if (!settings.announceCaller) return
+        val clip = clip
+        val speaker = speaker
+        val text = announcement
+        if (clip == null && (speaker == null || text == null || !settings.announceCaller)) return
         if (speaking && now - speechStartedAt < SPEECH_TIMEOUT_MS) return
         if (now < nextSpeechAt) return
         speaking = true
         speechStartedAt = now
-        speaker.speak(text) {
+        val done = {
             if (!ended) {
                 speaking = false
                 nextSpeechAt = clock() + SPEECH_GAP_MS
             }
+        }
+        if (clip != null) {
+            clip.play { played ->
+                if (!played && !ended && this.clip === clip) {
+                    // A file that won't play: the spoken name takes the slot back.
+                    this.clip = null
+                    clip.release()
+                    nextSpeechAt = clock()
+                    speaking = false
+                } else {
+                    done()
+                }
+            }
+        } else {
+            checkNotNull(speaker).speak(checkNotNull(text), done)
         }
     }
 

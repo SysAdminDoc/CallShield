@@ -12,6 +12,8 @@ import com.sysadmindoc.callshield.data.PrivateText
 import com.sysadmindoc.callshield.data.SmsContentAnalyzer
 import com.sysadmindoc.callshield.data.SpamNumberWhitelistResolution
 import com.sysadmindoc.callshield.data.TimeSchedule
+import com.sysadmindoc.callshield.data.TrustedMedia
+import com.sysadmindoc.callshield.data.TrustedReminder
 import com.sysadmindoc.callshield.data.TrustedTransferEntry
 import com.sysadmindoc.callshield.data.escapeLikeQuery
 import com.sysadmindoc.callshield.data.local.SpamDao
@@ -1016,12 +1018,15 @@ class BlocklistRepository(
         // The private name to show for the caller; null keeps the one an entry
         // for the number already has, so re-allowing never drops it.
         name: String? = null,
+        // The reminder question, kept the same way as the name.
+        reminder: String? = null,
     ): Boolean {
         val normalized = normalizeNumber(number)
         if (normalized.isBlank()) return false
         // Sealed before the transaction, so no Keystore call holds the database.
         val storedNote = storedNote(description)
         val storedName = name?.let(::storedName)
+        val storedReminder = reminder?.let(::storedReminder)
         // Atomic check-then-act — see blockNumber. Prevents a half-applied trust
         // change on process death and interleaving with a concurrent block.
         var whitelisted = false
@@ -1040,28 +1045,35 @@ class BlocklistRepository(
             if (!keptHere && !(expiresAt != null && permanentUserBlock)) {
                 clearBlocksForAllow(existingSpam, expiresAt)
                 val range = rangeDigits ?: dao.findWhitelistEntry(normalized)?.takeIf { it.expiresAt == null }?.rangeDigits ?: 0
-                val keptName =
-                    storedName
-                        ?: equivalentForms(normalized).firstNotNullOfOrNull { dao.findWhitelistEntry(it) }?.name.orEmpty()
+                // Re-allowing a number keeps what its entry already carries: the
+                // name and reminder unless new ones came, and its photo and ring
+                // sound, which only the entry's editor changes.
+                val existing = equivalentForms(normalized).firstNotNullOfOrNull { dao.findWhitelistEntry(it) }
                 val entry =
                     WhitelistEntry(
                         number = normalized,
                         description = storedNote,
                         isEmergency = isEmergency && expiresAt == null,
                         expiresAt = expiresAt,
-                        name = keptName,
+                        name = storedName ?: existing?.name.orEmpty(),
+                        reminder = storedReminder ?: existing?.reminder.orEmpty(),
+                        photoFile = existing?.photoFile.orEmpty(),
+                        ringFile = existing?.ringFile.orEmpty(),
                     )
                 dao.insertWhitelistEntry(entry.copy(rangeDigits = if (entry.canCover(range)) range else 0))
                 whitelisted = true
             } else if (keptHere) {
-                // The allow already on this phone stays as it is, but a name it
-                // doesn't have yet comes from the backup.
+                // The allow already on this phone stays as it is, but a name or
+                // reminder it doesn't have yet comes from the backup.
                 val restoredName = storedName.orEmpty()
-                if (restoredName.isNotBlank()) {
+                val restoredReminder = storedReminder.orEmpty()
+                if (restoredName.isNotBlank() || restoredReminder.isNotBlank()) {
                     equivalentForms(normalized)
                         .mapNotNull { dao.findWhitelistEntry(it) }
-                        .filter { it.name.isBlank() }
-                        .forEach { dao.setWhitelistName(it.id, restoredName, it.description) }
+                        .filter { it.name.isBlank() || it.reminder.isBlank() }
+                        .forEach {
+                            dao.setWhitelistText(it.id, it.name.ifBlank { restoredName }, it.description, it.reminder.ifBlank { restoredReminder })
+                        }
                 }
             }
         }
@@ -1078,7 +1090,8 @@ class BlocklistRepository(
      */
     suspend fun restoreWhitelistEntry(entry: WhitelistEntry) {
         // The row comes back from a screen, opened; it goes back sealed.
-        val stored = entry.copy(name = storedName(entry.name), description = storedNote(entry.description))
+        val stored =
+            entry.copy(name = storedName(entry.name), description = storedNote(entry.description), reminder = storedReminder(entry.reminder))
         runInTransaction {
             val existingSpam = equivalentForms(stored.number).mapNotNull { dao.findByNumber(it) }
             val permanentUserBlock = existingSpam.any { it.isUserBlocked && it.expiresAt == null }
@@ -1098,18 +1111,93 @@ class BlocklistRepository(
         id: Long,
         name: String,
         note: String,
+        // The reminder question; null keeps the one the entry has.
+        reminder: String? = null,
     ): WhitelistEntry? {
         val storedName = storedName(name)
         val storedNote = storedNote(note)
+        val storedReminder = reminder?.let(::storedReminder)
         var previous: WhitelistEntry? = null
         runInTransaction {
             val entry = dao.findWhitelistEntryById(id)
             if (entry != null) {
-                dao.setWhitelistName(id, storedName, storedNote)
+                dao.setWhitelistText(id, storedName, storedNote, storedReminder ?: entry.reminder)
                 previous = entry
             }
         }
         return previous
+    }
+
+    /**
+     * Points a trusted entry at a new photo file ("" for none). Returns the
+     * file it named before ("" for none), or null when the entry is gone. The
+     * old file stays until [forgetUnusedTrustedMedia] finds nothing naming it.
+     */
+    suspend fun setWhitelistPhoto(
+        id: Long,
+        photoFile: String,
+    ): String? {
+        var previous: String? = null
+        runInTransaction {
+            val entry = dao.findWhitelistEntryById(id)
+            if (entry != null && dao.setWhitelistPhoto(id, photoFile) > 0) previous = entry.photoFile
+        }
+        return previous
+    }
+
+    /** [setWhitelistPhoto] for the entry's ring sound. */
+    suspend fun setWhitelistRing(
+        id: Long,
+        ringFile: String,
+    ): String? {
+        var previous: String? = null
+        runInTransaction {
+            val entry = dao.findWhitelistEntryById(id)
+            if (entry != null && dao.setWhitelistRing(id, ringFile) > 0) previous = entry.ringFile
+        }
+        return previous
+    }
+
+    /**
+     * Puts [photoFile] and [ringFile] back on [number]'s entry where it has
+     * none. A restore that replaced the trusted list calls it inside its own
+     * transaction for the numbers it brought back.
+     */
+    suspend fun restoreTrustedMedia(
+        number: String,
+        photoFile: String,
+        ringFile: String,
+    ) {
+        val entry = equivalentForms(number).firstNotNullOfOrNull { dao.findWhitelistEntry(it) } ?: return
+        if (entry.photoFile.isEmpty() && photoFile.isNotEmpty()) dao.setWhitelistPhoto(entry.id, photoFile)
+        if (entry.ringFile.isEmpty() && ringFile.isNotEmpty()) dao.setWhitelistRing(entry.id, ringFile)
+    }
+
+    /**
+     * Deletes every trusted photo and ring sound file no entry names any more:
+     * the entry was removed, or its file replaced. Runs once the Undo for a
+     * removal has passed, and when the app starts. Returns how many went.
+     */
+    suspend fun forgetUnusedTrustedMedia(): Int {
+        val named = dao.getTrustedMediaFiles().toSet()
+        return withContext(Dispatchers.IO) { TrustedMedia.deleteAllExcept(context, named) }
+    }
+
+    /**
+     * The live trusted entry for [number] in any stored spelling, else a
+     * permanent entry covering it as part of its block, with its private text
+     * opened. For screens and for the call popup once the call rings; never
+     * for screening itself.
+     */
+    suspend fun trustedEntryFor(number: String): WhitelistEntry? {
+        val normalized = normalizeNumber(number)
+        if (normalized.isBlank()) return null
+        val now = System.currentTimeMillis()
+        val forms = equivalentForms(normalized)
+        val entry =
+            forms.firstNotNullOfOrNull { form -> dao.findWhitelistEntry(form)?.takeUnless { it.isExpired(now) } }
+                ?: forms.firstNotNullOfOrNull { dao.findWhitelistRangeEntry(it) }
+        return entry?.openedPrivateFields()
     }
 
     /**
@@ -1192,6 +1280,9 @@ class BlocklistRepository(
 
     /** A private note as stored: trimmed and sealed, or kept as it is when it's already sealed. */
     private fun storedNote(note: String): String = if (PrivateText.isSealed(note)) note else PrivateText.seal(note.trim())
+
+    /** A reminder question as stored: one line, capped and sealed, or kept as it is when it's already sealed. */
+    private fun storedReminder(reminder: String): String = if (PrivateText.isSealed(reminder)) reminder else PrivateText.seal(TrustedReminder.sanitize(reminder))
 
     /** What [importTrustedEntries] did. */
     data class TrustedImportCounts(

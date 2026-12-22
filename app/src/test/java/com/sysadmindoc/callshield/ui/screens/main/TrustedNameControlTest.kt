@@ -1,20 +1,32 @@
 package com.sysadmindoc.callshield.ui.screens.main
 
+import android.app.Activity
 import android.app.Application
+import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.content.pm.ResolveInfo
+import android.net.Uri
+import androidx.activity.result.ActivityResult
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
+import androidx.test.core.app.ApplicationProvider
 import com.sysadmindoc.callshield.data.PhoneFormatter
+import com.sysadmindoc.callshield.data.TrustedReminder
 import com.sysadmindoc.callshield.data.model.WhitelistEntry
 import com.sysadmindoc.callshield.ui.theme.CallShieldTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /** A trusted caller shows under its private name, and the pencil renames it. */
@@ -23,6 +35,8 @@ import org.robolectric.annotation.Config
 class TrustedNameControlTest {
     @get:Rule
     val composeRule = createComposeRule()
+
+    private val app: Application = ApplicationProvider.getApplicationContext()
 
     @Test
     fun `a named entry shows its name over the number, and the pencil opens the editor`() {
@@ -41,17 +55,89 @@ class TrustedNameControlTest {
 
     @Test
     fun `saving the editor hands back the new name and note`() {
-        val saved = mutableListOf<Pair<String, String>>()
-        val entry = WhitelistEntry(id = 1, number = NUMBER, name = "Mom's caregiver", description = "mornings")
+        val saved = mutableListOf<Triple<String, String, String>>()
+        val entry = WhitelistEntry(id = 1, number = NUMBER, name = "Mom's caregiver", description = "mornings", reminder = "Dog's name?")
         composeRule.setContent {
-            CallShieldTheme { EditTrustedNameDialog(entry, onDismiss = {}, onSave = { name, note -> saved += name to note }) }
+            CallShieldTheme { EditTrustedNameDialog(entry, onDismiss = {}, onSave = { name, note, reminder -> saved += Triple(name, note, reminder) }) }
         }
 
         composeRule.onNodeWithText("Name this caller").assertIsDisplayed()
         composeRule.onNodeWithTag(TRUSTED_NAME_FIELD_TAG).performTextReplacement("  Rosa ")
         composeRule.onNodeWithText("Save").performClick()
 
-        assertEquals(listOf("Rosa" to "mornings"), saved)
+        assertEquals(listOf(Triple("Rosa", "mornings", "Dog's name?")), saved)
+    }
+
+    /** #53: the question to ask is one line, capped where the repository caps it, and saved clean. */
+    @Test
+    fun `the question to ask is capped at 80 characters and saved trimmed`() {
+        var saved: String? = null
+        val entry = WhitelistEntry(id = 1, number = NUMBER)
+        composeRule.setContent {
+            CallShieldTheme { EditTrustedNameDialog(entry, onDismiss = {}, recorderAvailable = false, onSave = { _, _, reminder -> saved = reminder }) }
+        }
+
+        composeRule.onNodeWithTag(TRUSTED_REMINDER_FIELD_TAG).performTextReplacement("  " + "a".repeat(100))
+        composeRule.onNodeWithText("Save").performClick()
+
+        assertEquals("a".repeat(TrustedReminder.MAX_LENGTH - 2), saved)
+    }
+
+    /** #60: many phones have no recorder app; then Record stays hidden and picking a file is the way in. */
+    @Test
+    fun `with no recorder app Record is hidden, picking a file stays, and a hint says how to record`() {
+        assertFalse(hasSoundRecorder(app))
+        val entry = WhitelistEntry(id = 1, number = NUMBER)
+        composeRule.setContent {
+            CallShieldTheme { EditTrustedNameDialog(entry, onDismiss = {}, onSave = { _, _, _ -> }) }
+        }
+
+        composeRule.onNodeWithTag(TRUSTED_RECORD_TAG).assertDoesNotExist()
+        composeRule.onNodeWithTag(TRUSTED_PICK_SOUND_TAG).assertExists()
+        composeRule.onNodeWithTag(TRUSTED_RECORD_HINT_TAG).assertExists()
+        composeRule.onNodeWithText("The photo and ring sound stay on this phone. They aren't in backups.").assertExists()
+    }
+
+    @Test
+    fun `a recorder app that answers the record request gets a Record button`() {
+        val resolve =
+            ResolveInfo().apply {
+                activityInfo =
+                    ActivityInfo().apply {
+                        packageName = "com.example.recorder"
+                        name = "com.example.recorder.Record"
+                    }
+            }
+        shadowOf(app.packageManager).addResolveInfoForIntent(recordSoundIntent(), resolve)
+        assertTrue(hasSoundRecorder(app))
+        val entry = WhitelistEntry(id = 1, number = NUMBER)
+        composeRule.setContent {
+            CallShieldTheme { EditTrustedNameDialog(entry, onDismiss = {}, onSave = { _, _, _ -> }) }
+        }
+
+        composeRule.onNodeWithTag(TRUSTED_RECORD_TAG).assertExists()
+        composeRule.onNodeWithTag(TRUSTED_RECORD_HINT_TAG).assertDoesNotExist()
+    }
+
+    /** #60: what the recorder hands back is imported; a cancel or an empty answer changes nothing. */
+    @Test
+    fun `only a recording the recorder actually returned is imported`() {
+        val recording = Uri.parse("content://com.example.recorder/recordings/7")
+
+        assertEquals(recording, recordedSound(ActivityResult(Activity.RESULT_OK, Intent().setData(recording))))
+        assertNull(recordedSound(ActivityResult(Activity.RESULT_OK, null)))
+        assertNull(recordedSound(ActivityResult(Activity.RESULT_OK, Intent())))
+        assertNull(recordedSound(ActivityResult(Activity.RESULT_CANCELED, Intent().setData(recording))))
+    }
+
+    @Test
+    fun `a trusted entry with a question shows it on its row`() {
+        val entry = WhitelistEntry(id = 1, number = NUMBER, name = "Rosa", reminder = "Dog's name?")
+        composeRule.setContent {
+            CallShieldTheme { WhitelistItem(entry, onRemove = {}, onToggleEmergency = {}) }
+        }
+
+        composeRule.onNodeWithText("Question to ask: Dog's name?").assertIsDisplayed()
     }
 
     private companion object {

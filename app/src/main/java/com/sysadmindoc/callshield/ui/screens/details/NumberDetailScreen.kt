@@ -61,6 +61,7 @@ import com.sysadmindoc.callshield.ui.rememberNumberPlace
 import com.sysadmindoc.callshield.ui.rememberPredictiveBack
 import com.sysadmindoc.callshield.ui.screens.lookup.SpamScoreGauge
 import com.sysadmindoc.callshield.ui.screens.lookup.detectionIcon
+import com.sysadmindoc.callshield.ui.screens.main.TrustedPhotoAvatar
 import com.sysadmindoc.callshield.ui.showReportOutcome
 import com.sysadmindoc.callshield.ui.startMessengerCall
 import com.sysadmindoc.callshield.ui.theme.*
@@ -167,6 +168,7 @@ fun NumberDetailScreen(
     // gave the number on the trusted list (see CallerDisplayName).
     var contactName by remember(number) { mutableStateOf<String?>(null) }
     var privateName by remember(number) { mutableStateOf<String?>(null) }
+    var trustedExtras by remember(number) { mutableStateOf<com.sysadmindoc.callshield.data.model.WhitelistEntry?>(null) }
     // What an imported caller label list says about the number.
     var callerLabel by remember(number) { mutableStateOf<String?>(null) }
     LaunchedEffect(context.applicationContext, number) {
@@ -177,6 +179,15 @@ fun NumberDetailScreen(
         privateName =
             try {
                 withContext(Dispatchers.IO) { SpamRepository.getInstance(context).privateNameFor(number) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
+        // The trusted entry's question to ask (#53) and photo (#60).
+        trustedExtras =
+            try {
+                withContext(Dispatchers.IO) { SpamRepository.getInstance(context).trustedEntryFor(number) }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -259,11 +270,15 @@ fun NumberDetailScreen(
                 }) { Icon(Icons.Default.ContentCopy, stringResource(R.string.cd_copy), tint = CatSubtext) }
             }
             SectionHeader(stringResource(R.string.detail_phone_number), CatSubtext)
+            trustedExtras?.photoFile?.takeIf { it.isNotBlank() }?.let { photo -> TrustedPhotoAvatar(photo, 72.dp) }
             CallerDisplayName.pick(contactName, privateName)?.let { name ->
                 Text(name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = CatGreen)
                 if (contactName == null) {
                     Text(stringResource(R.string.caller_private_name_caption), style = MaterialTheme.typography.labelSmall, color = CatSubtext)
                 }
+            }
+            trustedExtras?.reminder?.takeIf { it.isNotBlank() }?.let { question ->
+                Text(stringResource(R.string.trusted_reminder_line, question), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = CatText)
             }
             Text(
                 PhoneFormatter.formatIsolated(number),

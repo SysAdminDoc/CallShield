@@ -48,6 +48,7 @@ import com.sysadmindoc.callshield.data.SpamRepository
 import com.sysadmindoc.callshield.data.StandingRuleConflict
 import com.sysadmindoc.callshield.data.TimeSchedule
 import com.sysadmindoc.callshield.data.TrustedListTransfer
+import com.sysadmindoc.callshield.data.TrustedMedia
 import com.sysadmindoc.callshield.data.checker.PipelineTrace
 import com.sysadmindoc.callshield.data.model.BlockedCall
 import com.sysadmindoc.callshield.data.model.BlockedCallGroup
@@ -93,6 +94,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
@@ -1385,16 +1387,18 @@ class MainViewModel
         }
 
         /**
-         * Give a trusted entry a private name and note. Returns the entry as it
-         * was once the write lands, for the Undo; null when it's gone or failed.
+         * Give a trusted entry a private name, note and the question to ask
+         * (#53; null keeps the one it has). Returns the entry as it was once
+         * the write lands, for the Undo; null when it's gone or failed.
          */
         suspend fun renameTrusted(
             id: Long,
             name: String,
             note: String,
+            reminder: String? = null,
         ): WhitelistEntry? =
             try {
-                repo.setWhitelistName(id, name, note)
+                repo.setWhitelistName(id, name, note, reminder)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -1403,8 +1407,100 @@ class MainViewModel
                 null
             }
 
-        /** Undo [renameTrusted]: the name and note go back to what [previous] had. */
-        fun restoreTrustedName(previous: WhitelistEntry) = launchUndo("a trusted name") { repo.setWhitelistName(previous.id, previous.name, previous.description) }
+        /** Undo [renameTrusted]: the name, note and question go back to what [previous] had. */
+        fun restoreTrustedName(previous: WhitelistEntry) = launchUndo("a trusted name") { repo.setWhitelistName(previous.id, previous.name, previous.description, previous.reminder) }
+
+        /**
+         * Stores the photo at [uri] for trusted entry [id] (#60), then runs
+         * [cleanup] (the camera's temporary file goes). The entry's old photo
+         * is deleted once the new one is in place; a toast says how it went.
+         */
+        fun setTrustedPhoto(
+            id: Long,
+            uri: Uri,
+            cleanup: () -> Unit = {},
+        ) = importTrustedMedia(id, uri, ring = false, cleanup = cleanup)
+
+        /** Stores the sound at [uri] as trusted entry [id]'s ring sound (#60). */
+        fun setTrustedRing(
+            id: Long,
+            uri: Uri,
+        ) = importTrustedMedia(id, uri, ring = true)
+
+        fun removeTrustedPhoto(id: Long) = clearTrustedMedia(id, ring = false)
+
+        fun removeTrustedRing(id: Long) = clearTrustedMedia(id, ring = true)
+
+        /** Writes a copy of the ring sound [name] to [target], a document the user picked. */
+        fun saveTrustedRingCopy(
+            name: String,
+            target: Uri,
+        ) {
+            viewModelScope.launch(actionFailed) {
+                val saved = withContext(Dispatchers.IO) { TrustedMedia.copyTo(appContext, name, target) }
+                toast(if (saved) R.string.trusted_ring_copy_saved else R.string.action_failed)
+            }
+        }
+
+        /** Deletes photos and ring sounds no trusted entry names any more, once an Undo can't bring one back. */
+        fun forgetUnusedTrustedMedia() {
+            viewModelScope.launch(startupFailed) { repo.forgetUnusedTrustedMedia() }
+        }
+
+        private fun importTrustedMedia(
+            id: Long,
+            uri: Uri,
+            ring: Boolean,
+            cleanup: () -> Unit = {},
+        ) {
+            viewModelScope.launch {
+                val message =
+                    try {
+                        val name =
+                            withContext(Dispatchers.IO) {
+                                if (ring) TrustedMedia.importRing(appContext, uri) else TrustedMedia.importPhoto(appContext, uri)
+                            }
+                        val previous = if (ring) repo.setWhitelistRing(id, name) else repo.setWhitelistPhoto(id, name)
+                        withContext(Dispatchers.IO) {
+                            // The entry went while the file copied: the new file goes too.
+                            TrustedMedia.delete(appContext, if (previous == null) name else previous)
+                        }
+                        when {
+                            previous == null -> R.string.action_failed
+                            ring -> R.string.trusted_ring_saved
+                            else -> R.string.trusted_photo_saved
+                        }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: TrustedMedia.ImportException) {
+                        Log.w(TAG, "A trusted ${if (ring) "ring sound" else "photo"} couldn't be read", e)
+                        when {
+                            e.failure == TrustedMedia.Failure.TOO_BIG -> R.string.trusted_ring_too_big
+                            ring -> R.string.trusted_ring_unreadable
+                            else -> R.string.trusted_photo_unreadable
+                        }
+                    } catch (e: Exception) {
+                        Log.e(TAG, "Storing a trusted ${if (ring) "ring sound" else "photo"} failed", e)
+                        R.string.action_failed
+                    } finally {
+                        withContext(NonCancellable + Dispatchers.IO) { cleanup() }
+                    }
+                toast(message)
+            }
+        }
+
+        private fun clearTrustedMedia(
+            id: Long,
+            ring: Boolean,
+        ) {
+            viewModelScope.launch(actionFailed) {
+                val previous = if (ring) repo.setWhitelistRing(id, "") else repo.setWhitelistPhoto(id, "")
+                withContext(Dispatchers.IO) { TrustedMedia.delete(appContext, previous) }
+                toast(if (ring) R.string.trusted_ring_removed else R.string.trusted_photo_removed)
+            }
+        }
+
+        private fun toast(message: Int) = Toast.makeText(appContext, appContext.getString(message), Toast.LENGTH_SHORT).show()
 
         fun exportTrusted(format: String) {
             launchExport {
