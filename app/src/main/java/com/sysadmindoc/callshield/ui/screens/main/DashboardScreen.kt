@@ -844,28 +844,32 @@ fun DashboardScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 SectionHeader(stringResource(R.string.dashboard_quick_actions), CatGreen)
-                DashboardActionRow(
-                    icon = Icons.Default.Sync,
-                    title = stringResource(R.string.dashboard_sync_database),
-                    subtitle =
-                        if (spamDatabaseReady) {
-                            pluralStringResource(
-                                R.plurals.dashboard_action_sync_subtitle_ready,
-                                spamCount,
-                                numberFormatter.format(spamCount),
-                            )
-                        } else {
-                            stringResource(R.string.dashboard_action_sync_subtitle)
-                        },
-                    accentColor = CatGreen,
-                    actionLabel = stringResource(R.string.dashboard_sync),
-                    loading = syncState is SyncState.Syncing,
-                    enabled = syncState !is SyncState.Syncing,
-                ) {
-                    hapticTick(context)
-                    viewModel.sync()
+                // Offline mode hides it once the lists are on the phone; Settings has
+                // "Update lists once" for going online one time (#62).
+                if (!strictOffline || !spamDatabaseReady) {
+                    DashboardActionRow(
+                        icon = Icons.Default.Sync,
+                        title = stringResource(R.string.dashboard_sync_database),
+                        subtitle =
+                            if (spamDatabaseReady) {
+                                pluralStringResource(
+                                    R.plurals.dashboard_action_sync_subtitle_ready,
+                                    spamCount,
+                                    numberFormatter.format(spamCount),
+                                )
+                            } else {
+                                stringResource(R.string.dashboard_action_sync_subtitle)
+                            },
+                        accentColor = CatGreen,
+                        actionLabel = stringResource(R.string.dashboard_sync),
+                        loading = syncState is SyncState.Syncing,
+                        enabled = syncState !is SyncState.Syncing,
+                    ) {
+                        hapticTick(context)
+                        viewModel.sync()
+                    }
+                    GradientDivider()
                 }
-                GradientDivider()
                 ExpectingCallRow(
                     until = expectingCallUntil,
                     // A window lets unknown callers ring, so it asks for the PIN; ending one never does.

@@ -185,6 +185,7 @@ fun RecentCallsScreen(
     val snackbarHost = remember { SnackbarHostState() }
     val hidesBlockButtons by viewModel.hidesBlockButtons.collectAsStateWithLifecycle()
     val blockButtons = rememberBlockButtons(hidesBlockButtons)
+    val strictOffline by viewModel.strictOfflineEnabled.collectAsStateWithLifecycle()
     var calls by remember { mutableStateOf<List<RecentCall>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
     var refreshing by remember { mutableStateOf(false) }
@@ -534,6 +535,7 @@ fun RecentCallsScreen(
                                     },
                                     onSelect = { togglePicked(call.number) },
                                     blockButtons = blockButtons,
+                                    online = !strictOffline,
                                 )
                             }
                         }
@@ -548,6 +550,7 @@ fun RecentCallsScreen(
                 onAction = ::applyToPicked,
                 modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
                 blockButtons = blockButtons,
+                online = !strictOffline,
             )
         }
         SnackbarHost(snackbarHost, modifier = Modifier.align(Alignment.BottomCenter))
@@ -569,6 +572,8 @@ fun RecentCallItem(
     onTemporaryBlock: (TemporaryDecisionDuration) -> Unit,
     onSelect: (() -> Unit)? = null,
     blockButtons: BlockButtons = BlockButtons.Shown,
+    // False in strict offline mode, which hides the web search (#62).
+    online: Boolean = true,
 ) {
     val context = LocalContext.current
     val dateFormat = remember(context) { localizedDateTimeFormat(context, withSeconds = true) }
@@ -776,16 +781,18 @@ fun RecentCallItem(
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         val digits = filterAsciiDigits(call.number)
-                        RecentActionButton(
-                            icon = Icons.Default.Search,
-                            label = stringResource(R.string.recent_google),
-                            color = CatBlue,
-                        ) {
-                            context.launchViewUrlSafely(
-                                "https://www.google.com/search?q=${
-                                    android.net.Uri.encode("$digits phone number spam")
-                                }",
-                            )
+                        if (online) {
+                            RecentActionButton(
+                                icon = Icons.Default.Search,
+                                label = stringResource(R.string.recent_google),
+                                color = CatBlue,
+                            ) {
+                                context.launchViewUrlSafely(
+                                    "https://www.google.com/search?q=${
+                                        android.net.Uri.encode("$digits phone number spam")
+                                    }",
+                                )
+                            }
                         }
                         RecentActionButton(
                             icon = Icons.Default.ContentCopy,

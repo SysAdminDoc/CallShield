@@ -2306,4 +2306,10 @@
     <string name="dashboard_sync_offline">%1$s。离线模式已开启</string>
     <string name="settings_feed_mirror_offline">离线模式已开启，所以无法检查或保存这个地址。</string>
     <string name="sync_strict_offline_bundled">离线模式已开启，所以没有下载任何内容。已改为载入应用自带的名单：%1$s和%2$s。</string>
+    <string name="onboarding_stay_offline">保持离线</string>
+    <string name="onboarding_stay_offline_desc">不会下载任何内容。CallShield 使用应用自带的名单，之后你可以在设置里自己更新。</string>
+    <string name="settings_update_lists_once">更新一次名单</string>
+    <string name="settings_update_lists_once_desc">只为这一次更新骚扰号码库联网。之后离线模式仍然开启。</string>
+    <string name="settings_update_lists_once_running">正在更新名单…</string>
+    <string name="settings_feed_mirror_offline_hidden">离线模式已开启，所以现在无法检查或保存镜像。之前保存的镜像仍可移除。</string>
 </resources>

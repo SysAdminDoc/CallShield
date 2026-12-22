@@ -38,6 +38,7 @@ import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.automirrored.filled.PhoneCallback
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Notifications
@@ -86,6 +87,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.BlockingProfiles
 import com.sysadmindoc.callshield.permissions.CallShieldPermissions
@@ -98,6 +100,7 @@ import com.sysadmindoc.callshield.ui.PermissionHintsHost
 import com.sysadmindoc.callshield.ui.rememberPermissionHints
 import com.sysadmindoc.callshield.ui.rememberPermissionRequest
 import com.sysadmindoc.callshield.ui.rememberRoleRequest
+import com.sysadmindoc.callshield.ui.screens.settings.SettingsToggle
 import com.sysadmindoc.callshield.ui.theme.CatBlue
 import com.sysadmindoc.callshield.ui.theme.CatGreen
 import com.sysadmindoc.callshield.ui.theme.CatMauve
@@ -128,11 +131,13 @@ internal const val ONBOARDING_SKIP_OPTIONAL_BUTTON_TAG = "onboarding_skip_option
 internal const val ONBOARDING_PROFILE_RECOMMENDED_TAG = "onboarding_profile_recommended"
 internal const val ONBOARDING_PROFILE_STRICT_TAG = "onboarding_profile_strict"
 internal const val ONBOARDING_PROFILE_CONTACTS_ONLY_TAG = "onboarding_profile_contacts_only"
+internal const val ONBOARDING_STAY_OFFLINE_TAG = "onboarding_stay_offline"
 
 @Composable
 fun OnboardingScreen(
     viewModel: MainViewModel,
-    onComplete: () -> Unit,
+    /** Called with the Stay offline choice, which has to be saved before the first sync. */
+    onComplete: (stayOffline: Boolean) -> Unit,
     // True when "Run setup again" opened this over a finished setup: Back returns
     // to the app, and Finish without a new level keeps the current settings.
     reviewing: Boolean = false,
@@ -164,6 +169,10 @@ fun OnboardingScreen(
     val permissionHints = rememberPermissionHints()
     val snackbarHostState = permissionHints.snackbars
     val scope = rememberCoroutineScope()
+    // Follows the stored switch (off on a new install) until the person picks.
+    val strictOffline by viewModel.strictOfflineEnabled.collectAsStateWithLifecycle()
+    var stayOfflineChoice by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    val stayOffline = stayOfflineChoice ?: strictOffline
 
     fun refreshReadiness() {
         runtimePermissionsGranted = CallShieldPermissions.hasCorePermissions(context)
@@ -280,7 +289,9 @@ fun OnboardingScreen(
                 onFailure = ::reportLaunchFailure,
             )
         },
-        onComplete = onComplete,
+        onComplete = { onComplete(stayOffline) },
+        stayOffline = stayOffline,
+        onStayOfflineChange = { stayOfflineChoice = it },
         onApplyProfile = viewModel::applyProfile,
         onUndoProfile = viewModel::undoProfile,
         onOpenAppInfo = {
@@ -310,6 +321,9 @@ internal fun OnboardingScreenContent(
     onRequestOverlay: () -> Unit,
     onRequestNotificationAccess: () -> Unit,
     onComplete: () -> Unit,
+    // Offered on the last step, before anything is downloaded (#62).
+    stayOffline: Boolean = false,
+    onStayOfflineChange: (Boolean) -> Unit = {},
     onApplyProfile: suspend (BlockingProfiles.Profile) -> BlockingProfiles.Snapshot? = { null },
     onUndoProfile: suspend (BlockingProfiles.Snapshot) -> Unit = {},
     runtimePermissionsBlocked: Boolean = false,
@@ -490,6 +504,8 @@ internal fun OnboardingScreenContent(
                 setupState = setupState,
                 selectedProfile = selectedProfile,
                 onChooseProfile = ::chooseProfile,
+                stayOffline = stayOffline,
+                onStayOfflineChange = onStayOfflineChange,
             )
         }
 
@@ -738,6 +754,8 @@ private fun OnboardingStepBody(
     setupState: OnboardingSetupState,
     selectedProfile: BlockingProfiles.Profile?,
     onChooseProfile: (BlockingProfiles.Profile) -> Unit,
+    stayOffline: Boolean,
+    onStayOfflineChange: (Boolean) -> Unit,
 ) {
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 22.dp, bottom = 12.dp),
@@ -787,6 +805,22 @@ private fun OnboardingStepBody(
 
             OnboardingSetupStep.Profile -> {
                 OnboardingProfileOptions(selectedProfile, onChooseProfile)
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Box(modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
+                        SettingsToggle(
+                            title = stringResource(R.string.onboarding_stay_offline),
+                            subtitle = stringResource(R.string.onboarding_stay_offline_desc),
+                            icon = Icons.Default.CloudOff,
+                            checked = stayOffline,
+                            toggleTag = ONBOARDING_STAY_OFFLINE_TAG,
+                            onCheckedChange = onStayOfflineChange,
+                        )
+                    }
+                }
             }
 
             else -> {

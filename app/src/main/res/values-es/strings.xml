@@ -2451,4 +2451,10 @@
     <string name="dashboard_sync_offline">%1$s. Modo sin conexión activado</string>
     <string name="settings_feed_mirror_offline">El modo sin conexión está activado, así que no se pudo comprobar ni guardar la dirección.</string>
     <string name="sync_strict_offline_bundled">El modo sin conexión está activado, así que no se descargó nada. En su lugar se cargó la lista incluida en la app: %1$s y %2$s.</string>
+    <string name="onboarding_stay_offline">Seguir sin conexión</string>
+    <string name="onboarding_stay_offline_desc">No se descarga nada. CallShield usa la lista incluida en la app, y puedes actualizarla tú mismo más tarde en Ajustes.</string>
+    <string name="settings_update_lists_once">Actualizar las listas una vez</string>
+    <string name="settings_update_lists_once_desc">Se conecta solo para esta actualización de la base de datos de spam. El modo sin conexión sigue activado después.</string>
+    <string name="settings_update_lists_once_running">Actualizando las listas…</string>
+    <string name="settings_feed_mirror_offline_hidden">El modo sin conexión está activado, así que ahora no se puede comprobar ni guardar un espejo. Uno guardado antes se puede quitar igualmente.</string>
 </resources>

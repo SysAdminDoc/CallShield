@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -79,7 +80,9 @@ internal fun ExternalBlocklistSection(
     val externalBlocklistResult by viewModel.externalBlocklistResult.collectAsStateWithLifecycle()
     val externalBlocklistUndo by viewModel.externalBlocklistUndo.collectAsStateWithLifecycle()
     val listCatalog by viewModel.listCatalog.collectAsStateWithLifecycle()
+    val strictOffline by viewModel.strictOfflineEnabled.collectAsStateWithLifecycle()
     ExternalBlocklistSettings(
+        online = !strictOffline,
         url = url,
         label = label,
         kind = kind,
@@ -137,7 +140,9 @@ internal fun FeedMirrorSection(
     val context = LocalContext.current
     val feedMirrorUrl by viewModel.feedMirrorUrl.collectAsStateWithLifecycle()
     val feedMirrorResult by viewModel.feedMirrorResult.collectAsStateWithLifecycle()
+    val strictOffline by viewModel.strictOfflineEnabled.collectAsStateWithLifecycle()
     FeedMirrorSettings(
+        online = !strictOffline,
         input = input,
         savedUrl = feedMirrorUrl,
         result = feedMirrorResult,
@@ -177,6 +182,9 @@ internal fun ExternalBlocklistSettings(
     canUndo: Boolean,
     onUndo: () -> Unit,
     onClearResult: () -> Unit,
+    // False in strict offline mode: the catalog and the by-link form download, so
+    // they're hidden. Lists already added and a label file from the phone stay (#62).
+    online: Boolean = true,
 ) {
     SettingsCard(stringResource(R.string.settings_external_blocklists)) {
         Text(
@@ -184,7 +192,25 @@ internal fun ExternalBlocklistSettings(
             style = MaterialTheme.typography.bodySmall,
             color = CatSubtext,
         )
-        if (catalog.isNotEmpty()) {
+        if (!online) {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                stringResource(R.string.strict_offline_lists),
+                style = MaterialTheme.typography.bodySmall,
+                color = CatBlue,
+                modifier = Modifier.testTag(EXTERNAL_LISTS_OFFLINE_TAG),
+            )
+            Spacer(Modifier.height(8.dp))
+            PremiumActionButton(
+                label = stringResource(R.string.settings_caller_label_import_file),
+                icon = Icons.Default.FileOpen,
+                color = CatMauve,
+                onClick = onImportLabelFile,
+                modifier = Modifier.fillMaxWidth(),
+                outlined = true,
+            )
+        }
+        if (online && catalog.isNotEmpty()) {
             ListCatalogSection(catalog = catalog, subscriptions = subscriptions, onAdd = onAddCatalogList)
             Spacer(Modifier.height(12.dp))
             GradientDivider()
@@ -196,91 +222,20 @@ internal fun ExternalBlocklistSettings(
                 modifier = Modifier.semantics { heading() },
             )
         }
-        Spacer(Modifier.height(10.dp))
-        ExternalListKindChooser(kind = kind, onKindChange = onKindChange)
-        val labelList = kind == ExternalBlocklistSubscription.KIND_LABELS
-        if (labelList) {
-            Text(
-                stringResource(R.string.settings_caller_label_list_desc),
-                style = MaterialTheme.typography.bodySmall,
-                color = CatSubtext,
+        if (online) {
+            ExternalBlocklistLinkForm(
+                url = url,
+                label = label,
+                kind = kind,
+                onKindChange = onKindChange,
+                onImportLabelFile = onImportLabelFile,
+                preview = preview,
+                onUrlChange = onUrlChange,
+                onLabelChange = onLabelChange,
+                onPreview = onPreview,
+                onApply = onApply,
+                onApplyPreview = onApplyPreview,
             )
-        }
-        Spacer(Modifier.height(8.dp))
-        OutlinedTextField(
-            value = url,
-            onValueChange = onUrlChange,
-            label = {
-                Text(
-                    stringResource(if (labelList) R.string.settings_caller_label_list_url else R.string.settings_external_blocklist_url),
-                )
-            },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-            leadingIcon = { Icon(Icons.Default.Link, contentDescription = null, tint = CatBlue) },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-            shape = RoundedCornerShape(8.dp),
-            colors =
-                OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = CatBlue,
-                    unfocusedBorderColor = CardBorderAccent,
-                    focusedLabelColor = CatBlue,
-                    cursorColor = CatBlue,
-                ),
-        )
-        Spacer(Modifier.height(8.dp))
-        OutlinedTextField(
-            value = label,
-            onValueChange = onLabelChange,
-            label = { Text(stringResource(R.string.settings_external_blocklist_label)) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-            leadingIcon = { Icon(Icons.AutoMirrored.Filled.Label, contentDescription = null, tint = CatMauve) },
-            shape = RoundedCornerShape(8.dp),
-            colors =
-                OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = CatMauve,
-                    unfocusedBorderColor = CardBorderAccent,
-                    focusedLabelColor = CatMauve,
-                    cursorColor = CatMauve,
-                ),
-        )
-        Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            PremiumActionButton(
-                label = stringResource(R.string.settings_external_blocklist_preview),
-                icon = Icons.Default.Search,
-                color = CatBlue,
-                onClick = onPreview,
-                enabled = url.isNotBlank(),
-                modifier = Modifier.weight(1f),
-                outlined = true,
-            )
-            PremiumActionButton(
-                label = stringResource(R.string.settings_external_blocklist_apply),
-                icon = Icons.Default.Save,
-                color = CatGreen,
-                onClick = onApply,
-                enabled = url.isNotBlank(),
-                modifier = Modifier.weight(1f),
-            )
-        }
-        if (labelList) {
-            Spacer(Modifier.height(8.dp))
-            PremiumActionButton(
-                label = stringResource(R.string.settings_caller_label_import_file),
-                icon = Icons.Default.FileOpen,
-                color = CatMauve,
-                onClick = onImportLabelFile,
-                modifier = Modifier.fillMaxWidth(),
-                outlined = true,
-            )
-        }
-        preview?.let {
-            // The panel commits the feed it PREVIEWED (url/label captured in
-            // the preview object) — not whatever is currently typed in the
-            // URL field, which the user may have edited since previewing.
-            ExternalBlocklistPreviewPanel(preview = it, onApply = { onApplyPreview(it) })
         }
         result?.let { status ->
             Spacer(Modifier.height(8.dp))
@@ -328,6 +283,156 @@ internal fun ExternalBlocklistSettings(
     }
 }
 
+/** Adding a list by its link: the kind, the address and name, Preview and Add. */
+@Composable
+@Suppress("FunctionNaming", "LongMethod", "LongParameterList", "ktlint:standard:function-naming")
+private fun ExternalBlocklistLinkForm(
+    url: String,
+    label: String,
+    kind: String,
+    onKindChange: (String) -> Unit,
+    onImportLabelFile: () -> Unit,
+    preview: ExternalBlocklistPreview?,
+    onUrlChange: (String) -> Unit,
+    onLabelChange: (String) -> Unit,
+    onPreview: () -> Unit,
+    onApply: () -> Unit,
+    onApplyPreview: (ExternalBlocklistPreview) -> Unit,
+) {
+    Spacer(Modifier.height(10.dp))
+    ExternalListKindChooser(kind = kind, onKindChange = onKindChange)
+    val labelList = kind == ExternalBlocklistSubscription.KIND_LABELS
+    if (labelList) {
+        Text(
+            stringResource(R.string.settings_caller_label_list_desc),
+            style = MaterialTheme.typography.bodySmall,
+            color = CatSubtext,
+        )
+    }
+    Spacer(Modifier.height(8.dp))
+    OutlinedTextField(
+        value = url,
+        onValueChange = onUrlChange,
+        label = {
+            Text(
+                stringResource(if (labelList) R.string.settings_caller_label_list_url else R.string.settings_external_blocklist_url),
+            )
+        },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth(),
+        leadingIcon = { Icon(Icons.Default.Link, contentDescription = null, tint = CatBlue) },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+        shape = RoundedCornerShape(8.dp),
+        colors =
+            OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = CatBlue,
+                unfocusedBorderColor = CardBorderAccent,
+                focusedLabelColor = CatBlue,
+                cursorColor = CatBlue,
+            ),
+    )
+    Spacer(Modifier.height(8.dp))
+    OutlinedTextField(
+        value = label,
+        onValueChange = onLabelChange,
+        label = { Text(stringResource(R.string.settings_external_blocklist_label)) },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth(),
+        leadingIcon = { Icon(Icons.AutoMirrored.Filled.Label, contentDescription = null, tint = CatMauve) },
+        shape = RoundedCornerShape(8.dp),
+        colors =
+            OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = CatMauve,
+                unfocusedBorderColor = CardBorderAccent,
+                focusedLabelColor = CatMauve,
+                cursorColor = CatMauve,
+            ),
+    )
+    Spacer(Modifier.height(10.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+        PremiumActionButton(
+            label = stringResource(R.string.settings_external_blocklist_preview),
+            icon = Icons.Default.Search,
+            color = CatBlue,
+            onClick = onPreview,
+            enabled = url.isNotBlank(),
+            modifier = Modifier.weight(1f),
+            outlined = true,
+        )
+        PremiumActionButton(
+            label = stringResource(R.string.settings_external_blocklist_apply),
+            icon = Icons.Default.Save,
+            color = CatGreen,
+            onClick = onApply,
+            enabled = url.isNotBlank(),
+            modifier = Modifier.weight(1f),
+        )
+    }
+    if (labelList) {
+        Spacer(Modifier.height(8.dp))
+        PremiumActionButton(
+            label = stringResource(R.string.settings_caller_label_import_file),
+            icon = Icons.Default.FileOpen,
+            color = CatMauve,
+            onClick = onImportLabelFile,
+            modifier = Modifier.fillMaxWidth(),
+            outlined = true,
+        )
+    }
+    preview?.let {
+        // The panel commits the feed it PREVIEWED (url/label captured in
+        // the preview object) — not whatever is currently typed in the
+        // URL field, which the user may have edited since previewing.
+        ExternalBlocklistPreviewPanel(preview = it, onApply = { onApplyPreview(it) })
+    }
+}
+
+/** The mirror address field with the jsDelivr shortcut and Save. */
+@Composable
+private fun FeedMirrorForm(
+    input: String,
+    onInputChange: (String) -> Unit,
+    onSave: () -> Unit,
+) {
+    Spacer(Modifier.height(10.dp))
+    OutlinedTextField(
+        value = input,
+        onValueChange = onInputChange,
+        label = { Text(stringResource(R.string.settings_feed_mirror_url)) },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth(),
+        leadingIcon = { Icon(Icons.Default.Link, contentDescription = null, tint = CatBlue) },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+        shape = RoundedCornerShape(8.dp),
+        colors =
+            OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = CatBlue,
+                unfocusedBorderColor = CardBorderAccent,
+                focusedLabelColor = CatBlue,
+                cursorColor = CatBlue,
+            ),
+    )
+    Spacer(Modifier.height(10.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+        PremiumActionButton(
+            label = stringResource(R.string.settings_feed_mirror_jsdelivr),
+            icon = Icons.Default.Public,
+            color = CatBlue,
+            onClick = { onInputChange(FeedMirror.JSDELIVR_BASE_URL) },
+            modifier = Modifier.weight(1f),
+            outlined = true,
+        )
+        PremiumActionButton(
+            label = stringResource(R.string.settings_feed_mirror_save),
+            icon = Icons.Default.Save,
+            color = CatGreen,
+            onClick = onSave,
+            enabled = input.isNotBlank(),
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
 @Composable
 @Suppress("FunctionNaming", "LongMethod", "LongParameterList", "ktlint:standard:function-naming")
 internal fun FeedMirrorSettings(
@@ -338,6 +443,9 @@ internal fun FeedMirrorSettings(
     onSave: () -> Unit,
     onRemove: () -> Unit,
     onClearResult: () -> Unit,
+    // False in strict offline mode: saving a mirror checks it over the network,
+    // so the field is hidden. A saved one can still be removed (#62).
+    online: Boolean = true,
 ) {
     SettingsCard(stringResource(R.string.settings_feed_mirror)) {
         Text(
@@ -345,43 +453,16 @@ internal fun FeedMirrorSettings(
             style = MaterialTheme.typography.bodySmall,
             color = CatSubtext,
         )
-        Spacer(Modifier.height(10.dp))
-        OutlinedTextField(
-            value = input,
-            onValueChange = onInputChange,
-            label = { Text(stringResource(R.string.settings_feed_mirror_url)) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-            leadingIcon = { Icon(Icons.Default.Link, contentDescription = null, tint = CatBlue) },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-            shape = RoundedCornerShape(8.dp),
-            colors =
-                OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = CatBlue,
-                    unfocusedBorderColor = CardBorderAccent,
-                    focusedLabelColor = CatBlue,
-                    cursorColor = CatBlue,
-                ),
-        )
-        Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            PremiumActionButton(
-                label = stringResource(R.string.settings_feed_mirror_jsdelivr),
-                icon = Icons.Default.Public,
+        if (!online) {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                stringResource(R.string.settings_feed_mirror_offline_hidden),
+                style = MaterialTheme.typography.bodySmall,
                 color = CatBlue,
-                onClick = { onInputChange(FeedMirror.JSDELIVR_BASE_URL) },
-                modifier = Modifier.weight(1f),
-                outlined = true,
-            )
-            PremiumActionButton(
-                label = stringResource(R.string.settings_feed_mirror_save),
-                icon = Icons.Default.Save,
-                color = CatGreen,
-                onClick = onSave,
-                enabled = input.isNotBlank(),
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.testTag(FEED_MIRROR_OFFLINE_TAG),
             )
         }
+        if (online) FeedMirrorForm(input = input, onInputChange = onInputChange, onSave = onSave)
         if (savedUrl != null) {
             Spacer(Modifier.height(8.dp))
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -743,3 +824,6 @@ internal fun ExternalBlocklistSubscriptionRow(
         }
     }
 }
+
+internal const val EXTERNAL_LISTS_OFFLINE_TAG = "external_lists_offline"
+internal const val FEED_MIRROR_OFFLINE_TAG = "feed_mirror_offline"

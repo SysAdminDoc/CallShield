@@ -19,6 +19,7 @@ import com.sysadmindoc.callshield.data.remote.StrictOffline
 import com.sysadmindoc.callshield.domain.usecase.SyncDatabaseUseCase
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
+import kotlinx.coroutines.flow.first
 import java.util.concurrent.TimeUnit
 
 @HiltWorker
@@ -32,6 +33,9 @@ class SyncWorker
         private val repo: SpamRepository,
     ) : CoroutineWorker(context, params) {
         override suspend fun doWork(): Result {
+            // Nothing goes out before setup is finished, where the person can choose
+            // to stay offline. Finishing setup starts the first sync itself.
+            if (!repo.onboardingDone.first()) return Result.success()
             // Strict offline mode: no request, and a retry would only ask again. The
             // sync still runs, since an empty database gets the list that came with
             // the app without one. The next period checks again.

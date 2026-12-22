@@ -228,6 +228,8 @@ class WorkerScheduleTest {
     @Test
     fun `the hot list gives up inside its own period and leaves the next run to try again`() {
         IsolatedRepositoryFixture(context).use { fixture ->
+            // Before setup is finished the worker makes no request at all (FirstRunNetworkTest).
+            runBlocking { fixture.repository.setOnboardingDone(true) }
             assertEquals(ListenableWorker.Result.retry(), runHotList(fixture, attempt = 0))
             assertEquals(ListenableWorker.Result.retry(), runHotList(fixture, attempt = HotListSyncWorker.MAX_ATTEMPTS - 2))
             assertEquals(ListenableWorker.Result.failure(), runHotList(fixture, attempt = HotListSyncWorker.MAX_ATTEMPTS - 1))

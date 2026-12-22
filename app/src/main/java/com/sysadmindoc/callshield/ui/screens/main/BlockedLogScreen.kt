@@ -111,6 +111,7 @@ fun BlockedLogScreen(
     val privateNames by viewModel.privateNames.collectAsStateWithLifecycle()
     val hidesBlockButtons by viewModel.hidesBlockButtons.collectAsStateWithLifecycle()
     val blockButtons = rememberBlockButtons(hidesBlockButtons)
+    val strictOffline by viewModel.strictOfflineEnabled.collectAsStateWithLifecycle()
     val availableReasonCodes by viewModel.logReasonCodes.collectAsStateWithLifecycle()
     var filterMode by rememberSaveable { mutableIntStateOf(0) }
     var selectedReasonCodeWire by rememberSaveable { mutableStateOf("") }
@@ -225,6 +226,7 @@ fun BlockedLogScreen(
                     onAction = ::applyToPicked,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
                     blockButtons = blockButtons,
+                    online = !strictOffline,
                 )
             }
         },
@@ -684,6 +686,7 @@ fun BlockedLogScreen(
                                         onTemporaryBlock = { temporaryDecision(call.number, allow = false, duration = it) },
                                         onSelect = { togglePicked(call.number) },
                                         blockButtons = blockButtons,
+                                        online = !strictOffline,
                                     )
                                 }
                             }
@@ -731,6 +734,8 @@ fun BlockedCallItem(
     onTemporaryBlock: (TemporaryDecisionDuration) -> Unit,
     onSelect: () -> Unit,
     blockButtons: BlockButtons = BlockButtons.Shown,
+    // False in strict offline mode, which hides the web search (#62).
+    online: Boolean = true,
 ) {
     val context = LocalContext.current
     val dateFormat = remember(context) { localizedDateTimeFormat(context, withSeconds = true) }
@@ -897,9 +902,11 @@ fun BlockedCallItem(
                 ) {
                     val digits = filterAsciiDigits(call.number)
                     // Search Google
-                    SmallActionButton(Icons.Default.Search, stringResource(R.string.blocked_log_google), CatBlue) {
-                        val url = "https://www.google.com/search?q=${Uri.encode("$digits phone number spam")}"
-                        context.launchViewUrlSafely(url)
+                    if (online) {
+                        SmallActionButton(Icons.Default.Search, stringResource(R.string.blocked_log_google), CatBlue) {
+                            val url = "https://www.google.com/search?q=${Uri.encode("$digits phone number spam")}"
+                            context.launchViewUrlSafely(url)
+                        }
                     }
                     // Check databases (open number detail)
                     SmallActionButton(Icons.Default.Storage, stringResource(R.string.blocked_log_databases), CatGreen) { onTap() }
@@ -1072,6 +1079,7 @@ private fun LogSearchResultsList(
     blockButtons: BlockButtons,
 ) {
     val privateNames by viewModel.privateNames.collectAsStateWithLifecycle()
+    val strictOffline by viewModel.strictOfflineEnabled.collectAsStateWithLifecycle()
     LazyColumn(
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 6.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -1092,6 +1100,7 @@ private fun LogSearchResultsList(
                     onTemporaryBlock = { onTemporaryDecision(call.number, false, it) },
                     onSelect = { onSelect(call.number) },
                     blockButtons = blockButtons,
+                    online = !strictOffline,
                 )
             }
         }

@@ -88,6 +88,8 @@ fun NumberDetailScreen(
     val userBlocked by viewModel.userBlockedNumbers.collectAsStateWithLifecycle()
     val hidesBlockButtons by viewModel.hidesBlockButtons.collectAsStateWithLifecycle()
     val blockButtons = rememberBlockButtons(hidesBlockButtons)
+    // Online-only actions (reports, the web lookup) are hidden in strict offline mode.
+    val strictOffline by viewModel.strictOfflineEnabled.collectAsStateWithLifecycle()
 
     val forms = remember(number) { viewModel.lookupForms(number) }
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -402,6 +404,7 @@ fun NumberDetailScreen(
                             )
                         },
                         onReportOnGitHub = { context.launchViewUrlSafely(reportIssueUrl) },
+                        online = !strictOffline,
                     )
                     if (blockableAreaCode != null && blockButtons.visible) {
                         PremiumActionButton(
@@ -580,161 +583,163 @@ fun NumberDetailScreen(
             }
 
             // Multi-source online lookup
-            PremiumCard {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        SectionHeader(stringResource(R.string.detail_online_lookup), color = CatBlue)
-                        Spacer(Modifier.weight(1f))
-                        if (webResult == null) {
-                            PremiumActionButton(
-                                label = stringResource(R.string.detail_check_sources),
-                                icon = Icons.Default.Search,
-                                color = CatBlue,
-                                onClick = {
-                                    webLoading = true
-                                    webFailed = false
-                                    coroutineScope.launch {
-                                        try {
-                                            webResult = ExternalLookup.lookupAll(number)
-                                        } catch (_: Exception) {
-                                            // Offline / DNS failure used to leave the
-                                            // card looking like it had never run.
-                                            webFailed = true
-                                        }
-                                        webLoading = false
-                                    }
-                                },
-                                enabled = !webLoading,
-                                loading = webLoading,
-                                outlined = true,
-                            )
-                        }
-                    }
-                    if (webFailed) {
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            stringResource(R.string.detail_check_sources_failed),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = CatPeach,
-                        )
-                    }
-                    if (webLoading) {
-                        Spacer(Modifier.height(8.dp))
+            if (!strictOffline) {
+                PremiumCard {
+                    Column(modifier = Modifier.padding(16.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = CatBlue)
-                            Spacer(Modifier.width(8.dp))
+                            SectionHeader(stringResource(R.string.detail_online_lookup), color = CatBlue)
+                            Spacer(Modifier.weight(1f))
+                            if (webResult == null) {
+                                PremiumActionButton(
+                                    label = stringResource(R.string.detail_check_sources),
+                                    icon = Icons.Default.Search,
+                                    color = CatBlue,
+                                    onClick = {
+                                        webLoading = true
+                                        webFailed = false
+                                        coroutineScope.launch {
+                                            try {
+                                                webResult = ExternalLookup.lookupAll(number)
+                                            } catch (_: Exception) {
+                                                // Offline / DNS failure used to leave the
+                                                // card looking like it had never run.
+                                                webFailed = true
+                                            }
+                                            webLoading = false
+                                        }
+                                    },
+                                    enabled = !webLoading,
+                                    loading = webLoading,
+                                    outlined = true,
+                                )
+                            }
+                        }
+                        if (webFailed) {
+                            Spacer(Modifier.height(8.dp))
                             Text(
-                                stringResource(R.string.detail_checking_sources),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = CatSubtext,
+                                stringResource(R.string.detail_check_sources_failed),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = CatPeach,
                             )
                         }
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        stringResource(R.string.detail_lookup_privacy_note),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = CatOverlay,
-                    )
-                    webResult?.let { wr ->
-                        Spacer(Modifier.height(8.dp))
-                        if (wr.totalReports > 0) {
-                            val reportCount =
-                                pluralStringResource(
-                                    R.plurals.detail_reports_count_plural,
-                                    wr.totalReports,
-                                    wr.totalReports,
-                                )
-                            val sourceCount =
-                                pluralStringResource(
-                                    R.plurals.detail_sources_count_plural,
-                                    wr.sources.size,
-                                    wr.sources.size,
-                                )
-                            Text(
-                                stringResource(R.string.detail_reports_across_sources, reportCount, sourceCount),
-                                color = CatRed,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                        } else if (wr.isSpam) {
-                            // A verdict without a count, which is what SkipCalls gives.
-                            val flaggingSources = wr.sources.count { src -> src.isSpam }
-                            Text(
-                                stringResource(
-                                    R.string.detail_flagged_by_sources,
-                                    pluralStringResource(R.plurals.detail_sources_count_plural, flaggingSources, flaggingSources),
-                                ),
-                                color = CatRed,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                        } else {
-                            val hasUncategorizedSource = wr.sources.any { src -> src.status == RemoteLookupStatus.UNCATEGORIZED }
-                            val hasCleanSource = wr.sources.any { src -> src.status == RemoteLookupStatus.CLEAN }
-                            Text(
-                                stringResource(
-                                    if (hasUncategorizedSource) {
-                                        R.string.remote_lookup_status_uncategorized
-                                    } else if (hasCleanSource) {
-                                        R.string.detail_clean_all_sources
-                                    } else {
-                                        R.string.detail_no_definitive_source_result
-                                    },
-                                ),
-                                // A lookup that failed everywhere isn't a clean result.
-                                color = if (hasCleanSource && !hasUncategorizedSource) CatGreen else CatSubtext,
-                                style = MaterialTheme.typography.bodySmall,
-                            )
-                        }
-                        Spacer(Modifier.height(4.dp))
-                        wr.sources.forEach { src ->
-                            val isFallback = src.status.isFallback
-                            Row(modifier = Modifier.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    when {
-                                        src.isSpam -> Icons.Default.Warning
-                                        src.status == RemoteLookupStatus.UNCATEGORIZED -> Icons.Default.Info
-                                        isFallback -> Icons.Default.Info
-                                        else -> Icons.Default.CheckCircle
-                                    },
-                                    null,
-                                    tint =
-                                        when {
-                                            src.isSpam -> CatRed
-                                            src.status == RemoteLookupStatus.UNCATEGORIZED -> CatSubtext
-                                            isFallback -> CatSubtext
-                                            else -> CatGreen
-                                        },
-                                    modifier = Modifier.size(14.dp),
-                                )
-                                Spacer(Modifier.width(6.dp))
-                                Text(src.source, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.width(90.dp))
+                        if (webLoading) {
+                            Spacer(Modifier.height(8.dp))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = CatBlue)
+                                Spacer(Modifier.width(8.dp))
                                 Text(
-                                    when {
-                                        src.reports > 0 -> {
-                                            pluralStringResource(
-                                                R.plurals.detail_reports_count_label,
-                                                src.reports,
-                                                src.reports,
-                                            )
-                                        }
-
-                                        src.isSpam -> {
-                                            stringResource(R.string.detail_flagged)
-                                        }
-
-                                        else -> {
-                                            remoteLookupStatusLabel(src)
-                                        }
-                                    },
+                                    stringResource(R.string.detail_checking_sources),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = CatSubtext,
                                 )
                             }
                         }
-                        if (wr.communityNotes.isNotEmpty()) {
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            stringResource(R.string.detail_lookup_privacy_note),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = CatOverlay,
+                        )
+                        webResult?.let { wr ->
+                            Spacer(Modifier.height(8.dp))
+                            if (wr.totalReports > 0) {
+                                val reportCount =
+                                    pluralStringResource(
+                                        R.plurals.detail_reports_count_plural,
+                                        wr.totalReports,
+                                        wr.totalReports,
+                                    )
+                                val sourceCount =
+                                    pluralStringResource(
+                                        R.plurals.detail_sources_count_plural,
+                                        wr.sources.size,
+                                        wr.sources.size,
+                                    )
+                                Text(
+                                    stringResource(R.string.detail_reports_across_sources, reportCount, sourceCount),
+                                    color = CatRed,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                            } else if (wr.isSpam) {
+                                // A verdict without a count, which is what SkipCalls gives.
+                                val flaggingSources = wr.sources.count { src -> src.isSpam }
+                                Text(
+                                    stringResource(
+                                        R.string.detail_flagged_by_sources,
+                                        pluralStringResource(R.plurals.detail_sources_count_plural, flaggingSources, flaggingSources),
+                                    ),
+                                    color = CatRed,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                            } else {
+                                val hasUncategorizedSource = wr.sources.any { src -> src.status == RemoteLookupStatus.UNCATEGORIZED }
+                                val hasCleanSource = wr.sources.any { src -> src.status == RemoteLookupStatus.CLEAN }
+                                Text(
+                                    stringResource(
+                                        if (hasUncategorizedSource) {
+                                            R.string.remote_lookup_status_uncategorized
+                                        } else if (hasCleanSource) {
+                                            R.string.detail_clean_all_sources
+                                        } else {
+                                            R.string.detail_no_definitive_source_result
+                                        },
+                                    ),
+                                    // A lookup that failed everywhere isn't a clean result.
+                                    color = if (hasCleanSource && !hasUncategorizedSource) CatGreen else CatSubtext,
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                            }
                             Spacer(Modifier.height(4.dp))
-                            wr.communityNotes.take(3).forEach { note ->
-                                Text(note, style = MaterialTheme.typography.labelSmall, color = CatOverlay, maxLines = 1)
+                            wr.sources.forEach { src ->
+                                val isFallback = src.status.isFallback
+                                Row(modifier = Modifier.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        when {
+                                            src.isSpam -> Icons.Default.Warning
+                                            src.status == RemoteLookupStatus.UNCATEGORIZED -> Icons.Default.Info
+                                            isFallback -> Icons.Default.Info
+                                            else -> Icons.Default.CheckCircle
+                                        },
+                                        null,
+                                        tint =
+                                            when {
+                                                src.isSpam -> CatRed
+                                                src.status == RemoteLookupStatus.UNCATEGORIZED -> CatSubtext
+                                                isFallback -> CatSubtext
+                                                else -> CatGreen
+                                            },
+                                        modifier = Modifier.size(14.dp),
+                                    )
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(src.source, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.width(90.dp))
+                                    Text(
+                                        when {
+                                            src.reports > 0 -> {
+                                                pluralStringResource(
+                                                    R.plurals.detail_reports_count_label,
+                                                    src.reports,
+                                                    src.reports,
+                                                )
+                                            }
+
+                                            src.isSpam -> {
+                                                stringResource(R.string.detail_flagged)
+                                            }
+
+                                            else -> {
+                                                remoteLookupStatusLabel(src)
+                                            }
+                                        },
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = CatSubtext,
+                                    )
+                                }
+                            }
+                            if (wr.communityNotes.isNotEmpty()) {
+                                Spacer(Modifier.height(4.dp))
+                                wr.communityNotes.take(3).forEach { note ->
+                                    Text(note, style = MaterialTheme.typography.labelSmall, color = CatOverlay, maxLines = 1)
+                                }
                             }
                         }
                     }
@@ -927,17 +932,21 @@ internal fun NumberReportActions(
     onReport: () -> Unit,
     onCall: () -> Unit,
     onReportOnGitHub: () -> Unit,
+    // False in strict offline mode: both reports go over the network, so they're hidden (#62).
+    online: Boolean = true,
 ) {
     note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = CatSubtext) }
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        PremiumActionButton(
-            label = stringResource(R.string.detail_report),
-            icon = Icons.Default.Flag,
-            color = CatRed,
-            onClick = onReport,
-            modifier = Modifier.weight(1f),
-            outlined = true,
-        )
+        if (online) {
+            PremiumActionButton(
+                label = stringResource(R.string.detail_report),
+                icon = Icons.Default.Flag,
+                color = CatRed,
+                onClick = onReport,
+                modifier = Modifier.weight(1f),
+                outlined = true,
+            )
+        }
         PremiumActionButton(
             label = stringResource(R.string.detail_call),
             icon = Icons.Default.Phone,
@@ -947,8 +956,10 @@ internal fun NumberReportActions(
             outlined = true,
         )
     }
-    TextButton(onClick = onReportOnGitHub) {
-        Text(stringResource(R.string.detail_report_github), style = MaterialTheme.typography.labelMedium, color = CatSubtext)
+    if (online) {
+        TextButton(onClick = onReportOnGitHub) {
+            Text(stringResource(R.string.detail_report_github), style = MaterialTheme.typography.labelMedium, color = CatSubtext)
+        }
     }
 }
 

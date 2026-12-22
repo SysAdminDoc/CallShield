@@ -173,6 +173,8 @@ internal fun NumberSelectionBar(
     onAction: (SelectionAction) -> Unit,
     modifier: Modifier = Modifier,
     blockButtons: BlockButtons = BlockButtons.Shown,
+    // False in strict offline mode, which hides Report: it goes over the network (#62).
+    online: Boolean = true,
 ) {
     Surface(
         modifier = modifier.testTag(NUMBER_SELECTION_BAR_TAG),
@@ -212,14 +214,16 @@ internal fun NumberSelectionBar(
                         modifier = Modifier.weight(1f),
                     )
                 }
-                PremiumActionButton(
-                    label = stringResource(R.string.detail_report),
-                    icon = Icons.Default.Flag,
-                    color = CatRed,
-                    onClick = { onAction(SelectionAction.REPORT) },
-                    modifier = Modifier.weight(1f),
-                    outlined = true,
-                )
+                if (online) {
+                    PremiumActionButton(
+                        label = stringResource(R.string.detail_report),
+                        icon = Icons.Default.Flag,
+                        color = CatRed,
+                        onClick = { onAction(SelectionAction.REPORT) },
+                        modifier = Modifier.weight(1f),
+                        outlined = true,
+                    )
+                }
                 PremiumActionButton(
                     label = stringResource(R.string.detail_not_spam),
                     icon = Icons.Default.CheckCircle,

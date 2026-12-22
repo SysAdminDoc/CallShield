@@ -168,6 +168,8 @@ fun LookupScreen(viewModel: MainViewModel) {
     // checked rather than to whatever is currently typed in the field.
     val outcome by viewModel.lookupOutcome.collectAsStateWithLifecycle()
     val hidesBlockButtons by viewModel.hidesBlockButtons.collectAsStateWithLifecycle()
+    // Report goes over the network, so strict offline mode hides it (#62).
+    val strictOffline by viewModel.strictOfflineEnabled.collectAsStateWithLifecycle()
     val blockButtons = rememberBlockButtons(hidesBlockButtons)
     val result = outcome?.result
     val trace = outcome?.trace
@@ -687,20 +689,22 @@ fun LookupScreen(viewModel: MainViewModel) {
                         }
                         // Report on every result: a number nothing flags yet is the one
                         // worth reporting, and More's Report spam number lands here.
-                        PremiumActionButton(
-                            label = stringResource(R.string.lookup_report),
-                            icon = Icons.Default.Flag,
-                            color = CatGreen,
-                            onClick = {
-                                hapticTick(context)
-                                // A number the user's own rule blocks keeps that rule as it is.
-                                viewModel
-                                    .reportSpam(resultNumber, lookupResult.type, blockHere = !(userRule && lookupResult.isSpam))
-                                    ?.let { reportRequestId = it }
-                            },
-                            modifier = Modifier.weight(1f),
-                            outlined = true,
-                        )
+                        if (!strictOffline) {
+                            PremiumActionButton(
+                                label = stringResource(R.string.lookup_report),
+                                icon = Icons.Default.Flag,
+                                color = CatGreen,
+                                onClick = {
+                                    hapticTick(context)
+                                    // A number the user's own rule blocks keeps that rule as it is.
+                                    viewModel
+                                        .reportSpam(resultNumber, lookupResult.type, blockHere = !(userRule && lookupResult.isSpam))
+                                        ?.let { reportRequestId = it }
+                                },
+                                modifier = Modifier.weight(1f),
+                                outlined = true,
+                            )
+                        }
                         if (!lookupResult.isSpam) {
                             PremiumActionButton(
                                 label = stringResource(R.string.lookup_mark_trusted),

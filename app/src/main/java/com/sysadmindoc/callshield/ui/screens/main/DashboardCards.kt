@@ -290,6 +290,9 @@ internal fun DashboardHeroCard(
         }
     // Strict offline mode is why nothing is refreshing, so the age reads as informational, not as stale.
     val syncLabel = if (strictOffline) stringResource(R.string.dashboard_sync_offline, syncAge) else syncAge
+    // Offline, a sync can only load the copy that came with the app, so the
+    // button stays only while the database is empty (#62).
+    val showSyncButton = !strictOffline || databaseCount <= 0
     Column(
         modifier = modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -346,15 +349,17 @@ internal fun DashboardHeroCard(
                     Spacer(Modifier.width(8.dp))
                     Text(syncLabel, style = MaterialTheme.typography.bodyMedium, color = CatSubtext)
                 }
-                PremiumActionButton(
-                    label = stringResource(R.string.dashboard_sync_database),
-                    icon = Icons.Default.Sync,
-                    color = CatGreen,
-                    onClick = heroAction?.takeIf { it.icon == Icons.Default.Sync }?.onClick ?: onSyncDatabase,
-                    enabled = syncState !is SyncState.Syncing,
-                    loading = syncState is SyncState.Syncing,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                if (showSyncButton) {
+                    PremiumActionButton(
+                        label = stringResource(R.string.dashboard_sync_database),
+                        icon = Icons.Default.Sync,
+                        color = CatGreen,
+                        onClick = heroAction?.takeIf { it.icon == Icons.Default.Sync }?.onClick ?: onSyncDatabase,
+                        enabled = syncState !is SyncState.Syncing,
+                        loading = syncState is SyncState.Syncing,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
             }
         } else {
             Row(
@@ -369,15 +374,17 @@ internal fun DashboardHeroCard(
                     style = MaterialTheme.typography.bodyMedium,
                     color = CatSubtext,
                 )
-                PremiumActionButton(
-                    label = stringResource(R.string.dashboard_sync_database),
-                    icon = Icons.Default.Sync,
-                    color = CatGreen,
-                    onClick = heroAction?.takeIf { it.icon == Icons.Default.Sync }?.onClick ?: onSyncDatabase,
-                    enabled = syncState !is SyncState.Syncing,
-                    loading = syncState is SyncState.Syncing,
-                    modifier = Modifier.widthIn(min = 154.dp),
-                )
+                if (showSyncButton) {
+                    PremiumActionButton(
+                        label = stringResource(R.string.dashboard_sync_database),
+                        icon = Icons.Default.Sync,
+                        color = CatGreen,
+                        onClick = heroAction?.takeIf { it.icon == Icons.Default.Sync }?.onClick ?: onSyncDatabase,
+                        enabled = syncState !is SyncState.Syncing,
+                        loading = syncState is SyncState.Syncing,
+                        modifier = Modifier.widthIn(min = 154.dp),
+                    )
+                }
             }
         }
         GradientDivider()

@@ -21,6 +21,7 @@ import com.sysadmindoc.callshield.data.remote.HotFeedDataSource
 import com.sysadmindoc.callshield.data.remote.StrictOffline
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
+import kotlinx.coroutines.flow.first
 import java.util.concurrent.TimeUnit
 
 /**
@@ -49,6 +50,9 @@ class HotListSyncWorker
         private val checkerDependencies: CheckerDependencies,
     ) : CoroutineWorker(context, params) {
         override suspend fun doWork(): Result {
+            // Nothing goes out before setup is finished, where the person can choose
+            // to stay offline. The bundled copy covers until then.
+            if (!repo.onboardingDone.first()) return Result.success()
             // Strict offline mode: skip quietly. The next period checks again.
             if (StrictOffline.blocksRequests()) return Result.success()
             return try {

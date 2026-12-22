@@ -1,5 +1,7 @@
 package com.sysadmindoc.callshield.data.remote
 
+import kotlinx.coroutines.asContextElement
+import kotlinx.coroutines.withContext
 import okhttp3.Interceptor
 import okhttp3.Response
 import java.io.IOException
@@ -33,6 +35,17 @@ internal object StrictOffline {
     @Volatile
     private var reader: (() -> Boolean)? = null
 
+    /** True on the threads running a sync the person asked to go online for, once. */
+    private val allowedOnce = ThreadLocal<Boolean>()
+
+    /**
+     * Runs [block] with requests allowed on its own coroutine and the ones it
+     * starts, while every other request stays refused. Settings' "Update lists
+     * once" uses it, so offline mode is still on when it ends. OkHttp runs a
+     * synchronous call's interceptors on the calling thread, which carries it.
+     */
+    suspend fun <T> allowingRequestsOnce(block: suspend () -> T): T = withContext(allowedOnce.asContextElement(true)) { block() }
+
     /** Installed first thing in `Application.onCreate`: returns the stored setting, or throws. */
     fun installReader(read: () -> Boolean) {
         reader = read
@@ -54,6 +67,7 @@ internal object StrictOffline {
     /** Whether a request must be refused now. Unknown state reads the setting, and a failed read refuses. */
     @Suppress("TooGenericExceptionCaught")
     fun blocksRequests(): Boolean {
+        if (allowedOnce.get() == true) return false
         state?.let { return it }
         val read =
             reader

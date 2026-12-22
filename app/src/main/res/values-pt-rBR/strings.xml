@@ -2451,4 +2451,10 @@
     <string name="dashboard_sync_offline">%1$s. Modo offline ativado</string>
     <string name="settings_feed_mirror_offline">O modo offline está ativado, então não foi possível verificar nem salvar o endereço.</string>
     <string name="sync_strict_offline_bundled">O modo offline está ativado, então nada foi baixado. No lugar, foi carregada a lista que veio com o app: %1$s e %2$s.</string>
+    <string name="onboarding_stay_offline">Ficar offline</string>
+    <string name="onboarding_stay_offline_desc">Nada é baixado. O CallShield usa a lista que veio com o app, e você pode atualizá-la quando quiser em Configurações.</string>
+    <string name="settings_update_lists_once">Atualizar as listas uma vez</string>
+    <string name="settings_update_lists_once_desc">Fica online só para esta atualização do banco de dados de spam. O modo offline continua ativado depois.</string>
+    <string name="settings_update_lists_once_running">Atualizando as listas…</string>
+    <string name="settings_feed_mirror_offline_hidden">O modo offline está ativado, então agora não dá para verificar nem salvar um espelho. Um salvo antes ainda pode ser removido.</string>
 </resources>

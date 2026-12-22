@@ -1,5 +1,11 @@
 package com.sysadmindoc.callshield.data.remote
 
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import okhttp3.Request
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -146,6 +152,28 @@ class StrictOfflineInterceptorTest {
         } finally {
             if (previous != null) System.setProperty(HttpClient.UNIT_TEST_PROPERTY, previous)
         }
+    }
+
+    @Test
+    fun `the one-time update reaches the server while every other request stays refused`() {
+        StrictOffline.set(true)
+        val outside = CompletableDeferred<Boolean>()
+
+        val inside =
+            runBlocking {
+                StrictOffline.allowingRequestsOnce {
+                    // A request from another coroutine at the same moment is still refused.
+                    CoroutineScope(Dispatchers.IO).launch { outside.complete(StrictOffline.blocksRequests()) }.join()
+                    withContext(Dispatchers.IO) { get() }
+                }
+            }
+
+        assertEquals("ok", inside)
+        assertTrue("another coroutine stayed offline", runBlocking { outside.await() })
+        assertEquals(1, connections.get())
+        assertTrue("offline mode is still on afterwards", StrictOffline.blocksRequests())
+        assertThrows(StrictOfflineException::class.java) { get() }
+        assertEquals(1, connections.get())
     }
 
     @Test

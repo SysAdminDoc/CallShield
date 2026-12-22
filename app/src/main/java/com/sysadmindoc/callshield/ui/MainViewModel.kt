@@ -62,6 +62,7 @@ import com.sysadmindoc.callshield.data.model.SmsKeywordRule
 import com.sysadmindoc.callshield.data.model.SpamNumber
 import com.sysadmindoc.callshield.data.model.WhitelistEntry
 import com.sysadmindoc.callshield.data.model.WildcardRule
+import com.sysadmindoc.callshield.data.remote.StrictOffline
 import com.sysadmindoc.callshield.data.repository.BlocklistRepository
 import com.sysadmindoc.callshield.data.repository.DB_PREFIX_MIN_MATCHES_DEFAULT
 import com.sysadmindoc.callshield.data.repository.FeedMirrorSave
@@ -78,6 +79,7 @@ import com.sysadmindoc.callshield.service.AnswerHangUpController
 import com.sysadmindoc.callshield.service.AppUpdateWorker
 import com.sysadmindoc.callshield.service.BlockedCallEnder
 import com.sysadmindoc.callshield.service.CallLogScanner
+import com.sysadmindoc.callshield.service.HotListSyncWorker
 import com.sysadmindoc.callshield.service.NotificationHelper
 import com.sysadmindoc.callshield.service.ProtectionHold
 import com.sysadmindoc.callshield.service.SmsInboxScanner
@@ -857,12 +859,21 @@ class MainViewModel
         private val _reviewingSetup = MutableStateFlow(false)
         val reviewingSetup: StateFlow<Boolean> = _reviewingSetup.asStateFlow()
 
-        fun completeOnboarding() {
+        /**
+         * Finishes setup. [stayOffline] is the choice on its last step, saved and
+         * followed before the first sync starts, so nothing goes out for someone
+         * who picks it (#62). The workers wait for setup too.
+         */
+        fun completeOnboarding(stayOffline: Boolean = false) {
             _reviewingSetup.value = false
             viewModelScope.launch(actionFailed) {
+                if (repo.isStrictOffline() != stayOffline) repo.setStrictOffline(stayOffline)
+                // The app follows the stored switch a moment later; the sync below can't wait for that.
+                StrictOffline.set(stayOffline)
                 repo.setOnboardingDone(true)
-                // Trigger first sync after onboarding
+                // The first sync. Offline, it loads the list that came with the app into an empty database.
                 sync()
+                if (!stayOffline) HotListSyncWorker.syncNow(appContext)
             }
         }
 
@@ -876,15 +887,31 @@ class MainViewModel
 
         fun sync() = sync(showProgress = true)
 
-        private fun sync(showProgress: Boolean) {
+        /**
+         * Settings' "Update lists once": with offline mode on, one database sync
+         * goes online. Offline mode is still on afterwards, for this and every
+         * other request.
+         */
+        fun updateListsOnce() = sync(showProgress = true, onlineOnce = true)
+
+        private fun sync(
+            showProgress: Boolean,
+            onlineOnce: Boolean = false,
+        ) {
             viewModelScope.launch(actionFailed) {
                 _syncState.value = SyncState.Syncing
                 if (showProgress) NotificationHelper.showSyncProgress(appContext)
                 try {
-                    val result = syncDatabase(force = true)
+                    val result =
+                        if (onlineOnce) {
+                            StrictOffline.allowingRequestsOnce { syncDatabase(force = true) }
+                        } else {
+                            syncDatabase(force = true)
+                        }
                     // Sync now also picks up a new release notice and list
-                    // catalog, as the six-hour worker does.
-                    if (result.success && !result.offline) {
+                    // catalog, as the six-hour worker does. The one-time update
+                    // is the database alone.
+                    if (result.success && !result.offline && !onlineOnce) {
                         try {
                             repo.refreshAppReleaseNotice()
                             repo.refreshListCatalog()

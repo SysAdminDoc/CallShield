@@ -15,6 +15,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -36,6 +37,7 @@ import com.sysadmindoc.callshield.data.repository.FREQ_THRESHOLD_MAX
 import com.sysadmindoc.callshield.data.repository.FREQ_THRESHOLD_MIN
 import com.sysadmindoc.callshield.service.ProtectionHold
 import com.sysadmindoc.callshield.ui.MainViewModel
+import com.sysadmindoc.callshield.ui.SyncState
 import com.sysadmindoc.callshield.ui.theme.*
 import com.sysadmindoc.callshield.util.CallerVerification
 import com.sysadmindoc.callshield.util.startActivitySafely
@@ -160,6 +162,7 @@ internal fun DetectionSettings(viewModel: MainViewModel) {
             Icons.Default.CloudOff,
             strictOffline,
         ) { viewModel.setStrictOffline(it) }
+        if (strictOffline) UpdateListsOnceRow(viewModel)
         GradientDivider()
         SettingsToggle(
             stringResource(R.string.settings_sms_burst),
@@ -496,3 +499,37 @@ internal fun RegulatoryPrefixSettings(
         }
     }
 }
+
+/**
+ * Shown under Strict offline while it's on: one database update over the
+ * network, after which offline mode is still on (#62). The row says how it
+ * went, since the Dashboard's sync status isn't on screen here.
+ */
+@Composable
+internal fun UpdateListsOnceRow(viewModel: MainViewModel) {
+    val syncState by viewModel.syncState.collectAsStateWithLifecycle()
+    var requested by rememberSaveable { mutableStateOf(false) }
+    val status =
+        when {
+            !requested -> stringResource(R.string.settings_update_lists_once_desc)
+            syncState is SyncState.Syncing -> stringResource(R.string.settings_update_lists_once_running)
+            syncState is SyncState.Success -> (syncState as SyncState.Success).message
+            syncState is SyncState.Warning -> (syncState as SyncState.Warning).message
+            syncState is SyncState.Error -> (syncState as SyncState.Error).message
+            else -> stringResource(R.string.settings_update_lists_once_desc)
+        }
+    SettingsLinkRow(
+        title = stringResource(R.string.settings_update_lists_once),
+        value = status,
+        icon = Icons.Default.CloudDownload,
+        stackValue = true,
+        modifier = Modifier.testTag(SETTINGS_UPDATE_LISTS_ONCE_TAG),
+    ) {
+        if (syncState !is SyncState.Syncing) {
+            requested = true
+            viewModel.updateListsOnce()
+        }
+    }
+}
+
+internal const val SETTINGS_UPDATE_LISTS_ONCE_TAG = "settings_update_lists_once"

@@ -2549,4 +2549,10 @@
     <string name="settings_feed_mirror_offline">Offline mode is on, so the address could not be checked or saved.</string>
     <!-- %1$s is sync_bundled_snapshot_numbers, %2$s is sync_bundled_snapshot_prefixes. -->
     <string name="sync_strict_offline_bundled">Offline mode is on, so nothing was downloaded. Loaded the list that came with the app instead: %1$s and %2$s.</string>
+    <string name="onboarding_stay_offline">Stay offline</string>
+    <string name="onboarding_stay_offline_desc">Nothing gets downloaded. CallShield uses the list that came with the app, and you can update it yourself later in Settings.</string>
+    <string name="settings_update_lists_once">Update lists once</string>
+    <string name="settings_update_lists_once_desc">Goes online for this one update of the spam database. Offline mode stays on afterward.</string>
+    <string name="settings_update_lists_once_running">Updating the lists…</string>
+    <string name="settings_feed_mirror_offline_hidden">Offline mode is on, so a mirror can\'t be checked or saved right now. One saved earlier can still be removed.</string>
 </resources>
