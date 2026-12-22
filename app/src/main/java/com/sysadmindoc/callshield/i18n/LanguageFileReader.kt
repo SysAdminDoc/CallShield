@@ -51,6 +51,24 @@ class LanguageFileException(
 
         /** No usable language_code or language_name. */
         LANGUAGE,
+
+        /** A zip that can't be opened: damaged, encrypted, or not a zip. */
+        ARCHIVE,
+
+        /** A zip entry whose path leaves the archive. */
+        ARCHIVE_PATH,
+
+        /** A zip with no language file in it. */
+        ARCHIVE_EMPTY,
+
+        /** A zip with files for more than one language, or several JSON files. */
+        ARCHIVE_LANGUAGES,
+
+        /** A zip with too many entries, a kept file over the size cap, or too much unpacked data. */
+        ARCHIVE_SIZE,
+
+        /** A resources file in a zip that isn't UTF-8 XML without a DOCTYPE. */
+        ARCHIVE_XML,
     }
 }
 

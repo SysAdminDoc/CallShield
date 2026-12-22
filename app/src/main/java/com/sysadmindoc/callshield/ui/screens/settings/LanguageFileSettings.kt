@@ -77,12 +77,13 @@ import java.util.Locale
 private const val TAG = "LanguageFileSettings"
 private const val KEYS_SHOWN_PER_REASON = 5
 
-// What the picker offers: JSON first, then the types file managers give a .json they don't know.
-private val LANGUAGE_FILE_TYPES = arrayOf("application/json", "text/plain", "application/octet-stream")
+// What the picker offers: JSON and zip (#7), then the types file managers give a file they don't know.
+private val LANGUAGE_FILE_TYPES = arrayOf("application/json", "application/zip", "application/x-zip-compressed", "text/plain", "application/octet-stream")
 
 /**
  * Settings, Appearance, Language file (issue #53): import a JSON language
- * file, export a template or the installed file, remove it with Undo. Import,
+ * file or a zip holding one or a language's strings.xml (#7), export a
+ * template or the installed file, remove it with Undo. Import,
  * Undo and Remove move the app language with it (AppLanguage.showLanguageFile),
  * which recreates the activity; the summary and Undo live in LanguageFiles, so
  * they come back on the new screen.
@@ -239,6 +240,12 @@ private fun LanguageFileException.Problem.messageRes(): Int =
         LanguageFileException.Problem.READ -> R.string.settings_language_file_error_read
         LanguageFileException.Problem.FORMAT -> R.string.settings_language_file_error_format
         LanguageFileException.Problem.LANGUAGE -> R.string.settings_language_file_error_language
+        LanguageFileException.Problem.ARCHIVE -> R.string.settings_language_file_error_archive
+        LanguageFileException.Problem.ARCHIVE_PATH -> R.string.settings_language_file_error_archive_path
+        LanguageFileException.Problem.ARCHIVE_EMPTY -> R.string.settings_language_file_error_archive_empty
+        LanguageFileException.Problem.ARCHIVE_LANGUAGES -> R.string.settings_language_file_error_archive_languages
+        LanguageFileException.Problem.ARCHIVE_SIZE -> R.string.settings_language_file_error_archive_size
+        LanguageFileException.Problem.ARCHIVE_XML -> R.string.settings_language_file_error_archive_xml
     }
 
 private fun SkipReason.pluralRes(): Int =

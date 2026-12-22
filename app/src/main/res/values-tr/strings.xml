@@ -1794,7 +1794,7 @@
     <string name="settings_language_pseudo_rtl">Sözde yerel ayar: sağdan sola</string>
     <string name="settings_language_debug_only">Sözde yerel ayarlar, düzen testi için hata ayıklama derlemelerinde kullanılabilir.</string>
     <string name="settings_language_file">Dil dosyası</string>
-    <string name="settings_language_file_none">Yok. CallShield\'i birlikte gelmediği bir dilde göstermek için bir JSON dil dosyası içe aktarın veya yeni bir dosyaya başlamak için bir şablon dışa aktarın.</string>
+    <string name="settings_language_file_none">Yok. CallShield\'i birlikte gelmediği bir dilde göstermek için bir JSON dil dosyası veya Android strings.xml dosyaları içeren bir zip içe aktarın ya da yeni bir dosyaya başlamak için bir şablon dışa aktarın.</string>
     <string name="settings_language_file_status">%1$s (%2$s) · %4$d metnin %3$d tanesi çevrildi (%%%5$d)</string>
     <string name="settings_language_file_not_showing">Uygulama dili %1$s olduğunda gösterilir.</string>
     <string name="settings_language_file_import">Dosya içe aktar</string>
@@ -1807,6 +1807,12 @@
     <string name="settings_language_file_error_format">Bu, CallShield\'in okuyabileceği bir dil dosyası değil. Biçimi görmek için bir şablon dışa aktarın.</string>
     <string name="settings_language_file_error_read">CallShield bu dosyayı açamadı veya kaydedemedi. Dil dosyaları en fazla 4 MB olabilir.</string>
     <string name="settings_language_file_error_language">Dosyada İngilizce dışında bir dil için language_code ve bir language_name bulunmalıdır.</string>
+    <string name="settings_language_file_error_archive">CallShield bu zip dosyasını açamadı. Dosya bozuk veya parola korumalı olabilir.</string>
+    <string name="settings_language_file_error_archive_path">Bu zip, zip dışını gösteren bir dosya yolu içeriyor, bu yüzden CallShield onu açmadı.</string>
+    <string name="settings_language_file_error_archive_empty">Bu zip içinde dil dosyası yok. Bir .json dil dosyası ya da tek bir dil için values-xx/strings.xml (varsa plurals.xml ile birlikte) gerekir.</string>
+    <string name="settings_language_file_error_archive_languages">Bu zip birden fazla dilin dosyalarını içeriyor. Her zip\'e tek bir dil koyun.</string>
+    <string name="settings_language_file_error_archive_size">Bu zip çok büyük. CallShield en fazla 2.000 dosya, dosya başına 4 MB ve toplamda 16 MB okur.</string>
+    <string name="settings_language_file_error_archive_xml">Bu zip\'teki bir strings.xml veya plurals.xml, CallShield\'in okuyabileceği bir XML değil. UTF-8 olmalı, DOCTYPE veya entity içermemeli.</string>
     <plurals name="settings_language_file_applied">
         <item quantity="one">%1$d çeviri uygulandı.</item>
         <item quantity="other">%1$d çeviri uygulandı.</item>

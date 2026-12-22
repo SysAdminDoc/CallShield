@@ -776,7 +776,7 @@
     <string name="settings_language_dialog_title">Choose app language</string>
     <string name="settings_language_debug_only">Pseudolocales are available in debug builds for layout testing.</string>
     <string name="settings_language_file">Language file</string>
-    <string name="settings_language_file_none">None. Import a JSON language file to show CallShield in a language it doesn\'t come with, or export a template to start one.</string>
+    <string name="settings_language_file_none">None. Import a JSON language file, or a zip of Android strings.xml files, to show CallShield in a language it doesn\'t come with, or export a template to start one.</string>
     <string name="settings_language_file_status">%1$s (%2$s) · %3$d of %4$d lines translated (%5$d%%)</string>
     <string name="settings_language_file_not_showing">Shows when the app language is %1$s.</string>
     <string name="settings_language_file_import">Import file</string>
@@ -789,6 +789,12 @@
     <string name="settings_language_file_error_format">This isn\'t a language file CallShield can read. Export a template to see the format.</string>
     <string name="settings_language_file_error_read">CallShield couldn\'t open or save that file. Language files can be up to 4 MB.</string>
     <string name="settings_language_file_error_language">The file needs a language_code for a language other than English, and a language_name.</string>
+    <string name="settings_language_file_error_archive">CallShield couldn\'t open this zip. It may be damaged or password protected.</string>
+    <string name="settings_language_file_error_archive_path">This zip has a file path that points outside the zip, so CallShield didn\'t open it.</string>
+    <string name="settings_language_file_error_archive_empty">There\'s no language file in this zip. It needs one .json language file, or values-xx/strings.xml (and plurals.xml if you have one) for one language.</string>
+    <string name="settings_language_file_error_archive_languages">This zip has files for more than one language. Put one language in each zip.</string>
+    <string name="settings_language_file_error_archive_size">This zip is too big. CallShield reads up to 2,000 files, 4 MB per file and 16 MB in all.</string>
+    <string name="settings_language_file_error_archive_xml">A strings.xml or plurals.xml in this zip isn\'t XML CallShield can read. It has to be UTF-8, with no DOCTYPE or entities.</string>
     <string name="settings_language_file_template_instructions" translatable="false">Write each \"translation\" in the language named by language_code and leave \"original\" as it is. Keep every placeholder that starts with a percent sign written exactly as the English has it, though you can move it. For a plural, fill in every form listed. Leave an entry empty to keep the English. Entries marked needs_fix were skipped, and \"problem\" says why. Import the file in CallShield under Settings, Appearance, Language file.</string>
     <plurals name="settings_language_file_applied">
         <item quantity="one">%1$d translation applied.</item>

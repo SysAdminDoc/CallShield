@@ -742,7 +742,7 @@
     <string name="settings_language_dialog_title">Elegir idioma de la app</string>
     <string name="settings_language_debug_only">Las pseudolocalizaciones están disponibles en las versiones de depuración para probar el diseño.</string>
     <string name="settings_language_file">Archivo de idioma</string>
-    <string name="settings_language_file_none">Ninguno. Importa un archivo de idioma JSON para ver CallShield en un idioma que no trae incluido, o exporta una plantilla para empezar uno.</string>
+    <string name="settings_language_file_none">Ninguno. Importa un archivo de idioma JSON, o un zip con archivos strings.xml de Android, para ver CallShield en un idioma que no trae incluido, o exporta una plantilla para empezar uno.</string>
     <string name="settings_language_file_status">%1$s (%2$s) · %3$d de %4$d textos traducidos (%5$d%%)</string>
     <string name="settings_language_file_not_showing">Se muestra cuando el idioma de la app es %1$s.</string>
     <string name="settings_language_file_import">Importar archivo</string>
@@ -755,6 +755,12 @@
     <string name="settings_language_file_error_format">Este no es un archivo de idioma que CallShield pueda leer. Exporta una plantilla para ver el formato.</string>
     <string name="settings_language_file_error_read">CallShield no pudo abrir ni guardar ese archivo. Los archivos de idioma pueden tener hasta 4 MB.</string>
     <string name="settings_language_file_error_language">El archivo necesita un language_code de un idioma que no sea inglés, y un language_name.</string>
+    <string name="settings_language_file_error_archive">CallShield no pudo abrir este zip. Puede estar dañado o protegido con contraseña.</string>
+    <string name="settings_language_file_error_archive_path">Este zip tiene una ruta de archivo que apunta fuera del zip, así que CallShield no lo abrió.</string>
+    <string name="settings_language_file_error_archive_empty">Este zip no tiene ningún archivo de idioma. Necesita un archivo de idioma .json, o values-xx/strings.xml (y plurals.xml si lo tienes) de un solo idioma.</string>
+    <string name="settings_language_file_error_archive_languages">Este zip tiene archivos de más de un idioma. Pon un solo idioma en cada zip.</string>
+    <string name="settings_language_file_error_archive_size">Este zip es demasiado grande. CallShield lee hasta 2000 archivos, 4 MB por archivo y 16 MB en total.</string>
+    <string name="settings_language_file_error_archive_xml">Un strings.xml o plurals.xml de este zip no es un XML que CallShield pueda leer. Tiene que estar en UTF-8, sin DOCTYPE ni entidades.</string>
     <plurals name="settings_language_file_applied">
         <item quantity="one">Se aplicó %1$d traducción.</item>
         <item quantity="other">Se aplicaron %1$d traducciones.</item>

@@ -248,16 +248,24 @@ object LanguageFiles {
 
     /**
      * Checks [bytes] and, when any entry is usable, stores them in place of
-     * the installed file. A refused file leaves the installed one alone.
+     * the installed file. A refused file leaves the installed one alone. A
+     * zip ([LanguageFileArchive]) is read as the JSON file it holds or makes,
+     * and that JSON is what's stored.
      */
     fun importBytes(
         context: Context,
         bytes: ByteArray,
     ): ImportReport {
         val base = baseContext(context)
+        val json =
+            try {
+                if (LanguageFileArchive.isZip(bytes)) LanguageFileArchive.languageFileJson(bytes) else bytes
+            } catch (e: LanguageFileException) {
+                return refused(e)
+            }
         val file =
             try {
-                LanguageFileReader.read(bytes)
+                LanguageFileReader.read(json)
             } catch (e: LanguageFileException) {
                 return refused(e)
             }
@@ -267,7 +275,7 @@ object LanguageFiles {
         if (!report.imported) return report
         synchronized(lock) {
             try {
-                writeAtomically(activeFile(base), bytes)
+                writeAtomically(activeFile(base), json)
             } catch (e: IOException) {
                 Log.w(TAG, "Couldn't store the language file", e)
                 return refused(LanguageFileException(LanguageFileException.Problem.READ, "Couldn't store the file", e))

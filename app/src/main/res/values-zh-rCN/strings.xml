@@ -564,7 +564,7 @@
     <string name="settings_language_dialog_title">选择应用语言</string>
     <string name="settings_language_debug_only">伪 locale 仅在调试版中用于布局测试。</string>
     <string name="settings_language_file">语言文件</string>
-    <string name="settings_language_file_none">无。导入 JSON 语言文件，就能用 CallShield 未自带的语言显示界面；也可以导出模板，开始制作一个。</string>
+    <string name="settings_language_file_none">无。导入 JSON 语言文件或装有 Android strings.xml 文件的 zip，就能用 CallShield 未自带的语言显示界面；也可以导出模板，开始制作一个。</string>
     <string name="settings_language_file_status">%1$s（%2$s）· 已翻译 %3$d / %4$d 条（%5$d%%）</string>
     <string name="settings_language_file_not_showing">应用语言为 %1$s 时显示。</string>
     <string name="settings_language_file_import">导入文件</string>
@@ -577,6 +577,12 @@
     <string name="settings_language_file_error_format">这不是 CallShield 能读取的语言文件。导出模板即可查看格式。</string>
     <string name="settings_language_file_error_read">CallShield 无法打开或保存该文件。语言文件最大为 4 MB。</string>
     <string name="settings_language_file_error_language">文件需要包含非英语语言的 language_code，以及 language_name。</string>
+    <string name="settings_language_file_error_archive">CallShield 无法打开这个 zip。它可能已损坏或设有密码。</string>
+    <string name="settings_language_file_error_archive_path">这个 zip 中有指向 zip 外部的文件路径，因此 CallShield 没有打开它。</string>
+    <string name="settings_language_file_error_archive_empty">这个 zip 中没有语言文件。需要一个 .json 语言文件，或单一语言的 values-xx/strings.xml（如有 plurals.xml 也一并放入）。</string>
+    <string name="settings_language_file_error_archive_languages">这个 zip 包含多种语言的文件。每个 zip 只放一种语言。</string>
+    <string name="settings_language_file_error_archive_size">这个 zip 太大。CallShield 最多读取 2000 个文件，每个文件 4 MB，总计 16 MB。</string>
+    <string name="settings_language_file_error_archive_xml">这个 zip 中的 strings.xml 或 plurals.xml 不是 CallShield 能读取的 XML。文件须为 UTF-8，且不能包含 DOCTYPE 或实体声明。</string>
     <plurals name="settings_language_file_applied">
         <item quantity="other">已应用 %1$d 条翻译。</item>
     </plurals>
