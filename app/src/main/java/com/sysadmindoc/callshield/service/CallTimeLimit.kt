@@ -274,7 +274,12 @@ object CallTimeLimit {
         // Only with "Display over other apps"; the card checks that itself.
         // The card is the only thing on screen during the call, so it also
         // carries the question the user wants asked of this caller (#53).
-        warningCard.show(context, deadline, canExtend, callInstead, reminderFor(context, session.number))
+        val question = reminderFor(context, session.number)
+        synchronized(lock) {
+            // The call can end while the question is read, and nothing would take the card down after that.
+            if (readSession(context, prefs(context))?.deadline != deadline) return
+            warningCard.show(context, deadline, canExtend, callInstead, question)
+        }
     }
 
     /** The limit: hangs up, unless the call already ended or isn't covered after all. */

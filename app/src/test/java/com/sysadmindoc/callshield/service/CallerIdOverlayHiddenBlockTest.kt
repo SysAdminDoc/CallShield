@@ -76,6 +76,15 @@ class CallerIdOverlayHiddenBlockTest {
     }
 
     @Test
+    fun `the popup shows over the call screen of a locked phone`() {
+        CallerIdOverlayService.startIncoming(application, CALLER, 40, "invalid_format")
+        deliverNextStart()
+
+        val params = overlayViews().single().layoutParams as WindowManager.LayoutParams
+        assertTrue(params.flags and SHOW_OVER_LOCKED_CALL != 0)
+    }
+
+    @Test
     fun `a trusted name that opens shows on the popup`() {
         CallerIdOverlayService.startIncoming(application, CALLER, 0, "", identity = CallerOverlayIdentity(name = PrivateText.seal("Rosa")))
         deliverNextStart()

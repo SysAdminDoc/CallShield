@@ -5,6 +5,7 @@ import android.app.Application
 import android.os.Looper
 import android.view.WindowManager
 import androidx.test.core.app.ApplicationProvider
+import com.sysadmindoc.callshield.service.SHOW_OVER_LOCKED_CALL
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -74,6 +75,18 @@ class ScreenPulseTest {
         assertNull(pulse.shownForTests)
         assertNull(pulse.animatorForTests)
         assertFalse(animator.isRunning)
+        pulse.stop()
+    }
+
+    @Test
+    fun `the frame shows over the call screen of a locked phone`() {
+        ShadowSettings.setCanDrawOverlays(true)
+        val pulse = ScreenPulse(context)
+
+        pulse.start()
+
+        val params = pulse.shownForTests!!.layoutParams as WindowManager.LayoutParams
+        assertTrue(params.flags and SHOW_OVER_LOCKED_CALL != 0)
         pulse.stop()
     }
 }

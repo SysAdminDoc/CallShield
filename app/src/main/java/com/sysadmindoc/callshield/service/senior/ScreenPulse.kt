@@ -14,6 +14,7 @@ import android.view.View
 import android.view.WindowManager
 import android.view.animation.AccelerateDecelerateInterpolator
 import androidx.annotation.VisibleForTesting
+import com.sysadmindoc.callshield.service.SHOW_OVER_LOCKED_CALL
 import kotlin.math.min
 
 /**
@@ -88,7 +89,8 @@ internal class ScreenPulse(
                 WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
                     WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                     WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
-                    WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                    WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
+                    SHOW_OVER_LOCKED_CALL,
                 PixelFormat.TRANSLUCENT,
             ).apply { alpha = windowAlpha() }
 

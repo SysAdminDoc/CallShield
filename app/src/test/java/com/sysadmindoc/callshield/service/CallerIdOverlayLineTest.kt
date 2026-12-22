@@ -25,6 +25,7 @@ import org.robolectric.shadows.ShadowSettings
 import org.robolectric.shadows.ShadowSubscriptionManager.SubscriptionInfoBuilder
 import org.robolectric.shadows.ShadowWindowManagerImpl
 import org.robolectric.util.ReflectionHelpers
+import java.time.Duration
 
 /**
  * On a dual-SIM phone the default manager's first call-state report is the
@@ -155,6 +156,50 @@ class CallerIdOverlayLineTest {
         assertTrue(overlayViews().isEmpty())
     }
 
+    /** #53: the question is no help if the popup is gone before the call is answered. */
+    @Test
+    fun `a question to ask stays while the phone rings and a minute into the call`() {
+        activeSims(1)
+        shadowOf(phone).setCallState(TelephonyManager.CALL_STATE_RINGING)
+        CallerIdOverlayService.startIncoming(application, CALLER, 0, "", identity = CallerOverlayIdentity(name = "Rosa", reminder = "What's the dog's name?"))
+        deliverNextStart()
+
+        idleFor(3 * CallerIdOverlayService.QUESTION_LINGER_MS)
+        assertEquals("still ringing", 1, overlayViews().size)
+
+        shadowOf(phone).setCallState(TelephonyManager.CALL_STATE_OFFHOOK)
+        idleFor(CallerIdOverlayService.QUESTION_LINGER_MS - 1_000L)
+        assertEquals("answered", 1, overlayViews().size)
+
+        idleFor(2_000L)
+        assertTrue("a minute after the answer", overlayViews().isEmpty())
+    }
+
+    @Test
+    fun `a question goes as soon as the call ends`() {
+        activeSims(1)
+        shadowOf(phone).setCallState(TelephonyManager.CALL_STATE_RINGING)
+        CallerIdOverlayService.startIncoming(application, CALLER, 0, "", identity = CallerOverlayIdentity(name = "Rosa", reminder = "What's the dog's name?"))
+        deliverNextStart()
+
+        shadowOf(phone).setCallState(TelephonyManager.CALL_STATE_IDLE)
+        shadowOf(Looper.getMainLooper()).idle()
+
+        assertTrue(overlayViews().isEmpty())
+    }
+
+    @Test
+    fun `a popup with no question still goes after 20 seconds`() {
+        activeSims(1)
+        shadowOf(phone).setCallState(TelephonyManager.CALL_STATE_RINGING)
+        openIncoming()
+        assertEquals(1, overlayViews().size)
+
+        idleFor(21_000L)
+
+        assertTrue(overlayViews().isEmpty())
+    }
+
     private fun assertSecondSimCallKeepsOverlay() {
         activeSims(2)
         shadowOf(simOne).setCallState(TelephonyManager.CALL_STATE_IDLE)
@@ -183,6 +228,12 @@ class CallerIdOverlayLineTest {
 
     private fun openIncoming() {
         CallerIdOverlayService.startIncoming(application, CALLER, 40, "invalid_format")
+        deliverNextStart()
+    }
+
+    private fun idleFor(ms: Long) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms))
+
+    private fun deliverNextStart() {
         val intent = shadowOf(application).nextStartedService ?: error("no service start was sent")
         controller.get().onStartCommand(intent, 0, ++startId)
         shadowOf(Looper.getMainLooper()).idle()

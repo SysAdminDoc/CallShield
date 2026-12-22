@@ -437,6 +437,9 @@ class CallerIdOverlayService : Service() {
         private const val FAST_SPAM_HIT_TIMEOUT_MS = 1_500L
         private const val AUTO_DISMISS_MS = 20_000L
 
+        /** How long a question to ask stays up after the call is answered, or at all when the call can't be watched. */
+        internal const val QUESTION_LINGER_MS = 60_000L
+
         /** How long the Blocked strip offers Undo before the overlay closes. */
         private const val UNDO_WINDOW_MS = 6_000L
 
@@ -989,7 +992,10 @@ class CallerIdOverlayService : Service() {
                     WindowManager.LayoutParams.MATCH_PARENT,
                     WindowManager.LayoutParams.WRAP_CONTENT,
                     WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                        WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+                        WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                        SHOW_OVER_LOCKED_CALL,
                     PixelFormat.TRANSLUCENT,
                 ).apply { gravity = Gravity.TOP }
 
@@ -1014,9 +1020,11 @@ class CallerIdOverlayService : Service() {
         // dismisses sooner, right when the call ends, so a 2-3 s silenced call's
         // overlay doesn't hover over unrelated UI for the full 20 s. A call that
         // screening rejects never rings and gets no overlay, and one still up
-        // for the same caller is closed by withdrawIncoming().
-        scheduleDismiss(sessionId, AUTO_DISMISS_MS)
-        registerCallStateWatcher(sessionId, outgoingRiskWarning)
+        // for the same caller is closed by withdrawIncoming(). A question to ask
+        // (#53) stays for as long as it rings and a while into the call.
+        val asksQuestion = overlayReminderLine(this, identity, outgoingRiskWarning) != null
+        scheduleDismiss(sessionId, if (asksQuestion) QUESTION_LINGER_MS else AUTO_DISMISS_MS)
+        registerCallStateWatcher(sessionId, outgoingRiskWarning, asksQuestion)
         return sessionId
     }
 
@@ -1132,6 +1140,7 @@ class CallerIdOverlayService : Service() {
     private fun registerCallStateWatcher(
         sessionId: Long,
         outgoingRiskWarning: Boolean,
+        asksQuestion: Boolean,
     ) {
         try {
             if (checkSelfPermission(android.Manifest.permission.READ_PHONE_STATE) !=
@@ -1152,6 +1161,8 @@ class CallerIdOverlayService : Service() {
                 val onState: (Int) -> Unit = { state ->
                     if (shouldDismissOnIdle(line, state)) {
                         dismiss(sessionId)
+                    } else if (asksQuestion && isCurrentSession(sessionId)) {
+                        keepQuestionUp(sessionId, state)
                     }
                 }
                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
@@ -1176,6 +1187,19 @@ class CallerIdOverlayService : Service() {
             }
         } catch (_: Exception) {
             // Best-effort — the 20 s handler backstop guarantees dismissal.
+        }
+    }
+
+    /** No timer while it rings, since the ring can outlast one; the usual one starts over when the call is answered. */
+    private fun keepQuestionUp(
+        sessionId: Long,
+        state: Int,
+    ) {
+        // Block's strip runs its own timer.
+        if (blockedStrip?.visibility == android.view.View.VISIBLE) return
+        when (state) {
+            android.telephony.TelephonyManager.CALL_STATE_RINGING -> clearDismissCallback()
+            android.telephony.TelephonyManager.CALL_STATE_OFFHOOK -> scheduleDismiss(sessionId, QUESTION_LINGER_MS)
         }
     }
 

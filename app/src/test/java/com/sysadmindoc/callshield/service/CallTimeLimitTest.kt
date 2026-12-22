@@ -12,6 +12,7 @@ import android.telecom.Call
 import android.telephony.TelephonyManager
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowManager
 import android.widget.Button
 import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
@@ -286,6 +287,33 @@ class CallTimeLimitTest {
             ),
             texts(card),
         )
+    }
+
+    @Test
+    fun `the card shows over the call screen of a locked phone`() {
+        ShadowSettings.setCanDrawOverlays(true)
+        answer(STRANGER)
+        reachWarning()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        val params = CallTimeLimitCard.shownForTests!!.layoutParams as WindowManager.LayoutParams
+        assertTrue(params.flags and SHOW_OVER_LOCKED_CALL != 0)
+    }
+
+    /** Nothing would take that card down again: the end of the call already ran. */
+    @Test
+    fun `a call that ends while the question is read gets no card`() {
+        ShadowSettings.setCanDrawOverlays(true)
+        CallTimeLimit.readReminder = { _, _ ->
+            CallTimeLimit.onPhoneState(context, TelephonyManager.EXTRA_STATE_IDLE, null)
+            "What's the dog's name?"
+        }
+        answer(STRANGER)
+
+        reachWarning()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        assertNull(CallTimeLimitCard.shownForTests)
     }
 
     /** #53: during the call the card is what's on screen, so it carries the question to ask. */
