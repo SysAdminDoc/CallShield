@@ -145,6 +145,7 @@ internal fun Preferences.toBackupSettings(): BackupSettings =
                 .sorted(),
         meetingModeEnabled = valueOr(SpamRepository.KEY_MEETING_MODE, false),
         meetingModeApps = this[SpamRepository.KEY_MEETING_MODE_APPS].orEmpty().sorted(),
+        meetingModeCalendarEnabled = valueOr(SpamRepository.KEY_MEETING_MODE_CALENDAR, false),
         outgoingCallHoldEnabled = valueOr(SpamRepository.KEY_OUTGOING_CALL_HOLD, false),
         blockInternationalEnabled = valueOr(SpamRepository.KEY_BLOCK_INTERNATIONAL, false),
         internationalAllowed = InternationalCalls.normalizeAllowed(this[SpamRepository.KEY_INTERNATIONAL_ALLOWED].orEmpty()).sorted(),
@@ -421,6 +422,7 @@ internal fun BackupSettings.writeTo(preferences: MutablePreferences) {
         }
     }
     preferences[SpamRepository.KEY_MEETING_MODE] = meetingModeEnabled
+    meetingModeCalendarEnabled?.let { preferences[SpamRepository.KEY_MEETING_MODE_CALENDAR] = it }
     if (meetingModeApps.isEmpty()) {
         preferences.remove(SpamRepository.KEY_MEETING_MODE_APPS)
     } else {

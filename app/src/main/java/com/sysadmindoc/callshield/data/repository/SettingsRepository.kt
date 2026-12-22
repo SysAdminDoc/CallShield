@@ -184,6 +184,7 @@ class SettingsRepository(
     val enabledRegulatoryPrefixes: Flow<Set<RegulatoryPrefix>> =
         dataStore.data.map { prefs -> RegulatoryPrefix.entries.filterTo(mutableSetOf()) { it.isOn(prefs, homeRegionIso) } }
     val meetingModeEnabled: Flow<Boolean> = dataStore.data.map { it[SpamRepository.KEY_MEETING_MODE] ?: false }
+    val meetingModeCalendar: Flow<Boolean> = dataStore.data.map { it[SpamRepository.KEY_MEETING_MODE_CALENDAR] ?: false }
     val seniorCare: Flow<SeniorCareSettings> = dataStore.data.map { SeniorCareSettings.from(it) }
     val expectingCallUntil: Flow<Long> = dataStore.data.map { it[SpamRepository.KEY_EXPECTING_CALL_UNTIL] ?: 0L }
     val meetingModeApps: Flow<Set<String>> =
@@ -806,6 +807,8 @@ class SettingsRepository(
     ) = dataStore.edit { it[prefix.key] = enabled }
 
     suspend fun setMeetingMode(enabled: Boolean) = dataStore.edit { it[SpamRepository.KEY_MEETING_MODE] = enabled }
+
+    suspend fun setMeetingModeCalendar(enabled: Boolean) = dataStore.edit { it[SpamRepository.KEY_MEETING_MODE_CALENDAR] = enabled }
 
     suspend fun setSeniorCareEnabled(enabled: Boolean) = dataStore.edit { SeniorCareSettings.setEnabled(it, enabled) }
 

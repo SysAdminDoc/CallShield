@@ -268,6 +268,7 @@ class SpamRepository(
         // Meeting mode: silence non-contacts while a picked meeting app holds an ongoing notification.
         val KEY_MEETING_MODE = booleanPreferencesKey("meeting_mode_enabled")
         val KEY_MEETING_MODE_APPS = stringSetPreferencesKey("meeting_mode_packages")
+        val KEY_MEETING_MODE_CALENDAR = booleanPreferencesKey("meeting_mode_calendar")
 
         // Senior care: aids for someone who can't hear or see the phone ring (see SeniorCareSettings).
         val KEY_SENIOR_CARE = booleanPreferencesKey("senior_care_enabled")
@@ -566,6 +567,7 @@ class SpamRepository(
     val enabledRegulatoryPrefixes: Flow<Set<RegulatoryPrefix>> = settingsRepository.enabledRegulatoryPrefixes
     val meetingModeEnabled: Flow<Boolean> = settingsRepository.meetingModeEnabled
     val meetingModeApps: Flow<Set<String>> = settingsRepository.meetingModeApps
+    val meetingModeCalendar: Flow<Boolean> = settingsRepository.meetingModeCalendar
     val seniorCare: Flow<SeniorCareSettings> = settingsRepository.seniorCare
     val allowedRegions: Flow<Set<String>> = settingsRepository.allowedRegions
     val blockInternationalEnabled: Flow<Boolean> = settingsRepository.blockInternationalEnabled
@@ -850,6 +852,8 @@ class SpamRepository(
     ) = settingsRepository.setRegulatoryPrefix(prefix, enabled)
 
     suspend fun setMeetingMode(enabled: Boolean) = settingsRepository.setMeetingMode(enabled)
+
+    suspend fun setMeetingModeCalendar(enabled: Boolean) = settingsRepository.setMeetingModeCalendar(enabled)
 
     suspend fun setSeniorCareEnabled(enabled: Boolean) = settingsRepository.setSeniorCareEnabled(enabled)
 

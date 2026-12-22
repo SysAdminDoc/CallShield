@@ -660,6 +660,7 @@ class MainViewModel
         val enabledRegulatoryPrefixes get() = settingsDelegate.enabledRegulatoryPrefixes
         val meetingModeEnabled get() = settingsDelegate.meetingModeEnabled
         val meetingModeApps get() = settingsDelegate.meetingModeApps
+        val meetingModeCalendar get() = settingsDelegate.meetingModeCalendar
         val allowedRegions get() = settingsDelegate.allowedRegions
         val blockInternationalEnabled get() = settingsDelegate.blockInternationalEnabled
         val internationalAllowed get() = settingsDelegate.internationalAllowed
@@ -755,6 +756,8 @@ class MainViewModel
         ) = settingsDelegate.setRegulatoryPrefix(prefix, enabled)
 
         fun setMeetingMode(enabled: Boolean) = settingsDelegate.setMeetingMode(enabled)
+
+        fun setMeetingModeCalendar(enabled: Boolean) = settingsDelegate.setMeetingModeCalendar(enabled)
 
         fun setMeetingModeApp(
             packageName: String,

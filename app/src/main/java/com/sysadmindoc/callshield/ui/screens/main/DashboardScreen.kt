@@ -148,6 +148,8 @@ fun DashboardScreen(
     val appReleaseNotice by viewModel.appReleaseNotice.collectAsStateWithLifecycle()
     val pushAlert by viewModel.pushAlertEnabled.collectAsStateWithLifecycle()
     val meetingMode by viewModel.meetingModeEnabled.collectAsStateWithLifecycle()
+    val meetingApps by viewModel.meetingModeApps.collectAsStateWithLifecycle()
+    val meetingCalendar by viewModel.meetingModeCalendar.collectAsStateWithLifecycle()
     val freqEscalation by viewModel.freqEscalationEnabled.collectAsStateWithLifecycle()
     val blockedThisWeek by viewModel.blockedThisWeek.collectAsStateWithLifecycle()
     val blockedCallsThisWeek by viewModel.blockedCallsThisWeek.collectAsStateWithLifecycle()
@@ -776,7 +778,8 @@ fun DashboardScreen(
                     rcsFilter = rcsFilter,
                     blockSmsEnabled = blockSmsEnabled,
                     pushAlert = pushAlert,
-                    meetingMode = meetingMode,
+                    // Calendar events alone don't need it.
+                    meetingMode = meetingMode && (meetingApps.isNotEmpty() || !meetingCalendar),
                     notificationAccessGranted = notificationAccessGranted,
                 ),
             onReviewPermissions = openPermissions,

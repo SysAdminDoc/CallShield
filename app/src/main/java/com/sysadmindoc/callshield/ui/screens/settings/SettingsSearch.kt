@@ -351,6 +351,13 @@ internal object SettingsSearchIndex {
             // Meeting mode, power mode, logs
             advanced("KEY_MEETING_MODE", listOf("KEY_MEETING_MODE"), R.string.settings_meeting_mode_toggle, R.string.settings_meeting_mode_desc, R.string.settings_meeting_mode),
             advanced("KEY_MEETING_MODE_APPS", listOf("KEY_MEETING_MODE_APPS"), R.string.settings_meeting_mode_apps, null, R.string.settings_meeting_mode),
+            advanced(
+                "KEY_MEETING_MODE_CALENDAR",
+                listOf("KEY_MEETING_MODE_CALENDAR"),
+                R.string.settings_meeting_mode_calendar,
+                R.string.settings_meeting_mode_calendar_desc,
+                R.string.settings_meeting_mode,
+            ),
             advanced("KEY_AGGRESSIVE_MODE", listOf("KEY_AGGRESSIVE_MODE"), R.string.settings_aggressive_blocking, R.string.settings_aggressive_blocking_desc, R.string.settings_power_mode),
             advanced(
                 "KEY_AUTO_CLEANUP",

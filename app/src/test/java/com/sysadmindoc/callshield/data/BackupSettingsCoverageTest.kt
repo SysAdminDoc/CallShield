@@ -101,6 +101,7 @@ class BackupSettingsCoverageTest {
             // A series that's on by default at home is only written once someone has set it.
             disabledRegulatoryPrefixes = RegulatoryPrefix.entries.filter { it.onByDefaultAtHome }.map { it.key.name },
             meetingModeApps = listOf("us.zoom.videomeetings"),
+            meetingModeCalendarEnabled = true,
             outgoingCallHoldEnabled = true,
             blockInternationalEnabled = true,
             internationalAllowed = listOf("+44"),
@@ -189,6 +190,7 @@ class BackupSettingsCoverageTest {
                 enabledRegulatoryPrefixes = RegulatoryPrefix.entries.map { it.key.name },
                 meetingModeEnabled = true,
                 meetingModeApps = listOf("us.zoom.videomeetings"),
+                meetingModeCalendarEnabled = true,
                 outgoingCallHoldEnabled = true,
                 blockInternationalEnabled = true,
                 internationalAllowed = listOf("+1876", "+44"),

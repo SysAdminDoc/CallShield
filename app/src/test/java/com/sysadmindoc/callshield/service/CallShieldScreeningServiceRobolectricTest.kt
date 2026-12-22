@@ -8,6 +8,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Process
 import android.os.UserManager
+import android.provider.CalendarContract
 import android.telecom.Call
 import android.telecom.CallScreeningService
 import android.telecom.TelecomManager
@@ -15,9 +16,11 @@ import android.telephony.SubscriptionManager
 import android.telephony.TelephonyManager
 import androidx.test.core.app.ApplicationProvider
 import com.sysadmindoc.callshield.data.BlockingProfiles
+import com.sysadmindoc.callshield.data.CalendarMeetings
 import com.sysadmindoc.callshield.data.CallCategory
 import com.sysadmindoc.callshield.data.CampaignDetector
 import com.sysadmindoc.callshield.data.CategoryCallAction
+import com.sysadmindoc.callshield.data.FakeCalendar
 import com.sysadmindoc.callshield.data.HardBlockStyle
 import com.sysadmindoc.callshield.data.IsolatedRepositoryFixture
 import com.sysadmindoc.callshield.data.OutgoingRiskPolicy
@@ -147,6 +150,7 @@ class CallShieldScreeningServiceRobolectricTest {
         Shadow.extract<ShadowUserManager>(context.getSystemService(UserManager::class.java)).setUserUnlocked(true)
         DirectBootScreeningStore.clearForTest(context)
         UnknownCallWindow.shared.clear()
+        CalendarMeetings.shared.forget()
         scope.cancel()
         fixture.close()
     }
@@ -1076,6 +1080,25 @@ class CallShieldScreeningServiceRobolectricTest {
         assertFalse(response.disallowCall)
         assertFalse(response.rejectCall)
         assertFalse(response.silenceCall)
+    }
+
+    @Test
+    fun `a hidden caller is silenced during a calendar event`() {
+        val now = System.currentTimeMillis()
+        Robolectric
+            .setupContentProvider(FakeCalendar::class.java, CalendarContract.AUTHORITY)
+            .events += FakeCalendar.Event(now - 60_000L, now + 3_600_000L)
+        shadowOf(context as Application).grantPermissions(Manifest.permission.READ_CALENDAR)
+        runBlocking {
+            repository.setMeetingMode(true)
+            repository.setMeetingModeCalendar(true)
+        }
+
+        service.onScreenCall(callDetails(""))
+
+        val response = awaitResponse()
+        assertTrue(response.silenceCall)
+        assertFalse(response.rejectCall)
     }
 
     @Test

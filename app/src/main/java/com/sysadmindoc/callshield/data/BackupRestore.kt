@@ -253,6 +253,7 @@ object BackupRestore {
         // current value alone rather than resetting it.
         val outgoingCallHoldEnabled: Boolean? = null,
         val blockInternationalEnabled: Boolean? = null,
+        val meetingModeCalendarEnabled: Boolean? = null,
         /** Empty when no country is allowed, null in a backup from before this was saved. */
         val internationalAllowed: List<String>? = null,
         val appTheme: String? = null,

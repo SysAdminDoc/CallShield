@@ -91,13 +91,13 @@ class ExpectingCallCheckerTest {
                 SpamRepository.KEY_BLOCK_UNKNOWN to true,
             )
         val zoom = "us.zoom.videomeetings"
-        assertNull(ExpectingCall.withheldCallBlockSource(contactsOnly, start, meetingApp = null))
-        assertNull(ExpectingCall.withheldCallBlockSource(contactsOnly, start, meetingApp = zoom))
+        assertNull(ExpectingCall.withheldCallBlockSource(contactsOnly, start, meeting = null))
+        assertNull(ExpectingCall.withheldCallBlockSource(contactsOnly, start, meeting = zoom))
         // Once it ends, the settings decide again.
-        assertEquals("hidden_number", ExpectingCall.withheldCallBlockSource(contactsOnly, start + hour, meetingApp = zoom))
+        assertEquals("hidden_number", ExpectingCall.withheldCallBlockSource(contactsOnly, start + hour, meeting = zoom))
         val meetingOnly = preferencesOf(SpamRepository.KEY_EXPECTING_CALL_UNTIL to start + hour)
-        assertEquals(MeetingModeChecker.MATCH_SOURCE, ExpectingCall.withheldCallBlockSource(meetingOnly, start + hour, meetingApp = zoom))
-        assertNull(ExpectingCall.withheldCallBlockSource(emptyPreferences(), start, meetingApp = null))
+        assertEquals(MeetingModeChecker.MATCH_SOURCE, ExpectingCall.withheldCallBlockSource(meetingOnly, start + hour, meeting = zoom))
+        assertNull(ExpectingCall.withheldCallBlockSource(emptyPreferences(), start, meeting = null))
     }
 
     @Test

@@ -306,7 +306,12 @@ object BlockReasoning {
                     reasoning(
                         s(R.string.reasoning_meeting_mode_headline),
                         s(R.string.reasoning_meeting_mode_detail),
-                        description.labeled(R.string.reasoning_meeting_app),
+                        // Anything but an app's name is the calendar's, in whatever language it was saved.
+                        if (description.isBlank() || description in MeetingModeRegistry.MEETING_APPS.values) {
+                            description.labeled(R.string.reasoning_meeting_app)
+                        } else {
+                            s(R.string.reasoning_meeting_calendar)
+                        },
                         s(R.string.reasoning_meeting_mode_not_spam),
                     )
                 }

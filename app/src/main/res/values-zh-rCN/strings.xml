@@ -958,8 +958,14 @@
     <string name="settings_meeting_mode_toggle">会议期间静音未知来电</string>
     <string name="settings_meeting_mode_desc">当你选择的会议应用显示通话进行中时，联系人以外的来电会静默转入语音信箱。</string>
     <string name="settings_meeting_mode_apps">选择会议应用</string>
-    <string name="settings_meeting_mode_apps_none">请至少选择一个应用。选择之前会议模式不会生效。</string>
+    <string name="settings_meeting_mode_apps_none">请至少选择一个应用，或在下方开启日历活动。在此之前会议模式不会生效。</string>
     <string name="settings_meeting_mode_needs_access">会议模式需要通知使用权才能知道会议何时开始。</string>
+    <string name="settings_meeting_mode_calendar">日历活动期间</string>
+    <string name="settings_meeting_mode_calendar_desc">当日历显示你处于忙碌状态时，视为你正在开会。CallShield 只读取活动的开始和结束时间以及你是否忙碌，绝不读取活动内容。全天活动和你已拒绝的活动不算在内。</string>
+    <string name="settings_meeting_mode_calendar_refused">未开启。CallShield 需要日历权限才能知道活动何时正在进行。</string>
+    <string name="settings_meeting_mode_calendar_access_off">日历权限已关闭，因此日历活动不算在内。重新开启此选项即可授权。</string>
+    <string name="settings_meeting_mode_calendar_in_app_info">请在应用信息的“权限”中开启“日历”。</string>
+    <string name="meeting_mode_calendar_event">日历活动</string>
     <string name="meeting_apps_title">会议应用</string>
     <string name="meeting_apps_body">选择你用来开会或通话的应用。CallShield 只检查应用是否显示通话进行中，从不读取通知内容。</string>
     <string name="meeting_apps_in_call">正在通话</string>
@@ -1967,8 +1973,9 @@
     <string name="reasoning_time_block_headline">在你的勿扰时段内已拦截。</string>
     <string name="reasoning_time_block_detail">勿扰时段内，你的联系人和白名单号码仍会响铃。</string>
     <string name="reasoning_meeting_mode_headline">你在开会时已静音。</string>
-    <string name="reasoning_meeting_mode_detail">当你选择的会议应用显示通话进行中时，会议模式会将非联系人来电转到语音信箱。</string>
+    <string name="reasoning_meeting_mode_detail">你开会期间，会议模式会将非联系人来电转到语音信箱。</string>
     <string name="reasoning_meeting_app">会议应用：%1$s</string>
+    <string name="reasoning_meeting_calendar">你的日历显示你处于忙碌状态。</string>
     <string name="reasoning_meeting_mode_not_spam">此来电未被标记为垃圾来电，Android 仍会将其列为未接来电。</string>
     <string name="reasoning_caller_name_block_headline">主叫姓名与你拦截的名称之一匹配。</string>
     <string name="reasoning_caller_name_block_detail">所有允许规则（包括联系人）仍然优先。</string>

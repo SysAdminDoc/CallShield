@@ -156,6 +156,16 @@ class BlockReasoningTest {
     }
 
     @Test
+    fun `a call silenced during a calendar event isn't put down to an app`() {
+        // Saved while the phone was in Spanish, read in English.
+        for (saved in listOf("Calendar event", "Evento del calendario")) {
+            val r = BlockReasoning.explain(context, "meeting_mode", saved, 100)
+            assertTrue(r.bullets.any { it.contains("calendar") })
+            assertTrue(r.bullets.none { it.contains("Meeting app") })
+        }
+    }
+
+    @Test
     fun `heuristic explanation expands comma-separated reasons into bullets`() {
         val r = BlockReasoning.explain(context, "heuristic", "high_spam_npa, voip_spam_range, neighbor_spoof", 78)
         assertTrue(r.headline.contains("78%"))

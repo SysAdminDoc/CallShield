@@ -75,6 +75,7 @@ internal class SettingsViewModelDelegate(
     val enabledRegulatoryPrefixes = repo.enabledRegulatoryPrefixes.screenState(scope, emptySet())
     val meetingModeEnabled = repo.meetingModeEnabled.screenState(scope, false)
     val meetingModeApps = repo.meetingModeApps.screenState(scope, emptySet())
+    val meetingModeCalendar = repo.meetingModeCalendar.screenState(scope, false)
     val allowedRegions = repo.allowedRegions.screenState(scope, emptySet())
     val blockInternationalEnabled = repo.blockInternationalEnabled.screenState(scope, false)
     val internationalAllowed = repo.internationalAllowed.screenState(scope, emptySet())
@@ -204,6 +205,8 @@ internal class SettingsViewModelDelegate(
     ) = scope.launch(actionFailed) { repo.setRegulatoryPrefix(prefix, enabled) }
 
     fun setMeetingMode(enabled: Boolean) = scope.launch(actionFailed) { repo.setMeetingMode(enabled) }
+
+    fun setMeetingModeCalendar(enabled: Boolean) = scope.launch(actionFailed) { repo.setMeetingModeCalendar(enabled) }
 
     fun setMeetingModeApp(
         packageName: String,

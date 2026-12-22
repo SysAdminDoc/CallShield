@@ -69,12 +69,12 @@ internal object ExpectingCall {
     fun withheldCallBlockSource(
         prefs: Preferences,
         now: Long,
-        meetingApp: String?,
+        meeting: String?,
     ): String? =
         when {
             isActive(prefs, now) -> null
             prefs[SpamRepository.KEY_BLOCK_UNKNOWN] ?: false -> "hidden_number"
-            meetingApp != null -> MeetingModeChecker.MATCH_SOURCE
+            meeting != null -> MeetingModeChecker.MATCH_SOURCE
             else -> null
         }
 }

@@ -153,6 +153,7 @@ class SettingsRenderCoverageTest {
             "KEY_INTERNATIONAL_ALLOWED" to Control(Tab.BASIC, R.string.settings_international_allowed),
             "KEY_MEETING_MODE" to Control(Tab.ADVANCED, R.string.settings_meeting_mode_toggle),
             "KEY_MEETING_MODE_APPS" to Control(Tab.ADVANCED, R.string.settings_meeting_mode_apps),
+            "KEY_MEETING_MODE_CALENDAR" to Control(Tab.ADVANCED, R.string.settings_meeting_mode_calendar),
             "KEY_AGGRESSIVE_MODE" to Control(Tab.ADVANCED, R.string.settings_aggressive_blocking),
             "KEY_AUTO_CLEANUP" to Control(Tab.ADVANCED, R.string.settings_auto_cleanup),
             "KEY_CLEANUP_DAYS" to Control(Tab.ADVANCED, R.string.settings_keep_for),

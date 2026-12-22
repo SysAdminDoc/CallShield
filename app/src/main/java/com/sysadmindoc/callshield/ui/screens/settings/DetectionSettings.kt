@@ -332,17 +332,19 @@ internal fun MeetingModeSection(
     // isn't counted (#63). Until the lookup lands, the saved picks stand in.
     val meetingInstalled = rememberInstalledPackages(MeetingModeRegistry.MEETING_APPS.keys, showMeetingApps)
     val pickedCount = meetingInstalled?.count { it in meetingModeApps } ?: meetingModeApps.size
+    val calendar = rememberMeetingCalendar(viewModel)
     MeetingModeSettings(
         enabled = meetingModeEnabled,
         selectedCount = pickedCount,
         notificationAccessGranted = notificationAccessGranted,
         onEnabledChange = { enabled ->
             viewModel.setMeetingMode(enabled)
-            // Nothing happens until an app is picked, so ask right away.
-            if (enabled && pickedCount == 0) showMeetingApps = true
+            // With no app picked and no calendar, nothing happens, so ask right away.
+            if (enabled && pickedCount == 0 && !calendar.on) showMeetingApps = true
         },
         onChooseApps = { showMeetingApps = true },
         onGrantAccess = { context.startActivitySafely(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) },
+        calendar = calendar,
     )
 
     if (showMeetingApps) {
@@ -425,7 +427,10 @@ internal fun MeetingModeSettings(
     onEnabledChange: (Boolean) -> Unit,
     onChooseApps: () -> Unit,
     onGrantAccess: () -> Unit,
+    calendar: MeetingCalendar = MeetingCalendar(),
 ) {
+    // With calendar events on, meeting mode works with no app picked.
+    val calendarOnly = calendar.on && selectedCount == 0
     SettingsCard(stringResource(R.string.settings_meeting_mode)) {
         SettingsToggle(
             stringResource(R.string.settings_meeting_mode_toggle),
@@ -445,17 +450,19 @@ internal fun MeetingModeSettings(
                 modifier = Modifier.fillMaxWidth(),
                 outlined = true,
             )
-            Text(
-                if (selectedCount == 0) {
-                    stringResource(R.string.settings_meeting_mode_apps_none)
-                } else {
-                    pluralStringResource(R.plurals.settings_meeting_mode_apps_count, selectedCount, selectedCount)
-                },
-                style = MaterialTheme.typography.labelSmall,
-                color = if (selectedCount == 0) CatPeach else CatSubtext,
-                modifier = Modifier.padding(start = 4.dp),
-            )
-            if (!notificationAccessGranted) {
+            if (!calendarOnly) {
+                Text(
+                    if (selectedCount == 0) {
+                        stringResource(R.string.settings_meeting_mode_apps_none)
+                    } else {
+                        pluralStringResource(R.plurals.settings_meeting_mode_apps_count, selectedCount, selectedCount)
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (selectedCount == 0) CatPeach else CatSubtext,
+                    modifier = Modifier.padding(start = 4.dp),
+                )
+            }
+            if (!notificationAccessGranted && !calendarOnly) {
                 Text(
                     stringResource(R.string.settings_meeting_mode_needs_access),
                     style = MaterialTheme.typography.labelSmall,
@@ -471,6 +478,8 @@ internal fun MeetingModeSettings(
                     outlined = true,
                 )
             }
+            Spacer(Modifier.height(4.dp))
+            MeetingCalendarToggle(calendar)
         }
     }
 }

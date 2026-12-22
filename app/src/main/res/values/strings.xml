@@ -1160,12 +1160,18 @@
     <string name="settings_meeting_mode_toggle">Silence unknown callers in meetings</string>
     <string name="settings_meeting_mode_desc">While a meeting app you pick shows a call in progress, calls from outside your contacts go quietly to voicemail.</string>
     <string name="settings_meeting_mode_apps">Choose meeting apps</string>
-    <string name="settings_meeting_mode_apps_none">Pick at least one app. Meeting mode does nothing until you do.</string>
+    <string name="settings_meeting_mode_apps_none">Pick at least one app, or turn on calendar events below. Meeting mode does nothing until you do.</string>
     <plurals name="settings_meeting_mode_apps_count">
         <item quantity="one">%1$d app picked</item>
         <item quantity="other">%1$d apps picked</item>
     </plurals>
     <string name="settings_meeting_mode_needs_access">Meeting mode needs notification access to see when a meeting starts.</string>
+    <string name="settings_meeting_mode_calendar">During calendar events</string>
+    <string name="settings_meeting_mode_calendar_desc">Counts you as in a meeting while your calendar shows you as busy. CallShield only reads when an event starts and ends and whether you\'re busy, never what it\'s about. All-day events and ones you declined don\'t count.</string>
+    <string name="settings_meeting_mode_calendar_refused">Not turned on. CallShield needs calendar access to see when an event is running.</string>
+    <string name="settings_meeting_mode_calendar_access_off">Calendar access is off, so calendar events don\'t count. Turn this on again to allow it.</string>
+    <string name="settings_meeting_mode_calendar_in_app_info">Turn on Calendar in App info, under Permissions.</string>
+    <string name="meeting_mode_calendar_event">Calendar event</string>
     <string name="meeting_apps_title">Meeting apps</string>
     <string name="meeting_apps_body">Pick the apps you meet or take calls in. CallShield only checks whether one is showing a call in progress. It never reads what that notification says.</string>
     <string name="meeting_apps_in_call">In a call now</string>
@@ -2577,8 +2583,9 @@
     <string name="reasoning_time_block_headline">Blocked during your quiet hours.</string>
     <string name="reasoning_time_block_detail">Your contacts and whitelisted numbers still ring through during quiet hours.</string>
     <string name="reasoning_meeting_mode_headline">Silenced while you were in a meeting.</string>
-    <string name="reasoning_meeting_mode_detail">Meeting mode sends calls from outside your contacts to voicemail while a meeting app you picked shows a call in progress.</string>
+    <string name="reasoning_meeting_mode_detail">Meeting mode sends calls from outside your contacts to voicemail while you\'re in a meeting.</string>
     <string name="reasoning_meeting_app">Meeting app: %1$s</string>
+    <string name="reasoning_meeting_calendar">Your calendar showed you as busy.</string>
     <string name="reasoning_meeting_mode_not_spam">The call wasn\'t marked as spam, and Android still lists it as missed.</string>
     <string name="reasoning_caller_name_block_headline">The caller\'s name matched one of your blocked names.</string>
     <string name="reasoning_caller_name_block_detail">Every allow rule, contacts included, still wins.</string>

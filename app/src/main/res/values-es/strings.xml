@@ -1124,12 +1124,18 @@
     <string name="settings_meeting_mode_toggle">Silenciar llamantes desconocidos en reuniones</string>
     <string name="settings_meeting_mode_desc">Mientras una app de reuniones que elijas muestre una llamada en curso, las llamadas de números fuera de tus contactos van en silencio al buzón de voz.</string>
     <string name="settings_meeting_mode_apps">Elegir apps de reunión</string>
-    <string name="settings_meeting_mode_apps_none">Elige al menos una app. El modo reunión no hace nada hasta que lo hagas.</string>
+    <string name="settings_meeting_mode_apps_none">Elige al menos una app o activa los eventos del calendario más abajo. El modo reunión no hace nada hasta que lo hagas.</string>
     <plurals name="settings_meeting_mode_apps_count">
         <item quantity="one">%1$d app elegida</item>
         <item quantity="other">%1$d apps elegidas</item>
     </plurals>
     <string name="settings_meeting_mode_needs_access">El modo reunión necesita acceso a notificaciones para saber cuándo empieza una reunión.</string>
+    <string name="settings_meeting_mode_calendar">Durante eventos del calendario</string>
+    <string name="settings_meeting_mode_calendar_desc">Cuenta como que estás en una reunión mientras tu calendario te muestre como ocupado. CallShield solo lee cuándo empieza y termina un evento y si estás ocupado, nunca de qué trata. Los eventos de todo el día y los que rechazaste no cuentan.</string>
+    <string name="settings_meeting_mode_calendar_refused">No se activó. CallShield necesita acceso al calendario para saber cuándo hay un evento en curso.</string>
+    <string name="settings_meeting_mode_calendar_access_off">El acceso al calendario está desactivado, así que los eventos no cuentan. Vuelve a activar esta opción para permitirlo.</string>
+    <string name="settings_meeting_mode_calendar_in_app_info">Activa Calendario en Información de la app, en Permisos.</string>
+    <string name="meeting_mode_calendar_event">Evento del calendario</string>
     <string name="meeting_apps_title">Apps de reunión</string>
     <string name="meeting_apps_body">Elige las apps donde tienes reuniones o llamadas. CallShield solo revisa si alguna muestra una llamada en curso. Nunca lee lo que dice esa notificación.</string>
     <string name="meeting_apps_in_call">En una llamada ahora</string>
@@ -2481,8 +2487,9 @@
     <string name="reasoning_time_block_headline">Bloqueado durante tus horas de silencio.</string>
     <string name="reasoning_time_block_detail">Tus contactos y los números de la lista de permitidos siguen sonando durante las horas de silencio.</string>
     <string name="reasoning_meeting_mode_headline">Silenciada mientras estabas en una reunión.</string>
-    <string name="reasoning_meeting_mode_detail">El modo reunión envía al buzón de voz las llamadas de quienes no son tus contactos mientras una app de reuniones que elegiste muestra una llamada en curso.</string>
+    <string name="reasoning_meeting_mode_detail">El modo reunión envía al buzón de voz las llamadas de quienes no son tus contactos mientras estás en una reunión.</string>
     <string name="reasoning_meeting_app">App de reuniones: %1$s</string>
+    <string name="reasoning_meeting_calendar">Tu calendario te mostraba como ocupado.</string>
     <string name="reasoning_meeting_mode_not_spam">La llamada no se marcó como spam, y Android la sigue mostrando como perdida.</string>
     <string name="reasoning_caller_name_block_headline">El nombre de quien llama coincidió con uno de tus nombres bloqueados.</string>
     <string name="reasoning_caller_name_block_detail">Todas las reglas de permiso, incluidos los contactos, siguen ganando.</string>

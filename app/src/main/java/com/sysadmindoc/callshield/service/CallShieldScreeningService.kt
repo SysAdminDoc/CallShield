@@ -187,7 +187,7 @@ class CallShieldScreeningService : CallScreeningService() {
                             // A withheld number never reaches the checkers, so the
                             // expecting-a-call window, "block unknown" and meeting mode
                             // are applied here, in that order.
-                            val source = ExpectingCall.withheldCallBlockSource(prefs, now, MeetingModeChecker.meetingAppInUse(prefs))
+                            val source = ExpectingCall.withheldCallBlockSource(prefs, now, MeetingModeChecker.meetingNow(appContext, prefs))
                             if (source == null) {
                                 respondAllow(responseGate)
                                 CodeDuringCallWarning.onCallAllowed(applicationScope, appContext, number, matchSource = "")

@@ -34,10 +34,12 @@ class MeetingModeCheckerTest {
     private fun checker(
         inMeeting: Set<String>,
         contacts: Set<String> = emptySet(),
+        calendarBusy: suspend () -> Boolean = { error("the calendar switch is off") },
     ) = MeetingModeChecker(
         appContext = context,
         spamHeuristics = SpamHeuristics(),
         activeMeetingApps = { inMeeting },
+        inCalendarEvent = { calendarBusy() },
         isContact = { _, number -> number in contacts },
     )
 
@@ -96,6 +98,35 @@ class MeetingModeCheckerTest {
                 ),
             )
             assertFalse(checker.isEnabled(ctx(preferencesOf(SpamRepository.KEY_MEETING_MODE to true))))
+        }
+
+    private val calendarOn =
+        preferencesOf(
+            SpamRepository.KEY_MEETING_MODE to true,
+            SpamRepository.KEY_MEETING_MODE_CALENDAR to true,
+        )
+
+    @Test
+    fun `a calendar event silences an unknown caller with no app picked`() =
+        runBlocking {
+            val busy = checker(inMeeting = emptySet(), calendarBusy = { true })
+            assertTrue(busy.isEnabled(ctx(calendarOn)))
+            val result = busy.check(ctx(calendarOn))
+            assertEquals(BlockReasonCode.MEETING_MODE, result?.reasonCode)
+            assertEquals("Calendar event", result?.description)
+
+            assertNull(checker(inMeeting = emptySet(), calendarBusy = { false }).check(ctx(calendarOn)))
+            assertFalse(busy.isEnabled(ctx(preferencesOf(SpamRepository.KEY_MEETING_MODE_CALENDAR to true))))
+        }
+
+    @Test
+    fun `a contact or a meeting app already answers without reading the calendar`() =
+        runBlocking {
+            val contact = "+12125550123"
+            assertNull(checker(inMeeting = emptySet(), contacts = setOf(contact)).check(ctx(calendarOn, number = contact)))
+
+            val both = calendarOn.toMutablePreferences().apply { set(SpamRepository.KEY_MEETING_MODE_APPS, setOf(zoom)) }
+            assertEquals("Zoom", checker(inMeeting = setOf(zoom)).check(ctx(both))?.description)
         }
 
     @Test

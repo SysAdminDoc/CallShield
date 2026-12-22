@@ -1124,12 +1124,18 @@
     <string name="settings_meeting_mode_toggle">Silenciar números desconhecidos em reuniões</string>
     <string name="settings_meeting_mode_desc">Enquanto um app de reunião escolhido por você mostrar uma chamada em andamento, as chamadas de quem não é contato vão em silêncio para o correio de voz.</string>
     <string name="settings_meeting_mode_apps">Escolher apps de reunião</string>
-    <string name="settings_meeting_mode_apps_none">Escolha pelo menos um app. O modo reunião não faz nada até você escolher.</string>
+    <string name="settings_meeting_mode_apps_none">Escolha pelo menos um app ou ative os eventos da agenda abaixo. O modo reunião não faz nada até lá.</string>
     <plurals name="settings_meeting_mode_apps_count">
         <item quantity="one">%1$d app escolhido</item>
         <item quantity="other">%1$d apps escolhidos</item>
     </plurals>
     <string name="settings_meeting_mode_needs_access">O modo reunião precisa de acesso às notificações para saber quando uma reunião começa.</string>
+    <string name="settings_meeting_mode_calendar">Durante eventos da agenda</string>
+    <string name="settings_meeting_mode_calendar_desc">Considera que você está em uma reunião enquanto sua agenda mostrar você como ocupado. O CallShield só lê quando um evento começa e termina e se você está ocupado, nunca o assunto. Eventos de dia inteiro e os que você recusou não contam.</string>
+    <string name="settings_meeting_mode_calendar_refused">Não foi ativado. O CallShield precisa de acesso à agenda para saber quando há um evento em andamento.</string>
+    <string name="settings_meeting_mode_calendar_access_off">O acesso à agenda está desativado, então os eventos não contam. Ative esta opção de novo para permitir.</string>
+    <string name="settings_meeting_mode_calendar_in_app_info">Ative Agenda em Informações do app, em Permissões.</string>
+    <string name="meeting_mode_calendar_event">Evento da agenda</string>
     <string name="meeting_apps_title">Apps de reunião</string>
     <string name="meeting_apps_body">Escolha os apps em que você participa de reuniões ou atende chamadas. O CallShield só verifica se algum deles mostra uma chamada em andamento. Ele nunca lê o que a notificação diz.</string>
     <string name="meeting_apps_in_call">Em chamada agora</string>
@@ -2481,8 +2487,9 @@
     <string name="reasoning_time_block_headline">Bloqueado durante o seu horário silencioso.</string>
     <string name="reasoning_time_block_detail">Seus contatos e números permitidos ainda tocam durante o horário silencioso.</string>
     <string name="reasoning_meeting_mode_headline">Silenciado enquanto você estava em uma reunião.</string>
-    <string name="reasoning_meeting_mode_detail">O modo reunião envia para a caixa postal as chamadas de quem não está nos seus contatos enquanto um app de reunião que você escolheu mostra uma chamada em andamento.</string>
+    <string name="reasoning_meeting_mode_detail">O modo reunião envia para a caixa postal as chamadas de quem não está nos seus contatos enquanto você está em uma reunião.</string>
     <string name="reasoning_meeting_app">App de reunião: %1$s</string>
+    <string name="reasoning_meeting_calendar">Sua agenda mostrava você como ocupado.</string>
     <string name="reasoning_meeting_mode_not_spam">A chamada não foi marcada como spam, e o Android ainda a lista como perdida.</string>
     <string name="reasoning_caller_name_block_headline">O nome de quem liga correspondeu a um dos seus nomes bloqueados.</string>
     <string name="reasoning_caller_name_block_detail">Toda regra de permissão, contatos incluídos, ainda vale mais.</string>

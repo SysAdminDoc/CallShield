@@ -1778,12 +1778,18 @@
     <string name="settings_meeting_mode_toggle">Toplantılarda bilinmeyen arayanları sessize al</string>
     <string name="settings_meeting_mode_desc">Seçtiğiniz bir toplantı uygulaması sürmekte olan bir arama gösterdiğinde, rehberiniz dışından gelen aramalar sessizce sesli mesaja gider.</string>
     <string name="settings_meeting_mode_apps">Toplantı uygulamalarını seçin</string>
-    <string name="settings_meeting_mode_apps_none">En az bir uygulama seçin. Onu seçene kadar toplantı modu bir şey yapmaz.</string>
+    <string name="settings_meeting_mode_apps_none">En az bir uygulama seçin veya aşağıdan takvim etkinliklerini açın. O zamana kadar toplantı modu bir şey yapmaz.</string>
     <plurals name="settings_meeting_mode_apps_count">
         <item quantity="one">%1$d uygulama seçildi</item>
         <item quantity="other">%1$d uygulama seçildi</item>
     </plurals>
     <string name="settings_meeting_mode_needs_access">Toplantı modunun bir toplantının başladığını görmesi için bildirim erişimi gerekir.</string>
+    <string name="settings_meeting_mode_calendar">Takvim etkinlikleri sırasında</string>
+    <string name="settings_meeting_mode_calendar_desc">Takviminiz sizi meşgul gösterdiği sürece toplantıda sayılırsınız. CallShield yalnızca bir etkinliğin ne zaman başlayıp bittiğini ve meşgul olup olmadığınızı okur, konusunu asla okumaz. Tüm gün süren ve reddettiğiniz etkinlikler sayılmaz.</string>
+    <string name="settings_meeting_mode_calendar_refused">Açılmadı. CallShield\'ın bir etkinliğin sürdüğünü görmesi için takvim erişimi gerekir.</string>
+    <string name="settings_meeting_mode_calendar_access_off">Takvim erişimi kapalı, bu yüzden takvim etkinlikleri sayılmıyor. İzin vermek için bunu yeniden açın.</string>
+    <string name="settings_meeting_mode_calendar_in_app_info">Uygulama bilgisi\'nde, İzinler altından Takvim\'i açın.</string>
+    <string name="meeting_mode_calendar_event">Takvim etkinliği</string>
     <string name="settings_time_start">Başlangıç</string>
     <string name="settings_time_end">Bitiş</string>
     <string name="settings_quiet_hours_all_day_warning">Başlangıç ve bitiş aynı olduğundan sessiz saat engellemesi tüm gün çalışır.</string>
@@ -2266,8 +2272,9 @@
     <string name="reasoning_time_block_headline">Sessiz saatleriniz sırasında engellendi.</string>
     <string name="reasoning_time_block_detail">Sessiz saatler sırasında kişileriniz ve güvenilir listedeki numaralarınız yine de çalar.</string>
     <string name="reasoning_meeting_mode_headline">Toplantıdayken sessize alındı.</string>
-    <string name="reasoning_meeting_mode_detail">Toplantı modu, seçtiğiniz bir toplantı uygulaması sürmekte olan bir arama gösterdiğinde, kişileriniz dışındaki aramaları sesli mesaja yönlendirir.</string>
+    <string name="reasoning_meeting_mode_detail">Toplantı modu, siz toplantıdayken kişileriniz dışındaki aramaları sesli mesaja yönlendirir.</string>
     <string name="reasoning_meeting_app">Toplantı uygulaması: %1$s</string>
+    <string name="reasoning_meeting_calendar">Takviminiz sizi meşgul gösteriyordu.</string>
     <string name="reasoning_meeting_mode_not_spam">Arama spam olarak işaretlenmedi ve Android onu yine de cevapsız olarak listeler.</string>
     <string name="reasoning_caller_name_block_headline">Arayanın adı, engellediğiniz adlardan biriyle eşleşti.</string>
     <string name="reasoning_caller_name_block_detail">Kişiler dahil her izin kuralı yine de önceliklidir.</string>
