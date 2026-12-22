@@ -2169,6 +2169,10 @@
     <string name="reg_prefix_india_140_desc">A Índia reserva a série 140 para chamadas promocionais e de telemarketing (TRAI).</string>
     <string name="reg_prefix_brazil_0303">Bloquear telemarketing 0303 do Brasil</string>
     <string name="reg_prefix_brazil_0303_desc">No Brasil, muitas ligações de telemarketing usam o código 0303 definido pela ANATEL. Ativado por padrão com um chip brasileiro.</string>
+    <string name="reg_prefix_italy_0844">Bloquear telemarketing 0844 da Itália</string>
+    <string name="reg_prefix_italy_0844_desc">A Itália reserva o 0844 para ligações de vendas, publicidade e pesquisa de mercado (AGCOM). Ativado por padrão com um chip italiano.</string>
+    <string name="reg_prefix_italy_0843">Bloquear pesquisas 0843 da Itália</string>
+    <string name="reg_prefix_italy_0843_desc">A Itália reserva o 0843 para ligações de pesquisas estatísticas (AGCOM), algumas delas de estatística oficial, então começa desativado.</string>
     <string name="reg_prefix_india_1600_allow">Proteger a série 1600 da Índia</string>
     <string name="reg_prefix_india_1600_allow_desc">A série 1600 da Índia pertence a bancos, seguradoras e órgãos do governo, então as chamadas dela tocam mesmo que estejam no banco de dados de spam. Ligado por padrão com um chip da Índia.</string>
     <string name="reg_prefix_india_1601_allow">Proteger a série 1601 da Índia</string>
@@ -2176,6 +2180,8 @@
     <string name="reg_prefix_spain_400_match">Faixa de chamadas comerciais 400 da Espanha</string>
     <string name="reg_prefix_india_140_match">Série de chamadas promocionais 140 da Índia</string>
     <string name="reg_prefix_brazil_0303_match">Código de telemarketing 0303 do Brasil</string>
+    <string name="reg_prefix_italy_0844_match">Código de ligações comerciais 0844 da Itália</string>
+    <string name="reg_prefix_italy_0843_match">Código de ligações de pesquisa 0843 da Itália</string>
     <string name="reg_prefix_india_1600_allow_match">Série 1600 da Índia para bancos, seguradoras e órgãos do governo</string>
     <string name="reg_prefix_india_1601_allow_match">Série 1601 da Índia para serviços públicos, logística e entregas</string>
     <string name="region_rules_title">Regras de região e nome de quem liga</string>

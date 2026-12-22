@@ -714,6 +714,10 @@
     <string name="reg_prefix_india_140_desc">Hindistan, 140 serisini tanıtım ve telemarketing aramaları için ayırmıştır (TRAI).</string>
     <string name="reg_prefix_brazil_0303">Brezilya 0303 pazarlamayı engelle</string>
     <string name="reg_prefix_brazil_0303_desc">Brezilya\'da birçok pazarlama araması, ANATEL\'in belirlediği 0303 kodunu kullanır. Brezilya SIM ile varsayılan olarak açıktır.</string>
+    <string name="reg_prefix_italy_0844">İtalya 0844 pazarlamayı engelle</string>
+    <string name="reg_prefix_italy_0844_desc">İtalya, 0844 kodunu satış, reklam ve pazar araştırması aramalarına ayırmıştır (AGCOM). İtalya SIM ile varsayılan olarak açıktır.</string>
+    <string name="reg_prefix_italy_0843">İtalya 0843 anketlerini engelle</string>
+    <string name="reg_prefix_italy_0843_desc">İtalya, 0843 kodunu istatistiksel anket aramalarına ayırmıştır (AGCOM). Bunların bazıları resmi istatistik olduğundan bu ayar kapalı başlar.</string>
     <string name="reg_prefix_india_1600_allow">Hindistan 1600 serisini koru</string>
     <string name="reg_prefix_india_1600_allow_desc">Hindistan\'ın 1600 serisi bankalara, sigortacılara ve devlet dairelerine aittir; bu seriden gelen aramalar spam veritabanını geçerek çalar. Hint SIM ile varsayılan olarak açıktır.</string>
     <string name="reg_prefix_india_1601_allow">Hindistan 1601 serisini koru</string>
@@ -721,6 +725,8 @@
     <string name="reg_prefix_spain_400_match">İspanya 400 ticari arama aralığı</string>
     <string name="reg_prefix_india_140_match">Hindistan 140 tanıtım arama serisi</string>
     <string name="reg_prefix_brazil_0303_match">Brezilya 0303 telemarketing kodu</string>
+    <string name="reg_prefix_italy_0844_match">İtalya 0844 ticari arama kodu</string>
+    <string name="reg_prefix_italy_0843_match">İtalya 0843 anket arama kodu</string>
     <string name="reg_prefix_india_1600_allow_match">Bankalar, sigortacılar ve devlet daireleri için Hindistan 1600 serisi</string>
     <string name="reg_prefix_india_1601_allow_match">Kamu hizmetleri, lojistik ve kargo şirketleri için Hindistan 1601 serisi</string>
     <string name="region_rules_title">Bölge ve arayan adı kuralları</string>

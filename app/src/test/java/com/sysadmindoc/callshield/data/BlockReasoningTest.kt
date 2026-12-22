@@ -282,5 +282,13 @@ class BlockReasoningTest {
         assertTrue(inChinese.toString(), inChinese.any { zh in it } && inChinese.none { english in it })
         // Text that names no range CallShield knows is shown as written.
         assertTrue(rangeBullets(context, "Range 555").any { "Range 555" in it })
+        // Every blocking range keeps its own name, so Italy's two codes never trade places.
+        RegulatoryPrefix.entries.filter { !it.allows }.forEach { range ->
+            val bullets = rangeBullets(context, chinese.getString(range.descriptionRes))
+            assertTrue("$range $bullets", bullets.any { context.getString(range.descriptionRes) in it })
+            RegulatoryPrefix.entries.filter { it != range }.forEach { other ->
+                assertTrue("$range $other", bullets.none { context.getString(other.descriptionRes) in it })
+            }
+        }
     }
 }

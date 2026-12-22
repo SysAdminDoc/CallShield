@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.preferencesOf
 import androidx.test.core.app.ApplicationProvider
+import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.RegulatoryPrefix
 import com.sysadmindoc.callshield.data.SpamRepository
 import com.sysadmindoc.callshield.domain.model.BlockReasonCode
@@ -251,6 +252,87 @@ class RegulatoryCheckerTest {
                 assertNull(region, RegulatoryPrefixChecker(homeRegion = { region }).check(ctx("+5530312345678")))
             }
         }
+
+    /** #61: AGCOM delibera 156/18/CIR sets 0844 aside for sales, advertising and market research calls. */
+    @Test
+    fun `Italy's 0844 sales code is blocked on an Italian SIM before anyone sets it`() =
+        runBlocking {
+            val italy = RegulatoryPrefixChecker(homeRegion = { "IT" })
+            assertTrue(italy.isEnabled(ctx("+390844123456")))
+            // Italy's leading 0 stays in E.164.
+            val result = italy.check(ctx("+390844123456"))
+            assertEquals(BlockReasonCode.REGULATORY_PREFIX, result?.reasonCode)
+            assertEquals("telemarketer", result?.type)
+            assertEquals(context.getString(R.string.reg_prefix_italy_0844_match), result?.description)
+            // libphonenumber has no 0844 range, so Android can leave the caller ID in national form.
+            assertNotNull(italy.check(ctx("0844123456")))
+            // A Rome landline, a mobile, and the 0844 digits at another length.
+            assertNull(italy.check(ctx("+390612345678")))
+            assertNull(italy.check(ctx("+393123456789")))
+            assertNull(italy.check(ctx("08441234567")))
+
+            val off = preferencesOf(SpamRepository.KEY_REG_ITALY_0844 to false)
+            assertNull(italy.check(ctx("+390844123456", off)))
+            assertNull(italy.check(ctx("0844123456", off)))
+            listOf<String?>("US", "FR", "BR", null).forEach { region ->
+                val elsewhere = RegulatoryPrefixChecker(homeRegion = { region })
+                assertNull(region, elsewhere.check(ctx("+390844123456")))
+                assertNull(region, elsewhere.check(ctx("0844123456")))
+            }
+            assertTrue(!RegulatoryPrefixChecker(homeRegion = { "FR" }).isEnabled(ctx("+390844123456")))
+            // Turned on abroad, it matches the E.164 form; the national form is still Italy's alone.
+            val on = preferencesOf(SpamRepository.KEY_REG_ITALY_0844 to true)
+            assertNotNull(RegulatoryPrefixChecker(homeRegion = { "US" }).check(ctx("+390844123456", on)))
+            assertNull(RegulatoryPrefixChecker(homeRegion = { "US" }).check(ctx("0844123456", on)))
+        }
+
+    /** #61: 0843 carries statistical surveys, some of them official statistics, so it waits for the person. */
+    @Test
+    fun `Italy's 0843 survey code stays off until someone turns it on`() =
+        runBlocking {
+            val italy = RegulatoryPrefixChecker(homeRegion = { "IT" })
+            assertNull(italy.check(ctx("+390843123456")))
+            assertNull(italy.check(ctx("0843123456")))
+
+            val on = preferencesOf(SpamRepository.KEY_REG_ITALY_0843 to true)
+            val result = italy.check(ctx("+390843123456", on))
+            assertEquals(BlockReasonCode.REGULATORY_PREFIX, result?.reasonCode)
+            assertEquals(context.getString(R.string.reg_prefix_italy_0843_match), result?.description)
+            assertNotNull(italy.check(ctx("0843123456", on)))
+
+            // Each code has its own switch.
+            val surveysOnly =
+                preferencesOf(
+                    SpamRepository.KEY_REG_ITALY_0844 to false,
+                    SpamRepository.KEY_REG_ITALY_0843 to true,
+                )
+            assertNull(italy.check(ctx("+390844123456", surveysOnly)))
+            assertNotNull(italy.check(ctx("+390843123456", surveysOnly)))
+        }
+
+    @Test
+    fun `Italy's codes don't catch other countries' 0844 numbers`() =
+        runBlocking {
+            val bothOn =
+                preferencesOf(
+                    SpamRepository.KEY_REG_ITALY_0844 to true,
+                    SpamRepository.KEY_REG_ITALY_0843 to true,
+                )
+            // British and Swiss 0844 numbers drop their trunk 0 in E.164.
+            assertNull(RegulatoryPrefixChecker().check(ctx("+448448001234", bothOn)))
+            assertNull(RegulatoryPrefixChecker().check(ctx("+41844123456", bothOn)))
+            // A British caller ID in national form, on a British phone.
+            assertNull(RegulatoryPrefixChecker(homeRegion = { "GB" }).check(ctx("08448001234", bothOn)))
+            assertNull(RegulatoryPrefixChecker(homeRegion = { "GB" }).check(ctx("0844800123", bothOn)))
+        }
+
+    @Test
+    fun `the person's allow list and contacts still beat a code that's on by default`() {
+        val prefix = RegulatoryPrefixChecker()
+        assertTrue(prefix.priority < CheckerPriority.MANUAL_WHITELIST)
+        assertTrue(prefix.priority < CheckerPriority.CONTACT_WHITELIST)
+        assertTrue(prefix.priority < CheckerPriority.TEMPORARY_ALLOW)
+    }
 
     @Test
     fun `the allow never fires on a blocking range and the block never fires on the allow`() =

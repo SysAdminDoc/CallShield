@@ -248,6 +248,8 @@ class SpamRepository(
         val KEY_REG_SPAIN_400 = booleanPreferencesKey("reg_spain_400_enabled")
         val KEY_REG_INDIA_140 = booleanPreferencesKey("reg_india_140_enabled")
         val KEY_REG_BRAZIL_0303 = booleanPreferencesKey("reg_brazil_0303_enabled")
+        val KEY_REG_ITALY_0844 = booleanPreferencesKey("reg_italy_0844_enabled")
+        val KEY_REG_ITALY_0843 = booleanPreferencesKey("reg_italy_0843_enabled")
         val KEY_REG_INDIA_1600_ALLOW = booleanPreferencesKey("reg_india_1600_allow_enabled")
         val KEY_REG_INDIA_1601_ALLOW = booleanPreferencesKey("reg_india_1601_allow_enabled")
 

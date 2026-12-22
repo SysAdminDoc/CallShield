@@ -8,13 +8,15 @@ import com.sysadmindoc.callshield.R
  * A range either blocks (sales-call ranges) or rings through (a protected
  * series). Each is opt-in, except that two kinds start on for a phone in the
  * range's country: a series the regulator bars call apps from flagging, and a
- * code the regulator set aside for telemarketing (Brazil's 0303). A person can
- * still turn either off.
+ * code the regulator set aside for telemarketing (Brazil's 0303, Italy's
+ * 0844). A person can still turn either off.
  *
  * Matched in E.164 form and in the national form a caller ID keeps when
  * Android can't put it in E.164, which happens for a range newer than the
- * phone's numbering data (Spain's 400 range dates from 2026). E.164 never
- * carries a national trunk 0, so Brazil's 0303 is +55 303. The national
+ * phone's numbering data (Spain's 400 range dates from 2026, and
+ * libphonenumber has no Italian 0843 or 0844). E.164 drops a national trunk
+ * 0, so Brazil's 0303 is +55 303, but Italy's leading 0 isn't a trunk prefix
+ * and stays: +39 0844. The national
  * form only means that country when the phone's home region is that
  * country: on a US phone a malformed caller ID shaped like 1600xxxxxx is
  * not an Indian bank.
@@ -71,6 +73,34 @@ enum class RegulatoryPrefix(
         // isn't required to use it, and callers that sign their calls
         // ("Origem Verificada") are exempt.
         onByDefaultAtHome = true,
+    ),
+    ITALY_0844(
+        key = SpamRepository.KEY_REG_ITALY_0844,
+        allows = false,
+        regionIso = "IT",
+        e164Prefix = "+390844",
+        nationalPrefix = "0844",
+        nationalLength = 10,
+        descriptionRes = R.string.reg_prefix_italy_0844_match,
+        titleRes = R.string.reg_prefix_italy_0844,
+        summaryRes = R.string.reg_prefix_italy_0844_desc,
+        // AGCOM's delibera 156/18/CIR reserves the dummy district 0844,
+        // valid nationwide, for market research, advertising, sales and
+        // commercial calls (#61): https://www.agcom.it/provvedimenti/delibera-156-18-cir
+        onByDefaultAtHome = true,
+    ),
+    ITALY_0843(
+        key = SpamRepository.KEY_REG_ITALY_0843,
+        allows = false,
+        regionIso = "IT",
+        e164Prefix = "+390843",
+        nationalPrefix = "0843",
+        nationalLength = 10,
+        descriptionRes = R.string.reg_prefix_italy_0843_match,
+        titleRes = R.string.reg_prefix_italy_0843,
+        summaryRes = R.string.reg_prefix_italy_0843_desc,
+        // The same delibera's code for statistical surveys, some of them
+        // official statistics, so it stays opt-in.
     ),
     INDIA_1600(
         key = SpamRepository.KEY_REG_INDIA_1600_ALLOW,
