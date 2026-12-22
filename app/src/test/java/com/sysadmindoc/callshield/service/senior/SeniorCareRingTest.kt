@@ -10,7 +10,12 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.work.Configuration
 import androidx.work.testing.SynchronousExecutor
 import androidx.work.testing.WorkManagerTestInitHelper
+import com.sysadmindoc.callshield.CallShieldApp
 import com.sysadmindoc.callshield.data.SeniorCareSettings
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -32,8 +37,14 @@ class SeniorCareRingTest {
     private val audio = application.getSystemService(AudioManager::class.java)
     private val phone = application.getSystemService(TelephonyManager::class.java)
 
+    // CallShieldApp sets this in onCreate, which a plain Application never runs.
+    private val appScope = CallShieldApp::class.java.getDeclaredField("appScope").apply { isAccessible = true }
+    private val scopeBefore: Any? = appScope.get(null)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
     @Before
     fun setUp() {
+        appScope.set(null, scope)
         WorkManagerTestInitHelper.initializeTestWorkManager(
             application,
             Configuration.Builder().setExecutor(SynchronousExecutor()).build(),
@@ -54,6 +65,8 @@ class SeniorCareRingTest {
         SeniorCare.onSettings(application, SeniorCareSettings())
         SeniorCareCallNotes.clear()
         idle()
+        scope.cancel()
+        appScope.set(null, scopeBefore)
     }
 
     @Test
