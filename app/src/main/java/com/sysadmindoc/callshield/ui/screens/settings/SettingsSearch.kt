@@ -178,6 +178,7 @@ internal object SettingsSearchIndex {
             ),
             basic("KEY_SENIOR_SPOKEN_REMINDER", listOf("KEY_SENIOR_SPOKEN_REMINDER"), R.string.settings_senior_spoken_reminder, R.string.settings_senior_spoken_reminder_desc, R.string.settings_senior_care),
             basic("KEY_SENIOR_FLASH", listOf("KEY_SENIOR_FLASH"), R.string.settings_senior_flash, R.string.settings_senior_flash_desc, R.string.settings_senior_care),
+            basic("KEY_SENIOR_PULSE_SCREEN", listOf("KEY_SENIOR_PULSE_SCREEN"), R.string.settings_senior_pulse_screen, R.string.settings_senior_pulse_screen_desc, R.string.settings_senior_care),
             basic("KEY_SENIOR_SPEAK_CALLER", listOf("KEY_SENIOR_SPEAK_CALLER"), R.string.settings_senior_speak_caller, R.string.settings_senior_speak_caller_desc, R.string.settings_senior_care),
             basic("KEY_SENIOR_STRONG_VIBRATION", listOf("KEY_SENIOR_STRONG_VIBRATION"), R.string.settings_senior_strong_vibration, R.string.settings_senior_strong_vibration_desc, R.string.settings_senior_care),
             basic("KEY_SENIOR_HIDE_BLOCK_BUTTONS", listOf("KEY_SENIOR_HIDE_BLOCK_BUTTONS"), R.string.settings_senior_hide_block_buttons, R.string.settings_senior_hide_block_buttons_desc, R.string.settings_senior_care),
@@ -220,6 +221,8 @@ internal object SettingsSearchIndex {
             regulatory("KEY_REG_SPAIN_400", RegulatoryPrefix.SPAIN_400),
             regulatory("KEY_REG_INDIA_140", RegulatoryPrefix.INDIA_140),
             regulatory("KEY_REG_BRAZIL_0303", RegulatoryPrefix.BRAZIL_0303),
+            regulatory("KEY_REG_ITALY_0844", RegulatoryPrefix.ITALY_0844),
+            regulatory("KEY_REG_ITALY_0843", RegulatoryPrefix.ITALY_0843),
             regulatory("KEY_REG_INDIA_1600_ALLOW", RegulatoryPrefix.INDIA_1600),
             regulatory("KEY_REG_INDIA_1601_ALLOW", RegulatoryPrefix.INDIA_1601),
             // Detection engines
@@ -440,13 +443,14 @@ private fun Modifier.searchSpot(
         glow.animateTo(0f, tween(HIGHLIGHT_FADE_MS))
         lit = false
     }
+    val glowColor = CatGreen
     val highlighted = if (lit) Modifier.semantics { settingsSearchHighlighted = true } else Modifier
     return this
         .bringIntoViewRequester(requester)
         .drawBehind {
             val alpha = glow.value
             if (alpha > 0f) {
-                drawRoundRect(CatGreen.copy(alpha = HIGHLIGHT_ALPHA * alpha), cornerRadius = CornerRadius(10.dp.toPx()))
+                drawRoundRect(glowColor.copy(alpha = HIGHLIGHT_ALPHA * alpha), cornerRadius = CornerRadius(10.dp.toPx()))
             }
         }.then(highlighted)
 }
