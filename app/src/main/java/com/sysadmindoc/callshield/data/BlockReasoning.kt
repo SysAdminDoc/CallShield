@@ -290,6 +290,14 @@ object BlockReasoning {
                     )
                 }
 
+                BlockReasonCode.INTERNATIONAL_CALL -> {
+                    reasoning(
+                        s(R.string.reasoning_international_headline),
+                        description.takeIf { it.isNotBlank() },
+                        s(R.string.reasoning_international_where),
+                    )
+                }
+
                 BlockReasonCode.TIME_BLOCK -> {
                     reasoning(s(R.string.reasoning_time_block_headline), s(R.string.reasoning_time_block_detail))
                 }

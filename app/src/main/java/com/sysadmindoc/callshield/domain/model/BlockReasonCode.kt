@@ -38,6 +38,7 @@ enum class BlockReasonCode(
     CALLER_NAME_TRUST("caller_name_trust"),
     CALLER_NAME_BLOCK("caller_name"),
     REGION_BLOCK("region_block"),
+    INTERNATIONAL_CALL("international"),
     CAMPAIGN_RECORDER("campaign_recorder"),
     TIME_BLOCK("time_block"),
     FREQUENCY("frequency"),

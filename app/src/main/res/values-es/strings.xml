@@ -563,6 +563,7 @@
     <string name="lookup_checker_caller_name_trust">Nombre de llamante de confianza</string>
     <string name="lookup_checker_caller_name">Reglas por nombre de llamante</string>
     <string name="lookup_checker_region_block">Reglas por región</string>
+    <string name="lookup_checker_international">Llamadas internacionales</string>
     <string name="lookup_checker_campaign_recorder">Monitoreo de campañas</string>
     <string name="lookup_checker_time_block">Horas de silencio</string>
     <string name="lookup_checker_frequency">Llamante repetido</string>
@@ -2183,6 +2184,7 @@
     <string name="spam_type_user_blocked">Bloqueado por el usuario</string>
     <string name="spam_type_caller_name">Nombre de quien llama</string>
     <string name="spam_type_out_of_region">Fuera de la región</string>
+    <string name="spam_type_international">Internacional</string>
     <string name="spam_type_premium_scam">Estafa de tarifa premium</string>
     <string name="spam_type_wangiri_scam">Estafa de un solo timbrazo</string>
     <string name="spam_type_suspicious">Sospechoso</string>
@@ -2213,6 +2215,7 @@
     <string name="accessibility_reason_database">Este elemento se bloqueó porque está en la base de datos de spam.</string>
     <string name="accessibility_reason_database_prefix">Este elemento se bloqueó porque coincide con un rango de números de spam conocido.</string>
     <string name="accessibility_reason_prefix">Este elemento se bloqueó porque coincide con un rango de números de spam conocido.</string>
+    <string name="accessibility_reason_international">Este elemento se bloqueó porque vino de otro país.</string>
     <string name="accessibility_reason_saved_pattern">Este elemento se bloqueó porque coincide con uno de tus patrones de número guardados.</string>
     <string name="accessibility_reason_regulatory_prefix">Este elemento se bloqueó porque viene de un rango de números de telemarketing configurado para bloquearse.</string>
     <string name="accessibility_reason_regulatory_allow">Este elemento se permitió porque viene de una serie de números que protege el regulador.</string>
@@ -2311,6 +2314,17 @@
     </plurals>
     <string name="settings_region_cnap_rules">Reglas de región y nombre de quien llama</string>
     <string name="settings_region_cnap_summary">Regiones permitidas: %1$d · Nombres de confianza: %2$d · Nombres bloqueados: %3$d</string>
+    <string name="settings_block_international">Bloquear llamadas internacionales</string>
+    <string name="settings_block_international_desc">Bloquea las llamadas de otros países. Tus contactos, los números de confianza y las personas a las que acabas de llamar siguen sonando.</string>
+    <string name="settings_block_international_no_home">Ahora mismo este teléfono no tiene SIM ni red móvil, así que CallShield no puede distinguir tu país de los demás. Hasta que pueda, este interruptor no bloquea nada.</string>
+    <string name="settings_block_international_needs_home">No se activó. CallShield necesita una SIM o una red móvil para saber cuál es tu país.</string>
+    <string name="settings_international_allowed">Permitir estos países</string>
+    <string name="settings_international_allowed_none">Ninguno</string>
+    <string name="international_allowed_body">Las llamadas de estos países todavía pueden sonar. Las de cualquier otro país se bloquean.</string>
+    <string name="international_allowed_codes">Códigos de país</string>
+    <string name="international_allowed_hint">Sepáralos con comas. Usa + y el código de llamada, como +52 para México. Un país del Caribe que comparte +1 se agrega con cada uno de sus códigos de área, como +1876 y +1658 para Jamaica. +1 solo significa EE. UU. y Canadá.</string>
+    <string name="international_allowed_unknown">CallShield no conoce este código de país: %1$s</string>
+    <string name="international_allowed_names">Siguen sonando: %1$s</string>
     <string name="settings_regulatory_prefixes">Rangos de telemarketing</string>
     <string name="settings_regulatory_prefixes_desc">Algunos países obligan a que las llamadas de ventas salgan de un rango de números fijo. Bloquea los rangos que te llegan.</string>
     <string name="reg_prefix_spain_400">Bloquear telemarketing 400 de España</string>
@@ -2359,6 +2373,8 @@
     <string name="block_reason_caller_name">El nombre de quien llama “%1$s” coincidió con tu regla de nombres.</string>
     <string name="block_reason_out_of_region">%1$s está fuera de tus regiones permitidas.</string>
     <string name="block_reason_out_of_region_unknown">El número es internacional o de una región desconocida, fuera de tus regiones permitidas.</string>
+    <string name="block_reason_international_from">Llamada internacional desde %1$s</string>
+    <string name="block_reason_international">Llamada internacional</string>
     <string name="block_reason_sender_provenance_unverified">El ID del remitente no está registrado en el registro de remitentes de %1$s</string>
     <string name="block_reason_sender_provenance_unassigned">El prefijo %1$s no está asignado en el plan de numeración de %2$s</string>
     <string name="block_reason_emergency_floor">Los números de emergencia y seguridad pública nunca se bloquean</string>
@@ -2460,6 +2476,8 @@
     <string name="reasoning_range">Rango: %1$s</string>
     <string name="reasoning_region_block_headline">Este número está fuera de las regiones que permites.</string>
     <string name="reasoning_region_block_where">Las reglas de región están en Ajustes, en Reglas de región y nombre de quien llama.</string>
+    <string name="reasoning_international_headline">Bloqueas las llamadas de otros países.</string>
+    <string name="reasoning_international_where">Bloquear llamadas internacionales está en Ajustes, en Seguridad. Ahí puedes permitir países concretos.</string>
     <string name="reasoning_time_block_headline">Bloqueado durante tus horas de silencio.</string>
     <string name="reasoning_time_block_detail">Tus contactos y los números de la lista de permitidos siguen sonando durante las horas de silencio.</string>
     <string name="reasoning_meeting_mode_headline">Silenciada mientras estabas en una reunión.</string>

@@ -190,6 +190,8 @@ internal fun SafetySettings(
             onClick = { showRegionCnapRules = true },
         )
         GradientDivider()
+        InternationalCallsSettings(viewModel)
+        GradientDivider()
         MobileNetworkRows(viewModel)
         GradientDivider()
         CallLogAccessRow()

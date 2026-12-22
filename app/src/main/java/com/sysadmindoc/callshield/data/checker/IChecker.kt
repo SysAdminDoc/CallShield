@@ -330,6 +330,7 @@ object CheckerPriority {
     const val CAMPAIGN_RECORDER = 4_500 // side-effect only (records bounded local evidence)
 
     // ── Weaker blocks (statistical / heuristic / temporal) ───────────
+    const val INTERNATIONAL_BLOCK = 4_310 // opt-in block of calls from other countries, under the same allows as the region rules
     const val REGION_BLOCK = 4_300 // opt-in block outside user-selected NANP regions
     const val TIME_BLOCK = 4_000
     const val FREQUENCY_ESCALATION = 3_500
@@ -553,6 +554,7 @@ object SpamCheckers {
             add(CallerNameTrustChecker())
             add(PushAlertChecker(dependencies.spamHeuristics, dependencies.smsContextChecker))
             add(CampaignRecorderChecker(dependencies.campaignDetector))
+            add(InternationalCallChecker(isContact = dependencies.spamHeuristics::isInContacts))
             add(RegionBlockChecker())
             add(TimeBlockChecker())
             add(FrequencyEscalationChecker(repo))

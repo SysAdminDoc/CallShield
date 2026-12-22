@@ -21,6 +21,7 @@ import com.sysadmindoc.callshield.data.CommunityReportHistory
 import com.sysadmindoc.callshield.data.CommunityReportLedger
 import com.sysadmindoc.callshield.data.ContactGroupCatalog
 import com.sysadmindoc.callshield.data.HardBlockStyle
+import com.sysadmindoc.callshield.data.InternationalCalls
 import com.sysadmindoc.callshield.data.JsonMoshi
 import com.sysadmindoc.callshield.data.MeetingModeRegistry
 import com.sysadmindoc.callshield.data.MessageCapabilitySource
@@ -191,6 +192,9 @@ class SettingsRepository(
         }
     val allowedRegions: Flow<Set<String>> =
         dataStore.data.map { RegionRules.normalizeRegionCodes(it[SpamRepository.KEY_ALLOWED_REGIONS].orEmpty()) }
+    val blockInternationalEnabled: Flow<Boolean> = dataStore.data.map { it[SpamRepository.KEY_BLOCK_INTERNATIONAL] ?: false }
+    val internationalAllowed: Flow<Set<String>> =
+        dataStore.data.map { InternationalCalls.normalizeAllowed(it[SpamRepository.KEY_INTERNATIONAL_ALLOWED].orEmpty()) }
     val cnapTrustPatterns: Flow<Set<String>> =
         dataStore.data.map { RegionRules.normalizeNamePatterns(it[SpamRepository.KEY_CNAP_TRUST_PATTERNS].orEmpty()) }
     val cnapBlockPatterns: Flow<Set<String>> =
@@ -840,6 +844,18 @@ class SettingsRepository(
                 prefs[SpamRepository.KEY_REGION_BLOCK] = false
             } else {
                 prefs[SpamRepository.KEY_ALLOWED_REGIONS] = normalized
+            }
+        }
+
+    suspend fun setBlockInternational(enabled: Boolean) = dataStore.edit { it[SpamRepository.KEY_BLOCK_INTERNATIONAL] = enabled }
+
+    suspend fun setInternationalAllowed(countries: Set<String>) =
+        dataStore.edit { prefs ->
+            val normalized = InternationalCalls.normalizeAllowed(countries)
+            if (normalized.isEmpty()) {
+                prefs.remove(SpamRepository.KEY_INTERNATIONAL_ALLOWED)
+            } else {
+                prefs[SpamRepository.KEY_INTERNATIONAL_ALLOWED] = normalized
             }
         }
 

@@ -1757,6 +1757,17 @@
     <string name="tile_expecting_call_on">到 %1$s</string>
     <string name="settings_region_cnap_rules">地区与主叫姓名规则</string>
     <string name="settings_region_cnap_summary">%1$d 个允许地区 · %2$d 个可信姓名 · %3$d 个拦截姓名</string>
+    <string name="settings_block_international">拦截国际来电</string>
+    <string name="settings_block_international_desc">拦截来自其他国家的来电。你的联系人、信任的号码和刚拨打过的号码仍会响铃。</string>
+    <string name="settings_block_international_no_home">这部手机目前没有 SIM 卡或移动网络，CallShield 无法区分你所在的国家和其他国家。在能够区分之前，此开关不会拦截任何来电。</string>
+    <string name="settings_block_international_needs_home">未开启。CallShield 需要 SIM 卡或移动网络才能知道你所在的国家。</string>
+    <string name="settings_international_allowed">允许这些国家</string>
+    <string name="settings_international_allowed_none">无</string>
+    <string name="international_allowed_body">来自这些国家的来电仍可响铃。来自其他国家的来电会被拦截。</string>
+    <string name="international_allowed_codes">国家代码</string>
+    <string name="international_allowed_hint">用逗号分隔。用 + 加国际区号，例如墨西哥 +52。与北美共用 +1 的加勒比国家需按区号逐个添加，例如牙买加的 +1876 和 +1658。单独的 +1 表示美国和加拿大。</string>
+    <string name="international_allowed_unknown">CallShield 不认识这个国家代码：%1$s</string>
+    <string name="international_allowed_names">仍会响铃：%1$s</string>
     <string name="settings_regulatory_prefixes">电话营销号段</string>
     <string name="settings_regulatory_prefixes_desc">有些国家要求推销电话从指定号段拨出。拦截会打给你的号段。</string>
     <string name="reg_prefix_spain_400">拦截西班牙 400 电话营销</string>
@@ -1810,6 +1821,7 @@
     <string name="lookup_checker_caller_name_trust">受信任的主叫姓名</string>
     <string name="lookup_checker_caller_name">主叫姓名规则</string>
     <string name="lookup_checker_region_block">地区规则</string>
+    <string name="lookup_checker_international">国际来电</string>
     <string name="lookup_checker_campaign_recorder">骚扰活动监测</string>
     <string name="lookup_checker_time_block">勿扰时段</string>
     <string name="lookup_checker_frequency">重复来电</string>
@@ -1851,6 +1863,8 @@
     <string name="block_reason_caller_name">主叫姓名“%1$s”匹配你的姓名规则。</string>
     <string name="block_reason_out_of_region">%1$s 在你允许的地区之外。</string>
     <string name="block_reason_out_of_region_unknown">号码来自国际或未知地区，在你允许的地区之外。</string>
+    <string name="block_reason_international_from">来自%1$s的国际来电</string>
+    <string name="block_reason_international">国际来电</string>
     <string name="block_reason_emergency_floor">紧急与公共安全号码永不拦截</string>
     <string name="block_reason_verification_floor">验证码短信不会被拦截</string>
     <string name="block_reason_contacts_only">已拦截，因为仅联系人模式已开启</string>
@@ -1948,6 +1962,8 @@
     <string name="reasoning_range">号段：%1$s</string>
     <string name="reasoning_region_block_headline">此号码不在你允许的地区内。</string>
     <string name="reasoning_region_block_where">地区规则位于“设置”中的“地区与主叫姓名规则”。</string>
+    <string name="reasoning_international_headline">你设置了拦截来自其他国家的来电。</string>
+    <string name="reasoning_international_where">“拦截国际来电”位于“设置”的“安全”中。你可以在那里允许个别国家。</string>
     <string name="reasoning_time_block_headline">在你的勿扰时段内已拦截。</string>
     <string name="reasoning_time_block_detail">勿扰时段内，你的联系人和白名单号码仍会响铃。</string>
     <string name="reasoning_meeting_mode_headline">你在开会时已静音。</string>
@@ -2077,6 +2093,7 @@
     <string name="accessibility_reason_on_device_analysis">此条目被拦截，因为设备端防护认为它可能是垃圾。</string>
     <string name="accessibility_reason_otp_floor">此条目由内置验证安全规则放行。</string>
     <string name="accessibility_reason_prefix">此条目被拦截，因为它匹配已知的垃圾号码段。</string>
+    <string name="accessibility_reason_international">此条目被拦截，因为它来自其他国家。</string>
     <string name="accessibility_reason_push_alert">此条目被拦截，因为可信提醒将其识别为垃圾。</string>
     <string name="accessibility_reason_quiet_hours">此条目被拦截，因为它在您的免打扰时段内到达。</string>
     <string name="accessibility_reason_recent_reports">此条目被拦截，因为近期举报将该号码识别为垃圾。</string>
@@ -2341,6 +2358,7 @@
     <string name="spam_type_debt_collector">催收</string>
     <string name="spam_type_other">其他垃圾</string>
     <string name="spam_type_out_of_region">区域外</string>
+    <string name="spam_type_international">国际</string>
     <string name="spam_type_phishing">钓鱼</string>
     <string name="spam_type_political">政治营销</string>
     <string name="spam_type_premium_scam">高费率诈骗</string>

@@ -436,6 +436,7 @@
     <string name="spam_type_user_blocked">Kullanıcı engellemesi</string>
     <string name="spam_type_caller_name">Arayan adı</string>
     <string name="spam_type_out_of_region">Bölge dışı</string>
+    <string name="spam_type_international">Uluslararası</string>
     <string name="spam_type_premium_scam">Yüksek tarifeli dolandırıcılık</string>
     <string name="spam_type_wangiri_scam">Tek çalma dolandırıcılığı</string>
     <string name="spam_type_suspicious">Şüpheli</string>
@@ -775,6 +776,8 @@
     <string name="block_reason_caller_name">Arayan adı “%1$s”, ad kuralınızla eşleşti.</string>
     <string name="block_reason_out_of_region">%1$s, izin verdiğiniz bölgelerin dışında.</string>
     <string name="block_reason_out_of_region_unknown">Numara, izin verdiğiniz bölgelerin dışında; uluslararası veya bilinmeyen bir bölgeden.</string>
+    <string name="block_reason_international_from">Uluslararası arama. Ülke: %1$s</string>
+    <string name="block_reason_international">Uluslararası arama</string>
     <string name="block_reason_sender_provenance_unverified">Gönderen kimliği, %1$s gönderen kayıt defterinde kayıtlı değil</string>
     <string name="block_reason_sender_provenance_unassigned">%1$s numara ön eki, %2$s numaralandırma planında atanmamış</string>
     <string name="block_reason_emergency_floor">Acil durum ve kamu güvenliği numaraları asla engellenmez</string>
@@ -1040,6 +1043,7 @@
     <string name="accessibility_reason_database">Bu öğe, spam veritabanında olduğu için engellendi.</string>
     <string name="accessibility_reason_database_prefix">Bu öğe, bilinen bir spam numara aralığıyla eşleştiği için engellendi.</string>
     <string name="accessibility_reason_prefix">Bu öğe, bilinen bir spam numara aralığıyla eşleştiği için engellendi.</string>
+    <string name="accessibility_reason_international">Bu öğe, başka bir ülkeden geldiği için engellendi.</string>
     <string name="accessibility_reason_saved_pattern">Bu öğe, kaydettiğiniz numara desenlerinden biriyle eşleştiği için engellendi.</string>
     <string name="accessibility_reason_regulatory_prefix">Bu öğe, engellenecek şekilde ayarlı bir pazarlama numara aralığından geldiği için engellendi.</string>
     <string name="accessibility_reason_regulatory_allow">Bu öğe, düzenleyicinin koruduğu bir numara serisinden geldiği için izin verildi.</string>
@@ -1157,6 +1161,7 @@
     <string name="lookup_checker_caller_name_trust">Güvenilir arayan adı</string>
     <string name="lookup_checker_caller_name">Arayan adı kuralları</string>
     <string name="lookup_checker_region_block">Bölge kuralları</string>
+    <string name="lookup_checker_international">Uluslararası aramalar</string>
     <string name="lookup_checker_campaign_recorder">Kampanya izleme</string>
     <string name="lookup_checker_time_block">Sessiz saatler</string>
     <string name="lookup_checker_frequency">Tekrarlayan arayan</string>
@@ -1824,6 +1829,17 @@
     <string name="settings_about_desc">Açık kaynak spam engelleyici. Abonelik yok, izleme yok, API anahtarı yok.</string>
     <string name="settings_region_cnap_rules">Bölge ve arayan adı kuralları</string>
     <string name="settings_region_cnap_summary">İzin verilen bölgeler: %1$d · Güvenilir adlar: %2$d · Engellenen adlar: %3$d</string>
+    <string name="settings_block_international">Uluslararası aramaları engelle</string>
+    <string name="settings_block_international_desc">Başka ülkelerden gelen aramaları engeller. Rehberinizdeki kişiler, güvenilir numaralar ve az önce aradığınız kişiler yine çalar.</string>
+    <string name="settings_block_international_no_home">Bu telefonda şu anda SIM veya mobil şebeke yok, bu yüzden CallShield ülkenizi diğerlerinden ayıramıyor. Ayırabilene kadar bu ayar hiçbir şeyi engellemez.</string>
+    <string name="settings_block_international_needs_home">Açılmadı. CallShield\'ın hangi ülkede olduğunuzu bilmesi için bir SIM veya mobil şebeke gerekir.</string>
+    <string name="settings_international_allowed">Bu ülkelere izin ver</string>
+    <string name="settings_international_allowed_none">Yok</string>
+    <string name="international_allowed_body">Bu ülkelerden gelen aramalar çalabilir. Başka herhangi bir ülkeden gelenler engellenir.</string>
+    <string name="international_allowed_codes">Ülke kodları</string>
+    <string name="international_allowed_hint">Virgülle ayırın. + ve ülke kodunu kullanın; örneğin Meksika için +52. +1 kodunu paylaşan bir Karayip ülkesi, kendi alan kodlarıyla tek tek girilir; örneğin Jamaika için +1876 ve +1658. Yalnızca +1, ABD ve Kanada demektir.</string>
+    <string name="international_allowed_unknown">CallShield bu ülke kodunu tanımıyor: %1$s</string>
+    <string name="international_allowed_names">Çalmaya devam eder: %1$s</string>
     <string name="settings_regulatory_prefixes">Pazarlama aralıkları</string>
     <string name="settings_regulatory_prefixes_desc">Bazı ülkeler, satış aramalarının belirli bir numara aralığından gelmesini sağlar. Size ulaşan aralıkları engelleyin.</string>
     <string name="settings_external_blocklists">Harici engelleme listeleri</string>
@@ -2245,6 +2261,8 @@
     <string name="reasoning_range">Aralık: %1$s</string>
     <string name="reasoning_region_block_headline">Bu numara, izin verdiğiniz bölgelerin dışında.</string>
     <string name="reasoning_region_block_where">Bölge kuralları, Ayarlar\'da Bölge ve arayan adı kuralları altındadır.</string>
+    <string name="reasoning_international_headline">Başka ülkelerden gelen aramaları engelliyorsunuz.</string>
+    <string name="reasoning_international_where">Uluslararası aramaları engelle, Ayarlar\'da Güvenlik altındadır. Oradan tek tek ülkelere izin verebilirsiniz.</string>
     <string name="reasoning_time_block_headline">Sessiz saatleriniz sırasında engellendi.</string>
     <string name="reasoning_time_block_detail">Sessiz saatler sırasında kişileriniz ve güvenilir listedeki numaralarınız yine de çalar.</string>
     <string name="reasoning_meeting_mode_headline">Toplantıdayken sessize alındı.</string>

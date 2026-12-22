@@ -28,6 +28,7 @@ class SafetyFloorPriorityTest {
                 CheckerPriority.PUSH_ALERT_BRIDGE,
                 CheckerPriority.SMS_BURST,
                 CheckerPriority.CAMPAIGN_RECORDER,
+                CheckerPriority.INTERNATIONAL_BLOCK,
                 CheckerPriority.REGION_BLOCK,
                 CheckerPriority.TIME_BLOCK,
                 CheckerPriority.FREQUENCY_ESCALATION,

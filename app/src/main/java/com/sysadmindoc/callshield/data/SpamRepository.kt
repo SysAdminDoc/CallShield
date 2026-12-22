@@ -238,6 +238,10 @@ class SpamRepository(
         val KEY_OUTGOING_CALL_HOLD = booleanPreferencesKey("outgoing_call_hold_enabled")
         val KEY_REGION_BLOCK = booleanPreferencesKey("region_block_enabled")
         val KEY_ALLOWED_REGIONS = stringSetPreferencesKey("allowed_call_regions")
+
+        // "Block international calls": off unless turned on, with the calling codes of the countries that still ring.
+        val KEY_BLOCK_INTERNATIONAL = booleanPreferencesKey("block_international_calls")
+        val KEY_INTERNATIONAL_ALLOWED = stringSetPreferencesKey("international_allowed_countries")
         val KEY_CNAP_TRUST_PATTERNS = stringSetPreferencesKey("cnap_trust_patterns")
         val KEY_CNAP_BLOCK_PATTERNS = stringSetPreferencesKey("cnap_block_patterns")
         internal val KEY_CNAP_SCREENED_WITH = intPreferencesKey("cnap_screened_with_name")
@@ -564,6 +568,8 @@ class SpamRepository(
     val meetingModeApps: Flow<Set<String>> = settingsRepository.meetingModeApps
     val seniorCare: Flow<SeniorCareSettings> = settingsRepository.seniorCare
     val allowedRegions: Flow<Set<String>> = settingsRepository.allowedRegions
+    val blockInternationalEnabled: Flow<Boolean> = settingsRepository.blockInternationalEnabled
+    val internationalAllowed: Flow<Set<String>> = settingsRepository.internationalAllowed
     val cnapTrustPatterns: Flow<Set<String>> = settingsRepository.cnapTrustPatterns
     val cnapBlockPatterns: Flow<Set<String>> = settingsRepository.cnapBlockPatterns
     val categoryCallActions: Flow<Map<CallCategory, CategoryCallAction>> = settingsRepository.categoryCallActions
@@ -855,6 +861,10 @@ class SpamRepository(
     ) = settingsRepository.setMeetingModeApp(packageName, selected)
 
     suspend fun setAllowedRegions(regions: Set<String>) = settingsRepository.setAllowedRegions(regions)
+
+    suspend fun setBlockInternational(enabled: Boolean) = settingsRepository.setBlockInternational(enabled)
+
+    suspend fun setInternationalAllowed(countries: Set<String>) = settingsRepository.setInternationalAllowed(countries)
 
     suspend fun setCnapTrustPatterns(patterns: Set<String>) = settingsRepository.setCnapTrustPatterns(patterns)
 

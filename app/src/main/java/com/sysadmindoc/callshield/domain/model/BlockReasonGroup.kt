@@ -33,7 +33,7 @@ enum class BlockReasonGroup(
                 BlockReasonCode.PREFIX, BlockReasonCode.REGION_BLOCK, BlockReasonCode.WILDCARD, BlockReasonCode.HASH_WILDCARD,
                 BlockReasonCode.KEYWORD, BlockReasonCode.CALLER_NAME_BLOCK, BlockReasonCode.CATEGORY_POLICY,
                 BlockReasonCode.TIME_BLOCK, BlockReasonCode.HIDDEN_NUMBER, BlockReasonCode.CONTACTS_ONLY,
-                BlockReasonCode.MEETING_MODE,
+                BlockReasonCode.MEETING_MODE, BlockReasonCode.INTERNATIONAL_CALL,
                 -> YOUR_RULES
 
                 BlockReasonCode.ML_SCORER -> ML

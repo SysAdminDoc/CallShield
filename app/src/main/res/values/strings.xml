@@ -585,6 +585,7 @@
     <string name="lookup_checker_caller_name_trust">Trusted caller name</string>
     <string name="lookup_checker_caller_name">Caller-name rules</string>
     <string name="lookup_checker_region_block">Region rules</string>
+    <string name="lookup_checker_international">International calls</string>
     <string name="lookup_checker_campaign_recorder">Campaign monitoring</string>
     <string name="lookup_checker_time_block">Quiet hours</string>
     <string name="lookup_checker_frequency">Repeat caller</string>
@@ -2270,6 +2271,7 @@
     <string name="spam_type_user_blocked">User blocked</string>
     <string name="spam_type_caller_name">Caller name</string>
     <string name="spam_type_out_of_region">Out of region</string>
+    <string name="spam_type_international">International</string>
     <string name="spam_type_premium_scam">Premium-rate scam</string>
     <string name="spam_type_wangiri_scam">One-ring scam</string>
     <string name="spam_type_suspicious">Suspicious</string>
@@ -2302,6 +2304,7 @@
     <string name="accessibility_reason_database">This item was blocked because it is in the spam database.</string>
     <string name="accessibility_reason_database_prefix">This item was blocked because it matches a known spam number range.</string>
     <string name="accessibility_reason_prefix">This item was blocked because it matches a known spam number range.</string>
+    <string name="accessibility_reason_international">This item was blocked because it came from another country.</string>
     <string name="accessibility_reason_saved_pattern">This item was blocked because it matches one of your saved number patterns.</string>
     <string name="accessibility_reason_regulatory_prefix">This item was blocked because it comes from a telemarketing number range that\'s set to be blocked.</string>
     <string name="accessibility_reason_regulatory_allow">This item was allowed because it comes from a number series the regulator protects.</string>
@@ -2406,6 +2409,17 @@
     </plurals>
     <string name="settings_region_cnap_rules">Region &amp; caller-name rules</string>
     <string name="settings_region_cnap_summary">Allowed regions: %1$d · Trusted names: %2$d · Blocked names: %3$d</string>
+    <string name="settings_block_international">Block international calls</string>
+    <string name="settings_block_international_desc">Blocks calls from other countries. Your contacts, trusted numbers and people you just called still ring.</string>
+    <string name="settings_block_international_no_home">This phone has no SIM or mobile network right now, so CallShield can\'t tell your country from others. Nothing is blocked by this switch until it can.</string>
+    <string name="settings_block_international_needs_home">Not turned on. CallShield needs a SIM or a mobile network to know which country is yours.</string>
+    <string name="settings_international_allowed">Allow these countries</string>
+    <string name="settings_international_allowed_none">None</string>
+    <string name="international_allowed_body">Calls from these countries can still ring. Calls from any other country are blocked.</string>
+    <string name="international_allowed_codes">Country codes</string>
+    <string name="international_allowed_hint">Separate with commas. Use + and the calling code, like +52 for Mexico. A Caribbean country that shares +1 goes in by each of its area codes, like +1876 and +1658 for Jamaica. +1 alone means the US and Canada.</string>
+    <string name="international_allowed_unknown">CallShield doesn\'t know this country code: %1$s</string>
+    <string name="international_allowed_names">Still ringing: %1$s</string>
     <string name="settings_regulatory_prefixes">Telemarketing ranges</string>
     <string name="settings_regulatory_prefixes_desc">Some countries make sales calls come from a set number range. Block the ranges that reach you.</string>
     <string name="reg_prefix_spain_400">Block Spain 400 telemarketing</string>
@@ -2454,6 +2468,8 @@
     <string name="block_reason_caller_name">The caller name “%1$s” matched your name rule.</string>
     <string name="block_reason_out_of_region">%1$s is outside your allowed regions.</string>
     <string name="block_reason_out_of_region_unknown">The number is international or from an unknown region, outside your allowed regions.</string>
+    <string name="block_reason_international_from">International call from %1$s</string>
+    <string name="block_reason_international">International call</string>
     <string name="block_reason_sender_provenance_unverified">Sender ID is not registered in the %1$s sender registry</string>
     <string name="block_reason_sender_provenance_unassigned">Number prefix %1$s is unassigned in the %2$s numbering plan</string>
     <string name="block_reason_emergency_floor">Emergency and public-safety numbers are never blocked</string>
@@ -2556,6 +2572,8 @@
     <string name="reasoning_range">Range: %1$s</string>
     <string name="reasoning_region_block_headline">This number is outside the regions you allow.</string>
     <string name="reasoning_region_block_where">Region rules are in Settings under Region &amp; caller-name rules.</string>
+    <string name="reasoning_international_headline">You block calls from other countries.</string>
+    <string name="reasoning_international_where">Block international calls is in Settings under Safety. You can let single countries ring there.</string>
     <string name="reasoning_time_block_headline">Blocked during your quiet hours.</string>
     <string name="reasoning_time_block_detail">Your contacts and whitelisted numbers still ring through during quiet hours.</string>
     <string name="reasoning_meeting_mode_headline">Silenced while you were in a meeting.</string>

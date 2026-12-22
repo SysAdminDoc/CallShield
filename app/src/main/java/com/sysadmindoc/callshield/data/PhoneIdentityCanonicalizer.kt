@@ -148,11 +148,33 @@ class PhoneIdentityCanonicalizer internal constructor(
             return fromContext(context.applicationContext).also { cachedInstance = now to it }
         }
 
-        internal fun resetCacheForTests() {
-            cachedInstance = null
+        /** When the region was read and what it was, for [cachedCarrierRegion]. */
+        @Volatile
+        private var cachedCarrier: Pair<Long, String?>? = null
+
+        /**
+         * [carrierRegion], cached the way [cachedFromContext] is. A rule that
+         * blocks by country reads this one: the app language can stand in for
+         * the country when a number only needs reading, but a phone set to
+         * American English isn't always in the US.
+         */
+        internal fun cachedCarrierRegion(context: Context): String? {
+            val now = System.currentTimeMillis()
+            cachedCarrier?.let { (readAt, region) ->
+                if (now - readAt < REGION_CACHE_TTL_MS) return region
+            }
+            return carrierRegion(context.applicationContext).also { cachedCarrier = now to it }
         }
 
-        internal fun resolveRegion(context: Context): String? {
+        internal fun resetCacheForTests() {
+            cachedInstance = null
+            cachedCarrier = null
+        }
+
+        internal fun resolveRegion(context: Context): String? = carrierRegion(context) ?: normalizeRegion(Locale.getDefault().country)
+
+        /** The region the SIM or the mobile network reports, or null when neither does. */
+        internal fun carrierRegion(context: Context): String? {
             val telephony = context.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager
             // SIM region first: it is the user's home region for interpreting
             // national-format numbers (libphonenumber convention). The network
@@ -164,7 +186,6 @@ class PhoneIdentityCanonicalizer internal constructor(
                 listOf(
                     runCatching { telephony?.simCountryIso }.getOrNull(),
                     runCatching { telephony?.networkCountryIso }.getOrNull(),
-                    Locale.getDefault().country,
                 )
             return candidates.firstNotNullOfOrNull(::normalizeRegion)
         }

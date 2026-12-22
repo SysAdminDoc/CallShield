@@ -252,6 +252,9 @@ object BackupRestore {
         // Null in a backup made before these were saved, which leaves the
         // current value alone rather than resetting it.
         val outgoingCallHoldEnabled: Boolean? = null,
+        val blockInternationalEnabled: Boolean? = null,
+        /** Empty when no country is allowed, null in a backup from before this was saved. */
+        val internationalAllowed: List<String>? = null,
         val appTheme: String? = null,
         val appUpdateChecksEnabled: Boolean? = null,
         val strictOfflineEnabled: Boolean? = null,

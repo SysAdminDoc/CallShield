@@ -40,6 +40,9 @@ internal object CallerCountry {
     /** The digits of [number] when it's written with a "+" and is as long as a phone line can be. */
     private fun internationalDigits(number: String): String? = filterAsciiDigits(number).takeIf { number.trimStart().startsWith("+") && it.length in E164_DIGITS }
 
+    /** The country of a +1 number, [digits] without the "+", or null when its area code names none. */
+    fun northAmericanCountry(digits: String): String? = nanpCaller(digits, "+$digits")
+
     private fun nanpCaller(
         digits: String,
         number: String,
@@ -80,7 +83,7 @@ internal object CallerCountry {
     private const val NANP_DIGITS = 11
     private const val US = "US"
     private val E164_DIGITS = 8..15
-    private val US_TERRITORIES = setOf("US", "PR", "VI", "GU", "AS", "MP")
+    val US_TERRITORIES = setOf("US", "PR", "VI", "GU", "AS", "MP")
     private val CANADIAN_PROVINCES = setOf("AB", "BC", "MB", "NB", "NL", "NS", "NT", "NU", "ON", "PE", "QC", "SK", "YT")
 
     /** NANP members outside the US and Canada, by area code (NANPA). */

@@ -947,6 +947,7 @@ object NotificationHelper {
             BlockReasonCode.STIR_SHAKEN_FAILED, BlockReasonCode.STIR_SHAKEN_TRUSTED -> R.string.stats_reason_stir_shaken
             BlockReasonCode.PREFIX, BlockReasonCode.REGION_BLOCK -> R.string.stats_reason_prefix_match
             BlockReasonCode.REGULATORY_PREFIX -> R.string.lookup_checker_regulatory_prefix
+            BlockReasonCode.INTERNATIONAL_CALL -> R.string.lookup_checker_international
             BlockReasonCode.WILDCARD, BlockReasonCode.HASH_WILDCARD -> R.string.stats_reason_wildcard_rule
             BlockReasonCode.KEYWORD -> R.string.stats_reason_keyword_rule
             BlockReasonCode.FREQUENCY -> R.string.stats_reason_repeat_caller

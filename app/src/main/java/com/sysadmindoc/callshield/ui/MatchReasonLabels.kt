@@ -39,6 +39,7 @@ fun spamTypeLabelRes(type: String): Int? =
         "user_blocked" -> R.string.spam_type_user_blocked
         "caller_name" -> R.string.spam_type_caller_name
         "out_of_region" -> R.string.spam_type_out_of_region
+        "international" -> R.string.spam_type_international
         "premium_scam" -> R.string.spam_type_premium_scam
         "wangiri_scam" -> R.string.spam_type_wangiri_scam
         "suspicious" -> R.string.spam_type_suspicious
@@ -189,6 +190,7 @@ fun pipelineCheckerLabelRes(checkerName: String): Int =
         "caller_name_trust" -> R.string.lookup_checker_caller_name_trust
         "caller_name" -> R.string.lookup_checker_caller_name
         "region_block" -> R.string.lookup_checker_region_block
+        "international" -> R.string.lookup_checker_international
         "campaign_recorder" -> R.string.lookup_checker_campaign_recorder
         "time_block" -> R.string.lookup_checker_time_block
         "frequency" -> R.string.lookup_checker_frequency
@@ -274,6 +276,7 @@ fun blockReasonAccessibilityLabelRes(reasonCode: BlockReasonCode): Int =
         BlockReasonCode.DATABASE -> R.string.accessibility_reason_database
         BlockReasonCode.DB_PREFIX_EXPANSION -> R.string.accessibility_reason_database_prefix
         BlockReasonCode.PREFIX, BlockReasonCode.REGION_BLOCK -> R.string.accessibility_reason_prefix
+        BlockReasonCode.INTERNATIONAL_CALL -> R.string.accessibility_reason_international
         BlockReasonCode.REGULATORY_PREFIX -> R.string.accessibility_reason_regulatory_prefix
         BlockReasonCode.REGULATORY_ALLOW -> R.string.accessibility_reason_regulatory_allow
         BlockReasonCode.WILDCARD, BlockReasonCode.HASH_WILDCARD -> R.string.accessibility_reason_saved_pattern
@@ -343,6 +346,7 @@ fun blockReasonAccessibilityLabelRes(
             BlockReasonCode.STIR_SHAKEN_FAILED,
             BlockReasonCode.CALLER_NAME_BLOCK,
             BlockReasonCode.TIME_BLOCK,
+            BlockReasonCode.INTERNATIONAL_CALL,
             BlockReasonCode.FREQUENCY,
             BlockReasonCode.PUSH_ALERT,
             BlockReasonCode.UNKNOWN,

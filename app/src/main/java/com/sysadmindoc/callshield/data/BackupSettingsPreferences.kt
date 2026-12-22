@@ -146,6 +146,8 @@ internal fun Preferences.toBackupSettings(): BackupSettings =
         meetingModeEnabled = valueOr(SpamRepository.KEY_MEETING_MODE, false),
         meetingModeApps = this[SpamRepository.KEY_MEETING_MODE_APPS].orEmpty().sorted(),
         outgoingCallHoldEnabled = valueOr(SpamRepository.KEY_OUTGOING_CALL_HOLD, false),
+        blockInternationalEnabled = valueOr(SpamRepository.KEY_BLOCK_INTERNATIONAL, false),
+        internationalAllowed = InternationalCalls.normalizeAllowed(this[SpamRepository.KEY_INTERNATIONAL_ALLOWED].orEmpty()).sorted(),
         appTheme = sanitizeAppTheme(this[SpamRepository.KEY_APP_THEME]),
         appUpdateChecksEnabled = valueOr(SpamRepository.KEY_APP_UPDATE_CHECKS, false),
         strictOfflineEnabled = valueOr(SpamRepository.KEY_STRICT_OFFLINE, false),
@@ -298,6 +300,7 @@ internal fun BackupSettings.sanitized(): BackupSettings =
                 .distinct()
                 .sorted(),
         allowedRegions = RegionRules.normalizeRegionCodes(allowedRegions).sorted(),
+        internationalAllowed = internationalAllowed?.let { InternationalCalls.normalizeAllowed(it).sorted() },
         cnapTrustPatterns = RegionRules.normalizeNamePatterns(cnapTrustPatterns).sorted(),
         cnapBlockPatterns = RegionRules.normalizeNamePatterns(cnapBlockPatterns).sorted(),
         categoryCallActions = CategoryCallPolicy.sanitize(categoryCallActions).sorted(),
@@ -449,6 +452,14 @@ internal fun BackupSettings.writeTo(preferences: MutablePreferences) {
         preferences[SpamRepository.KEY_ACTIVE_PROFILE] = activeProfileName
     }
     outgoingCallHoldEnabled?.let { preferences[SpamRepository.KEY_OUTGOING_CALL_HOLD] = it }
+    blockInternationalEnabled?.let { preferences[SpamRepository.KEY_BLOCK_INTERNATIONAL] = it }
+    internationalAllowed?.let {
+        if (it.isEmpty()) {
+            preferences.remove(SpamRepository.KEY_INTERNATIONAL_ALLOWED)
+        } else {
+            preferences[SpamRepository.KEY_INTERNATIONAL_ALLOWED] = it.toSet()
+        }
+    }
     appTheme?.let { preferences[SpamRepository.KEY_APP_THEME] = it }
     strictOfflineEnabled?.let { preferences[SpamRepository.KEY_STRICT_OFFLINE] = it }
     when (appUpdateChecksEnabled) {

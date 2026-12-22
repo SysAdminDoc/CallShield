@@ -85,7 +85,7 @@ class LookupBlockNoteTest {
 
     @Test
     fun `app-written labels are never saved as a note`() {
-        listOf("contacts_only", "region_block", "heuristic", "ml_scorer", "campaign_burst", "frequency", "db_prefix_expansion").forEach { source ->
+        listOf("contacts_only", "region_block", "international", "heuristic", "ml_scorer", "campaign_burst", "frequency", "db_prefix_expansion").forEach { source ->
             assertEquals(source, "", lookupBlockNote(SpamCheckResult(isSpam = true, matchSource = source, description = "a label")))
         }
     }

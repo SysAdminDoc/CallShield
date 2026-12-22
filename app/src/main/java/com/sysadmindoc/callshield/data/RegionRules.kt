@@ -94,7 +94,9 @@ object RegionRules {
         )
 
     // "+1 809", "+1 (809)" and "+1-809" name one area code; join them before splitting.
-    fun parseRegionCodes(raw: String): Set<String> = normalizeRegionCodes(raw.replace(SPACED_NANP_AREA_CODE, "+1$1").split(',', ';', '\n', '\t', ' '))
+    fun parseRegionCodes(raw: String): Set<String> = normalizeRegionCodes(splitRegionCodes(raw))
+
+    internal fun splitRegionCodes(raw: String): List<String> = raw.replace(SPACED_NANP_AREA_CODE, "+1$1").split(',', ';', '\n', '\t', ' ')
 
     fun normalizeRegionCodes(regions: Iterable<String>): Set<String> =
         regions

@@ -76,6 +76,8 @@ internal class SettingsViewModelDelegate(
     val meetingModeEnabled = repo.meetingModeEnabled.screenState(scope, false)
     val meetingModeApps = repo.meetingModeApps.screenState(scope, emptySet())
     val allowedRegions = repo.allowedRegions.screenState(scope, emptySet())
+    val blockInternationalEnabled = repo.blockInternationalEnabled.screenState(scope, false)
+    val internationalAllowed = repo.internationalAllowed.screenState(scope, emptySet())
     val cnapTrustPatterns = repo.cnapTrustPatterns.screenState(scope, emptySet())
     val cnapBlockPatterns = repo.cnapBlockPatterns.screenState(scope, emptySet())
     val categoryCallActions = repo.categoryCallActions.screenState(scope, emptyMap())
@@ -244,6 +246,10 @@ internal class SettingsViewModelDelegate(
         repo.setCnapTrustPatterns(cnapTrustPatterns)
         repo.setCnapBlockPatterns(cnapBlockPatterns)
     }
+
+    fun setBlockInternational(v: Boolean) = scope.launch(actionFailed) { repo.setBlockInternational(v) }
+
+    fun setInternationalAllowed(countries: Set<String>) = scope.launch(actionFailed) { repo.setInternationalAllowed(countries) }
 
     fun setCategoryCallAction(
         category: CallCategory,

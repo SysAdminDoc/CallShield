@@ -7,11 +7,13 @@ import android.telephony.TelephonyManager
 import androidx.datastore.preferences.core.Preferences
 import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.CallbackDetector
+import com.sysadmindoc.callshield.data.CallerCountry
 import com.sysadmindoc.callshield.data.CampaignDetector
 import com.sysadmindoc.callshield.data.ContactGroupCatalog
 import com.sysadmindoc.callshield.data.EmergencyNumberFloor
 import com.sysadmindoc.callshield.data.ExpectingCall
 import com.sysadmindoc.callshield.data.HashWildcardMatcher
+import com.sysadmindoc.callshield.data.InternationalCalls
 import com.sysadmindoc.callshield.data.NumberingPlan
 import com.sysadmindoc.callshield.data.OfficialLines
 import com.sysadmindoc.callshield.data.PhoneIdentityCanonicalizer
@@ -820,6 +822,42 @@ internal class CallerNameBlockChecker : IChecker {
                 description = descriptionForName(normalizedName),
             )
         }
+    }
+}
+
+/**
+ * Opt-in: blocks calls from other countries, except the ones the user allows
+ * ([InternationalCalls]). It needs the country the SIM or the network reports,
+ * and blocks nothing without one. The user's contacts always ring, also when
+ * contacts aren't trusted for everything else.
+ */
+internal class InternationalCallChecker(
+    private val homeCountry: (Context) -> String? = PhoneIdentityCanonicalizer::cachedCarrierRegion,
+    private val isContact: (Context, String) -> Boolean,
+) : IChecker {
+    override val priority = CheckerPriority.INTERNATIONAL_BLOCK
+    override val name = MATCH_SOURCE
+
+    override suspend fun isEnabled(ctx: CheckContext): Boolean = ctx.smsBody == null && ctx.prefs[SpamRepository.KEY_BLOCK_INTERNATIONAL] == true
+
+    override suspend fun check(ctx: CheckContext): BlockResult? {
+        val call = InternationalCalls.abroad(ctx.number, homeCountry(ctx.appContext)) ?: return null
+        if (InternationalCalls.isAllowed(call, ctx.prefs[SpamRepository.KEY_INTERNATIONAL_ALLOWED].orEmpty())) return null
+        if (isContact(ctx.appContext, ctx.number)) return null
+        return BlockResult.block(matchSource = MATCH_SOURCE, type = MATCH_SOURCE, description = description(ctx.appContext, call))
+    }
+
+    private fun description(
+        context: Context,
+        call: InternationalCalls.Abroad,
+    ): String {
+        val country = call.countryIso ?: return context.getString(R.string.block_reason_international)
+        val name = CallerCountry.displayName(country, context.resources.configuration.locales[0])
+        return context.getString(R.string.block_reason_international_from, name)
+    }
+
+    companion object {
+        const val MATCH_SOURCE = "international"
     }
 }
 

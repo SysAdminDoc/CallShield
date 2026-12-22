@@ -661,6 +661,8 @@ class MainViewModel
         val meetingModeEnabled get() = settingsDelegate.meetingModeEnabled
         val meetingModeApps get() = settingsDelegate.meetingModeApps
         val allowedRegions get() = settingsDelegate.allowedRegions
+        val blockInternationalEnabled get() = settingsDelegate.blockInternationalEnabled
+        val internationalAllowed get() = settingsDelegate.internationalAllowed
         val cnapTrustPatterns get() = settingsDelegate.cnapTrustPatterns
         val cnapBlockPatterns get() = settingsDelegate.cnapBlockPatterns
         val categoryCallActions get() = settingsDelegate.categoryCallActions
@@ -769,6 +771,10 @@ class MainViewModel
             cnapTrustPatterns: Set<String>,
             cnapBlockPatterns: Set<String>,
         ) = settingsDelegate.saveRegionAndCnapRules(regionBlockEnabled, allowedRegions, cnapTrustPatterns, cnapBlockPatterns)
+
+        fun setBlockInternational(v: Boolean) = settingsDelegate.setBlockInternational(v)
+
+        fun setInternationalAllowed(countries: Set<String>) = settingsDelegate.setInternationalAllowed(countries)
 
         fun setCategoryCallAction(
             category: CallCategory,
