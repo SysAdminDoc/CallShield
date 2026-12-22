@@ -25,8 +25,9 @@ import java.util.UUID
  * A photo is decoded, turned upright, scaled to [MAX_PHOTO_PX] on its long
  * side and written again as a JPEG, which leaves its metadata (place, camera,
  * time) behind. A ring sound is copied as it is, up to [MAX_RING_BYTES]; how
- * long it plays is capped where it plays. Everything here reads and writes
- * files: call it off the main thread.
+ * long it plays is capped where it plays. Senior care's own attention sounds
+ * (#53) are kept here as ring sounds too, named by the settings instead of an
+ * entry. Everything here reads and writes files: call it off the main thread.
  */
 object TrustedMedia {
     private const val TAG = "TrustedMedia"
@@ -143,6 +144,17 @@ object TrustedMedia {
         }
         return name
     }
+
+    /** What the picked file at [uri] is called, without its extension, or null when its app doesn't say. */
+    fun titleOf(
+        context: Context,
+        uri: Uri,
+    ): String? =
+        describe(context, uri)
+            .first
+            ?.substringBeforeLast('.')
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
 
     /** Writes a copy of the ring sound [name] to [target], a document the user picked. False when it couldn't. */
     fun copyTo(

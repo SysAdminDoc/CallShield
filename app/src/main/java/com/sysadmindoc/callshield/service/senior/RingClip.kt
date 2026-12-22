@@ -7,20 +7,35 @@ import android.media.audiofx.LoudnessEnhancer
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import androidx.annotation.RawRes
 import java.io.File
 import java.io.IOException
 
+/** Where a [RingClip]'s sound comes from. */
+internal sealed interface SoundSource {
+    /** A file in the app's own storage. */
+    data class Stored(
+        val file: File,
+    ) : SoundSource
+
+    /** A sound that came with the app. */
+    data class BuiltIn(
+        @param:RawRes val sound: Int,
+    ) : SoundSource
+}
+
 /**
- * A trusted person's own ring sound (#60), played where the spoken name would
- * go. It uses the speech's stream and loudness boost, so it follows the ring
- * volume and its escalation, goes quiet on Silent, Vibrate and Do Not Disturb,
- * and the speech content type keeps it apart from Telecom's ringtone in
- * [SystemRingAudio.ringtonePlaying]. Each play stops after [MAX_PLAY_MS], so a
- * long song can't run on past the ring. Main thread only.
+ * A trusted person's own ring sound (#60) or an attention sound (#53), played
+ * where the spoken name would go. It uses the speech's stream and loudness
+ * boost, so it follows the ring volume and its escalation, goes quiet on
+ * Silent, Vibrate and Do Not Disturb, and the speech content type keeps it
+ * apart from Telecom's ringtone in [SystemRingAudio.ringtonePlaying]. Each play
+ * stops after [MAX_PLAY_MS], so a long song can't run on past the ring. Main
+ * thread only.
  */
 internal class RingClip(
-    context: Context,
-    private val file: File,
+    private val context: Context,
+    private val source: SoundSource,
     private val attributes: AudioAttributes = SeniorAudioAttributes.speech,
 ) : SeniorRingSession.ClipPlayer {
     private val main = Handler(Looper.getMainLooper())
@@ -64,13 +79,16 @@ internal class RingClip(
         return try {
             media.setAudioAttributes(attributes)
             boost?.let { (session, _) -> media.audioSessionId = session }
-            media.setDataSource(file.path)
+            when (source) {
+                is SoundSource.Stored -> media.setDataSource(source.file.path)
+                is SoundSource.BuiltIn -> context.resources.openRawResourceFd(source.sound).use(media::setDataSource)
+            }
             media.setOnCompletionListener { finish(true) }
             media.setOnErrorListener { _, _, _ ->
                 finish(false)
                 true
             }
-            // A local file in the app's own storage, so preparing it here is quick.
+            // A local file, so preparing it here is quick.
             media.prepare()
             media.start()
             media

@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.pm.ResolveInfo
+import android.net.Uri
 import android.os.Looper
 import android.provider.Settings
 import androidx.compose.foundation.layout.Column
@@ -24,8 +25,11 @@ import androidx.work.Configuration
 import androidx.work.testing.SynchronousExecutor
 import androidx.work.testing.WorkManagerTestInitHelper
 import com.sysadmindoc.callshield.R
+import com.sysadmindoc.callshield.data.AttentionRotation
 import com.sysadmindoc.callshield.data.IsolatedRepositoryFixture
+import com.sysadmindoc.callshield.data.OwnSound
 import com.sysadmindoc.callshield.data.SeniorCareSettings
+import com.sysadmindoc.callshield.data.TrustedMedia
 import com.sysadmindoc.callshield.data.repository.SpamRepositoryAdapter
 import com.sysadmindoc.callshield.domain.usecase.ExportLogsUseCase
 import com.sysadmindoc.callshield.domain.usecase.ManageBlocklistUseCase
@@ -39,6 +43,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -47,6 +52,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowToast
+import java.io.ByteArrayInputStream
+import java.time.LocalDate
 
 /** The Senior care card's own controls, as someone setting it up taps them. */
 @RunWith(RobolectricTestRunner::class)
@@ -164,6 +171,55 @@ class SeniorCareControlsTest {
             .performScrollTo()
             .assertIsDisplayed()
     }
+
+    @Test
+    fun `the attention sounds show with their switch, and when to change them with two picked`() {
+        // #53
+        show()
+        assertEquals("nothing to pick while it's off", 0, count(R.string.settings_senior_attention_horn))
+
+        toggle(R.string.settings_senior_attention)
+        awaitSettings { it.attentionSound }
+        waitFor(R.string.settings_senior_attention_horn)
+        assertEquals("one sound has no order", 0, count(R.string.settings_senior_attention_rotation))
+
+        toggle(R.string.settings_senior_attention_horn)
+        awaitSettings { it.attentionPicks == listOf("twin_bell", "horn") }
+        waitFor(R.string.settings_senior_attention_week)
+        composeRule.onNode(hasText(context.getString(R.string.settings_senior_attention_week))).performScrollTo().performClick()
+
+        awaitSettings { it.attentionRotation == AttentionRotation.WEEK }
+        assertEquals("the turns count from today", LocalDate.now().toEpochDay().toInt(), settings().attentionSince)
+    }
+
+    @Test
+    fun `an own attention sound can be removed, and its file goes too`() {
+        val sound = Uri.parse("content://test/bell")
+        shadowOf(context.contentResolver).registerInputStreamSupplier(sound) { ByteArrayInputStream(byteArrayOf(1, 2, 3)) }
+        val file = TrustedMedia.importRing(context, sound)
+        await { fixture.repository.updateSeniorCare { it.copy(attentionSound = true, ownSounds = listOf(OwnSound(file, "Doorbell"))) } }
+        show()
+
+        composeRule
+            .onNode(hasContentDescription(context.getString(R.string.settings_senior_attention_own_remove, "Doorbell")))
+            .performScrollTo()
+            .performClick()
+
+        awaitSettings { it.ownSounds.isEmpty() }
+        val deadline = System.currentTimeMillis() + TIMEOUT_MS
+        while (TrustedMedia.file(context, file) != null && System.currentTimeMillis() < deadline) composeRule.waitForIdle()
+        assertNull(TrustedMedia.file(context, file))
+    }
+
+    private fun toggle(label: Int) =
+        composeRule
+            .onNode(hasText(context.getString(label)) and isToggleable())
+            .performScrollTo()
+            .performClick()
+
+    private fun count(label: Int): Int = composeRule.onAllNodes(hasText(context.getString(label))).fetchSemanticsNodes().size
+
+    private fun waitFor(label: Int) = composeRule.waitUntil(TIMEOUT_MS) { count(label) > 0 }
 
     private fun show() {
         composeRule.setContent {

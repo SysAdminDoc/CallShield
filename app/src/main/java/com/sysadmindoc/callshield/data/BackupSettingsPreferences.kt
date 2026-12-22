@@ -486,7 +486,8 @@ internal fun BackupSettings.writeTo(preferences: MutablePreferences) {
             preferences[SpamRepository.KEY_TRUSTED_PERSON_NUMBER] = limit.trustedPersonNumber
         }
     }
-    seniorCare?.toSettings()?.writeTo(preferences)
+    // The user's own attention sounds aren't in the file, so the ones on this phone stay.
+    seniorCare?.toSettings()?.copy(ownSounds = SeniorCareSettings.from(preferences).ownSounds)?.writeTo(preferences)
     messengerCallsOff?.let { off ->
         if (off.isEmpty()) {
             preferences.remove(SpamRepository.KEY_MESSENGER_CALLS_OFF)

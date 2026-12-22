@@ -278,7 +278,7 @@ internal object SeniorCare {
                             }
                         withContext(Dispatchers.Main) {
                             if (session === current) {
-                                if (clip != null) current.useClip(RingClip(app, clip))
+                                if (clip != null) current.useClip(RingClip(app, SoundSource.Stored(clip)))
                                 current.announce(text)
                             }
                         }
@@ -310,6 +310,7 @@ internal object SeniorCare {
                 torch = if (settings.flash) TorchBlinker.forCall(app) else null,
                 haptics = if (settings.vibrateStrongly) StrongVibration(app) else null,
                 screen = if (settings.screenPulse) ScreenPulse(app) else null,
+                attention = AttentionPlayer.forRing(app, settings),
             )
         session = started
         sessionKey = key

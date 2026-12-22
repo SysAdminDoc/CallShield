@@ -201,6 +201,22 @@ class TrustedMediaTest {
             assertNotNull(TrustedMedia.file(context, other))
         }
 
+    /** #53: own attention sounds share the folder, and no trusted entry names them. */
+    @Test
+    fun `the sweep leaves the sounds added for Senior care alone until they're removed`() =
+        runBlocking {
+            val sound = TrustedMedia.importRing(context, offer("content://test/bell", byteArrayOf(5)))
+            repository.updateSeniorCare { it.copy(ownSounds = listOf(OwnSound(sound, "Bell", picked = false))) }
+            ageAll()
+
+            assertEquals(0, repository.forgetUnusedTrustedMedia())
+            assertNotNull(TrustedMedia.file(context, sound))
+
+            repository.updateSeniorCare { it.copy(ownSounds = emptyList()) }
+            assertEquals(1, repository.forgetUnusedTrustedMedia())
+            assertNull(TrustedMedia.file(context, sound))
+        }
+
     private fun offer(
         uri: String,
         bytes: ByteArray,

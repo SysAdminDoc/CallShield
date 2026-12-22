@@ -291,6 +291,15 @@ class SpamRepository(
         /** Senior care: quick Block actions stay off the screens and notifications until revealed. */
         val KEY_SENIOR_HIDE_BLOCK_BUTTONS = booleanPreferencesKey("senior_hide_block_buttons")
 
+        /** Senior care: an attention sound in turns with the spoken name, which ones, and when they change (#53). */
+        val KEY_SENIOR_ATTENTION_SOUND = booleanPreferencesKey("senior_attention_sound")
+        val KEY_SENIOR_ATTENTION_SOUNDS = stringSetPreferencesKey("senior_attention_sounds")
+
+        /** The user's own attention sounds (see OwnSound); the files stay on this phone, so this isn't backed up. */
+        val KEY_SENIOR_OWN_SOUNDS = stringPreferencesKey("senior_own_sounds")
+        val KEY_SENIOR_ATTENTION_ROTATION = stringPreferencesKey("senior_attention_rotation")
+        val KEY_SENIOR_ATTENTION_SINCE = intPreferencesKey("senior_attention_since_day")
+
         // "Expecting a call": unknown callers ring until this wall-clock time (0 = off).
         val KEY_EXPECTING_CALL_UNTIL = longPreferencesKey("expecting_call_until")
 
@@ -1493,8 +1502,11 @@ class SpamRepository(
         ringFile: String,
     ) = blocklistRepository.restoreTrustedMedia(number, photoFile, ringFile)
 
-    /** Deletes the photo and ring sound files no trusted entry names any more. */
-    suspend fun forgetUnusedTrustedMedia(): Int = blocklistRepository.forgetUnusedTrustedMedia()
+    /** Deletes the photo and sound files no trusted entry and no attention sound names any more. */
+    suspend fun forgetUnusedTrustedMedia(): Int =
+        blocklistRepository.forgetUnusedTrustedMedia(
+            alsoNamed = SeniorCareSettings.from(readPrefsSnapshot()).ownSounds.mapTo(mutableSetOf()) { it.file },
+        )
 
     /** Deletes the files of [removed] trusted entries, once their Undo is over. */
     suspend fun forgetTrustedMediaOf(removed: List<WhitelistEntry>) = blocklistRepository.forgetTrustedMediaOf(removed)

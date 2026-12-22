@@ -104,6 +104,11 @@ class SettingsRenderCoverageTest {
             "KEY_SENIOR_SPEAKER_ON_ANSWER" to Control(Tab.BASIC, R.string.settings_senior_speaker_on_answer),
             "KEY_SENIOR_CALL_VOLUME_FLOOR" to Control(Tab.BASIC, R.string.settings_senior_call_volume),
             "KEY_SENIOR_CALL_VOLUME_PERCENT" to Control(Tab.BASIC, R.string.settings_senior_call_volume_level),
+            "KEY_SENIOR_ATTENTION_SOUND" to Control(Tab.BASIC, R.string.settings_senior_attention),
+            "KEY_SENIOR_ATTENTION_SOUNDS" to Control(Tab.BASIC, R.string.settings_senior_attention_twin_bell),
+            "KEY_SENIOR_OWN_SOUNDS" to Control(Tab.BASIC, R.string.settings_senior_attention_own_add),
+            "KEY_SENIOR_ATTENTION_ROTATION" to Control(Tab.BASIC, R.string.settings_senior_attention_rotation),
+            "KEY_SENIOR_ATTENTION_SINCE" to Control(Tab.BASIC, R.string.settings_senior_attention_rotation),
             "KEY_TIME_BLOCK" to Control(Tab.ADVANCED, R.string.settings_quiet_hours_toggle),
             "KEY_TIME_BLOCK_START" to Control(Tab.ADVANCED, R.string.settings_time_start),
             "KEY_TIME_BLOCK_END" to Control(Tab.ADVANCED, R.string.settings_time_end),
@@ -232,6 +237,7 @@ class SettingsRenderCoverageTest {
             SpamRepository.KEY_SENIOR_ESCALATING_RING,
             SpamRepository.KEY_SENIOR_MISSED_CALL_REMINDERS,
             SpamRepository.KEY_SENIOR_CALL_VOLUME_FLOOR,
+            SpamRepository.KEY_SENIOR_ATTENTION_SOUND,
         )
 
     private val context: Context = ApplicationProvider.getApplicationContext()
@@ -241,7 +247,13 @@ class SettingsRenderCoverageTest {
     @Before
     fun setUp() {
         fixture = IsolatedRepositoryFixture(context)
-        runBlocking { fixture.settingsStore.edit { prefs -> revealing.forEach { prefs[it] = true } } }
+        runBlocking {
+            fixture.settingsStore.edit { prefs ->
+                revealing.forEach { prefs[it] = true }
+                // The order of the attention sounds only matters with two or more picked.
+                prefs[SpamRepository.KEY_SENIOR_ATTENTION_SOUNDS] = setOf("twin_bell", "horn")
+            }
+        }
         val adapter = SpamRepositoryAdapter(fixture.repository)
         viewModel =
             MainViewModel(

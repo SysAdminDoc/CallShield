@@ -23,7 +23,8 @@ import kotlin.math.ceil
  *
  * A trusted person's own ring sound (#60) takes the spoken name's place: it
  * plays in the same slot, on the same stream, under the same rules. A sound
- * that won't play hands the slot back to the speech for the rest of the ring.
+ * that won't play hands the slot back for the rest of the ring. An attention
+ * sound (#53) shares the slot: the sound, then the name, and round again.
  */
 @Suppress("LongParameterList", "TooManyFunctions")
 internal class SeniorRingSession(
@@ -36,6 +37,7 @@ internal class SeniorRingSession(
     private val torch: Light? = null,
     private val haptics: Haptics? = null,
     private val screen: Light? = null,
+    private var attention: ClipPlayer? = null,
 ) {
     internal interface Scheduler {
         fun postDelayed(
@@ -89,7 +91,7 @@ internal class SeniorRingSession(
         fun stop()
     }
 
-    /** A trusted person's ring sound, one play at a time. */
+    /** A trusted person's ring sound or an attention sound, one play at a time. */
     internal interface ClipPlayer {
         /** Plays once (capped), then calls [onDone] on the main thread: true when it played, false when it couldn't. */
         fun play(onDone: (Boolean) -> Unit)
@@ -117,6 +119,9 @@ internal class SeniorRingSession(
     private var lit = false
     private var pulsing = false
     private var clip: ClipPlayer? = null
+
+    // Whose turn it is in the slot: the attention sound's, or the spoken name's.
+    private var attentionTurn = true
     private var vibrating = false
     private var escalatedFrom: Int? = null
     private var escalatedTo: Int? = null
@@ -158,6 +163,8 @@ internal class SeniorRingSession(
         }
         if (clip !== player) clip?.release()
         clip = player
+        // The person's own sound has the slot to itself from here on.
+        if (player != null) attention?.stop()
     }
 
     /** Whether the person's ring sound, not speech, has the slot now. */
@@ -170,6 +177,8 @@ internal class SeniorRingSession(
         speaker?.release()
         clip?.release()
         clip = null
+        attention?.release()
+        attention = null
         speaking = false
         if (lit) torch?.stop()
         lit = false
@@ -216,40 +225,52 @@ internal class SeniorRingSession(
         if (speaking) {
             speaker?.stop()
             clip?.stop()
+            attention?.stop()
         }
         speaking = false
     }
 
     private fun maybeSpeak(now: Long) {
-        val clip = clip
-        val speaker = speaker
-        val text = announcement
-        if (clip == null && (speaker == null || text == null || !settings.announceCaller)) return
+        val name = announcement.takeIf { speaker != null && settings.announceCaller }
+        val sound = clip ?: attention?.takeIf { attentionTurn || name == null }
+        if (sound == null && name == null) return
         if (speaking && now - speechStartedAt < SPEECH_TIMEOUT_MS) return
         if (now < nextSpeechAt) return
         speaking = true
         speechStartedAt = now
-        val done = {
-            if (!ended) {
-                speaking = false
-                nextSpeechAt = clock() + SPEECH_GAP_MS
+        attentionTurn = sound == null
+        if (sound == null) {
+            checkNotNull(speaker).speak(checkNotNull(name)) { slotFree(SPEECH_GAP_MS) }
+            return
+        }
+        sound.play { played ->
+            when {
+                played -> slotFree(if (sound === attention && name != null) ATTENTION_GAP_MS else SPEECH_GAP_MS)
+
+                // A file that won't play: whatever is next takes the slot at once.
+                drop(sound) -> slotFree(0L)
+
+                else -> slotFree(SPEECH_GAP_MS)
             }
         }
-        if (clip != null) {
-            clip.play { played ->
-                if (!played && !ended && this.clip === clip) {
-                    // A file that won't play: the spoken name takes the slot back.
-                    this.clip = null
-                    clip.release()
-                    nextSpeechAt = clock()
-                    speaking = false
-                } else {
-                    done()
-                }
-            }
-        } else {
-            checkNotNull(speaker).speak(checkNotNull(text), done)
+    }
+
+    private fun slotFree(gapMillis: Long) {
+        if (ended) return
+        speaking = false
+        nextSpeechAt = clock() + gapMillis
+    }
+
+    /** Lets [sound] go for the rest of the ring; false when it had already gone. */
+    private fun drop(sound: ClipPlayer): Boolean {
+        if (ended) return false
+        when (sound) {
+            clip -> clip = null
+            attention -> attention = null
+            else -> return false
         }
+        sound.release()
+        return true
     }
 
     /**
@@ -294,6 +315,9 @@ internal class SeniorRingSession(
         const val HAPTICS_DELAY_MS = 1_500L
         const val FIRST_SPEECH_DELAY_MS = 2_000L
         const val SPEECH_GAP_MS = 4_000L
+
+        /** The name follows the attention sound closely, then the ringtone gets its [SPEECH_GAP_MS] to be heard. */
+        const val ATTENTION_GAP_MS = 1_000L
         const val SPEECH_TIMEOUT_MS = 15_000L
         const val ESCALATION_STEPS = 6
         const val MAX_RING_MS = 3 * 60_000L

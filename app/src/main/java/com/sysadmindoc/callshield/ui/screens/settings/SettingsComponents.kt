@@ -138,7 +138,8 @@ internal fun SettingsNumberStepper(
     }
 }
 
-/** A labeled row of chips where exactly one of [options] (value to its text) is chosen. */
+/** A labeled group of chips where exactly one of [options] (value to its text) is chosen; long labels wrap onto new lines. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SettingsChoiceChips(
     label: String,
@@ -149,7 +150,7 @@ internal fun SettingsChoiceChips(
     Column(modifier = Modifier.settingsSearchRow(label).fillMaxWidth()) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = CatSubtext)
         Spacer(Modifier.height(4.dp))
-        Row(modifier = Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        FlowRow(modifier = Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             options.forEach { (value, text) ->
                 FilterChip(
                     selected = value == selected,

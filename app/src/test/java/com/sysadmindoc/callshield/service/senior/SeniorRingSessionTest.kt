@@ -502,6 +502,134 @@ class SeniorRingSessionTest {
         assertFalse(session.playsClip)
     }
 
+    /** #53: the attention sound shares the slot with the spoken name. */
+    private fun attentionSession(
+        attention: FakeClip,
+        settings: SeniorCareSettings = all.copy(attentionSound = true),
+    ) = SeniorRingSession(settings, scheduler, { now }, audio, memory, speaker, light, haptics, attention = attention)
+
+    @Test
+    fun `the attention sound and the spoken name take turns`() {
+        val attention = FakeClip()
+        val session = attentionSession(attention)
+        session.start()
+        session.announce("Call from Daughter")
+        audio.playing = true
+
+        scheduler.advance(2_500)
+        assertEquals(1, attention.plays)
+        assertEquals("never both at once", emptyList<String>(), speaker.said)
+
+        attention.finish()
+        scheduler.advance(1_500)
+        assertEquals("the name follows the sound", 1, speaker.said.size)
+        assertEquals(1, attention.plays)
+
+        speaker.finish()
+        scheduler.advance(3_000)
+        assertEquals("the ringtone is heard in between", 1, attention.plays)
+        scheduler.advance(1_500)
+        assertEquals(2, attention.plays)
+
+        attention.finish()
+        scheduler.advance(1_500)
+        assertEquals(2, speaker.said.size)
+    }
+
+    @Test
+    fun `the attention sound plays alone when the name isn't spoken or isn't known`() {
+        val attention = FakeClip()
+        val session = attentionSession(attention, all.copy(attentionSound = true, speakCaller = false))
+        session.start()
+        session.announce("Call from Daughter")
+        audio.playing = true
+
+        scheduler.advance(2_500)
+        attention.finish()
+        scheduler.advance(3_000)
+        assertEquals("with the usual pause", 1, attention.plays)
+        scheduler.advance(1_500)
+
+        assertEquals(2, attention.plays)
+        assertEquals(emptyList<String>(), speaker.said)
+    }
+
+    @Test
+    fun `a trusted person's own ring sound keeps the slot to itself`() {
+        val attention = FakeClip()
+        val clip = FakeClip()
+        val session = attentionSession(attention)
+        session.start()
+        audio.playing = true
+        scheduler.advance(2_500)
+        assertEquals("the caller wasn't known yet", 1, attention.plays)
+
+        session.announce("Call from Rosa")
+        session.useClip(clip)
+        assertEquals("cut short for the person's own", 1, attention.stops)
+        repeat(3) {
+            scheduler.advance(5_000)
+            clip.finish()
+        }
+
+        assertEquals(3, clip.plays)
+        assertEquals(1, attention.plays)
+        assertEquals(emptyList<String>(), speaker.said)
+    }
+
+    @Test
+    fun `a silence stops the attention sound and it never comes back`() {
+        val attention = FakeClip()
+        val session = attentionSession(attention)
+        session.start()
+        audio.playing = true
+        scheduler.advance(2_500)
+        assertEquals(1, attention.plays)
+
+        audio.playing = false
+        scheduler.advance(500)
+        assertEquals(1, attention.stops)
+        audio.playing = true
+        scheduler.advance(20_000)
+        assertEquals(1, attention.plays)
+
+        session.end()
+        assertTrue(attention.released)
+    }
+
+    @Test
+    fun `the attention sound stays quiet while no ringtone plays`() {
+        val attention = FakeClip()
+        val session = attentionSession(attention)
+        session.start()
+
+        scheduler.advance(20_000)
+
+        assertEquals("silent, vibrate or do not disturb", 0, attention.plays)
+        session.end()
+        assertTrue(attention.released)
+    }
+
+    @Test
+    fun `an attention sound that won't play leaves the slot to the name`() {
+        val attention = FakeClip()
+        val session = attentionSession(attention)
+        session.start()
+        session.announce("Call from Daughter")
+        audio.playing = true
+        scheduler.advance(2_500)
+
+        attention.finish(played = false)
+        scheduler.advance(500)
+        assertTrue(attention.released)
+        assertEquals(listOf("Call from Daughter"), speaker.said)
+
+        speaker.finish()
+        scheduler.advance(4_500)
+        assertEquals(2, speaker.said.size)
+        assertEquals(1, attention.plays)
+    }
+
     /** #53: the screen pulse follows the flash, and ends with the ring: answered, hung up or stopped. */
     @Test
     fun `the screen pulse starts with the ringtone and stops when the ring session ends`() {

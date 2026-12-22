@@ -284,7 +284,7 @@ object BackupRestore {
         val ringTimeoutSeconds: Int? = null,
     )
 
-    /** Senior care as the user set it up; see [SeniorCareSettings]. */
+    /** Senior care as the user set it up; see [SeniorCareSettings]. The user's own attention sounds stay out, like every sound file. */
     @Suppress("LongParameterList")
     @JsonClass(generateAdapter = true)
     data class BackupSeniorCare(
@@ -304,6 +304,10 @@ object BackupRestore {
         val callVolumeFloor: Boolean = false,
         val callVolumePercent: Int = SeniorCareSettings.DEFAULT_CALL_VOLUME_PERCENT,
         val pulseScreen: Boolean = false,
+        val attentionSound: Boolean = false,
+        val attentionSounds: List<String> = listOf(AttentionSound.TWIN_BELL.id),
+        val attentionRotation: String = AttentionRotation.SAME.id,
+        val attentionSince: Int = 0,
     ) {
         fun toSettings(): SeniorCareSettings =
             SeniorCareSettings(
@@ -323,6 +327,10 @@ object BackupRestore {
                 callVolumeFloor = callVolumeFloor,
                 callVolumePercent = callVolumePercent,
                 pulseScreen = pulseScreen,
+                attentionSound = attentionSound,
+                attentionSounds = attentionSounds.toSet(),
+                attentionRotation = AttentionRotation.of(attentionRotation),
+                attentionSince = attentionSince,
             ).sanitized()
 
         companion object {
@@ -345,6 +353,10 @@ object BackupRestore {
                         callVolumeFloor = callVolumeFloor,
                         callVolumePercent = callVolumePercent,
                         pulseScreen = pulseScreen,
+                        attentionSound = attentionSound,
+                        attentionSounds = attentionSounds.sorted(),
+                        attentionRotation = attentionRotation.id,
+                        attentionSince = attentionSince,
                     )
                 }
         }

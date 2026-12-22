@@ -9,6 +9,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingData
 import com.sysadmindoc.callshield.R
+import com.sysadmindoc.callshield.data.AttentionSound
 import com.sysadmindoc.callshield.data.BackupRestore
 import com.sysadmindoc.callshield.data.BlockingProfiles
 import com.sysadmindoc.callshield.data.CallCategory
@@ -56,6 +57,7 @@ import com.sysadmindoc.callshield.service.CallLogScanner
 import com.sysadmindoc.callshield.service.ProtectionHold
 import com.sysadmindoc.callshield.service.SmsInboxScanner
 import com.sysadmindoc.callshield.ui.theme.AppThemeMode
+import com.sysadmindoc.callshield.ui.viewmodel.AttentionSoundViewModelDelegate
 import com.sysadmindoc.callshield.ui.viewmodel.BackupExportViewModelDelegate
 import com.sysadmindoc.callshield.ui.viewmodel.CaregiverViewModelDelegate
 import com.sysadmindoc.callshield.ui.viewmodel.CommunityReportViewModelDelegate
@@ -118,6 +120,7 @@ class MainViewModel
         private val communityDelegate =
             CommunityReportViewModelDelegate(appContext, repo, manageBlocklist, rulesDelegate, viewModelScope, appScope, actionFailed)
         private val caregiverDelegate = CaregiverViewModelDelegate(appContext, repo, viewModelScope, actionFailed)
+        private val attentionSoundDelegate = AttentionSoundViewModelDelegate(appContext, repo, viewModelScope, actionFailed)
         private val settingsDelegate = SettingsViewModelDelegate(appContext, repo, viewModelScope, actionFailed)
         private val onboardingDelegate = OnboardingViewModelDelegate(appContext, repo, syncDelegate, viewModelScope, actionFailed)
 
@@ -568,6 +571,16 @@ class MainViewModel
         fun setSeniorCare(enabled: Boolean) = caregiverDelegate.setSeniorCare(enabled)
 
         fun updateSeniorCare(change: (SeniorCareSettings) -> SeniorCareSettings) = caregiverDelegate.updateSeniorCare(change)
+
+        /** Copies the sound at [uri] into the app as one more attention sound (#53). */
+        fun addAttentionSound(uri: Uri) = attentionSoundDelegate.add(uri)
+
+        fun removeAttentionSound(file: String) = attentionSoundDelegate.remove(file)
+
+        fun saveAttentionRingtone(
+            sound: AttentionSound,
+            onSaved: () -> Unit,
+        ) = attentionSoundDelegate.saveAsRingtone(sound, onSaved)
 
         fun setCallTimeLimitEnabled(v: Boolean) = caregiverDelegate.setCallTimeLimitEnabled(v)
 

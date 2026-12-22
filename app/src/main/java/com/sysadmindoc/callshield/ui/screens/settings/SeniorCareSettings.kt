@@ -100,6 +100,7 @@ internal fun SeniorCareSettings(
             Icons.Default.RecordVoiceOver,
             aids.speakCaller,
         ) { on -> update { it.copy(speakCaller = on) } }
+        AttentionSoundControls(aids, viewModel, update)
         SettingsToggle(
             stringResource(R.string.settings_senior_strong_vibration),
             stringResource(R.string.settings_senior_strong_vibration_desc),

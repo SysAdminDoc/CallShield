@@ -1175,11 +1175,12 @@ class BlocklistRepository(
 
     /**
      * Deletes every trusted photo and ring sound file no entry names any more:
-     * the entry was removed, or its file replaced. Runs once the Undo for a
+     * the entry was removed, or its file replaced. [alsoNamed] are files
+     * something else still uses (senior care's own sounds). Runs once the Undo for a
      * removal has passed, and when the app starts. Returns how many went.
      */
-    suspend fun forgetUnusedTrustedMedia(): Int {
-        val named = dao.getTrustedMediaFiles().toSet()
+    suspend fun forgetUnusedTrustedMedia(alsoNamed: Set<String> = emptySet()): Int {
+        val named = dao.getTrustedMediaFiles().toSet() + alsoNamed
         return withContext(Dispatchers.IO) { TrustedMedia.deleteAllExcept(context, named) }
     }
 

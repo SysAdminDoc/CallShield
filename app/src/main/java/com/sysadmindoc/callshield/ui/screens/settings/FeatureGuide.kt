@@ -125,6 +125,13 @@ internal object FeatureGuide {
                 rows = listOf(R.string.settings_senior_speak_caller),
             ),
             GuideEntry(
+                R.string.settings_senior_attention,
+                R.string.feature_guide_attention_for,
+                R.string.feature_guide_attention_helps,
+                R.string.feature_guide_attention_in_the_way,
+                rows = listOf(R.string.settings_senior_attention),
+            ),
+            GuideEntry(
                 R.string.feature_guide_flash_title,
                 R.string.feature_guide_flash_for,
                 R.string.feature_guide_flash_helps,

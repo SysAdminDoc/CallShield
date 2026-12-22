@@ -34,6 +34,16 @@ data class SeniorCareSettings(
     // Acts once a call is answered too, so it's a choice the recommended set leaves off.
     val callVolumeFloor: Boolean = false,
     val callVolumePercent: Int = DEFAULT_CALL_VOLUME_PERCENT,
+    // A sound made to be noticed, in turns with the spoken name (#53). A choice
+    // too: it's a second sound over the ringtone, which not everyone wants.
+    val attentionSound: Boolean = false,
+    // The built-in ones picked, by AttentionSound.id.
+    val attentionSounds: Set<String> = setOf(AttentionSound.TWIN_BELL.id),
+    // The user's own files, which stay on this phone, as trusted numbers' ring sounds do.
+    val ownSounds: List<OwnSound> = emptyList(),
+    val attentionRotation: AttentionRotation = AttentionRotation.SAME,
+    // The day (since 1970) the 7 or 14-day turns count from.
+    val attentionSince: Int = 0,
 ) {
     val keepRingerAudible: Boolean get() = enabled && ringerFloor
     val ringLouder: Boolean get() = enabled && escalatingRing
@@ -47,8 +57,14 @@ data class SeniorCareSettings(
     val turnOnSpeaker: Boolean get() = enabled && speakerOnAnswer
     val keepCallVolume: Boolean get() = enabled && callVolumeFloor
 
+    /** Every attention sound picked, in the list's order: built-in ids, then own file names. */
+    val attentionPicks: List<String>
+        get() = AttentionSound.entries.map { it.id }.filter { it in attentionSounds } + ownSounds.filter { it.picked }.map { it.file }
+    val playAttention: Boolean get() = enabled && attentionSound && attentionPicks.isNotEmpty()
+
     /** Whether any aid does something while a call rings. */
-    val actsOnRing: Boolean get() = keepRingerAudible || ringLouder || flash || announceCaller || vibrateStrongly || screenPulse
+    val actsOnRing: Boolean
+        get() = keepRingerAudible || ringLouder || flash || announceCaller || vibrateStrongly || screenPulse || playAttention
 
     fun sanitized(): SeniorCareSettings =
         copy(
@@ -56,6 +72,9 @@ data class SeniorCareSettings(
             escalateAfterSeconds = escalateAfterSeconds.coerceIn(MIN_ESCALATE_AFTER_SECONDS, MAX_ESCALATE_AFTER_SECONDS),
             reminderMinutes = REMINDER_MINUTE_CHOICES.minBy { abs(it - reminderMinutes) },
             callVolumePercent = callVolumePercent.coerceIn(MIN_FLOOR_PERCENT, MAX_FLOOR_PERCENT),
+            attentionSounds = attentionSounds.filterTo(linkedSetOf()) { AttentionSound.of(it) != null },
+            ownSounds = ownSounds.distinctBy { it.file }.take(OwnSound.MAX_SOUNDS),
+            attentionSince = attentionSince.coerceAtLeast(0),
         )
 
     fun writeTo(preferences: MutablePreferences) {
@@ -76,6 +95,15 @@ data class SeniorCareSettings(
         preferences[SpamRepository.KEY_SENIOR_SPEAKER_ON_ANSWER] = clean.speakerOnAnswer
         preferences[SpamRepository.KEY_SENIOR_CALL_VOLUME_FLOOR] = clean.callVolumeFloor
         preferences[SpamRepository.KEY_SENIOR_CALL_VOLUME_PERCENT] = clean.callVolumePercent
+        preferences[SpamRepository.KEY_SENIOR_ATTENTION_SOUND] = clean.attentionSound
+        preferences[SpamRepository.KEY_SENIOR_ATTENTION_SOUNDS] = clean.attentionSounds
+        if (clean.ownSounds.isEmpty()) {
+            preferences.remove(SpamRepository.KEY_SENIOR_OWN_SOUNDS)
+        } else {
+            preferences[SpamRepository.KEY_SENIOR_OWN_SOUNDS] = OwnSound.encode(clean.ownSounds)
+        }
+        preferences[SpamRepository.KEY_SENIOR_ATTENTION_ROTATION] = clean.attentionRotation.id
+        preferences[SpamRepository.KEY_SENIOR_ATTENTION_SINCE] = clean.attentionSince
     }
 
     companion object {
@@ -102,12 +130,14 @@ data class SeniorCareSettings(
                 SpamRepository.KEY_SENIOR_SPEAK_CALLER,
                 SpamRepository.KEY_SENIOR_STRONG_VIBRATION,
                 SpamRepository.KEY_SENIOR_PULSE_SCREEN,
+                SpamRepository.KEY_SENIOR_ATTENTION_SOUND,
             )
 
         /**
          * The set the master switch turns on. The flash and the screen pulse
          * stay a choice: a strobing light bothers other people in the room, and
-         * a phone lying face down can't show the flash anyway.
+         * a phone lying face down can't show the flash anyway. So does the
+         * attention sound, a second sound over the ringtone.
          */
         private val RECOMMENDED =
             setOf(
@@ -138,6 +168,11 @@ data class SeniorCareSettings(
                 speakerOnAnswer = preferences[SpamRepository.KEY_SENIOR_SPEAKER_ON_ANSWER] ?: false,
                 callVolumeFloor = preferences[SpamRepository.KEY_SENIOR_CALL_VOLUME_FLOOR] ?: false,
                 callVolumePercent = preferences[SpamRepository.KEY_SENIOR_CALL_VOLUME_PERCENT] ?: DEFAULT_CALL_VOLUME_PERCENT,
+                attentionSound = preferences[SpamRepository.KEY_SENIOR_ATTENTION_SOUND] ?: false,
+                attentionSounds = preferences[SpamRepository.KEY_SENIOR_ATTENTION_SOUNDS] ?: setOf(AttentionSound.TWIN_BELL.id),
+                ownSounds = OwnSound.decode(preferences[SpamRepository.KEY_SENIOR_OWN_SOUNDS]),
+                attentionRotation = AttentionRotation.of(preferences[SpamRepository.KEY_SENIOR_ATTENTION_ROTATION]),
+                attentionSince = preferences[SpamRepository.KEY_SENIOR_ATTENTION_SINCE] ?: 0,
             ).sanitized()
 
         /**

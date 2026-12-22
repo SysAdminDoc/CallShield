@@ -73,6 +73,7 @@ class BackupSettingsCoverageTest {
             "KEY_RELEASE_NOTICE_DISMISSED" to "a notice this phone already showed",
             "KEY_LIST_CATALOG" to "the last list catalog this phone downloaded, not a setting",
             "KEY_TRENDING_NUMBERS" to "sync state of this phone's trending feeds",
+            "KEY_SENIOR_OWN_SOUNDS" to "sound files copied into this phone's storage, which the backup file doesn't hold",
         )
 
     /** SpamRepository's DataStore keys by their Kotlin names. */
@@ -219,6 +220,11 @@ class BackupSettingsCoverageTest {
                         speakerOnAnswer = true,
                         callVolumeFloor = true,
                         callVolumePercent = 90,
+                        pulseScreen = true,
+                        attentionSound = true,
+                        attentionSounds = listOf("horn", "sonar"),
+                        attentionRotation = "week",
+                        attentionSince = 20_000,
                     ),
                 messengerCallsOff = listOf("org.telegram.messenger", "ru.oneme.app"),
                 messengerCallDefaults = listOf("+12125550101=com.whatsapp", "+12125550102=ru.oneme.app"),
@@ -296,6 +302,22 @@ class BackupSettingsCoverageTest {
         assertEquals("https://mirror.example/", current[SpamRepository.KEY_FEED_MIRROR_URL])
         assertEquals(true, current[SpamRepository.KEY_SENIOR_CARE])
         assertEquals(5, current[SpamRepository.KEY_SENIOR_REMINDER_MINUTES])
+    }
+
+    /** #53: the files stay on the phone they were added on, so a restore has nothing to say about them. */
+    @Test
+    fun `a restore keeps the attention sounds added on this phone`() {
+        val own = listOf(OwnSound("ring-a.mp3", "Doorbell"))
+        val phone = mutablePreferencesOf().also { SeniorCareSettings(enabled = true, ownSounds = own).writeTo(it) }
+        val backup =
+            BackupSettings(seniorCare = BackupRestore.BackupSeniorCare(enabled = true, attentionSound = true, attentionSounds = listOf("horn")))
+
+        backup.sanitized().writeTo(phone)
+
+        val restored = SeniorCareSettings.from(phone)
+        assertEquals(own, restored.ownSounds)
+        assertEquals(setOf("horn"), restored.attentionSounds)
+        assertTrue(restored.attentionSound)
     }
 
     @Test

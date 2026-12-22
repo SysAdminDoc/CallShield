@@ -35,6 +35,7 @@ class SeniorCareSettingsTest {
         assertFalse(settings.screenPulse)
         assertFalse(settings.turnOnSpeaker)
         assertFalse(settings.keepCallVolume)
+        assertFalse(settings.playAttention)
     }
 
     @Test
@@ -120,13 +121,55 @@ class SeniorCareSettingsTest {
                 callVolumeFloor = true,
                 callVolumePercent = 90,
                 pulseScreen = true,
+                attentionSound = true,
+                attentionSounds = setOf("horn", "sonar"),
+                ownSounds = listOf(OwnSound("ring-a.mp3", "Doorbell", picked = false), OwnSound("ring-b.ogg", "Grandma's bell")),
+                attentionRotation = AttentionRotation.TWO_WEEKS,
+                attentionSince = 20_000,
             )
         val prefs = mutablePreferencesOf()
 
         settings.writeTo(prefs)
 
         assertEquals(settings, SeniorCareSettings.from(prefs))
-        assertEquals(16, prefs.asMap().size)
+        assertEquals(21, prefs.asMap().size)
+    }
+
+    /** #53: a choice of its own, like the flash, and it has to have something to play. */
+    @Test
+    fun `the attention sound acts only with the master on and a sound picked`() {
+        val on = SeniorCareSettings(enabled = true, attentionSound = true)
+
+        assertEquals("one is picked to start with", listOf("twin_bell"), on.attentionPicks)
+        assertTrue(on.playAttention)
+        assertTrue(on.actsOnRing)
+        assertFalse(on.copy(enabled = false).playAttention)
+        assertFalse(on.copy(attentionSounds = emptySet()).playAttention)
+        assertFalse(on.copy(attentionSounds = emptySet()).actsOnRing)
+        assertTrue(on.copy(attentionSounds = emptySet(), ownSounds = listOf(OwnSound("ring-a.mp3", "Doorbell"))).playAttention)
+    }
+
+    @Test
+    fun `the picks keep the list's order and pass over what isn't ticked or known`() {
+        val settings =
+            SeniorCareSettings(
+                attentionSounds = setOf("two_tone", "foghorn", "horn"),
+                ownSounds =
+                    listOf(
+                        OwnSound("ring-a.mp3", "A"),
+                        OwnSound("ring-b.mp3", "B", picked = false),
+                        OwnSound("ring-c.mp3", "C"),
+                    ),
+            ).sanitized()
+
+        assertEquals(listOf("horn", "two_tone", "ring-a.mp3", "ring-c.mp3"), settings.attentionPicks)
+    }
+
+    @Test
+    fun `no more than five own sounds are kept`() {
+        val many = (1..8).map { OwnSound("ring-$it.mp3", "Sound $it") }
+
+        assertEquals(5, SeniorCareSettings(ownSounds = many + many).sanitized().ownSounds.size)
     }
 
     /** #53: the screen pulse is an aid that acts on the ring, and only while the master is on. */
