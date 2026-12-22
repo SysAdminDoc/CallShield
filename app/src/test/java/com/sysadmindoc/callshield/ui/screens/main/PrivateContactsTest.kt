@@ -8,7 +8,9 @@ import android.telephony.TelephonyManager
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.ViewModelStore
@@ -144,6 +146,31 @@ class PrivateContactsTest {
         search("nobody")
         awaitText(context.getString(R.string.trusted_search_none, "nobody"))
     }
+
+    /** #53: the question is how the user tells the caller is real, and removing the entry took it away with no PIN. */
+    @Test
+    fun `removing a trusted number with a question asks the Settings PIN, one without doesn't`() {
+        runBlocking {
+            fixture.repository.setSettingsPin("2468")
+            fixture.repository.addToWhitelist(CAREGIVER, "weekday mornings", name = "Rosa", reminder = "What's the dog's name?")
+        }
+        composeRule.setContent { CallShieldTheme { BlocklistScreen(viewModel, trustedListRequestId = 1) } }
+        awaitRow("the dog's name")
+
+        search("Dr. Lee")
+        awaitRowGone("Rosa")
+        composeRule.onNodeWithContentDescription(context.getString(R.string.cd_remove)).performClick()
+        awaitRowGone("Dr. Lee")
+
+        search("Rosa")
+        awaitRow("Rosa")
+        composeRule.onNodeWithContentDescription(context.getString(R.string.cd_remove)).performClick()
+        awaitText(context.getString(R.string.pin_entry_protection))
+
+        assertEquals(listOf(CAREGIVER), runBlocking { trusted() }.map { it.number })
+    }
+
+    private suspend fun trusted() = fixture.dao.getAllWhitelist().first()
 
     private fun search(query: String) {
         composeRule.onNodeWithTag(TRUSTED_SEARCH_TAG).performTextClearance()

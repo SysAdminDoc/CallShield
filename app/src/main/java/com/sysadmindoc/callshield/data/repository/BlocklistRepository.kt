@@ -1184,6 +1184,21 @@ class BlocklistRepository(
     }
 
     /**
+     * Deletes the photos and ring sounds of [removed] trusted entries that no
+     * entry names anymore. Only theirs: another entry's removal may still be
+     * waiting on its own Undo.
+     */
+    suspend fun forgetTrustedMediaOf(removed: List<WhitelistEntry>) {
+        val named = dao.getTrustedMediaFiles().toSet()
+        withContext(Dispatchers.IO) {
+            removed
+                .flatMap { listOf(it.photoFile, it.ringFile) }
+                .filterNot(named::contains)
+                .forEach { TrustedMedia.delete(context, it) }
+        }
+    }
+
+    /**
      * The live trusted entry for [number] in any stored spelling, else a
      * permanent entry covering it as part of its block, with its private text
      * opened. For screens and for the call popup once the call rings; never

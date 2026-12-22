@@ -516,7 +516,7 @@ class MainViewModel
         ) = trustedMediaDelegate.saveRingCopy(name, target)
 
         /** Deletes photos and ring sounds no trusted entry names any more, once an Undo can't bring one back. */
-        fun forgetUnusedTrustedMedia() = trustedMediaDelegate.forgetUnused()
+        fun forgetTrustedMediaOf(removed: List<WhitelistEntry>) = trustedMediaDelegate.forgetRemoved(removed)
 
         fun removeFromWhitelist(entry: WhitelistEntry) = rulesDelegate.removeFromWhitelist(entry)
 

@@ -7,6 +7,7 @@ import android.widget.Toast
 import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.SpamRepository
 import com.sysadmindoc.callshield.data.TrustedMedia
+import com.sysadmindoc.callshield.data.model.WhitelistEntry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -48,8 +49,8 @@ internal class TrustedMediaViewModelDelegate(
         }
     }
 
-    fun forgetUnused() {
-        scope.launch(startupFailed) { repo.forgetUnusedTrustedMedia() }
+    fun forgetRemoved(removed: List<WhitelistEntry>) {
+        scope.launch(startupFailed) { repo.forgetTrustedMediaOf(removed) }
     }
 
     private fun importFile(

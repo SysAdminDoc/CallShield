@@ -44,6 +44,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -88,6 +89,8 @@ internal class TrustedMediaActions(
     val setRing: (id: Long, uri: Uri) -> Unit = { _, _ -> },
     val removeRing: (id: Long) -> Unit = {},
     val saveRingCopy: (name: String, target: Uri) -> Unit = { _, _ -> },
+    /** Runs an action that replaces or removes what the entry has; it may ask for the Settings PIN first. */
+    val guard: (action: () -> Unit) -> Unit = { it() },
 )
 
 /** The intent that asks a sound recorder app for a recording. */
@@ -173,10 +176,13 @@ internal fun TrustedPhotoSection(
         rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
             if (uri != null) actions.setPhoto(entry.id, uri) {}
         }
-    var cameraFile by remember { mutableStateOf<File?>(null) }
+    // Saved, since Android may close this screen for memory while the camera is open.
+    var cameraFile by rememberSaveable { mutableStateOf<String?>(null) }
+    // Adding the first photo takes nothing away.
+    val change: (() -> Unit) -> Unit = { if (entry.photoFile.isNotBlank()) actions.guard(it) else it() }
     val camera =
         rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-            val shot = cameraFile
+            val shot = cameraFile?.let(::File)
             cameraFile = null
             if (shot == null) return@rememberLauncherForActivityResult
             if (result.resultCode == Activity.RESULT_OK && shot.length() > 0L) {
@@ -191,22 +197,25 @@ internal fun TrustedPhotoSection(
             TrustedPhotoAvatar(entry.photoFile, 56.dp)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 MediaButton(Icons.Default.Image, stringResource(R.string.trusted_photo_pick)) {
-                    picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    change { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
                 }
                 MediaButton(Icons.Default.PhotoCamera, stringResource(R.string.trusted_photo_camera)) {
-                    val shot = takePhotoInto(context) ?: return@MediaButton
-                    cameraFile = shot.first
-                    try {
-                        camera.launch(shot.second)
-                    } catch (e: ActivityNotFoundException) {
-                        Log.w("TrustedMediaEditor", "No camera app", e)
-                        cameraFile = null
-                        shot.first.delete()
-                        Toast.makeText(context, R.string.trusted_camera_missing, Toast.LENGTH_LONG).show()
+                    change {
+                        takePhotoInto(context)?.let { (file, request) ->
+                            cameraFile = file.path
+                            try {
+                                camera.launch(request)
+                            } catch (e: ActivityNotFoundException) {
+                                Log.w("TrustedMediaEditor", "No camera app", e)
+                                cameraFile = null
+                                file.delete()
+                                Toast.makeText(context, R.string.trusted_camera_missing, Toast.LENGTH_LONG).show()
+                            }
+                        }
                     }
                 }
                 if (entry.photoFile.isNotBlank()) {
-                    MediaButton(Icons.Default.Delete, stringResource(R.string.trusted_photo_remove), CatRed) { actions.removePhoto(entry.id) }
+                    MediaButton(Icons.Default.Delete, stringResource(R.string.trusted_photo_remove), CatRed) { change { actions.removePhoto(entry.id) } }
                 }
             }
         }
@@ -262,6 +271,8 @@ internal fun TrustedRingSection(
             }
         }
     val ring = entry.ringFile
+    // Adding the first sound takes nothing away.
+    val change: (() -> Unit) -> Unit = { if (ring.isNotBlank()) actions.guard(it) else it() }
     val saver =
         rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/*")) { target ->
             if (target != null && ring.isNotBlank()) actions.saveRingCopy(ring, target)
@@ -278,15 +289,17 @@ internal fun TrustedRingSection(
         Text(stringResource(R.string.trusted_ring_about), style = MaterialTheme.typography.bodySmall, color = CatSubtext)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             MediaButton(Icons.Default.MusicNote, stringResource(R.string.trusted_ring_pick), modifier = Modifier.testTag(TRUSTED_PICK_SOUND_TAG)) {
-                picker.launch(arrayOf("audio/*"))
+                change { picker.launch(arrayOf("audio/*")) }
             }
             if (recorderAvailable) {
                 MediaButton(Icons.Default.Mic, stringResource(R.string.trusted_ring_record), modifier = Modifier.testTag(TRUSTED_RECORD_TAG)) {
-                    try {
-                        recorder.launch(recordSoundIntent())
-                    } catch (e: ActivityNotFoundException) {
-                        Log.w("TrustedMediaEditor", "The recorder app went away", e)
-                        Toast.makeText(context, R.string.trusted_ring_record_hint, Toast.LENGTH_LONG).show()
+                    change {
+                        try {
+                            recorder.launch(recordSoundIntent())
+                        } catch (e: ActivityNotFoundException) {
+                            Log.w("TrustedMediaEditor", "The recorder app went away", e)
+                            Toast.makeText(context, R.string.trusted_ring_record_hint, Toast.LENGTH_LONG).show()
+                        }
                     }
                 }
             }
@@ -308,7 +321,7 @@ internal fun TrustedRingSection(
                 MediaButton(Icons.Default.Delete, stringResource(R.string.trusted_ring_remove), CatRed) {
                     preview.stop()
                     playing = false
-                    actions.removeRing(entry.id)
+                    change { actions.removeRing(entry.id) }
                 }
             }
         }

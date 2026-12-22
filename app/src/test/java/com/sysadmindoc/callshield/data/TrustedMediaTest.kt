@@ -174,6 +174,33 @@ class TrustedMediaTest {
             assertNull(TrustedMedia.file(context, photo))
         }
 
+    /** Remove Rosa, then Ann: Rosa's Undo ending took Ann's photo while Ann's Undo was still up. */
+    @Test
+    fun `an Undo that ends deletes only its own entry's files`() =
+        runBlocking {
+            repository.addToWhitelist(CAREGIVER)
+            repository.addToWhitelist(OTHER)
+            val hers = TrustedMedia.importRing(context, offer("content://test/hers", byteArrayOf(1)))
+            val other = TrustedMedia.importRing(context, offer("content://test/his", byteArrayOf(2)))
+            repository.setWhitelistRing(entry().id, hers)
+            repository.setWhitelistRing(entry(OTHER).id, other)
+            ageAll()
+            val removed = entry()
+            val waiting = entry(OTHER)
+            repository.removeFromWhitelist(removed)
+            repository.removeFromWhitelist(waiting)
+
+            repository.forgetTrustedMediaOf(listOf(removed))
+
+            assertNull(TrustedMedia.file(context, hers))
+            assertNotNull("the second removal can still be undone", TrustedMedia.file(context, other))
+
+            // Undone, then its own window ends: an entry names the file again.
+            repository.restoreWhitelistEntry(waiting)
+            repository.forgetTrustedMediaOf(listOf(waiting))
+            assertNotNull(TrustedMedia.file(context, other))
+        }
+
     private fun offer(
         uri: String,
         bytes: ByteArray,
@@ -188,11 +215,11 @@ class TrustedMediaTest {
         TrustedMedia.directory(context).listFiles()?.forEach { it.setLastModified(old) }
     }
 
-    private suspend fun entry() =
+    private suspend fun entry(number: String = CAREGIVER) =
         fixture.dao
             .getAllWhitelist()
             .first()
-            .single { it.number == CAREGIVER }
+            .single { it.number == number }
 
     private fun assertFailure(
         expected: TrustedMedia.Failure,
@@ -208,6 +235,7 @@ class TrustedMediaTest {
 
     private companion object {
         const val CAREGIVER = "+12125550101"
+        const val OTHER = "+12125550102"
         const val PHOTO_A = "photo-0b4d2c55-7f3e-4b7a-9a59-1c2d3e4f5a6b.jpg"
         const val PHOTO_B = "photo-1b4d2c55-7f3e-4b7a-9a59-1c2d3e4f5a6b.jpg"
     }

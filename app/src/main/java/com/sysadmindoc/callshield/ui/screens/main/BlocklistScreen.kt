@@ -200,6 +200,11 @@ fun BlocklistScreen(
     val ruleRemovedMessage = stringResource(R.string.blocklist_rule_removed)
     val undoLabel = stringResource(R.string.blocklist_undo)
 
+    // The question to ask, the photo and the ring sound are how the user tells a
+    // trusted caller is real, so taking one away or changing it, the whole entry
+    // included, asks the Settings PIN (#53).
+    val pinGuard = rememberSettingsPinGuard(viewModel)
+
     /**
      * Delete-with-undo for rules. Deleting a wildcard, range, keyword, or
      * trusted entry was instant and unrecoverable, with the delete button
@@ -321,12 +326,16 @@ fun BlocklistScreen(
             }
 
             BLOCKLIST_TAB_WHITELIST -> {
-                removeRules(
-                    whitelistEntries.filter { it.id in ids },
-                    { viewModel.removeFromWhitelist(it) },
-                    { viewModel.restoreWhitelistEntry(it) },
-                    settled = { viewModel.forgetUnusedTrustedMedia() },
-                )
+                val rows = whitelistEntries.filter { it.id in ids }
+                val remove = {
+                    removeRules(
+                        rows,
+                        { viewModel.removeFromWhitelist(it) },
+                        { viewModel.restoreWhitelistEntry(it) },
+                        settled = { viewModel.forgetTrustedMediaOf(rows) },
+                    )
+                }
+                if (rows.any { it.reminder.isNotBlank() }) pinGuard(remove) else remove()
             }
         }
     }
@@ -799,11 +808,14 @@ fun BlocklistScreen(
                                         WhitelistItem(
                                             entry = entry,
                                             onRemove = {
-                                                deleteWithUndo(
-                                                    delete = { viewModel.removeFromWhitelist(entry) },
-                                                    restore = { viewModel.restoreWhitelistEntry(entry) },
-                                                    settled = { viewModel.forgetUnusedTrustedMedia() },
-                                                )
+                                                val remove = {
+                                                    deleteWithUndo(
+                                                        delete = { viewModel.removeFromWhitelist(entry) },
+                                                        restore = { viewModel.restoreWhitelistEntry(entry) },
+                                                        settled = { viewModel.forgetTrustedMediaOf(listOf(entry)) },
+                                                    )
+                                                }
+                                                if (entry.reminder.isNotBlank()) pinGuard(remove) else remove()
                                             },
                                             onToggleEmergency = { viewModel.toggleWhitelistEmergency(entry.id, !entry.isEmergency) },
                                             onEdit = { renamingTrustedId = entry.id },
@@ -966,11 +978,10 @@ fun BlocklistScreen(
         }
     }
     val renaming = renamingTrustedId?.let { id -> whitelistEntries.firstOrNull { it.id == id } }
-    // Clearing or changing the question to ask takes a check away, so it asks the Settings PIN (#53).
-    val pinGuard = rememberSettingsPinGuard(viewModel)
     val trustedMedia =
-        remember(viewModel) {
+        remember(viewModel, pinGuard) {
             TrustedMediaActions(
+                guard = pinGuard,
                 setPhoto = viewModel::setTrustedPhoto,
                 removePhoto = viewModel::removeTrustedPhoto,
                 setRing = viewModel::setTrustedRing,

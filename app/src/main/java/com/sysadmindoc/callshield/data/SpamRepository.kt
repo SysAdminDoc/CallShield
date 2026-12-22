@@ -1496,6 +1496,9 @@ class SpamRepository(
     /** Deletes the photo and ring sound files no trusted entry names any more. */
     suspend fun forgetUnusedTrustedMedia(): Int = blocklistRepository.forgetUnusedTrustedMedia()
 
+    /** Deletes the files of [removed] trusted entries, once their Undo is over. */
+    suspend fun forgetTrustedMediaOf(removed: List<WhitelistEntry>) = blocklistRepository.forgetTrustedMediaOf(removed)
+
     /** The live trusted entry for [number], private text opened, or null. Not for screening. */
     suspend fun trustedEntryFor(number: String): WhitelistEntry? = blocklistRepository.trustedEntryFor(number)
 
