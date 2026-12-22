@@ -61,6 +61,9 @@ private const val OVERLAY_DESIGN_DENSITY = 3f
 /** The overlay card's bottom corners, in dp, on the app's 0/4/6/8/10/12dp scale. */
 internal const val OVERLAY_CORNER_DP = 12f
 
+/** The band behind a question to ask, a step inside the card's corners. */
+private const val OVERLAY_QUESTION_CORNER_DP = 8f
+
 /** The smallest text the overlay draws, in sp; only the number and a private name are larger. */
 internal const val OVERLAY_TEXT_SP = 14f
 
@@ -913,7 +916,7 @@ class CallerIdOverlayService : Service() {
                             background =
                                 GradientDrawable().apply {
                                     setColor(palette.text)
-                                    cornerRadius = context.overlayDpF(24f)
+                                    cornerRadius = context.overlayDpF(OVERLAY_QUESTION_CORNER_DP * OVERLAY_DESIGN_DENSITY)
                                 }
                             setPadding(context.overlayDp(36f), context.overlayDp(24f), context.overlayDp(36f), context.overlayDp(24f))
                             layoutParams =
