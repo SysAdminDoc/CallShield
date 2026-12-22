@@ -38,10 +38,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.autofill.ContentDataType
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDataType
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -199,7 +202,12 @@ internal fun SettingsPinEntry(
             visualTransformation = PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { submit() }),
-            modifier = Modifier.fillMaxWidth().focusRequester(focusRequester).testTag(PIN_ENTRY_FIELD_TAG),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .noAutofill()
+                    .focusRequester(focusRequester)
+                    .testTag(PIN_ENTRY_FIELD_TAG),
         )
         PremiumActionButton(
             label = stringResource(R.string.onboarding_continue),
@@ -343,3 +351,10 @@ private fun SettingsPinSheet(
         )
     }
 }
+
+/**
+ * Keeps autofill off a PIN field. A password manager would otherwise offer to
+ * save the PIN, and to fill it in for whoever is holding the phone, which is
+ * the person it's meant to stop.
+ */
+internal fun Modifier.noAutofill(): Modifier = semantics { contentDataType = ContentDataType.None }

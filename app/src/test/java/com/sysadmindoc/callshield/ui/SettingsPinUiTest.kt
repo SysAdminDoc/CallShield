@@ -9,6 +9,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.autofill.ContentDataType
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -70,6 +74,7 @@ class SettingsPinUiTest {
     private lateinit var fixture: IsolatedRepositoryFixture
     private lateinit var viewModel: MainViewModel
     private val settingsBody = "Settings body"
+    private val notAutofillable = SemanticsMatcher.expectValue(SemanticsProperties.ContentDataType, ContentDataType.None)
 
     @Before
     fun setUp() {
@@ -118,6 +123,16 @@ class SettingsPinUiTest {
 
         enterPin("2468")
         waitForText(settingsBody)
+    }
+
+    /** A password manager offered to save the PIN, and would have filled it in for whoever holds the phone. */
+    @Test
+    fun `no PIN field is offered to autofill`() {
+        await { fixture.repository.setSettingsPin("2468") }
+        composeRule.setContent { CallShieldTheme { SettingsPinGate(viewModel) { Text(settingsBody) } } }
+        waitForTag(PIN_ENTRY_FIELD_TAG)
+
+        composeRule.onNodeWithTag(PIN_ENTRY_FIELD_TAG).assert(notAutofillable)
     }
 
     @Test
@@ -174,8 +189,8 @@ class SettingsPinUiTest {
         }
 
         composeRule.onNodeWithTag(SETTINGS_PIN_ROW_TAG).performScrollTo().performClick()
-        composeRule.onNodeWithTag(SETTINGS_PIN_NEW_TAG).performTextInput("2468")
-        composeRule.onNodeWithTag(SETTINGS_PIN_REPEAT_TAG).performTextInput("2469")
+        composeRule.onNodeWithTag(SETTINGS_PIN_NEW_TAG).assert(notAutofillable).performTextInput("2468")
+        composeRule.onNodeWithTag(SETTINGS_PIN_REPEAT_TAG).assert(notAutofillable).performTextInput("2469")
         composeRule.onNodeWithText(context.getString(R.string.settings_pin_mismatch)).assertExists()
         composeRule.onNodeWithTag(SETTINGS_PIN_SAVE_TAG).performClick()
         assertEquals(false, await { fixture.repository.settingsPinSet.first() })

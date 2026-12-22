@@ -53,6 +53,7 @@ import com.sysadmindoc.callshield.service.CallShieldDeviceAdmin
 import com.sysadmindoc.callshield.service.senior.SpeakerAccess
 import com.sysadmindoc.callshield.ui.CardSnackbarHost
 import com.sysadmindoc.callshield.ui.MainViewModel
+import com.sysadmindoc.callshield.ui.noAutofill
 import com.sysadmindoc.callshield.ui.rememberPermissionRequest
 import com.sysadmindoc.callshield.ui.rememberSettingsPinGuard
 import com.sysadmindoc.callshield.ui.singleChoiceChip
@@ -627,7 +628,7 @@ private fun SettingsPinSetupSheet(
                 singleLine = true,
                 visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Next),
-                modifier = Modifier.fillMaxWidth().testTag(SETTINGS_PIN_NEW_TAG),
+                modifier = Modifier.fillMaxWidth().noAutofill().testTag(SETTINGS_PIN_NEW_TAG),
             )
             OutlinedTextField(
                 value = repeat,
@@ -638,7 +639,7 @@ private fun SettingsPinSetupSheet(
                 supportingText = mismatchText?.let { msg -> { Text(msg) } },
                 visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done),
-                modifier = Modifier.fillMaxWidth().testTag(SETTINGS_PIN_REPEAT_TAG),
+                modifier = Modifier.fillMaxWidth().noAutofill().testTag(SETTINGS_PIN_REPEAT_TAG),
             )
             Text(stringResource(R.string.settings_pin_forgotten), style = MaterialTheme.typography.bodySmall, color = CatPeach)
             Row(
