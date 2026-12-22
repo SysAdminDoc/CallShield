@@ -239,7 +239,7 @@ CallShield ships in English, Simplified Chinese, Brazilian Portuguese, Spanish a
 | Component | Technology |
 |-----------|-----------|
 | Language | Kotlin 2.4.21 |
-| UI | Jetpack Compose BOM 2026.09.00 + Material 3, Material 3 adaptive 1.3.0 |
+| UI | Jetpack Compose BOM 2026.12.00 + Material 3, Material 3 adaptive 1.3.0 |
 | Database | Room 2.8.5 (SQLite), 10 entities |
 | Networking | OkHttp 5.5.1 + certificate pinning |
 | JSON | Moshi 1.15.2 |
