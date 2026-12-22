@@ -24,8 +24,9 @@ import java.util.zip.ZipInputStream
  * reports on it and stores it exactly as it does a .json file.
  *
  * The archive is untrusted. It's read as a stream and nothing is written to
- * disk under an entry's name; the entry count, each kept file's size and the
- * total unpacked size are capped, so a zip bomb stops at the cap; XML with a
+ * disk under an entry's name; the entry count, the size of the kept files
+ * together and the total unpacked size are capped, so a zip bomb stops at the
+ * cap and memory never holds more than one language file's worth; XML with a
  * DOCTYPE is refused before the parser sees it, so no entity is declared or
  * expanded. Every other file in the archive is read past and ignored.
  */
@@ -73,6 +74,7 @@ internal object LanguageFileArchive {
         val buffer = ByteArray(BUFFER_BYTES)
         var entries = 0
         var unpacked = 0L
+        var keptBytes = 0L
         try {
             ZipInputStream(ByteArrayInputStream(data)).use { zip ->
                 while (true) {
@@ -83,15 +85,14 @@ internal object LanguageFileArchive {
                     val language = if (entry.isDirectory) null else resourceLanguage(name)
                     val kept = !entry.isDirectory && (language != null || isJson(name))
                     val out = if (kept) ByteArrayOutputStream() else null
-                    var size = 0L
                     while (true) {
                         val count = zip.read(buffer)
                         if (count < 0) break
-                        size += count
                         unpacked += count
                         if (unpacked > MAX_UNPACKED_BYTES) refuse(Problem.ARCHIVE_SIZE, "Unpacks to more than $MAX_UNPACKED_BYTES bytes")
                         if (out != null) {
-                            if (size > LanguageFileReader.MAX_FILE_BYTES) refuse(Problem.ARCHIVE_SIZE, "An entry is larger than ${LanguageFileReader.MAX_FILE_BYTES} bytes")
+                            keptBytes += count
+                            if (keptBytes > LanguageFileReader.MAX_FILE_BYTES) refuse(Problem.ARCHIVE_SIZE, "Its language files are larger than ${LanguageFileReader.MAX_FILE_BYTES} bytes")
                             out.write(buffer, 0, count)
                         }
                     }

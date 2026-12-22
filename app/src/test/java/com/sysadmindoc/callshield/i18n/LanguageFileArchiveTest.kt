@@ -167,6 +167,12 @@ class LanguageFileArchiveTest {
         val bigStrings = zipStreaming("values-ru/strings.xml" to LanguageFileReader.MAX_FILE_BYTES + 1)
         assertEquals(Problem.ARCHIVE_SIZE, LanguageFiles.importBytes(app, bigStrings).problem)
 
+        // Each under the cap for one file, held in memory together until the archive ends.
+        val half = LanguageFileReader.MAX_FILE_BYTES / 2 + 1
+        val several = zipStreaming("a/values-ru/strings.xml" to half, "b/values-ru/strings.xml" to half)
+        val report = LanguageFiles.importBytes(app, several)
+        assertEquals(Problem.ARCHIVE_SIZE, report.problem)
+
         val manyEntries = zip(*Array(LanguageFileArchive.MAX_ENTRIES + 1) { "junk/$it.txt" to byteArrayOf(1) })
         assertEquals(Problem.ARCHIVE_SIZE, LanguageFiles.importBytes(app, manyEntries).problem)
         assertNull(LanguageFiles.info.value)
