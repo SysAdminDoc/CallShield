@@ -81,10 +81,23 @@ class MessengerCallsTest {
         val video = ContactDataRow(3, WHATSAPP_VIDEO, data1 = "12125550123@s.whatsapp.net")
 
         assertEquals(mobile, MessengerCalls.pickCallRow(listOf(video, home, mobile), "+1 212-555-0123"))
-        assertEquals("no match keeps the first call row", home, MessengerCalls.pickCallRow(listOf(home, mobile), "+12125559999"))
-        assertEquals(home, MessengerCalls.pickCallRow(listOf(video, home), "+12125550123"))
+        assertNull("another of the contact's numbers isn't called", MessengerCalls.pickCallRow(listOf(home, mobile), "+12125559999"))
+        assertNull("not even when it's the only call row", MessengerCalls.pickCallRow(listOf(video, home), "+12125550123"))
         assertNull(MessengerCalls.pickCallRow(listOf(video), "+12125550123"))
         assertNull(MessengerCalls.pickCallRow(emptyList(), "+12125550123"))
+    }
+
+    /** Telegram's DATA1 is a user ID, and its summary only shows a number the person shares. */
+    @Test
+    fun `a call row that names no number is used only when it's the contact's one`() {
+        val hidden = ContactDataRow(4, TELEGRAM_CALL, data1 = "5551234567890", summary = "Voice call")
+        val other = ContactDataRow(5, TELEGRAM_CALL, data1 = "5559876543210", summary = "Voice call")
+        val shown = ContactDataRow(6, TELEGRAM_CALL, data1 = "777", summary = "Voice call +1 212 555 0100")
+
+        assertEquals(hidden, MessengerCalls.pickCallRow(listOf(hidden), "+12125550123"))
+        assertNull("no guess between two", MessengerCalls.pickCallRow(listOf(hidden, other), "+12125550123"))
+        assertEquals(shown, MessengerCalls.pickCallRow(listOf(hidden, shown), "+12125550100"))
+        assertNull(MessengerCalls.pickCallRow(listOf(shown), "+12125550123"))
     }
 
     @Test

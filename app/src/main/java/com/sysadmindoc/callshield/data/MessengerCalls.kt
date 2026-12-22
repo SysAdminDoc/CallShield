@@ -80,18 +80,25 @@ internal object MessengerCalls {
         return ("call" in mime || "voip" in mime) && "video" !in mime
     }
 
-    /** The voice call row among [rows], the one for [number] when the contact has several. */
+    /**
+     * The voice call row among [rows] for [number]. A row that names another of
+     * the contact's numbers is never used, and neither is a guess between
+     * several that name none (Telegram hides some numbers): null opens a chat
+     * with [number] instead.
+     */
     fun pickCallRow(
         rows: List<ContactDataRow>,
         number: String,
     ): ContactDataRow? {
         val calls = rows.filter { isVoiceCallMime(it.mimeType) }
-        if (calls.size <= 1) return calls.firstOrNull()
         val tail = digits(number).takeLast(MATCH_DIGITS)
         return calls.firstOrNull { row ->
             tail.length == MATCH_DIGITS && listOfNotNull(row.data1, row.summary).any { digits(it).endsWith(tail) }
-        } ?: calls.first()
+        } ?: calls.singleOrNull()?.takeUnless(::namesANumber)
     }
+
+    /** Whether [row] says which number it calls. DATA1 is only a number in WhatsApp's "number@server"; in Telegram it's a user ID. */
+    private fun namesANumber(row: ContactDataRow): Boolean = listOfNotNull(row.summary, row.data1?.takeIf { "@" in it }).any { digits(it).length >= MATCH_DIGITS }
 
     /** Opens a contact's call row in [app], which starts the call there. */
     fun callRowIntent(
