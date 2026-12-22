@@ -4,6 +4,7 @@ All notable changes to CallShield will be documented in this file.
 
 ## Unreleased
 
+- Recent calls on dual-SIM phones show each call's SIM carrier name and last four digits (falling back to carrier name or SIM slot when Android redacts the line number), without requesting any new permission.
 - Imported language files for right-to-left languages the app doesn't ship (such as Persian or Arabic) now mirror the app's layout direction automatically, and removing the file restores left-to-right; shipped languages keep Android's own direction.
 - Bundled offline place, carrier, and international geographic area-code tables are refreshed from `phonenumbers` 9.0.46 (up from 9.0.42), and the weekly pipeline liveness check warns when a recommended `list_catalog.json` GitHub upstream has not been updated within 120 days.
 - Opening the Blocked log automatically clears active blocked-call and flagged-text notifications (keeping call-time-limit, expecting-a-call, protection-health, sync and phishing alerts), and opening a number's detail screen dismisses that caller's blocked alert.

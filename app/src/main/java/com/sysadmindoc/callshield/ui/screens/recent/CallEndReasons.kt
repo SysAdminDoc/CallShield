@@ -26,6 +26,7 @@ internal fun callLogProjection(sdkInt: Int): Array<String> {
             CallLog.Calls.DATE,
             CallLog.Calls.DURATION,
             CallLog.Calls.BLOCK_REASON,
+            CallLog.Calls.PHONE_ACCOUNT_ID,
         )
     return if (sdkInt >= Build.VERSION_CODES.S) base + CALL_LOG_MISSED_REASON else base
 }

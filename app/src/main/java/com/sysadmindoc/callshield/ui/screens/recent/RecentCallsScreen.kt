@@ -48,6 +48,7 @@ import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.CallRingTimes
 import com.sysadmindoc.callshield.data.CallerDisplayName
 import com.sysadmindoc.callshield.data.PhoneFormatter
+import com.sysadmindoc.callshield.data.PhoneSubscriptionHelper
 import com.sysadmindoc.callshield.data.SpamRepository
 import com.sysadmindoc.callshield.permissions.CallShieldPermissions
 import com.sysadmindoc.callshield.service.CallTimingLog
@@ -100,6 +101,8 @@ data class RecentCall(
     val blockReason: Int = CallLog.Calls.BLOCK_REASON_NOT_BLOCKED,
     /** CallLog.Calls.MISSED_REASON bits, or null before Android 12, which has no such column. */
     val missedReason: Long? = null,
+    /** Carrier + last-4 SIM label on multi-SIM phones, or null on single-SIM / unmatched rows. */
+    val simBadge: String? = null,
 ) {
     /** The name the row shows: the contact's, then the private one (see CallerDisplayName). */
     val displayName: String? get() = CallerDisplayName.pick(contactName, privateName)
@@ -115,6 +118,7 @@ internal data class CallLogEntry(
     val ringSeconds: Int? = null,
     val blockReason: Int = CallLog.Calls.BLOCK_REASON_NOT_BLOCKED,
     val missedReason: Long? = null,
+    val simBadge: String? = null,
 )
 
 /**
@@ -160,6 +164,7 @@ internal suspend fun recentCallsWithVerdicts(
             ringSeconds = entry.ringSeconds,
             blockReason = entry.blockReason,
             missedReason = entry.missedReason,
+            simBadge = entry.simBadge,
         )
     }
 }
@@ -694,6 +699,19 @@ fun RecentCallItem(
                         }
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(dateFormat.format(Date(call.date)), style = MaterialTheme.typography.bodySmall, color = CatSubtext)
+                            if (call.simBadge != null) {
+                                Surface(
+                                    shape = RoundedCornerShape(4.dp),
+                                    color = CatBlue.copy(alpha = 0.14f),
+                                ) {
+                                    Text(
+                                        text = call.simBadge,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = CatBlue,
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
+                                    )
+                                }
+                            }
                             for (time in callTimes) {
                                 Text(
                                     time.shown,
@@ -844,7 +862,9 @@ private suspend fun loadRecentCalls(context: Context): List<RecentCall> =
             val durIdx = c.getColumnIndex(CallLog.Calls.DURATION)
             val blockIdx = c.getColumnIndex(CallLog.Calls.BLOCK_REASON)
             val missedIdx = c.getColumnIndex(CALL_LOG_MISSED_REASON)
+            val phoneAccountIdx = c.getColumnIndex(CallLog.Calls.PHONE_ACCOUNT_ID)
             if (numIdx < 0) error("Call log provider did not return numbers")
+            val activeSims = PhoneSubscriptionHelper.activeSubscriptions(context)
 
             // First pass: collect raw call log entries
             val rawCalls = mutableListOf<CallLogEntry>()
@@ -852,6 +872,7 @@ private suspend fun loadRecentCalls(context: Context): List<RecentCall> =
                 val number = c.getString(numIdx) ?: continue
                 val clean = normalizePhoneNumberInput(number)
                 if (!hasMinAsciiDigits(clean)) continue
+                val accountId = if (phoneAccountIdx >= 0) c.getString(phoneAccountIdx) else null
                 rawCalls.add(
                     CallLogEntry(
                         number = clean,
@@ -860,6 +881,7 @@ private suspend fun loadRecentCalls(context: Context): List<RecentCall> =
                         duration = if (durIdx >= 0) c.getInt(durIdx) else 0,
                         blockReason = if (blockIdx >= 0) c.getInt(blockIdx) else CallLog.Calls.BLOCK_REASON_NOT_BLOCKED,
                         missedReason = if (missedIdx >= 0) c.getLong(missedIdx) else null,
+                        simBadge = PhoneSubscriptionHelper.badgeForPhoneAccountId(accountId, activeSims),
                     ),
                 )
             }
