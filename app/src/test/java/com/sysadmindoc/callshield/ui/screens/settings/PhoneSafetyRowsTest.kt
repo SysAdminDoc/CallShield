@@ -51,7 +51,8 @@ import org.robolectric.annotation.Config
 
 /**
  * Safety's phone help rows: mobile network security and the 2G call
- * notice (#68). Each button to an Android page shows only when the phone
+ * notice (#68), and which apps can read the call log and texts (#62).
+ * Each button to an Android page shows only when the phone
  * has one of the pages it tries, in order.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -95,7 +96,12 @@ class PhoneSafetyRowsTest {
         assertEquals(operator, firstOf(SettingsPages.MOBILE_NETWORK, setOf(operator, roaming, wireless)))
         assertEquals(roaming, firstOf(SettingsPages.MOBILE_NETWORK, setOf(roaming, wireless)))
         assertEquals(wireless, firstOf(SettingsPages.MOBILE_NETWORK, setOf(wireless)))
-        assertNull(SettingsPages.firstThatOpens(SettingsPages.MOBILE_NETWORK) { tried += it.action; false })
+        assertNull(
+            SettingsPages.firstThatOpens(SettingsPages.MOBILE_NETWORK) {
+                tried += it.action
+                false
+            },
+        )
         assertEquals(listOf(operator, roaming, wireless), tried)
     }
 
@@ -114,8 +120,16 @@ class PhoneSafetyRowsTest {
     fun `the 2G notice is off by default and its switch saves the setting`() {
         show()
 
-        composeRule.onNodeWithTag(SETTINGS_TWO_G_CALL_NOTICE_TAG).performScrollTo().assertIsOff().performClick()
-        composeRule.waitUntil(TIMEOUT_MS) { viewModel.twoGCallNotice.value }
+        composeRule
+            .onNodeWithTag(SETTINGS_TWO_G_CALL_NOTICE_TAG)
+            .performScrollTo()
+            .assertIsOff()
+            .performClick()
+        composeRule.waitUntil(TIMEOUT_MS) {
+            // The save finishes on the main looper, which a wait without a Compose query never runs.
+            shadowOf(Looper.getMainLooper()).idle()
+            viewModel.twoGCallNotice.value
+        }
 
         composeRule.onNodeWithTag(SETTINGS_TWO_G_CALL_NOTICE_TAG).assertIsOn()
         assertEquals(true, await { fixture.settingsStore.data.first()[SpamRepository.KEY_TWO_G_CALL_NOTICE] })
@@ -161,6 +175,58 @@ class PhoneSafetyRowsTest {
 
         assertEquals(0, composeRule.onAllNodes(hasTestTag(MOBILE_NETWORK_OPEN_TAG)).fetchSemanticsNodes().size)
         composeRule.onNodeWithText(ANDROID_16, substring = true).assertExists()
+    }
+
+    @Test
+    fun `call log access tries Privacy, then the app list`() {
+        val privacy = Settings.ACTION_PRIVACY_SETTINGS
+        val apps = Settings.ACTION_APPLICATION_SETTINGS
+
+        assertEquals(privacy, firstOf(SettingsPages.PRIVACY, setOf(privacy, apps)))
+        assertEquals(apps, firstOf(SettingsPages.PRIVACY, setOf(apps)))
+        assertNull(firstOf(SettingsPages.PRIVACY, emptySet()))
+    }
+
+    @Test
+    fun `the call log row explains itself and its sheet has the Pixel and Samsung steps`() {
+        resolves(Settings.ACTION_PRIVACY_SETTINGS)
+        resolves(Settings.ACTION_APPLICATION_SETTINGS)
+        showCallLogRow()
+
+        composeRule.onNodeWithText("Check which apps can read your call log and texts").assertExists()
+        composeRule.onNodeWithText("An app with this access sees who you talk to and the codes your bank texts you.").assertExists()
+        composeRule.onNodeWithTag(SETTINGS_CALL_LOG_ACCESS_TAG).performClick()
+
+        composeRule.onNodeWithText("Pixel: ", substring = true).assertExists()
+        composeRule.onNodeWithText("Samsung: ", substring = true).assertExists()
+        composeRule.onNodeWithTag(CALL_LOG_ACCESS_OPEN_TAG).performScrollTo().performClick()
+        assertEquals(Settings.ACTION_PRIVACY_SETTINGS, shadowOf(application).nextStartedActivity?.action)
+    }
+
+    @Test
+    fun `without a Privacy page the call log sheet opens the app list`() {
+        resolves(Settings.ACTION_APPLICATION_SETTINGS)
+        showCallLogRow()
+
+        composeRule.onNodeWithTag(SETTINGS_CALL_LOG_ACCESS_TAG).performClick()
+        composeRule.onNodeWithTag(CALL_LOG_ACCESS_OPEN_TAG).performScrollTo().performClick()
+
+        assertEquals(Settings.ACTION_APPLICATION_SETTINGS, shadowOf(application).nextStartedActivity?.action)
+    }
+
+    @Test
+    fun `with neither page the call log sheet keeps its steps and has no button`() {
+        showCallLogRow()
+
+        composeRule.onNodeWithTag(SETTINGS_CALL_LOG_ACCESS_TAG).performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Samsung: ", substring = true).assertExists()
+        assertEquals(0, composeRule.onAllNodes(hasTestTag(CALL_LOG_ACCESS_OPEN_TAG)).fetchSemanticsNodes().size)
+    }
+
+    private fun showCallLogRow() {
+        composeRule.setContent { CallShieldTheme { Column { CallLogAccessRow() } } }
     }
 
     private fun show() {

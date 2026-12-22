@@ -2580,4 +2580,12 @@
     <string name="notif_channel_two_g_call_desc">A quiet notice when a call connects over 2G</string>
     <string name="two_g_call_notice_title">This call is on 2G</string>
     <string name="two_g_call_notice_text">2G has weak encryption, so this call is easier to listen in on. Avoid sharing codes, passwords or card numbers on it.</string>
+    <string name="settings_call_log_access">Check which apps can read your call log and texts</string>
+    <string name="settings_call_log_access_desc">An app with this access sees who you talk to and the codes your bank texts you.</string>
+    <string name="call_log_access_intro">Android lists these apps in its permission manager. Check Call logs and SMS, and set any app that doesn\'t need them to Don\'t allow.</string>
+    <!-- The > marks are menu steps. Use the Android menu names as a Pixel shows them in this language where you know them. -->
+    <string name="call_log_access_step_pixel">Pixel: Settings &gt; Security and privacy &gt; Privacy controls (Privacy on older versions) &gt; Permission manager.</string>
+    <!-- The > marks are menu steps. Use the Android menu names as a Samsung phone shows them in this language where you know them. -->
+    <string name="call_log_access_step_samsung">Samsung: Settings &gt; Security and privacy &gt; Permission manager (inside Privacy on some versions).</string>
+    <string name="call_log_access_open">Open settings</string>
 </resources>

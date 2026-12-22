@@ -2477,4 +2477,10 @@
     <string name="notif_channel_two_g_call_desc">Bir arama 2G üzerinden bağlandığında sessiz bir uyarı</string>
     <string name="two_g_call_notice_title">Bu arama 2G üzerinde</string>
     <string name="two_g_call_notice_text">2G\'nin şifrelemesi zayıftır, bu yüzden bu arama daha kolay dinlenebilir. Bu aramada kod, şifre veya kart numarası paylaşma.</string>
+    <string name="settings_call_log_access">Arama kaydını ve mesajlarını hangi uygulamaların okuyabildiğini kontrol et</string>
+    <string name="settings_call_log_access_desc">Bu erişime sahip bir uygulama kiminle konuştuğunu ve bankanın sana gönderdiği kodları görür.</string>
+    <string name="call_log_access_intro">Android bu uygulamaları izin yöneticisinde listeler. Arama kayıtları ve SMS bölümlerine bak, bunlara ihtiyacı olmayan her uygulamayı İzin verme olarak ayarla.</string>
+    <string name="call_log_access_step_pixel">Pixel: Ayarlar &gt; Güvenlik ve gizlilik &gt; Gizlilik kontrolleri (eski sürümlerde Gizlilik) &gt; İzin yöneticisi.</string>
+    <string name="call_log_access_step_samsung">Samsung: Ayarlar &gt; Güvenlik ve gizlilik &gt; İzin yöneticisi (bazı sürümlerde Gizlilik altında).</string>
+    <string name="call_log_access_open">Ayarları aç</string>
 </resources>

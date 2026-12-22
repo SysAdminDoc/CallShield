@@ -303,6 +303,18 @@ class SettingsRenderCoverageTest {
     }
 
     @Test
+    fun `Safety ends with the mobile network and call log help rows`() {
+        composeRule.setContent { CallShieldTheme { SettingsScreen(viewModel) } }
+
+        val safety = top(R.string.settings_safety)
+        val nextCard = top(R.string.settings_caregiver)
+        listOf(R.string.settings_mobile_network, R.string.settings_two_g_call_notice, R.string.settings_call_log_access).forEach { label ->
+            val y = top(label)
+            assertTrue("${context.getString(label)} sits outside Safety", y > safety && y < nextCard)
+        }
+    }
+
+    @Test
     fun `what happens to a blocked call is one card on Advanced, ahead of the detection engines`() {
         composeRule.setContent { CallShieldTheme { SettingsScreen(viewModel) } }
         val moved =

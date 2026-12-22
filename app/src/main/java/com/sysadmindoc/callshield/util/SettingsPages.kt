@@ -19,6 +19,13 @@ object SettingsPages {
             Settings.ACTION_WIRELESS_SETTINGS,
         )
 
+    /** Where an app's call log and SMS access shows (#62): Privacy, then the app list. */
+    val PRIVACY =
+        listOf(
+            Settings.ACTION_PRIVACY_SETTINGS,
+            Settings.ACTION_APPLICATION_SETTINGS,
+        )
+
     /** The first of [actions] that [opens], as an intent to start, or null when none does. */
     fun firstThatOpens(
         actions: List<String>,

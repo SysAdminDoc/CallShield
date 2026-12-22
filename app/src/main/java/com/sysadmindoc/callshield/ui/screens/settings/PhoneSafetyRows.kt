@@ -9,10 +9,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CellTower
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.NetworkCheck
+import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -93,6 +96,41 @@ internal fun MobileNetworkRows(viewModel: MainViewModel) {
     }
 }
 
+/**
+ * Which apps can read the call log and texts (#62): where Android lists
+ * them, in Pixel's and Samsung's words. CallShield doesn't look at other
+ * apps' permissions itself.
+ */
+@Composable
+internal fun CallLogAccessRow() {
+    val context = LocalContext.current
+    var showHelp by rememberSaveable { mutableStateOf(false) }
+    SettingsLinkRow(
+        title = stringResource(R.string.settings_call_log_access),
+        value = stringResource(R.string.settings_call_log_access_desc),
+        icon = Icons.Default.PrivacyTip,
+        stackValue = true,
+        modifier = Modifier.testTag(SETTINGS_CALL_LOG_ACCESS_TAG),
+        onClick = { showHelp = true },
+    )
+    if (showHelp) {
+        val target = remember { SettingsPages.firstThatOpens(context.packageManager, SettingsPages.PRIVACY) }
+        SettingsHelpSheet(
+            title = stringResource(R.string.settings_call_log_access),
+            paragraphs =
+                listOf(
+                    stringResource(R.string.call_log_access_intro),
+                    stringResource(R.string.call_log_access_step_pixel),
+                    stringResource(R.string.call_log_access_step_samsung),
+                ),
+            buttonLabel = stringResource(R.string.call_log_access_open),
+            target = target,
+            buttonTag = CALL_LOG_ACCESS_OPEN_TAG,
+            onDismiss = { showHelp = false },
+        )
+    }
+}
+
 /** A help sheet: what to know, and a button to the Android page where it's done when the phone has one. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -112,7 +150,8 @@ private fun SettingsHelpSheet(
         dragHandle = { SheetDragHandle() },
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+            // Large text or a long translation can outgrow the sheet, so it scrolls to its buttons.
+            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text(title, style = MaterialTheme.typography.titleMedium, color = CatText, fontWeight = FontWeight.SemiBold)
@@ -141,3 +180,5 @@ private fun SettingsHelpSheet(
 internal const val SETTINGS_MOBILE_NETWORK_TAG = "settings_mobile_network"
 internal const val SETTINGS_TWO_G_CALL_NOTICE_TAG = "settings_two_g_call_notice"
 internal const val MOBILE_NETWORK_OPEN_TAG = "mobile_network_open_settings"
+internal const val SETTINGS_CALL_LOG_ACCESS_TAG = "settings_call_log_access"
+internal const val CALL_LOG_ACCESS_OPEN_TAG = "call_log_access_open_settings"

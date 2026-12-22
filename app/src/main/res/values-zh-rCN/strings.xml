@@ -2333,4 +2333,10 @@
     <string name="notif_channel_two_g_call_desc">通话通过 2G 接通时的静默提醒</string>
     <string name="two_g_call_notice_title">这通电话正在使用 2G</string>
     <string name="two_g_call_notice_text">2G 加密很弱，这通电话更容易被监听。不要在这通电话里说验证码、密码或银行卡号。</string>
+    <string name="settings_call_log_access">查看哪些应用可以读取你的通话记录和短信</string>
+    <string name="settings_call_log_access_desc">拥有这项权限的应用能看到你和谁通话，也能看到银行发给你的验证码。</string>
+    <string name="call_log_access_intro">Android 在权限管理器中列出这些应用。查看“通话记录”和“短信”，把不需要它们的应用设为“不允许”。</string>
+    <string name="call_log_access_step_pixel">Pixel：设置 &gt; 安全和隐私 &gt; 隐私控制（旧版本为“隐私”）&gt; 权限管理器。</string>
+    <string name="call_log_access_step_samsung">三星：设置 &gt; 安全和隐私 &gt; 权限管理器（某些版本在“隐私”里）。</string>
+    <string name="call_log_access_open">打开设置</string>
 </resources>

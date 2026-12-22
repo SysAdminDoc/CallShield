@@ -90,6 +90,12 @@
         <intent>
             <action android:name="android.settings.WIRELESS_SETTINGS" />
         </intent>
+        <intent>
+            <action android:name="android.settings.PRIVACY_SETTINGS" />
+        </intent>
+        <intent>
+            <action android:name="android.settings.APPLICATION_SETTINGS" />
+        </intent>
     </queries>
 
     <application

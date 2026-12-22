@@ -2478,4 +2478,10 @@
     <string name="notif_channel_two_g_call_desc">Un aviso silencioso cuando una llamada se conecta por 2G</string>
     <string name="two_g_call_notice_title">Esta llamada va por 2G</string>
     <string name="two_g_call_notice_text">El 2G tiene un cifrado débil, así que es más fácil escuchar esta llamada. No compartas códigos, contraseñas ni números de tarjeta en ella.</string>
+    <string name="settings_call_log_access">Comprobar qué apps pueden leer tu registro de llamadas y tus mensajes</string>
+    <string name="settings_call_log_access_desc">Una app con este acceso ve con quién hablas y los códigos que te envía tu banco.</string>
+    <string name="call_log_access_intro">Android muestra estas apps en su gestor de permisos. Revisa Registros de llamadas y SMS, y pon en No permitir cualquier app que no los necesite.</string>
+    <string name="call_log_access_step_pixel">Pixel: Ajustes &gt; Seguridad y privacidad &gt; Controles de privacidad (Privacidad en versiones anteriores) &gt; Gestor de permisos.</string>
+    <string name="call_log_access_step_samsung">Samsung: Ajustes &gt; Seguridad y privacidad &gt; Administrador de permisos (dentro de Privacidad en algunas versiones).</string>
+    <string name="call_log_access_open">Abrir los ajustes</string>
 </resources>
