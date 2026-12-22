@@ -2484,4 +2484,8 @@
     <string name="call_log_access_step_pixel">Pixel: Ajustes &gt; Seguridad y privacidad &gt; Controles de privacidad (Privacidad en versiones anteriores) &gt; Gestor de permisos.</string>
     <string name="call_log_access_step_samsung">Samsung: Ajustes &gt; Seguridad y privacidad &gt; Administrador de permisos (dentro de Privacidad en algunas versiones).</string>
     <string name="call_log_access_open">Abrir los ajustes</string>
+    <string name="settings_search_hint">Buscar en los ajustes</string>
+    <string name="settings_search_clear">Borrar la búsqueda</string>
+    <string name="settings_search_none">Ningún ajuste coincide con “%1$s”.</string>
+    <string name="settings_search_path">%1$s &gt; %2$s</string>
 </resources>

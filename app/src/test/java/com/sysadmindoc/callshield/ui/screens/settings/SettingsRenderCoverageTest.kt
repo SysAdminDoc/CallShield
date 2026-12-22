@@ -268,6 +268,18 @@ class SettingsRenderCoverageTest {
     }
 
     @Test
+    fun `Settings search finds every setting on its own tab`() {
+        val indexed = SettingsSearchIndex.entries.flatMap { entry -> entry.keys.map { it to entry.tab.name } }
+        val tabs = indexed.toMap()
+        assertEquals("keys indexed twice", indexed.size, tabs.size)
+        assertEquals("settings search can't find", emptySet<String>(), rendered.keys - tabs.keys)
+        assertEquals("indexed keys Settings doesn't show", emptySet<String>(), tabs.keys - rendered.keys)
+        val wrongTab = rendered.filter { (key, control) -> key in tabs && tabs[key] != control.tab.name }.keys
+        assertEquals("indexed on the other tab", emptySet<String>(), wrongTab)
+        assertEquals("entry ids used twice", SettingsSearchIndex.entries.size, SettingsSearchIndex.entries.map { it.id }.toSet().size)
+    }
+
+    @Test
     fun `every setting's control shows on its tab`() {
         composeRule.setContent { CallShieldTheme { SettingsScreen(viewModel) } }
 

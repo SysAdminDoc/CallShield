@@ -2588,4 +2588,10 @@
     <!-- The > marks are menu steps. Use the Android menu names as a Samsung phone shows them in this language where you know them. -->
     <string name="call_log_access_step_samsung">Samsung: Settings &gt; Security and privacy &gt; Permission manager (inside Privacy on some versions).</string>
     <string name="call_log_access_open">Open settings</string>
+    <string name="settings_search_hint">Search settings</string>
+    <string name="settings_search_clear">Clear search</string>
+    <!-- Shown when nothing matches. %1$s is what the user typed. -->
+    <string name="settings_search_none">No setting matches “%1$s”.</string>
+    <!-- Where a search result sits: %1$s is the tab (Basic or Advanced), %2$s the card's title. -->
+    <string name="settings_search_path">%1$s &gt; %2$s</string>
 </resources>

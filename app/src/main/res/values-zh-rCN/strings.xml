@@ -2339,4 +2339,8 @@
     <string name="call_log_access_step_pixel">Pixel：设置 &gt; 安全和隐私 &gt; 隐私控制（旧版本为“隐私”）&gt; 权限管理器。</string>
     <string name="call_log_access_step_samsung">三星：设置 &gt; 安全和隐私 &gt; 权限管理器（某些版本在“隐私”里）。</string>
     <string name="call_log_access_open">打开设置</string>
+    <string name="settings_search_hint">搜索设置</string>
+    <string name="settings_search_clear">清除搜索</string>
+    <string name="settings_search_none">没有与“%1$s”匹配的设置。</string>
+    <string name="settings_search_path">%1$s &gt; %2$s</string>
 </resources>

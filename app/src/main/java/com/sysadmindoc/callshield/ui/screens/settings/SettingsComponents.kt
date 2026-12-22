@@ -105,7 +105,7 @@ internal fun SettingsNumberStepper(
     onValueChange: (Int) -> Unit,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.settingsSearchRow(label).fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -146,7 +146,7 @@ internal fun SettingsChoiceChips(
     selected: Int,
     onSelect: (Int) -> Unit,
 ) {
-    Column(modifier = Modifier.fillMaxWidth()) {
+    Column(modifier = Modifier.settingsSearchRow(label).fillMaxWidth()) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = CatSubtext)
         Spacer(Modifier.height(4.dp))
         Row(modifier = Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -177,9 +177,14 @@ fun SettingsCard(
 ) {
     PremiumCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(14.dp)) {
-            SectionHeader(title)
+            // A search result with no row of its own here (a field, a chooser) lands on the heading.
+            Box(modifier = Modifier.fillMaxWidth().settingsSearchCard(title)) {
+                SectionHeader(title)
+            }
             Spacer(Modifier.height(6.dp))
-            content()
+            CompositionLocalProvider(LocalSettingsCardTitle provides title) {
+                content()
+            }
         }
     }
 }
@@ -199,6 +204,7 @@ internal fun SettingsLinkRow(
     Row(
         modifier =
             modifier
+                .settingsSearchRow(title)
                 .fillMaxWidth()
                 .clickable(role = Role.Button, onClick = onClick)
                 .padding(vertical = 7.dp),
@@ -280,6 +286,7 @@ fun SettingsToggle(
     Row(
         modifier =
             Modifier
+                .settingsSearchRow(title)
                 .fillMaxWidth()
                 .toggleable(
                     value = checked && enabled,

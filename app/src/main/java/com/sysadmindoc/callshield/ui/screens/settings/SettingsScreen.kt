@@ -20,7 +20,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -41,6 +43,7 @@ import com.sysadmindoc.callshield.ui.rememberRoleRequest
 import com.sysadmindoc.callshield.ui.screens.main.requiredSetupProgress
 import com.sysadmindoc.callshield.ui.theme.*
 import com.sysadmindoc.callshield.util.startActivitySafely
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 internal const val SETTINGS_QUIET_HOURS_TOGGLE_TAG = "settings_quiet_hours_toggle"
@@ -92,6 +95,20 @@ fun SettingsScreen(viewModel: MainViewModel) {
     val profileUndoLabel = stringResource(R.string.profile_undo)
     var profileApplying by remember { mutableStateOf(false) }
     var showAdvanced by rememberSaveable { mutableStateOf(false) }
+    // Settings search (#62): while there's a query, the results replace the page.
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    val searchFocus = remember { SettingsSearchFocus() }
+    val searchResources = LocalContext.current.resources
+    val searchConfiguration = LocalConfiguration.current
+    val searchFocusManager = LocalFocusManager.current
+    val searchHits =
+        remember(searchQuery, searchConfiguration) { SettingsSearch.search(searchQuery, searchResources) }
+    searchFocus.target?.let { picked ->
+        LaunchedEffect(picked.id) {
+            delay(SETTINGS_SEARCH_TARGET_MS)
+            searchFocus.done(picked.id)
+        }
+    }
 
     fun restoreRecommended() {
         if (profileApplying) return
@@ -263,158 +280,173 @@ fun SettingsScreen(viewModel: MainViewModel) {
         }
     }
 
-    Column(
-        modifier =
-            Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        PremiumCard(modifier = Modifier.fillMaxWidth(), accentColor = CatGreen) {
-            Column(modifier = Modifier.padding(18.dp)) {
-                SectionHeader(stringResource(R.string.settings_protection_level), CatGreen)
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    text =
-                        displayedProfile?.let { stringResource(it.labelRes) }
-                            ?: stringResource(R.string.settings_custom_profile),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = CatGreen,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Text(
-                    text =
-                        displayedProfile?.let { stringResource(it.descriptionRes) }
-                            ?: stringResource(R.string.profile_custom_description),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = CatSubtext,
-                )
-                TextButton(onClick = ::restoreRecommended, enabled = !profileApplying) {
-                    Icon(Icons.Default.Restore, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.settings_restore_recommended))
+    CompositionLocalProvider(LocalSettingsSearchFocus provides searchFocus) {
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            SettingsSearchField(query = searchQuery, onQueryChange = { searchQuery = it })
+            if (searchQuery.isNotBlank()) {
+                SettingsSearchResults(searchQuery, searchHits) { hit ->
+                    showAdvanced = hit.entry.tab == SettingsTab.ADVANCED
+                    searchQuery = ""
+                    searchFocusManager.clearFocus()
+                    searchFocus.show(hit.title, searchResources.getString(hit.entry.card))
                 }
-                SnackbarHost(profileSnackbar)
-            }
-        }
+            } else {
+                PremiumCard(modifier = Modifier.fillMaxWidth(), accentColor = CatGreen) {
+                    Column(modifier = Modifier.padding(18.dp)) {
+                        val protectionTitle = stringResource(R.string.settings_protection_level)
+                        Box(modifier = Modifier.fillMaxWidth().settingsSearchCard(protectionTitle)) {
+                            SectionHeader(protectionTitle, CatGreen)
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            text =
+                                displayedProfile?.let { stringResource(it.labelRes) }
+                                    ?: stringResource(R.string.settings_custom_profile),
+                            style = MaterialTheme.typography.titleLarge,
+                            color = CatGreen,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            text =
+                                displayedProfile?.let { stringResource(it.descriptionRes) }
+                                    ?: stringResource(R.string.profile_custom_description),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = CatSubtext,
+                        )
+                        TextButton(onClick = ::restoreRecommended, enabled = !profileApplying) {
+                            Icon(Icons.Default.Restore, contentDescription = null)
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.settings_restore_recommended))
+                        }
+                        SnackbarHost(profileSnackbar)
+                    }
+                }
 
-        // Tabs, not filter chips: FilterChip announces itself as a checkbox, and
-        // this is a choice between two views of the same page.
-        Row(modifier = Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SettingsViewTab(stringResource(R.string.settings_basic), selected = !showAdvanced, tag = SETTINGS_BASIC_TAB_TAG) {
-                showAdvanced = false
-            }
-            SettingsViewTab(stringResource(R.string.settings_advanced), selected = showAdvanced, tag = SETTINGS_ADVANCED_TAB_TAG) {
-                showAdvanced = true
-            }
-        }
+                // Tabs, not filter chips: FilterChip announces itself as a checkbox, and
+                // this is a choice between two views of the same page.
+                Row(modifier = Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SettingsViewTab(stringResource(R.string.settings_basic), selected = !showAdvanced, tag = SETTINGS_BASIC_TAB_TAG) {
+                        showAdvanced = false
+                    }
+                    SettingsViewTab(stringResource(R.string.settings_advanced), selected = showAdvanced, tag = SETTINGS_ADVANCED_TAB_TAG) {
+                        showAdvanced = true
+                    }
+                }
 
-        // Home's Review permissions opens Settings, which starts on Basic. While
-        // anything required is missing, the access controls show there too
-        // instead of hiding behind Advanced.
-        if (showAdvanced || setupReadyCount < setupTotal) {
-            PermissionsAccessCard(
-                setupReadyCount = setupReadyCount,
-                setupTotal = setupTotal,
-                corePermissionsGranted = corePermissionsGranted,
-                screenerReadyForCurrentMode = screenerReadyForCurrentMode,
-                blockCalls = blockCalls,
-                overlayGranted = overlayGranted,
-                notificationsGranted = notificationsGranted,
-                onRunSetupAgain = viewModel::restartOnboarding,
-                // Only what the enabled protection still lacks: a refused
-                // permission it doesn't need mustn't send the user to App info.
-                onGrantCore = { corePermissionRequest(missingCorePermissions) },
-                onEnableScreening = ::requestScreening,
-                onEnableNotifications = ::requestNotifications,
-            )
-        }
+                // Home's Review permissions opens Settings, which starts on Basic. While
+                // anything required is missing, the access controls show there too
+                // instead of hiding behind Advanced.
+                if (showAdvanced || setupReadyCount < setupTotal) {
+                    PermissionsAccessCard(
+                        setupReadyCount = setupReadyCount,
+                        setupTotal = setupTotal,
+                        corePermissionsGranted = corePermissionsGranted,
+                        screenerReadyForCurrentMode = screenerReadyForCurrentMode,
+                        blockCalls = blockCalls,
+                        overlayGranted = overlayGranted,
+                        notificationsGranted = notificationsGranted,
+                        onRunSetupAgain = viewModel::restartOnboarding,
+                        // Only what the enabled protection still lacks: a refused
+                        // permission it doesn't need mustn't send the user to App info.
+                        onGrantCore = { corePermissionRequest(missingCorePermissions) },
+                        onEnableScreening = ::requestScreening,
+                        onEnableNotifications = ::requestNotifications,
+                    )
+                }
 
-        if (!showAdvanced) {
-            BlockingSettings(viewModel)
-            SafetySettings(
-                viewModel = viewModel,
-                contactsPermissionGranted = contactsPermissionGranted,
-                onContactsPermissionResult = { contactsPermissionGranted = it },
-                allowContacts = allowContacts,
-                overlayGranted = overlayGranted,
-                redirectionRoleHeld = redirectionRoleHeld,
-                redirectionRoleAvailable = redirectionRoleAvailable,
-                onRequestRedirectionRole = {
-                    roleManager?.let { redirectionRequest(it.createRequestRoleIntent(RoleManager.ROLE_CALL_REDIRECTION)) }
-                },
-            )
-            CaregiverSettings(
-                viewModel = viewModel,
-                contactsPermissionGranted = contactsPermissionGranted,
-                allowContacts = allowContacts,
-                notificationsGranted = notificationsGranted,
-                onEnableNotifications = ::requestNotifications,
-            )
-            NotificationSettings(
-                viewModel = viewModel,
-                notificationsGranted = notificationsGranted,
-                onEnableNotifications = ::requestNotifications,
-            )
-            SeniorCareSettings(
-                viewModel = viewModel,
-                notificationAccessGranted = notificationAccessGranted,
-                notificationsGranted = notificationsGranted,
-                onEnableNotifications = ::requestNotifications,
-            )
-            AppearanceSettings(viewModel)
-        }
+                if (!showAdvanced) {
+                    BlockingSettings(viewModel)
+                    SafetySettings(
+                        viewModel = viewModel,
+                        contactsPermissionGranted = contactsPermissionGranted,
+                        onContactsPermissionResult = { contactsPermissionGranted = it },
+                        allowContacts = allowContacts,
+                        overlayGranted = overlayGranted,
+                        redirectionRoleHeld = redirectionRoleHeld,
+                        redirectionRoleAvailable = redirectionRoleAvailable,
+                        onRequestRedirectionRole = {
+                            roleManager?.let { redirectionRequest(it.createRequestRoleIntent(RoleManager.ROLE_CALL_REDIRECTION)) }
+                        },
+                    )
+                    CaregiverSettings(
+                        viewModel = viewModel,
+                        contactsPermissionGranted = contactsPermissionGranted,
+                        allowContacts = allowContacts,
+                        notificationsGranted = notificationsGranted,
+                        onEnableNotifications = ::requestNotifications,
+                    )
+                    NotificationSettings(
+                        viewModel = viewModel,
+                        notificationsGranted = notificationsGranted,
+                        onEnableNotifications = ::requestNotifications,
+                    )
+                    SeniorCareSettings(
+                        viewModel = viewModel,
+                        notificationAccessGranted = notificationAccessGranted,
+                        notificationsGranted = notificationsGranted,
+                        onEnableNotifications = ::requestNotifications,
+                    )
+                    AppearanceSettings(viewModel)
+                }
 
-        if (showAdvanced) {
-            BlockedCallSettings(viewModel)
-            QuietHoursSettings(
-                enabled = timeBlock,
-                startHour = timeStart,
-                endHour = timeEnd,
-                onEnabledChange = { viewModel.setTimeBlock(it) },
-                onStartChange = { viewModel.setTimeBlockStart(it) },
-                onEndChange = { viewModel.setTimeBlockEnd(it) },
-            )
-            RegulatoryPrefixSettings(
-                enabled = enabledRegulatoryPrefixes,
-                onToggle = viewModel::setRegulatoryPrefix,
-            )
-            DetectionSettings(viewModel)
-            MeetingModeSection(viewModel, notificationAccessGranted = notificationAccessGranted)
-            PowerModeSettings(viewModel)
-            LogSettings(viewModel)
-            BackupRestoreSettings(
-                viewModel = viewModel,
-                backupSections = backupSections,
-                onBackupSectionsChange = { backupSections = it },
-                restoreSections = restoreSections,
-                onRestoreSectionsChange = { restoreSections = it },
-                backupProtection = backupProtection,
-                onBackupProtectionChange = { backupProtection = it },
-                restorePassphrase = restorePassphrase,
-                onRestorePassphraseChange = { restorePassphrase = it },
-            )
-            ExternalBlocklistSection(
-                viewModel = viewModel,
-                url = externalBlocklistUrl,
-                label = externalBlocklistLabel,
-                onUrlChange = { externalBlocklistUrl = it },
-                onLabelChange = { externalBlocklistLabel = it },
-                kind = externalListKind,
-                onKindChange = { externalListKind = it },
-            )
-            FeedMirrorSection(
-                viewModel = viewModel,
-                input = feedMirrorInput,
-                onInputChange = { feedMirrorInput = it },
-            )
+                if (showAdvanced) {
+                    BlockedCallSettings(viewModel)
+                    QuietHoursSettings(
+                        enabled = timeBlock,
+                        startHour = timeStart,
+                        endHour = timeEnd,
+                        onEnabledChange = { viewModel.setTimeBlock(it) },
+                        onStartChange = { viewModel.setTimeBlockStart(it) },
+                        onEndChange = { viewModel.setTimeBlockEnd(it) },
+                    )
+                    RegulatoryPrefixSettings(
+                        enabled = enabledRegulatoryPrefixes,
+                        onToggle = viewModel::setRegulatoryPrefix,
+                    )
+                    DetectionSettings(viewModel)
+                    MeetingModeSection(viewModel, notificationAccessGranted = notificationAccessGranted)
+                    PowerModeSettings(viewModel)
+                    LogSettings(viewModel)
+                    BackupRestoreSettings(
+                        viewModel = viewModel,
+                        backupSections = backupSections,
+                        onBackupSectionsChange = { backupSections = it },
+                        restoreSections = restoreSections,
+                        onRestoreSectionsChange = { restoreSections = it },
+                        backupProtection = backupProtection,
+                        onBackupProtectionChange = { backupProtection = it },
+                        restorePassphrase = restorePassphrase,
+                        onRestorePassphraseChange = { restorePassphrase = it },
+                    )
+                    ExternalBlocklistSection(
+                        viewModel = viewModel,
+                        url = externalBlocklistUrl,
+                        label = externalBlocklistLabel,
+                        onUrlChange = { externalBlocklistUrl = it },
+                        onLabelChange = { externalBlocklistLabel = it },
+                        kind = externalListKind,
+                        onKindChange = { externalListKind = it },
+                    )
+                    FeedMirrorSection(
+                        viewModel = viewModel,
+                        input = feedMirrorInput,
+                        onInputChange = { feedMirrorInput = it },
+                    )
 
-            // About
-            PremiumCard {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text("${stringResource(R.string.app_name)} v${BuildConfig.VERSION_NAME}", color = CatSubtext, style = MaterialTheme.typography.bodySmall)
-                    Text(stringResource(R.string.settings_about_desc), style = MaterialTheme.typography.labelSmall, color = CatSubtext)
+                    // About
+                    PremiumCard {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Text("${stringResource(R.string.app_name)} v${BuildConfig.VERSION_NAME}", color = CatSubtext, style = MaterialTheme.typography.bodySmall)
+                            Text(stringResource(R.string.settings_about_desc), style = MaterialTheme.typography.labelSmall, color = CatSubtext)
+                        }
+                    }
                 }
             }
         }

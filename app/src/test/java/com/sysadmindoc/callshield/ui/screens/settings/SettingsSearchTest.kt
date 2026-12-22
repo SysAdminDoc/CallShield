@@ -1,0 +1,193 @@
+package com.sysadmindoc.callshield.ui.screens.settings
+
+import android.app.Application
+import android.content.Context
+import android.os.Looper
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.test.core.app.ApplicationProvider
+import com.sysadmindoc.callshield.R
+import com.sysadmindoc.callshield.data.IsolatedRepositoryFixture
+import com.sysadmindoc.callshield.data.repository.SpamRepositoryAdapter
+import com.sysadmindoc.callshield.domain.usecase.ExportLogsUseCase
+import com.sysadmindoc.callshield.domain.usecase.ManageBlocklistUseCase
+import com.sysadmindoc.callshield.domain.usecase.SyncDatabaseUseCase
+import com.sysadmindoc.callshield.ui.MainViewModel
+import com.sysadmindoc.callshield.ui.theme.CallShieldTheme
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+
+/**
+ * #62: a search field at the top of Settings finds a setting by its title,
+ * description or related words on either tab, in any case and with or
+ * without accents, and a result opens the right tab at that row.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class, sdk = [34], qualifiers = "en-rUS-w411dp-h891dp")
+class SettingsSearchTest {
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    private var fixture: IsolatedRepositoryFixture? = null
+
+    @After
+    fun tearDown() {
+        fixture?.close()
+    }
+
+    @Test
+    fun `folding drops case and accents, Turkish dotted and dotless i included`() {
+        assertEquals("contrasena", SettingsSearch.fold("Contraseña"))
+        assertEquals("buzon de voz", SettingsSearch.fold("BUZÓN de Voz"))
+        assertEquals("sesli", SettingsSearch.fold("SESL" + Char(0x0130)))
+        assertEquals("kisi", SettingsSearch.fold("k" + Char(0x0131) + "si"))
+    }
+
+    @Test
+    fun `a search matches titles, descriptions, related words, cards and tabs`() {
+        assertEquals("KEY_SILENT_VOICEMAIL", ids("Silent VOICEMAIL").first())
+        assertTrue("description", "KEY_BLOCK_UNKNOWN" in ids("hidden caller"))
+        assertTrue("related words", "KEY_TIME_BLOCK" in ids("start"))
+        assertTrue("card", "KEY_AUTO_CLEANUP" in ids("log cleanup"))
+        assertTrue("every word must match", ids("voicemail zebra").isEmpty())
+        assertTrue(ids("   ").isEmpty())
+    }
+
+    @Test
+    fun `a result names its tab and card, and title matches come first`() {
+        val hits = SettingsSearch.search("quiet hours", context.resources)
+
+        assertEquals("KEY_TIME_BLOCK", hits.first().entry.id)
+        assertEquals("Advanced > Quiet hours", hits.first().path)
+        assertEquals("Block unknowns during quiet hours", hits.first().title)
+    }
+
+    @Test
+    @Config(qualifiers = "es-w411dp-h891dp")
+    fun `a translation is searched, without its accents or case`() {
+        assertTrue("KEY_SILENT_VOICEMAIL" in ids("BUZON silencioso"))
+    }
+
+    @Test
+    @Config(qualifiers = "tr-w411dp-h891dp")
+    fun `Turkish capitals find their lower case letters`() {
+        assertTrue("KEY_SILENT_VOICEMAIL" in ids("SESL" + Char(0x0130) + " MESAJ"))
+    }
+
+    @Test
+    fun `typing swaps the page for results, and clearing brings it back`() {
+        show()
+        composeRule.onNodeWithTag(SETTINGS_SEARCH_FIELD_TAG).performTextInput("voicemail")
+
+        composeRule.onNodeWithTag(SETTINGS_SEARCH_RESULT_TAG_PREFIX + "KEY_SILENT_VOICEMAIL").assertExists()
+        assertTrue(composeRule.onAllNodesWithText("Advanced > When a call is blocked").fetchSemanticsNodes().isNotEmpty())
+        assertEquals("the page is hidden", 0, tagged(SETTINGS_BASIC_TAB_TAG))
+
+        composeRule.onNodeWithTag(SETTINGS_SEARCH_CLEAR_TAG).performClick()
+
+        assertEquals(0, tagged(SETTINGS_SEARCH_RESULT_TAG_PREFIX + "KEY_SILENT_VOICEMAIL"))
+        assertEquals("the page is back", 1, tagged(SETTINGS_BASIC_TAB_TAG))
+        composeRule.onNodeWithTag(SETTINGS_BASIC_TAB_TAG).assertIsSelected()
+    }
+
+    @Test
+    fun `nothing found is one plain line`() {
+        show()
+        composeRule.onNodeWithTag(SETTINGS_SEARCH_FIELD_TAG).performTextInput("zebra")
+
+        composeRule.onNodeWithText("No setting matches “zebra”.").assertExists()
+    }
+
+    @Test
+    fun `a result opens its tab, scrolls to its row and lights it up for a moment`() {
+        show()
+        composeRule.onNodeWithTag(SETTINGS_SEARCH_FIELD_TAG).performTextInput("auto-cleanup")
+        composeRule.waitForIdle()
+        composeRule.mainClock.autoAdvance = false
+
+        composeRule.onNodeWithTag(SETTINGS_SEARCH_RESULT_TAG_PREFIX + "KEY_AUTO_CLEANUP").performClick()
+        var lit = false
+        repeat(STEPS) {
+            composeRule.mainClock.advanceTimeBy(STEP_MS)
+            if (highlighted() > 0 && !lit) {
+                lit = true
+                composeRule.onNode(SemanticsMatcher.expectValue(SettingsSearchHighlighted, true)).assertIsDisplayed()
+                composeRule.onNode(SemanticsMatcher.expectValue(SettingsSearchHighlighted, true) and hasText(context.getString(R.string.settings_auto_cleanup))).assertExists()
+            }
+        }
+        assertTrue("the row never lit up", lit)
+        composeRule.onNodeWithTag(SETTINGS_ADVANCED_TAB_TAG).assertIsSelected()
+        assertEquals("the search was cleared", 0, tagged(SETTINGS_SEARCH_RESULT_TAG_PREFIX + "KEY_AUTO_CLEANUP"))
+
+        composeRule.mainClock.advanceTimeBy(SETTINGS_SEARCH_TARGET_MS + STEP_MS)
+        assertEquals("the light goes out", 0, highlighted())
+        composeRule.mainClock.autoAdvance = true
+    }
+
+    @Test
+    fun `a result for a field without its own row lands on its card's heading`() {
+        show()
+        composeRule.onNodeWithTag(SETTINGS_SEARCH_FIELD_TAG).performTextInput("feed mirror")
+        composeRule.waitForIdle()
+        composeRule.mainClock.autoAdvance = false
+
+        composeRule.onNodeWithTag(SETTINGS_SEARCH_RESULT_TAG_PREFIX + "KEY_FEED_MIRROR_URL").performClick()
+        var lit = false
+        repeat(STEPS) {
+            composeRule.mainClock.advanceTimeBy(STEP_MS)
+            if (highlighted() > 0 && !lit) {
+                lit = true
+                composeRule.onNode(SemanticsMatcher.expectValue(SettingsSearchHighlighted, true)).assertIsDisplayed()
+            }
+        }
+        assertTrue("the card heading never lit up", lit)
+        composeRule.mainClock.autoAdvance = true
+    }
+
+    private fun ids(query: String): List<String> = SettingsSearch.search(query, context.resources).map { it.entry.id }
+
+    private fun tagged(tag: String): Int = composeRule.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().size
+
+    private fun highlighted(): Int =
+        composeRule
+            .onAllNodes(SemanticsMatcher.expectValue(SettingsSearchHighlighted, true), useUnmergedTree = true)
+            .fetchSemanticsNodes()
+            .size
+
+    private fun show() {
+        val isolated = IsolatedRepositoryFixture(context).also { fixture = it }
+        val adapter = SpamRepositoryAdapter(isolated.repository)
+        val viewModel =
+            MainViewModel(
+                appContext = context,
+                repo = isolated.repository,
+                syncDatabase = SyncDatabaseUseCase(adapter),
+                manageBlocklist = ManageBlocklistUseCase(adapter),
+                exportLogs = ExportLogsUseCase(context),
+            )
+        shadowOf(Looper.getMainLooper()).idle()
+        composeRule.setContent { CallShieldTheme { SettingsScreen(viewModel) } }
+    }
+
+    private companion object {
+        const val STEPS = 40
+        const val STEP_MS = 100L
+    }
+}

@@ -2483,4 +2483,8 @@
     <string name="call_log_access_step_pixel">Pixel: Ayarlar &gt; Güvenlik ve gizlilik &gt; Gizlilik kontrolleri (eski sürümlerde Gizlilik) &gt; İzin yöneticisi.</string>
     <string name="call_log_access_step_samsung">Samsung: Ayarlar &gt; Güvenlik ve gizlilik &gt; İzin yöneticisi (bazı sürümlerde Gizlilik altında).</string>
     <string name="call_log_access_open">Ayarları aç</string>
+    <string name="settings_search_hint">Ayarlarda ara</string>
+    <string name="settings_search_clear">Aramayı temizle</string>
+    <string name="settings_search_none">“%1$s” ile eşleşen ayar yok.</string>
+    <string name="settings_search_path">%1$s &gt; %2$s</string>
 </resources>
