@@ -6,11 +6,17 @@ import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
+import android.telephony.SubscriptionManager
 import android.telephony.TelephonyManager
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -22,12 +28,15 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadow.api.Shadow
+import org.robolectric.shadows.ShadowSubscriptionManager.SubscriptionInfoBuilder
 
 /**
  * #68: "Tell me when a call is on 2G" reads the voice network type once a
  * call is connected, never while it rings (call screening hasn't answered
  * yet), and only with the switch on. A 2G call gets a quiet notice.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [34], qualifiers = "en-rUS")
 class TwoGCallNoticeTest {
@@ -35,7 +44,7 @@ class TwoGCallNoticeTest {
     private val reads = mutableListOf<String>()
     private val posted = mutableListOf<String>()
     private var switchedOn = true
-    private var networkType: Int? = TelephonyManager.NETWORK_TYPE_EDGE
+    private var networkTypes = listOf(TelephonyManager.NETWORK_TYPE_EDGE)
 
     @Before
     fun setUp() {
@@ -45,9 +54,9 @@ class TwoGCallNoticeTest {
             reads += "switch"
             switchedOn
         }
-        TwoGCallNotice.readNetworkType = {
+        TwoGCallNotice.readNetworkTypes = {
             reads += "network"
-            networkType
+            networkTypes
         }
         TwoGCallNotice.post = {
             posted += "2G"
@@ -104,39 +113,84 @@ class TwoGCallNoticeTest {
     }
 
     @Test
-    fun `a call on LTE, or with no phone access, gets no notice`() {
-        networkType = TelephonyManager.NETWORK_TYPE_LTE
-        assertFalse(runBlocking { TwoGCallNotice.checkCall(context) })
+    fun `a call on LTE, or with no phone access, gets no notice`() =
+        runTest {
+            networkTypes = listOf(TelephonyManager.NETWORK_TYPE_LTE)
+            assertFalse(TwoGCallNotice.checkCall(context))
 
-        networkType = null
-        assertFalse(runBlocking { TwoGCallNotice.checkCall(context) })
+            networkTypes = emptyList()
+            assertFalse(TwoGCallNotice.checkCall(context))
 
-        assertEquals(emptyList<String>(), posted)
-    }
+            assertEquals(emptyList<String>(), posted)
+        }
+
+    /** Without VoLTE the phone is still on LTE while it dials, and drops to 2G as the call connects. */
+    @Test
+    fun `a call that drops to 2G a few seconds in still gets its notice, once`() =
+        runTest {
+            networkTypes = listOf(TelephonyManager.NETWORK_TYPE_LTE)
+            var looked = 0
+            val check = async { TwoGCallNotice.checkCall(context) { looked++ } }
+            runCurrent()
+            assertEquals("the receiver is let go after the first look", 1, looked)
+            assertEquals(emptyList<String>(), posted)
+
+            networkTypes = listOf(TelephonyManager.NETWORK_TYPE_EDGE)
+            advanceTimeBy(TwoGCallNotice.LATER_LOOKS_MS.first() + 1)
+
+            assertEquals(listOf("2G"), posted)
+            assertTrue(check.await())
+            assertEquals(listOf("2G"), posted)
+        }
 
     @Test
-    fun `without the phone permission the type isn't read at all`() {
-        TwoGCallNotice.reset()
-        TwoGCallNotice.readEnabled = { true }
-        TwoGCallNotice.post = {
-            posted += "2G"
-            true
+    fun `without the phone permission the type isn't read at all`() =
+        runTest {
+            readTheRealNetwork()
+            val phone = shadowOf(context.getSystemService(TelephonyManager::class.java))
+            phone.setVoiceNetworkType(TelephonyManager.NETWORK_TYPE_GSM)
+            phone.setCallState(TelephonyManager.CALL_STATE_OFFHOOK)
+
+            assertFalse(TwoGCallNotice.checkCall(context))
+
+            shadowOf(context as Application).grantPermissions(Manifest.permission.READ_PHONE_STATE)
+            assertTrue(TwoGCallNotice.checkCall(context))
+            assertEquals(listOf("2G"), posted)
         }
-        shadowOf(context.getSystemService(TelephonyManager::class.java)).setVoiceNetworkType(TelephonyManager.NETWORK_TYPE_GSM)
 
-        assertFalse(runBlocking { TwoGCallNotice.checkCall(context) })
+    @Test
+    fun `with two SIMs the one the call is on is read, not the default one`() =
+        runTest {
+            readTheRealNetwork()
+            shadowOf(context as Application).grantPermissions(Manifest.permission.READ_PHONE_STATE)
+            val idle = sim(TelephonyManager.NETWORK_TYPE_GSM, TelephonyManager.CALL_STATE_IDLE)
+            val inCall = sim(TelephonyManager.NETWORK_TYPE_LTE, TelephonyManager.CALL_STATE_OFFHOOK)
+            val phone = shadowOf(context.getSystemService(TelephonyManager::class.java))
+            phone.setTelephonyManagerForSubscriptionId(1, idle)
+            phone.setTelephonyManagerForSubscriptionId(2, inCall)
+            val sims =
+                (1..2).map {
+                    SubscriptionInfoBuilder
+                        .newBuilder()
+                        .setId(it)
+                        .setSimSlotIndex(it - 1)
+                        .buildSubscriptionInfo()
+                }
+            shadowOf(context.getSystemService(SubscriptionManager::class.java)).setActiveSubscriptionInfos(*sims.toTypedArray())
 
-        shadowOf(context as Application).grantPermissions(Manifest.permission.READ_PHONE_STATE)
-        assertTrue(runBlocking { TwoGCallNotice.checkCall(context) })
-        assertEquals(listOf("2G"), posted)
-    }
+            assertFalse("the idle SIM is on 2G, the call isn't", TwoGCallNotice.checkCall(context))
+
+            shadowOf(inCall).setVoiceNetworkType(TelephonyManager.NETWORK_TYPE_GSM)
+            shadowOf(idle).setVoiceNetworkType(TelephonyManager.NETWORK_TYPE_LTE)
+            assertTrue(TwoGCallNotice.checkCall(context))
+        }
 
     @Test
     fun `the notice is quiet, on its own channel, and says the call is on 2G`() {
         TwoGCallNotice.post = NotificationHelper::showTwoGCall
         shadowOf(context as Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         NotificationHelper.createChannels(context)
-        networkType = TelephonyManager.NETWORK_TYPE_GSM
+        networkTypes = listOf(TelephonyManager.NETWORK_TYPE_GSM)
 
         assertTrue(runBlocking { TwoGCallNotice.checkCall(context) })
 
@@ -149,6 +203,26 @@ class TwoGCallNoticeTest {
         assertEquals(NotificationHelper.CHANNEL_TWO_G_CALL, notification.channelId)
         assertEquals("This call is on 2G", notification.extras.getString(Notification.EXTRA_TITLE))
         assertTrue(notification.flags and Notification.FLAG_ONLY_ALERT_ONCE != 0)
+    }
+
+    /** The seam put back, so the phone's own state decides; only the notice stays a stand-in. */
+    private fun readTheRealNetwork() {
+        TwoGCallNotice.reset()
+        TwoGCallNotice.readEnabled = { true }
+        TwoGCallNotice.post = {
+            posted += "2G"
+            true
+        }
+    }
+
+    private fun sim(
+        networkType: Int,
+        callState: Int,
+    ): TelephonyManager {
+        val line: TelephonyManager = Shadow.newInstanceOf(TelephonyManager::class.java)
+        shadowOf(line).setVoiceNetworkType(networkType)
+        shadowOf(line).setCallState(callState)
+        return line
     }
 
     private fun phoneState(state: String) {
