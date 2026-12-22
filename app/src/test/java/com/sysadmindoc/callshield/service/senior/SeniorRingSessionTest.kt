@@ -501,4 +501,39 @@ class SeniorRingSessionTest {
         assertTrue(clip.released)
         assertFalse(session.playsClip)
     }
+
+    /** #53: the screen pulse follows the flash, and ends with the ring: answered, hung up or stopped. */
+    @Test
+    fun `the screen pulse starts with the ringtone and stops when the ring session ends`() {
+        val screen = FakeLight()
+        val session = SeniorRingSession(all.copy(pulseScreen = true), scheduler, { now }, audio, memory, speaker, light, haptics, screen)
+        audio.dnd = true
+        session.start()
+
+        scheduler.advance(2_000)
+        assertFalse("do not disturb is holding the call back", screen.on)
+        audio.playing = true
+        scheduler.advance(500)
+        assertTrue(screen.on)
+        audio.playing = false
+        scheduler.advance(500)
+        assertTrue("a silence leaves it on, as it leaves the flash", screen.on)
+
+        session.end()
+        assertFalse(screen.on)
+        assertEquals(1, screen.starts)
+    }
+
+    @Test
+    fun `the screen pulse stays off when its switch is off`() {
+        val screen = FakeLight()
+        val session = SeniorRingSession(all, scheduler, { now }, audio, memory, speaker, light, haptics, screen)
+        session.start()
+        audio.playing = true
+
+        scheduler.advance(5_000)
+        session.end()
+
+        assertEquals(0, screen.starts)
+    }
 }

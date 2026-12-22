@@ -278,6 +278,9 @@ class SpamRepository(
         val KEY_SENIOR_SPEAK_CALLER = booleanPreferencesKey("senior_speak_caller")
         val KEY_SENIOR_STRONG_VIBRATION = booleanPreferencesKey("senior_strong_vibration")
 
+        /** Senior care: a pulsing frame around the screen while a call rings (#53). */
+        val KEY_SENIOR_PULSE_SCREEN = booleanPreferencesKey("senior_pulse_screen")
+
         /** Senior care: an answered call from someone known moves from the earpiece to the speaker. */
         val KEY_SENIOR_SPEAKER_ON_ANSWER = booleanPreferencesKey("senior_speaker_on_answer")
 

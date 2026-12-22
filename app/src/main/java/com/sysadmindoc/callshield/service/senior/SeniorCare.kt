@@ -309,6 +309,7 @@ internal object SeniorCare {
                 speaker = if (settings.announceCaller) TtsSpeaker(app) else null,
                 torch = if (settings.flash) TorchBlinker.forCall(app) else null,
                 haptics = if (settings.vibrateStrongly) StrongVibration(app) else null,
+                screen = if (settings.screenPulse) ScreenPulse(app) else null,
             )
         session = started
         sessionKey = key

@@ -97,6 +97,7 @@ class SettingsRenderCoverageTest {
             "KEY_SENIOR_REMINDER_MINUTES" to Control(Tab.BASIC, R.string.settings_senior_reminder_every),
             "KEY_SENIOR_SPOKEN_REMINDER" to Control(Tab.BASIC, R.string.settings_senior_spoken_reminder),
             "KEY_SENIOR_FLASH" to Control(Tab.BASIC, R.string.settings_senior_flash),
+            "KEY_SENIOR_PULSE_SCREEN" to Control(Tab.BASIC, R.string.settings_senior_pulse_screen),
             "KEY_SENIOR_SPEAK_CALLER" to Control(Tab.BASIC, R.string.settings_senior_speak_caller),
             "KEY_SENIOR_STRONG_VIBRATION" to Control(Tab.BASIC, R.string.settings_senior_strong_vibration),
             "KEY_SENIOR_HIDE_BLOCK_BUTTONS" to Control(Tab.BASIC, R.string.settings_senior_hide_block_buttons),
@@ -276,7 +277,14 @@ class SettingsRenderCoverageTest {
         assertEquals("indexed keys Settings doesn't show", emptySet<String>(), tabs.keys - rendered.keys)
         val wrongTab = rendered.filter { (key, control) -> key in tabs && tabs[key] != control.tab.name }.keys
         assertEquals("indexed on the other tab", emptySet<String>(), wrongTab)
-        assertEquals("entry ids used twice", SettingsSearchIndex.entries.size, SettingsSearchIndex.entries.map { it.id }.toSet().size)
+        assertEquals(
+            "entry ids used twice",
+            SettingsSearchIndex.entries.size,
+            SettingsSearchIndex.entries
+                .map { it.id }
+                .toSet()
+                .size,
+        )
     }
 
     @Test

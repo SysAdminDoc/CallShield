@@ -749,6 +749,10 @@
     <string name="settings_senior_call_volume_level">Lowest call volume</string>
     <string name="settings_senior_flash">Flash the light</string>
     <string name="settings_senior_flash_desc">Blinks the camera light while the phone rings and with each reminder. If another app is using the light, it\'s left alone.</string>
+    <string name="settings_senior_pulse_screen">Pulse the screen too</string>
+    <string name="settings_senior_pulse_screen_desc">A thin bright frame fades in and out around the edge of the screen, once a second, while the phone rings. The call screen\'s buttons still work through it. It stops when the call is answered or ends.</string>
+    <string name="settings_senior_overlay_access">Display over other apps</string>
+    <string name="settings_senior_pulse_overlay_note">The frame is drawn over the call screen, so it needs this.</string>
     <string name="settings_senior_flash_safety">Leave it off around anyone who\'s sensitive to flashing light.</string>
     <string name="settings_senior_flash_notifications">Android flash notifications</string>
     <string name="settings_senior_flash_notifications_where">Android\'s own setting, not CallShield\'s. It flashes the screen or light for every notification. Flash the light above works on its own and needs no accessibility service.</string>

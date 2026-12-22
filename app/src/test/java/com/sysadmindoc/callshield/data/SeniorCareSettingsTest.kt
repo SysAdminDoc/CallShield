@@ -32,6 +32,7 @@ class SeniorCareSettingsTest {
         assertTrue(settings.announceCaller)
         assertTrue(settings.vibrateStrongly)
         assertFalse(settings.flash)
+        assertFalse(settings.screenPulse)
         assertFalse(settings.turnOnSpeaker)
         assertFalse(settings.keepCallVolume)
     }
@@ -118,13 +119,26 @@ class SeniorCareSettingsTest {
                 speakerOnAnswer = true,
                 callVolumeFloor = true,
                 callVolumePercent = 90,
+                pulseScreen = true,
             )
         val prefs = mutablePreferencesOf()
 
         settings.writeTo(prefs)
 
         assertEquals(settings, SeniorCareSettings.from(prefs))
-        assertEquals(15, prefs.asMap().size)
+        assertEquals(16, prefs.asMap().size)
+    }
+
+    /** #53: the screen pulse is an aid that acts on the ring, and only while the master is on. */
+    @Test
+    fun `the screen pulse acts on the ring only while the master is on`() {
+        assertTrue(SeniorCareSettings(enabled = true, pulseScreen = true).screenPulse)
+        assertTrue(SeniorCareSettings(enabled = true, pulseScreen = true).actsOnRing)
+        assertFalse(SeniorCareSettings(enabled = false, pulseScreen = true).screenPulse)
+        assertEquals(
+            SeniorCareSettings(enabled = true, pulseScreen = true),
+            BackupRestore.BackupSeniorCare.of(SeniorCareSettings(enabled = true, pulseScreen = true)).toSettings(),
+        )
     }
 
     @Test

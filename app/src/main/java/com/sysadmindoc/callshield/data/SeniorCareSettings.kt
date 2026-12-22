@@ -23,6 +23,8 @@ data class SeniorCareSettings(
     val flashAlerts: Boolean = false,
     val speakCaller: Boolean = false,
     val strongVibration: Boolean = false,
+    // A pulsing frame around the screen while it rings (#53); needs "Display over other apps".
+    val pulseScreen: Boolean = false,
     // Not an aid that acts on a ring: it keeps quick Block actions out of reach,
     // so a tap meant for something else can't block a caller the person needs.
     val hideBlockButtons: Boolean = false,
@@ -38,6 +40,7 @@ data class SeniorCareSettings(
     val remindMissedCalls: Boolean get() = enabled && missedCallReminders
     val speakReminder: Boolean get() = remindMissedCalls && spokenReminder
     val flash: Boolean get() = enabled && flashAlerts
+    val screenPulse: Boolean get() = enabled && pulseScreen
     val announceCaller: Boolean get() = enabled && speakCaller
     val vibrateStrongly: Boolean get() = enabled && strongVibration
     val hidesBlockButtons: Boolean get() = enabled && hideBlockButtons
@@ -45,7 +48,7 @@ data class SeniorCareSettings(
     val keepCallVolume: Boolean get() = enabled && callVolumeFloor
 
     /** Whether any aid does something while a call rings. */
-    val actsOnRing: Boolean get() = keepRingerAudible || ringLouder || flash || announceCaller || vibrateStrongly
+    val actsOnRing: Boolean get() = keepRingerAudible || ringLouder || flash || announceCaller || vibrateStrongly || screenPulse
 
     fun sanitized(): SeniorCareSettings =
         copy(
@@ -68,6 +71,7 @@ data class SeniorCareSettings(
         preferences[SpamRepository.KEY_SENIOR_FLASH] = clean.flashAlerts
         preferences[SpamRepository.KEY_SENIOR_SPEAK_CALLER] = clean.speakCaller
         preferences[SpamRepository.KEY_SENIOR_STRONG_VIBRATION] = clean.strongVibration
+        preferences[SpamRepository.KEY_SENIOR_PULSE_SCREEN] = clean.pulseScreen
         preferences[SpamRepository.KEY_SENIOR_HIDE_BLOCK_BUTTONS] = clean.hideBlockButtons
         preferences[SpamRepository.KEY_SENIOR_SPEAKER_ON_ANSWER] = clean.speakerOnAnswer
         preferences[SpamRepository.KEY_SENIOR_CALL_VOLUME_FLOOR] = clean.callVolumeFloor
@@ -97,12 +101,13 @@ data class SeniorCareSettings(
                 SpamRepository.KEY_SENIOR_FLASH,
                 SpamRepository.KEY_SENIOR_SPEAK_CALLER,
                 SpamRepository.KEY_SENIOR_STRONG_VIBRATION,
+                SpamRepository.KEY_SENIOR_PULSE_SCREEN,
             )
 
         /**
-         * The set the master switch turns on. The flash stays a choice: a
-         * strobing light bothers other people in the room, and a phone lying
-         * face down can't show it anyway.
+         * The set the master switch turns on. The flash and the screen pulse
+         * stay a choice: a strobing light bothers other people in the room, and
+         * a phone lying face down can't show the flash anyway.
          */
         private val RECOMMENDED =
             setOf(
@@ -128,6 +133,7 @@ data class SeniorCareSettings(
                 flashAlerts = preferences[SpamRepository.KEY_SENIOR_FLASH] ?: false,
                 speakCaller = preferences[SpamRepository.KEY_SENIOR_SPEAK_CALLER] ?: false,
                 strongVibration = preferences[SpamRepository.KEY_SENIOR_STRONG_VIBRATION] ?: false,
+                pulseScreen = preferences[SpamRepository.KEY_SENIOR_PULSE_SCREEN] ?: false,
                 hideBlockButtons = preferences[SpamRepository.KEY_SENIOR_HIDE_BLOCK_BUTTONS] ?: false,
                 speakerOnAnswer = preferences[SpamRepository.KEY_SENIOR_SPEAKER_ON_ANSWER] ?: false,
                 callVolumeFloor = preferences[SpamRepository.KEY_SENIOR_CALL_VOLUME_FLOOR] ?: false,

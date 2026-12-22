@@ -19,7 +19,7 @@ import kotlin.math.ceil
  * how this person notices a call at all. The same test keeps speech and the
  * louder ring inside Android's quiet modes: with the ringer on Silent or
  * Vibrate, or Do Not Disturb holding the call back, no ringtone plays, so
- * nothing gets spoken or raised.
+ * nothing gets spoken or raised. The screen pulse (#53) follows the flash.
  *
  * A trusted person's own ring sound (#60) takes the spoken name's place: it
  * plays in the same slot, on the same stream, under the same rules. A sound
@@ -35,6 +35,7 @@ internal class SeniorRingSession(
     private val speaker: Speaker? = null,
     private val torch: Light? = null,
     private val haptics: Haptics? = null,
+    private val screen: Light? = null,
 ) {
     internal interface Scheduler {
         fun postDelayed(
@@ -114,6 +115,7 @@ internal class SeniorRingSession(
     private var speechStartedAt = 0L
     private var nextSpeechAt = 0L
     private var lit = false
+    private var pulsing = false
     private var clip: ClipPlayer? = null
     private var vibrating = false
     private var escalatedFrom: Int? = null
@@ -171,6 +173,8 @@ internal class SeniorRingSession(
         speaking = false
         if (lit) torch?.stop()
         lit = false
+        if (pulsing) screen?.stop()
+        pulsing = false
         if (vibrating) haptics?.stop()
         vibrating = false
         restore(audio, memory)
@@ -199,6 +203,10 @@ internal class SeniorRingSession(
         if (torch != null && settings.flash && !lit && (playing || !audio.doNotDisturb())) {
             torch.start()
             lit = true
+        }
+        if (screen != null && settings.screenPulse && !pulsing && (playing || !audio.doNotDisturb())) {
+            screen.start()
+            pulsing = true
         }
         scheduler.postDelayed(TICK_MS) { tick() }
     }

@@ -303,6 +303,7 @@ object BackupRestore {
         val speakerOnAnswer: Boolean = false,
         val callVolumeFloor: Boolean = false,
         val callVolumePercent: Int = SeniorCareSettings.DEFAULT_CALL_VOLUME_PERCENT,
+        val pulseScreen: Boolean = false,
     ) {
         fun toSettings(): SeniorCareSettings =
             SeniorCareSettings(
@@ -321,6 +322,7 @@ object BackupRestore {
                 speakerOnAnswer = speakerOnAnswer,
                 callVolumeFloor = callVolumeFloor,
                 callVolumePercent = callVolumePercent,
+                pulseScreen = pulseScreen,
             ).sanitized()
 
         companion object {
@@ -342,6 +344,7 @@ object BackupRestore {
                         speakerOnAnswer = speakerOnAnswer,
                         callVolumeFloor = callVolumeFloor,
                         callVolumePercent = callVolumePercent,
+                        pulseScreen = pulseScreen,
                     )
                 }
         }

@@ -105,8 +105,26 @@ internal fun SeniorCareSettings(
             Icons.Default.FlashlightOn,
             aids.flashAlerts,
         ) { on -> update { it.copy(flashAlerts = on) } }
-        // #53: the blink is once a second (TorchBlinker), under the rate photosensitivity
-        // guidance warns about, but some people react to any flashing light.
+        SettingsToggle(
+            stringResource(R.string.settings_senior_pulse_screen),
+            stringResource(R.string.settings_senior_pulse_screen_desc),
+            Icons.Default.BorderOuter,
+            aids.pulseScreen,
+        ) { on -> update { it.copy(pulseScreen = on) } }
+        if (aids.pulseScreen && !access.overlay) {
+            SeniorAccessRow(
+                title = stringResource(R.string.settings_senior_overlay_access),
+                note = stringResource(R.string.settings_senior_pulse_overlay_note),
+                icon = Icons.Default.Layers,
+            ) {
+                context.startActivitySafely(
+                    Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}")),
+                )
+            }
+        }
+        // #53: the blink and the pulse are once a second (TorchBlinker, ScreenPulse), under
+        // the rate photosensitivity guidance warns about, but some people react to any
+        // flashing light. The line sits under both switches.
         Text(
             stringResource(R.string.settings_senior_flash_safety),
             style = MaterialTheme.typography.labelSmall,
@@ -369,6 +387,7 @@ private data class SeniorAccess(
     val exactAlarms: Boolean,
     val callerDetails: Boolean,
     val speaker: Boolean,
+    val overlay: Boolean,
 ) {
     companion object {
         val CALLER_PERMISSIONS = listOf(Manifest.permission.READ_CALL_LOG, Manifest.permission.READ_CONTACTS)
@@ -381,6 +400,7 @@ private data class SeniorAccess(
                         context.getSystemService(AlarmManager::class.java)?.canScheduleExactAlarms() == true,
                 callerDetails = CALLER_PERMISSIONS.all { CallShieldPermissions.isPermissionGranted(context, it) },
                 speaker = SpeakerAccess.granted(context),
+                overlay = Settings.canDrawOverlays(context),
             )
     }
 }
