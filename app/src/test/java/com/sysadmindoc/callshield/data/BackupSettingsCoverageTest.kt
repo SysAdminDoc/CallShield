@@ -108,6 +108,8 @@ class BackupSettingsCoverageTest {
             externalBlocklists = listOf(BackupRestore.BackupExternalBlocklist("https://lists.example/spam.txt", "Example")),
             callTimeLimit = BackupRestore.BackupCallTimeLimit(true, 30, "all_calls", "Ann", "+15551234567", strictUnknown = true, ringTimeout = true, ringTimeoutSeconds = 40),
             seniorCare = BackupRestore.BackupSeniorCare(),
+            messengerCallsOff = listOf("ru.oneme.app"),
+            messengerCallDefaults = listOf("+12125550101=com.whatsapp"),
         ).writeTo(preferences)
         return preferences.asMap().keys
     }
@@ -217,6 +219,8 @@ class BackupSettingsCoverageTest {
                         callVolumeFloor = true,
                         callVolumePercent = 90,
                     ),
+                messengerCallsOff = listOf("org.telegram.messenger", "ru.oneme.app"),
+                messengerCallDefaults = listOf("+12125550101=com.whatsapp", "+12125550102=ru.oneme.app"),
             )
         val written = mutablePreferencesOf().also { custom.sanitized().writeTo(it) }
         val restored = mutablePreferencesOf().also { written.toBackupSettings().sanitized().writeTo(it) }

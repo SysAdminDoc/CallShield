@@ -2457,4 +2457,12 @@
     <string name="settings_update_lists_once_desc">Fica online só para esta atualização do banco de dados de spam. O modo offline continua ativado depois.</string>
     <string name="settings_update_lists_once_running">Atualizando as listas…</string>
     <string name="settings_feed_mirror_offline_hidden">O modo offline está ativado, então agora não dá para verificar nem salvar um espelho. Um salvo antes ainda pode ser removido.</string>
+    <string name="messenger_call_unavailable">Não foi possível abrir %1$s.</string>
+    <string name="messenger_call_phone">Telefone</string>
+    <string name="messenger_call_default">Usar por padrão: %1$s</string>
+    <string name="cd_messenger_call_default">Escolha o app que liga primeiro para este número</string>
+    <string name="settings_messenger_calls">Botões de chamada por mensageiro</string>
+    <string name="settings_messenger_calls_sheet_desc">Adiciona um botão ao lado de Ligar na página de um número, em Recentes e depois de uma chamada, para ligar para o número por esse app. Só aparecem os apps instalados neste telefone.</string>
+    <string name="settings_messenger_calls_none_installed">WhatsApp, Telegram e MAX não estão instalados</string>
+    <string name="settings_messenger_calls_all_off">Todos desativados</string>
 </resources>

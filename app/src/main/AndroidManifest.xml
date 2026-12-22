@@ -78,6 +78,8 @@
         <package android:name="org.jitsi.meet" />
         <package android:name="org.telegram.messenger" />
         <package android:name="us.zoom.videomeetings" />
+        <!-- Messenger call buttons (MessengerCalls.packageNames); WhatsApp and Telegram are listed above -->
+        <package android:name="ru.oneme.app" />
     </queries>
 
     <application

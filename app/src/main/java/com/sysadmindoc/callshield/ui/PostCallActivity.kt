@@ -86,6 +86,11 @@ class PostCallActivity : AppCompatActivity() {
     // Null until senior care's setting is read: neither Mark spam & block nor
     // Show block buttons draws until then, so nobody sees the wrong one flash.
     private var hideBlock by mutableStateOf<Boolean?>(null)
+
+    // Installed messengers to call back in (#57), the number's chosen one first.
+    private var messengers by mutableStateOf<List<MessengerCallOption>>(emptyList())
+    private var preferredMessenger by mutableStateOf<String?>(null)
+    private var messengerNumber: String? = null
     private var contentInstalled = false
     private val languageFileResources = LanguageFileResourcesSlot()
 
@@ -135,6 +140,17 @@ class PostCallActivity : AppCompatActivity() {
 
             installContent()
 
+            try {
+                val off = repository.messengerCallsOff.first()
+                messengerNumber = repository.normalizeNumber(details.number)
+                preferredMessenger = repository.messengerCallDefaults.first()[messengerNumber]
+                messengers = withContext(Dispatchers.IO) { messengerCallOptions(packageManager, off) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Unable to read the messenger call buttons", e)
+            }
+
             callerName =
                 try {
                     withContext(Dispatchers.IO) { CallerDisplayName.resolve(applicationContext, repository, details.number) }
@@ -165,6 +181,9 @@ class PostCallActivity : AppCompatActivity() {
                     onAddContact = ::addContact,
                     onDismiss = ::finishAndRemoveTask,
                     hideBlock = hideBlock,
+                    messengers = messengers,
+                    preferredMessenger = preferredMessenger,
+                    onMessengerCall = ::messengerCall,
                 )
             }
         }
@@ -206,6 +225,11 @@ class PostCallActivity : AppCompatActivity() {
         if (startActivitySafely(PostCallIntents.callBack(details.number))) {
             finishAndRemoveTask()
         }
+    }
+
+    private fun messengerCall(option: MessengerCallOption) {
+        val number = messengerNumber ?: details.number
+        startMessengerCall(lifecycleScope, option.app, option.label, number, onStarted = ::finishAndRemoveTask)
     }
 
     private fun addContact() {
@@ -350,6 +374,9 @@ internal fun PostCallScreen(
     onAddContact: () -> Unit,
     onDismiss: () -> Unit,
     hideBlock: Boolean? = false,
+    messengers: List<MessengerCallOption> = emptyList(),
+    preferredMessenger: String? = null,
+    onMessengerCall: (MessengerCallOption) -> Unit = {},
 ) {
     Scaffold(containerColor = Black) { padding ->
         // Scaffold's content padding already carries the system-bar insets —
@@ -374,7 +401,16 @@ internal fun PostCallScreen(
                 PostCallHeader()
                 PostCallDetailsCard(details, callerName)
             }
-            PostCallActions(onMarkSpam, onCallBack, onAddContact, onDismiss, hideBlock)
+            PostCallActions(
+                onMarkSpam,
+                onCallBack,
+                onAddContact,
+                onDismiss,
+                hideBlock,
+                messengers.preferredFirst(preferredMessenger),
+                preferredMessenger,
+                onMessengerCall,
+            )
         }
     }
 }
@@ -453,8 +489,21 @@ private fun PostCallActions(
     onAddContact: () -> Unit,
     onDismiss: () -> Unit,
     hideBlock: Boolean?,
+    messengers: List<MessengerCallOption>,
+    preferredMessenger: String?,
+    onMessengerCall: (MessengerCallOption) -> Unit,
 ) {
     val blockButtons = rememberBlockButtons(hideBlock)
+    // A number set to call in a messenger gets that button ahead of Call back.
+    val first = messengers.firstOrNull()?.takeIf { it.app.packageName == preferredMessenger }
+    val messengerButton: @Composable (MessengerCallOption) -> Unit = { option ->
+        MessengerCallButton(
+            option,
+            onClick = { onMessengerCall(option) },
+            modifier = Modifier.fillMaxWidth(),
+            minHeight = 54.dp,
+        )
+    }
     // A minimum height rather than a fixed one, so a two-line label at a
     // large font size grows the button instead of being cut off.
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -469,6 +518,7 @@ private fun PostCallActions(
         } else {
             ShowBlockButtonsButton(blockButtons, CatRed, Modifier.fillMaxWidth().heightIn(min = 54.dp))
         }
+        first?.let { messengerButton(it) }
         PremiumActionButton(
             label = stringResource(R.string.post_call_call_back),
             icon = Icons.Default.Call,
@@ -477,6 +527,7 @@ private fun PostCallActions(
             modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
             outlined = true,
         )
+        messengers.filter { it != first }.forEach { messengerButton(it) }
         PremiumActionButton(
             label = stringResource(R.string.post_call_add_contact),
             icon = Icons.Default.PersonAdd,

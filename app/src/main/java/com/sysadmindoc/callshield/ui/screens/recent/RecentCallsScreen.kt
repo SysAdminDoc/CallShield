@@ -54,6 +54,8 @@ import com.sysadmindoc.callshield.permissions.CallShieldPermissions
 import com.sysadmindoc.callshield.service.CallTimingLog
 import com.sysadmindoc.callshield.ui.BlockButtons
 import com.sysadmindoc.callshield.ui.MainViewModel
+import com.sysadmindoc.callshield.ui.MessengerCallCompactButton
+import com.sysadmindoc.callshield.ui.MessengerCallOption
 import com.sysadmindoc.callshield.ui.NumberSelectionBar
 import com.sysadmindoc.callshield.ui.SelectableRow
 import com.sysadmindoc.callshield.ui.SelectionAction
@@ -63,11 +65,14 @@ import com.sysadmindoc.callshield.ui.applySelectionAction
 import com.sysadmindoc.callshield.ui.applyTemporaryDecision
 import com.sysadmindoc.callshield.ui.expandableStateSemantics
 import com.sysadmindoc.callshield.ui.friendlyMatchReasonLabel
+import com.sysadmindoc.callshield.ui.preferredFirst
 import com.sysadmindoc.callshield.ui.rememberBlockButtons
 import com.sysadmindoc.callshield.ui.rememberHomeRegion
+import com.sysadmindoc.callshield.ui.rememberMessengerCallOptions
 import com.sysadmindoc.callshield.ui.rememberNumberPlaceLine
 import com.sysadmindoc.callshield.ui.rememberTemporaryDecisionDurations
 import com.sysadmindoc.callshield.ui.singleChoiceChip
+import com.sysadmindoc.callshield.ui.startMessengerCall
 import com.sysadmindoc.callshield.ui.theme.*
 import com.sysadmindoc.callshield.util.copyToClipboard
 import com.sysadmindoc.callshield.util.filterAsciiDigits
@@ -186,6 +191,9 @@ fun RecentCallsScreen(
     val hidesBlockButtons by viewModel.hidesBlockButtons.collectAsStateWithLifecycle()
     val blockButtons = rememberBlockButtons(hidesBlockButtons)
     val strictOffline by viewModel.strictOfflineEnabled.collectAsStateWithLifecycle()
+    val messengersOff by viewModel.messengerCallsOff.collectAsStateWithLifecycle()
+    val messengers = rememberMessengerCallOptions(messengersOff)
+    val messengerDefaults by viewModel.messengerCallDefaults.collectAsStateWithLifecycle()
     var calls by remember { mutableStateOf<List<RecentCall>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
     var refreshing by remember { mutableStateOf(false) }
@@ -536,6 +544,16 @@ fun RecentCallsScreen(
                                     onSelect = { togglePicked(call.number) },
                                     blockButtons = blockButtons,
                                     online = !strictOffline,
+                                    messengers = messengers,
+                                    preferredMessenger =
+                                        if (messengerDefaults.isEmpty() || messengers.isEmpty()) {
+                                            null
+                                        } else {
+                                            messengerDefaults[viewModel.messengerCallKey(call.number)]
+                                        },
+                                    onMessengerCall = { option ->
+                                        context.startMessengerCall(scope, option.app, option.label, viewModel.messengerCallKey(call.number))
+                                    },
                                 )
                             }
                         }
@@ -565,7 +583,7 @@ fun RecentCallsScreen(
 )
 @Composable
 @OptIn(ExperimentalLayoutApi::class)
-fun RecentCallItem(
+internal fun RecentCallItem(
     call: RecentCall,
     onOpenDetail: () -> Unit,
     onTemporaryAllow: (TemporaryDecisionDuration) -> Unit,
@@ -574,6 +592,10 @@ fun RecentCallItem(
     blockButtons: BlockButtons = BlockButtons.Shown,
     // False in strict offline mode, which hides the web search (#62).
     online: Boolean = true,
+    // Installed messengers to call the number in (#57), the number's chosen one first.
+    messengers: List<MessengerCallOption> = emptyList(),
+    preferredMessenger: String? = null,
+    onMessengerCall: (MessengerCallOption) -> Unit = {},
 ) {
     val context = LocalContext.current
     val dateFormat = remember(context) { localizedDateTimeFormat(context, withSeconds = true) }
@@ -781,6 +803,22 @@ fun RecentCallItem(
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         val digits = filterAsciiDigits(call.number)
+                        // Call comes first, or after the messenger this number is set to call in.
+                        val ordered = messengers.preferredFirst(preferredMessenger)
+                        val first = ordered.firstOrNull()?.takeIf { it.app.packageName == preferredMessenger }
+                        first?.let { option -> MessengerCallCompactButton(option) { onMessengerCall(option) } }
+                        RecentActionButton(
+                            icon = Icons.Default.Call,
+                            label = stringResource(R.string.detail_call),
+                            color = CatGreen,
+                        ) {
+                            context.startActivitySafely(
+                                Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", call.number, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                            )
+                        }
+                        ordered.filter { it != first }.forEach { option ->
+                            MessengerCallCompactButton(option) { onMessengerCall(option) }
+                        }
                         if (online) {
                             RecentActionButton(
                                 icon = Icons.Default.Search,

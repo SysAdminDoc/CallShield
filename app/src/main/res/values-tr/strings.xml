@@ -2456,4 +2456,12 @@
     <string name="settings_update_lists_once_desc">Spam veritabanının yalnızca bu güncellemesi için internete bağlanır. Sonrasında çevrimdışı mod açık kalır.</string>
     <string name="settings_update_lists_once_running">Listeler güncelleniyor…</string>
     <string name="settings_feed_mirror_offline_hidden">Çevrimdışı mod açık olduğundan şu anda bir yansı kontrol edilemez veya kaydedilemez. Daha önce kaydedilen yine de kaldırılabilir.</string>
+    <string name="messenger_call_unavailable">%1$s açılamadı.</string>
+    <string name="messenger_call_phone">Telefon</string>
+    <string name="messenger_call_default">Varsayılan olarak kullan: %1$s</string>
+    <string name="cd_messenger_call_default">Bu numarayı önce hangi uygulamanın arayacağını seç</string>
+    <string name="settings_messenger_calls">Mesajlaşma uygulaması arama düğmeleri</string>
+    <string name="settings_messenger_calls_sheet_desc">Bir numaranın sayfasında, Son aramalar\'da ve aramadan sonra Ara\'nın yanına, numarayı o uygulamadan aramak için bir düğme ekler. Yalnızca bu telefonda yüklü uygulamalar görünür.</string>
+    <string name="settings_messenger_calls_none_installed">WhatsApp, Telegram ve MAX yüklü değil</string>
+    <string name="settings_messenger_calls_all_off">Hepsi kapalı</string>
 </resources>

@@ -11,6 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -22,6 +23,8 @@ import com.sysadmindoc.callshield.i18n.LanguageFiles
 import com.sysadmindoc.callshield.ui.AppLanguage
 import com.sysadmindoc.callshield.ui.MainViewModel
 import com.sysadmindoc.callshield.ui.theme.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** Theme, language and language file. */
 @Composable
@@ -57,6 +60,8 @@ internal fun AppearanceSettings(viewModel: MainViewModel) {
         )
         GradientDivider()
         LanguageFileSettings()
+        GradientDivider()
+        MessengerCallsRow(viewModel)
     }
 
     if (showThemeDialog) {
@@ -195,3 +200,41 @@ internal fun AppThemeMode.labelResource(): Int =
         AppThemeMode.Graphite -> R.string.settings_theme_graphite
         AppThemeMode.Amoled -> R.string.settings_theme_amoled
     }
+
+/** Messenger call buttons (#57): the installed apps that show one, and the sheet with a switch each. */
+@Composable
+internal fun MessengerCallsRow(viewModel: MainViewModel) {
+    val context = LocalContext.current
+    val switchedOff by viewModel.messengerCallsOff.collectAsStateWithLifecycle()
+    var showSheet by rememberSaveable { mutableStateOf(false) }
+    // Looked up again when the sheet closes, so an app installed meanwhile counts.
+    val installed by produceState<List<MessengerSwitchUi>?>(initialValue = null, showSheet) {
+        value = withContext(Dispatchers.IO) { messengerSwitches(context.packageManager).filter { it.installed } }
+    }
+    val value =
+        installed?.let { apps ->
+            val shown = apps.filter { it.app.packageName !in switchedOff }
+            when {
+                apps.isEmpty() -> stringResource(R.string.settings_messenger_calls_none_installed)
+                shown.isEmpty() -> stringResource(R.string.settings_messenger_calls_all_off)
+                else -> shown.joinToString(", ") { it.label }
+            }
+        } ?: ""
+    SettingsLinkRow(
+        title = stringResource(R.string.settings_messenger_calls),
+        value = value,
+        icon = Icons.Default.Call,
+        stackValue = true,
+        modifier = Modifier.testTag(SETTINGS_MESSENGER_CALLS_TAG),
+        onClick = { showSheet = true },
+    )
+    if (showSheet) {
+        MessengerCallsSheet(
+            switchedOff = switchedOff,
+            onToggle = { packageName, enabled -> viewModel.setMessengerCallEnabled(packageName, enabled) },
+            onDismiss = { showSheet = false },
+        )
+    }
+}
+
+internal const val SETTINGS_MESSENGER_CALLS_TAG = "settings_messenger_calls"

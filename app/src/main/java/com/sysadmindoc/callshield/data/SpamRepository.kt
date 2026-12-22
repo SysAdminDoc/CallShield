@@ -223,6 +223,11 @@ class SpamRepository(
         val KEY_REMOTE_URL_LOOKUP = booleanPreferencesKey("urlhaus_remote_lookup_enabled")
         val KEY_LIVE_CALLER_ENRICHMENT = booleanPreferencesKey("live_caller_enrichment_enabled")
         val KEY_STRICT_OFFLINE = booleanPreferencesKey("strict_offline_enabled")
+
+        // Messenger call buttons (#57): the catalog apps switched off (none means all on),
+        // and each number's chosen app as "number=package" lines, oldest first.
+        val KEY_MESSENGER_CALLS_OFF = stringSetPreferencesKey("messenger_call_buttons_off")
+        val KEY_MESSENGER_CALL_DEFAULTS = stringPreferencesKey("messenger_call_defaults")
         val KEY_CONTACT_WHITELIST = booleanPreferencesKey("contact_whitelist_enabled")
         val KEY_CONTACTS_ONLY = booleanPreferencesKey("contacts_only_mode_enabled")
         val KEY_SELECTED_CONTACT_GROUPS = stringSetPreferencesKey("selected_contact_group_keys")
@@ -579,6 +584,8 @@ class SpamRepository(
     val blocklistSort: Flow<BlocklistSort> = settingsRepository.blocklistSort
     val appUpdateChecksEnabled: Flow<Boolean> = settingsRepository.appUpdateChecksEnabled
     val strictOfflineEnabled: Flow<Boolean> = settingsRepository.strictOfflineEnabled
+    val messengerCallsOff: Flow<Set<String>> = settingsRepository.messengerCallsOff
+    val messengerCallDefaults: Flow<Map<String, String>> = settingsRepository.messengerCallDefaults
     val appUpdateState: Flow<AppUpdateState> = settingsRepository.appUpdateState
     val externalBlocklistSubscriptions = settingsRepository.externalBlocklistSubscriptions
     val feedMirrorUrl: Flow<String?> = settingsRepository.feedMirrorUrl
@@ -779,6 +786,17 @@ class SpamRepository(
     suspend fun setStrictOffline(enabled: Boolean) = settingsRepository.setStrictOffline(enabled)
 
     suspend fun isStrictOffline(): Boolean = settingsRepository.isStrictOffline()
+
+    suspend fun setMessengerCallEnabled(
+        packageName: String,
+        enabled: Boolean,
+    ) = settingsRepository.setMessengerCallEnabled(packageName, enabled)
+
+    /** [number]'s messenger, or back to the phone when [packageName] is null. */
+    suspend fun setMessengerCallDefault(
+        number: String,
+        packageName: String?,
+    ) = settingsRepository.setMessengerCallDefault(normalizeNumber(number), packageName)
 
     suspend fun setContactWhitelist(enabled: Boolean) = settingsRepository.setContactWhitelist(enabled)
 

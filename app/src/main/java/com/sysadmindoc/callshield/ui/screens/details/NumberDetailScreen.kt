@@ -47,17 +47,22 @@ import com.sysadmindoc.callshield.domain.model.BlockReasonCode
 import com.sysadmindoc.callshield.domain.model.SpamCheckResult
 import com.sysadmindoc.callshield.service.NotificationHelper
 import com.sysadmindoc.callshield.ui.MainViewModel
+import com.sysadmindoc.callshield.ui.MessengerCallButton
+import com.sysadmindoc.callshield.ui.MessengerCallOption
+import com.sysadmindoc.callshield.ui.MessengerDefaultChooser
 import com.sysadmindoc.callshield.ui.ShowBlockButtonsButton
 import com.sysadmindoc.callshield.ui.areaCodeBlock
 import com.sysadmindoc.callshield.ui.blockAreaCodeWithUndo
 import com.sysadmindoc.callshield.ui.friendlyMatchReasonLabel
 import com.sysadmindoc.callshield.ui.rememberBlockButtons
 import com.sysadmindoc.callshield.ui.rememberHomeRegion
+import com.sysadmindoc.callshield.ui.rememberMessengerCallOptions
 import com.sysadmindoc.callshield.ui.rememberNumberPlace
 import com.sysadmindoc.callshield.ui.rememberPredictiveBack
 import com.sysadmindoc.callshield.ui.screens.lookup.SpamScoreGauge
 import com.sysadmindoc.callshield.ui.screens.lookup.detectionIcon
 import com.sysadmindoc.callshield.ui.showReportOutcome
+import com.sysadmindoc.callshield.ui.startMessengerCall
 import com.sysadmindoc.callshield.ui.theme.*
 import com.sysadmindoc.callshield.util.copyToClipboard
 import com.sysadmindoc.callshield.util.launchViewUrlSafely
@@ -90,6 +95,11 @@ fun NumberDetailScreen(
     val blockButtons = rememberBlockButtons(hidesBlockButtons)
     // Online-only actions (reports, the web lookup) are hidden in strict offline mode.
     val strictOffline by viewModel.strictOfflineEnabled.collectAsStateWithLifecycle()
+    // Call buttons for the messengers installed and switched on (#57).
+    val messengersOff by viewModel.messengerCallsOff.collectAsStateWithLifecycle()
+    val messengers = rememberMessengerCallOptions(messengersOff)
+    val messengerDefaults by viewModel.messengerCallDefaults.collectAsStateWithLifecycle()
+    val messengerKey = remember(number) { viewModel.messengerCallKey(number) }
 
     val forms = remember(number) { viewModel.lookupForms(number) }
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -405,6 +415,10 @@ fun NumberDetailScreen(
                         },
                         onReportOnGitHub = { context.launchViewUrlSafely(reportIssueUrl) },
                         online = !strictOffline,
+                        messengers = messengers,
+                        preferredMessenger = messengerDefaults[messengerKey],
+                        onMessengerCall = { option -> context.startMessengerCall(coroutineScope, option.app, option.label, number) },
+                        onChooseDefault = { packageName -> viewModel.setMessengerCallDefault(number, packageName) },
                     )
                     if (blockableAreaCode != null && blockButtons.visible) {
                         PremiumActionButton(
@@ -925,7 +939,12 @@ internal fun isListedInSharedDatabase(
  * issue under the user's own account and nothing reads those into the
  * database. [note] says what's already known about the number before either
  * runs.
+ *
+ * Call sits beside Report. With messenger buttons (#57) it's filled, and the
+ * messengers follow it; a number set to call in one of them gets that app's
+ * button in Call's place, with Call moved down among the others.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun NumberReportActions(
     note: String?,
@@ -934,8 +953,23 @@ internal fun NumberReportActions(
     onReportOnGitHub: () -> Unit,
     // False in strict offline mode: both reports go over the network, so they're hidden (#62).
     online: Boolean = true,
+    messengers: List<MessengerCallOption> = emptyList(),
+    preferredMessenger: String? = null,
+    onMessengerCall: (MessengerCallOption) -> Unit = {},
+    onChooseDefault: (packageName: String?) -> Unit = {},
 ) {
     note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = CatSubtext) }
+    val first = messengers.firstOrNull { it.app.packageName == preferredMessenger }
+    val callButton: @Composable (Modifier, Boolean) -> Unit = { modifier, primary ->
+        PremiumActionButton(
+            label = stringResource(R.string.detail_call),
+            icon = Icons.Default.Phone,
+            color = if (messengers.isEmpty()) CatText else CatGreen,
+            onClick = onCall,
+            modifier = modifier,
+            outlined = !primary,
+        )
+    }
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (online) {
             PremiumActionButton(
@@ -947,14 +981,24 @@ internal fun NumberReportActions(
                 outlined = true,
             )
         }
-        PremiumActionButton(
-            label = stringResource(R.string.detail_call),
-            icon = Icons.Default.Phone,
-            color = CatText,
-            onClick = onCall,
-            modifier = Modifier.weight(1f),
-            outlined = true,
-        )
+        if (first != null) {
+            MessengerCallButton(first, onClick = { onMessengerCall(first) }, modifier = Modifier.weight(1f), primary = true)
+        } else {
+            callButton(Modifier.weight(1f), messengers.isNotEmpty())
+        }
+    }
+    if (messengers.isNotEmpty()) {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (first != null) callButton(Modifier, false)
+            messengers.filter { it != first }.forEach { option ->
+                MessengerCallButton(option, onClick = { onMessengerCall(option) })
+            }
+        }
+        MessengerDefaultChooser(messengers, preferredMessenger, onChooseDefault)
     }
     if (online) {
         TextButton(onClick = onReportOnGitHub) {

@@ -2555,4 +2555,15 @@
     <string name="settings_update_lists_once_desc">Goes online for this one update of the spam database. Offline mode stays on afterward.</string>
     <string name="settings_update_lists_once_running">Updating the lists…</string>
     <string name="settings_feed_mirror_offline_hidden">Offline mode is on, so a mirror can\'t be checked or saved right now. One saved earlier can still be removed.</string>
+    <!-- Toast when a messenger call button can't open the app. %1$s is the app's name, such as WhatsApp. -->
+    <string name="messenger_call_unavailable">Couldn\'t open %1$s.</string>
+    <!-- The phone's own dialer, as one of the choices for calling a number. -->
+    <string name="messenger_call_phone">Phone</string>
+    <!-- On a number's page. %1$s is the app that calls this number first: Phone, WhatsApp, Telegram or MAX. -->
+    <string name="messenger_call_default">Use by default: %1$s</string>
+    <string name="cd_messenger_call_default">Choose the app that calls this number first</string>
+    <string name="settings_messenger_calls">Messenger call buttons</string>
+    <string name="settings_messenger_calls_sheet_desc">Adds a button next to Call on a number\'s page, in Recent and after a call, to call the number in that app instead. Only apps on this phone show up.</string>
+    <string name="settings_messenger_calls_none_installed">WhatsApp, Telegram and MAX aren\'t installed</string>
+    <string name="settings_messenger_calls_all_off">All off</string>
 </resources>

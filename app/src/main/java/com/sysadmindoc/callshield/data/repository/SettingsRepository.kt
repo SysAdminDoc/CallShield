@@ -23,6 +23,7 @@ import com.sysadmindoc.callshield.data.ContactGroupCatalog
 import com.sysadmindoc.callshield.data.HardBlockStyle
 import com.sysadmindoc.callshield.data.JsonMoshi
 import com.sysadmindoc.callshield.data.MeetingModeRegistry
+import com.sysadmindoc.callshield.data.MessengerCallDefaults
 import com.sysadmindoc.callshield.data.MessageCapabilitySource
 import com.sysadmindoc.callshield.data.MessageCapabilityStatus
 import com.sysadmindoc.callshield.data.NotificationScreeningSources
@@ -292,6 +293,9 @@ class SettingsRepository(
     val blocklistSort: Flow<BlocklistSort> = dataStore.data.map { BlocklistSort.fromStored(it[SpamRepository.KEY_BLOCKLIST_SORT]) }
     val appUpdateChecksEnabled: Flow<Boolean> = dataStore.data.map { it[SpamRepository.KEY_APP_UPDATE_CHECKS] ?: false }
     val strictOfflineEnabled: Flow<Boolean> = dataStore.data.map { it[SpamRepository.KEY_STRICT_OFFLINE] ?: false }
+    val messengerCallsOff: Flow<Set<String>> = dataStore.data.map { it[SpamRepository.KEY_MESSENGER_CALLS_OFF] ?: emptySet() }
+    val messengerCallDefaults: Flow<Map<String, String>> =
+        dataStore.data.map { MessengerCallDefaults.decode(it[SpamRepository.KEY_MESSENGER_CALL_DEFAULTS]) }
 
     /** The stored release notice while [installedCode] is older and the user hasn't dismissed that release. */
     fun appReleaseNotice(installedCode: Int = BuildConfig.VERSION_CODE): Flow<AppReleaseNotice?> =
@@ -723,6 +727,32 @@ class SettingsRepository(
     suspend fun setLiveCallerEnrichment(enabled: Boolean) = dataStore.edit { it[SpamRepository.KEY_LIVE_CALLER_ENRICHMENT] = enabled }
 
     suspend fun setStrictOffline(enabled: Boolean) = dataStore.edit { it[SpamRepository.KEY_STRICT_OFFLINE] = enabled }
+
+    suspend fun setMessengerCallEnabled(
+        packageName: String,
+        enabled: Boolean,
+    ) = dataStore.edit { prefs ->
+        val current = prefs[SpamRepository.KEY_MESSENGER_CALLS_OFF] ?: emptySet()
+        val next = if (enabled) current - packageName else current + packageName
+        if (next.isEmpty()) {
+            prefs.remove(SpamRepository.KEY_MESSENGER_CALLS_OFF)
+        } else {
+            prefs[SpamRepository.KEY_MESSENGER_CALLS_OFF] = next
+        }
+    }
+
+    suspend fun setMessengerCallDefault(
+        normalizedNumber: String,
+        packageName: String?,
+    ) = dataStore.edit { prefs ->
+        val current = MessengerCallDefaults.decode(prefs[SpamRepository.KEY_MESSENGER_CALL_DEFAULTS])
+        val next = MessengerCallDefaults.with(current, normalizedNumber, packageName)
+        if (next.isEmpty()) {
+            prefs.remove(SpamRepository.KEY_MESSENGER_CALL_DEFAULTS)
+        } else {
+            prefs[SpamRepository.KEY_MESSENGER_CALL_DEFAULTS] = MessengerCallDefaults.encode(next)
+        }
+    }
 
     /** The stored switch; a setting that can't be read counts as on, so a failed read never lets a request out. */
     suspend fun isStrictOffline(): Boolean =

@@ -2457,4 +2457,12 @@
     <string name="settings_update_lists_once_desc">Se conecta solo para esta actualización de la base de datos de spam. El modo sin conexión sigue activado después.</string>
     <string name="settings_update_lists_once_running">Actualizando las listas…</string>
     <string name="settings_feed_mirror_offline_hidden">El modo sin conexión está activado, así que ahora no se puede comprobar ni guardar un espejo. Uno guardado antes se puede quitar igualmente.</string>
+    <string name="messenger_call_unavailable">No se pudo abrir %1$s.</string>
+    <string name="messenger_call_phone">Teléfono</string>
+    <string name="messenger_call_default">Usar por defecto: %1$s</string>
+    <string name="cd_messenger_call_default">Elige la app que llama primero a este número</string>
+    <string name="settings_messenger_calls">Botones de llamada por mensajería</string>
+    <string name="settings_messenger_calls_sheet_desc">Añade un botón junto a Llamar en la página de un número, en Recientes y después de una llamada, para llamar al número desde esa app. Solo aparecen las apps instaladas en este teléfono.</string>
+    <string name="settings_messenger_calls_none_installed">WhatsApp, Telegram y MAX no están instaladas</string>
+    <string name="settings_messenger_calls_all_off">Todos desactivados</string>
 </resources>

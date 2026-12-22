@@ -257,6 +257,10 @@ object BackupRestore {
         val callTimeLimit: BackupCallTimeLimit? = null,
         /** Senior care's switches, or null in a backup from before they existed. */
         val seniorCare: BackupSeniorCare? = null,
+        /** Messenger call buttons switched off, or null in a backup from before they existed. */
+        val messengerCallsOff: List<String>? = null,
+        /** Each number's messenger as "number=package", oldest first, or null in an older backup. */
+        val messengerCallDefaults: List<String>? = null,
     )
 
     /** The call time limit and its trusted person; a blank number means nobody is set. */

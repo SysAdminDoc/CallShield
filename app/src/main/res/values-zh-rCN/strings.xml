@@ -2312,4 +2312,12 @@
     <string name="settings_update_lists_once_desc">只为这一次更新骚扰号码库联网。之后离线模式仍然开启。</string>
     <string name="settings_update_lists_once_running">正在更新名单…</string>
     <string name="settings_feed_mirror_offline_hidden">离线模式已开启，所以现在无法检查或保存镜像。之前保存的镜像仍可移除。</string>
+    <string name="messenger_call_unavailable">无法打开 %1$s。</string>
+    <string name="messenger_call_phone">电话</string>
+    <string name="messenger_call_default">默认使用：%1$s</string>
+    <string name="cd_messenger_call_default">选择优先用来拨打这个号码的应用</string>
+    <string name="settings_messenger_calls">通讯应用通话按钮</string>
+    <string name="settings_messenger_calls_sheet_desc">在号码页面、最近通话和通话结束后的“拨打”旁边添加一个按钮，用该应用拨打这个号码。只显示这部手机上已安装的应用。</string>
+    <string name="settings_messenger_calls_none_installed">未安装 WhatsApp、Telegram 和 MAX</string>
+    <string name="settings_messenger_calls_all_off">全部关闭</string>
 </resources>

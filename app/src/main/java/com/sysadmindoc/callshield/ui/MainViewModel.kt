@@ -603,6 +603,12 @@ class MainViewModel
 
         /** Strict offline mode: no network request is made while this is on. */
         val strictOfflineEnabled = repo.strictOfflineEnabled.screenState(false)
+
+        /** Messenger call buttons switched off in Settings (#57); none means all on. */
+        val messengerCallsOff = repo.messengerCallsOff.screenState(emptySet())
+
+        /** Each number's chosen messenger, keyed by [messengerCallKey]. */
+        val messengerCallDefaults = repo.messengerCallDefaults.screenState(emptyMap())
         val liveCallerEnrichmentEnabled =
             repo.liveCallerEnrichmentEnabled
                 .screenState(false)
@@ -1657,6 +1663,20 @@ class MainViewModel
         fun setRemoteUrlLookup(v: Boolean) = viewModelScope.launch(actionFailed) { repo.setRemoteUrlLookup(v) }
 
         fun setStrictOffline(v: Boolean) = viewModelScope.launch(actionFailed) { repo.setStrictOffline(v) }
+
+        fun setMessengerCallEnabled(
+            packageName: String,
+            enabled: Boolean,
+        ) = viewModelScope.launch(actionFailed) { repo.setMessengerCallEnabled(packageName, enabled) }
+
+        /** Calls to [number] start in [packageName]'s app first, or the phone again when it's null. */
+        fun setMessengerCallDefault(
+            number: String,
+            packageName: String?,
+        ) = viewModelScope.launch(actionFailed) { repo.setMessengerCallDefault(number, packageName) }
+
+        /** The key [messengerCallDefaults] uses for [number]. */
+        fun messengerCallKey(number: String): String = repo.normalizeNumber(number)
 
         fun setLiveCallerEnrichment(v: Boolean) = viewModelScope.launch(actionFailed) { repo.setLiveCallerEnrichment(v) }
 

@@ -178,6 +178,11 @@ internal fun Preferences.toBackupSettings(): BackupSettings =
                 )
             },
         seniorCare = BackupRestore.BackupSeniorCare.of(SeniorCareSettings.from(this)),
+        messengerCallsOff = this[SpamRepository.KEY_MESSENGER_CALLS_OFF].orEmpty().sorted(),
+        messengerCallDefaults =
+            MessengerCallDefaults
+                .decode(this[SpamRepository.KEY_MESSENGER_CALL_DEFAULTS])
+                .map { (number, packageName) -> "$number=$packageName" },
     )
 
 /**
@@ -328,6 +333,17 @@ internal fun BackupSettings.sanitized(): BackupSettings =
         // Here they are the phone's own as often as a backup's: a rollback or
         // an Undo writes the phone's snapshot back through this.
         callTimeLimit = callTimeLimit?.sanitized(),
+        messengerCallsOff =
+            messengerCallsOff
+                ?.map { it.trim() }
+                ?.filter { it in MessengerCalls.packageNames }
+                ?.distinct()
+                ?.sorted(),
+        // Decoding drops a bad line and keeps the newest entries up to the cap.
+        messengerCallDefaults =
+            messengerCallDefaults?.let { lines ->
+                MessengerCallDefaults.decode(lines.joinToString("\n")).map { (number, packageName) -> "$number=$packageName" }
+            },
     )
 
 private fun BackupCallTimeLimit.sanitized(): BackupCallTimeLimit {
@@ -470,6 +486,20 @@ internal fun BackupSettings.writeTo(preferences: MutablePreferences) {
         }
     }
     seniorCare?.toSettings()?.writeTo(preferences)
+    messengerCallsOff?.let { off ->
+        if (off.isEmpty()) {
+            preferences.remove(SpamRepository.KEY_MESSENGER_CALLS_OFF)
+        } else {
+            preferences[SpamRepository.KEY_MESSENGER_CALLS_OFF] = off.toSet()
+        }
+    }
+    messengerCallDefaults?.let { lines ->
+        if (lines.isEmpty()) {
+            preferences.remove(SpamRepository.KEY_MESSENGER_CALL_DEFAULTS)
+        } else {
+            preferences[SpamRepository.KEY_MESSENGER_CALL_DEFAULTS] = lines.joinToString("\n")
+        }
+    }
 }
 
 /**

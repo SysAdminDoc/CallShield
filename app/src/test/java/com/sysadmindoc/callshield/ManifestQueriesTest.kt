@@ -1,6 +1,7 @@
 package com.sysadmindoc.callshield
 
 import com.sysadmindoc.callshield.data.MeetingModeRegistry
+import com.sysadmindoc.callshield.data.MessengerCalls
 import com.sysadmindoc.callshield.data.NotificationScreeningSources
 import com.sysadmindoc.callshield.data.PushAlertRegistry
 import org.junit.Assert.assertEquals
@@ -22,7 +23,8 @@ class ManifestQueriesTest {
         val expected =
             PushAlertRegistry.ALERT_SOURCE_PACKAGES +
                 NotificationScreeningSources.catalog.map { it.packageName } +
-                MeetingModeRegistry.MEETING_APPS.keys
+                MeetingModeRegistry.MEETING_APPS.keys +
+                MessengerCalls.packageNames
 
         assertEquals("catalog packages missing from <queries>", emptySet<String>(), expected - declared)
         assertEquals("<queries> packages no catalog uses", emptySet<String>(), declared - expected)
