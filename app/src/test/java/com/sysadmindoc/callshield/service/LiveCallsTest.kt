@@ -1,7 +1,12 @@
 package com.sysadmindoc.callshield.service
 
+import android.Manifest
 import android.app.Application
+import android.app.Notification
+import android.app.NotificationManager
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.telecom.Call
 import androidx.test.core.app.ApplicationProvider
 import com.sysadmindoc.callshield.R
@@ -13,10 +18,12 @@ import kotlinx.coroutines.test.runCurrent
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowToast
 
@@ -31,12 +38,14 @@ class LiveCallsTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val timers = TestScope(StandardTestDispatcher())
     private var ringTimeout: Int? = 25
+    private val offeredAgain = mutableListOf<String>()
 
     @Before
     fun setUp() {
         LiveCalls.connected(true)
         LiveCalls.scope = timers
         LiveCalls.readRingTimeout = { ringTimeout }
+        LiveCalls.offerCallAgain = { _, number -> offeredAgain += number }
     }
 
     @Test
@@ -53,6 +62,7 @@ class LiveCallsTest {
 
         assertEquals(1, placed.disconnects)
         assertEquals(context.getString(R.string.outgoing_ring_timeout_hung_up), ShadowToast.getTextOfLatestToast())
+        assertEquals(listOf("2125550101"), offeredAgain)
     }
 
     @Test
@@ -67,6 +77,7 @@ class LiveCallsTest {
         timers.runCurrent()
 
         assertEquals(0, placed.disconnects)
+        assertEquals(emptyList<String>(), offeredAgain)
     }
 
     @Test
@@ -78,6 +89,49 @@ class LiveCallsTest {
         timers.runCurrent()
 
         assertEquals(0, emergency.disconnects)
+        assertEquals(emptyList<String>(), offeredAgain)
+    }
+
+    @Test
+    fun `a call that couldn't be hung up or has no number isn't offered again`() {
+        val stuck = FakeLine("2125550101", state = Call.STATE_DIALING, outgoing = true, fails = true)
+        val withheld = FakeLine("", state = Call.STATE_DIALING, outgoing = true)
+        LiveCalls.added(context, stuck)
+        LiveCalls.added(context, withheld)
+
+        timers.advanceTimeBy(30_000L)
+        timers.runCurrent()
+
+        assertEquals(1, withheld.disconnects)
+        assertEquals(emptyList<String>(), offeredAgain)
+    }
+
+    @Test
+    fun `Call again opens the dialer with the number and the next placed call takes it down`() {
+        shadowOf(context as Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val manager = shadowOf(context.getSystemService(NotificationManager::class.java))
+        NotificationHelper.createChannels(context)
+
+        assertTrue(NotificationHelper.showCallAgain(context, "+12125550101", "Ana"))
+
+        val shown = manager.getNotification(NotificationHelper.CALL_AGAIN_NOTIFICATION_ID)
+        val action = shown.actions.single()
+        assertEquals(context.getString(R.string.outgoing_call_again), action.title.toString())
+        assertTrue(
+            shown.extras
+                .getCharSequence(Notification.EXTRA_TITLE)
+                .toString()
+                .contains("Ana"),
+        )
+        for (tap in listOf(shown.contentIntent, action.actionIntent)) {
+            val dial = shadowOf(tap).savedIntent
+            assertTrue(shadowOf(tap).isActivityIntent)
+            assertEquals(Intent.ACTION_DIAL, dial.action)
+            assertEquals("tel:+12125550101", Uri.decode(dial.dataString))
+        }
+
+        LiveCalls.added(context, FakeLine("2125550101", state = Call.STATE_DIALING, outgoing = true))
+        assertNull(manager.getNotification(NotificationHelper.CALL_AGAIN_NOTIFICATION_ID))
     }
 
     @Test
@@ -105,6 +159,7 @@ class LiveCallsTest {
         timers.runCurrent()
 
         assertEquals(0, placed.disconnects)
+        assertEquals(emptyList<String>(), offeredAgain)
     }
 
     @Test

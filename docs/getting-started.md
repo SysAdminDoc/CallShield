@@ -210,9 +210,10 @@ Allowed regions take two-letter US state and Canadian province codes (`NY`, `ON`
 | Hang up after | `call_time_limit_minutes` | 10 minutes (5 to 60) |
 | No extending for unknown callers | `call_time_limit_strict_unknown` | off |
 | Trusted person | `trusted_person_name`, `trusted_person_number` | none |
+| Hang up calls nobody answers | `outgoing_ring_timeout_enabled`, `outgoing_ring_timeout_seconds` | off (needs call control, Android 12 and later) |
 | Settings PIN | `settings_pin_hash` | none |
 
-Thirty seconds before the limit a notice counts down and offers Extend 5 min, or a button that hangs up and opens the dialer with the trusted person's number. Ending a call needs Android's Answer phone calls permission. The PIN is 4 to 8 digits and guards Settings and anything that lowers protection. After four wrong tries it locks for 30 seconds, doubling with each wrong try after that, up to an hour. It's stored salted and hashed and never goes into a backup.
+Thirty seconds before the limit a notice counts down and offers Extend 5 min, or a button that hangs up and opens the dialer with the trusted person's number. A call this phone makes can also hang up on its own when nobody answers, and a notification then offers Call again, which opens the dialer with the number filled in. Ending a call needs Android's Answer phone calls permission. The PIN is 4 to 8 digits and guards Settings and anything that lowers protection. After four wrong tries it locks for 30 seconds, doubling with each wrong try after that, up to an hour. It's stored salted and hashed and never goes into a backup.
 
 ### Notifications
 

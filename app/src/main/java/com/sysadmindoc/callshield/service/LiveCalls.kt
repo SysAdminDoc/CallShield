@@ -6,6 +6,7 @@ import android.util.Log
 import android.widget.Toast
 import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.CallTimeLimitPolicy
+import com.sysadmindoc.callshield.data.CallerDisplayName
 import com.sysadmindoc.callshield.data.SpamRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -16,6 +17,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * The calls on the phone as Telecom hands them to CallShield's in-call
@@ -71,6 +73,24 @@ internal object LiveCalls {
     }
 
     internal var readRingTimeout: suspend (Context) -> Int? = savedRingTimeout
+
+    /** A notification that opens the dialer with the number again (#53). Dialing stays a tap of the user's. */
+    private val callAgainNotification: suspend (Context, String) -> Unit = { context, number ->
+        val name =
+            withContext(Dispatchers.IO) {
+                try {
+                    CallerDisplayName.resolve(context, SpamRepository.getInstance(context), number)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w(TAG, "Couldn't read the name for an unanswered call", e)
+                    null
+                }
+            }
+        NotificationHelper.showCallAgain(context, number, name)
+    }
+
+    internal var offerCallAgain: suspend (Context, String) -> Unit = callAgainNotification
 
     /** The in-call service came up (Telecom binds it while there are calls) or went away. */
     fun connected(isConnected: Boolean) {
@@ -177,6 +197,8 @@ internal object LiveCalls {
                 if (line in answered || line in ringTimers || line !in lines) return
                 scope.launch(start = CoroutineStart.LAZY) { hangUpIfUnanswered(app, line) }.also { ringTimers[line] = it }
             }
+        // A new call is going out, so the last one's "Call again" is done with.
+        NotificationHelper.cancelCallAgain(app)
         job.start()
     }
 
@@ -210,12 +232,15 @@ internal object LiveCalls {
             Log.i(TAG, "Hung up a placed call nobody answered in $seconds seconds")
         } catch (e: RuntimeException) {
             Log.w(TAG, "Couldn't hang up the unanswered call", e)
+            return
         }
+        if (line.number.isNotBlank()) offerCallAgain(app, line.number)
     }
 
     internal fun resetForTests() {
         connected(false)
         scope = mainScope()
         readRingTimeout = savedRingTimeout
+        offerCallAgain = callAgainNotification
     }
 }

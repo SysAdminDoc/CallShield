@@ -41,6 +41,7 @@ All notable changes to CallShield will be documented in this file.
 - Numbers outside North America are grouped the way their own country writes them, so +78619913378 reads as +7 861 991-33-78 (#55).
 - A Russian mobile number shows the region its range belongs to next to the carrier. The regions come from the Russian numbering plan register and read in Russian (#55).
 - The number page, Recent and the after-call screen can start a call in MAX, WhatsApp or Telegram when the app is installed. Settings > Appearance has a switch for each one, and a number can remember which app to use (#57).
+- When CallShield hangs up a call nobody answered, a notification offers Call again. It opens the dialer with the number filled in, so each try is your own tap (#53).
 - Trusted numbers can carry a question to ask, a photo and a ring sound. The question shows in large type while the phone rings, so a cloned voice or a faked number has something to answer. Senior care plays the sound in place of the spoken name. Photos and sounds stay on the phone and out of backups (#53, #60). Database v26 holds the three new fields.
 - Senior care can pulse a yellow frame around the screen along with the camera light. Touches go through it, so Answer and Decline work as usual (#53).
 - The Senior care and Caregiver cards have a guide to what each feature is for, when it helps and when it gets in the way (#53).

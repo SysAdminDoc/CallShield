@@ -109,6 +109,7 @@ object NotificationHelper {
     private const val CALL_FORWARDING_OPEN_SALT = 93
     private const val PROGRESS_TOTAL = 100
     private const val CALL_TIME_LIMIT_WARNING_GRACE_MS = 15_000L
+    private const val CALL_AGAIN_TIMEOUT_MS = 10 * 60_000L
     internal const val SYNC_NOTIFICATION_ID = 3
     internal const val PROTECTION_HEALTH_NOTIFICATION_ID = 4
     internal const val APP_UPDATE_NOTIFICATION_ID = 5
@@ -117,6 +118,7 @@ object NotificationHelper {
     internal const val CALL_TIME_LIMIT_WARNING_ID = 8
     internal const val CALL_TIME_LIMIT_ENDED_ID = 9
     internal const val TWO_G_CALL_NOTIFICATION_ID = 10
+    internal const val CALL_AGAIN_NOTIFICATION_ID = 11
 
     /**
      * Notification ID for the after-call "Was this spam?" feedback notice.
@@ -289,6 +291,44 @@ object NotificationHelper {
                 .setSilent(true)
                 .setAutoCancel(true)
         return safeNotify(context, CALL_TIME_LIMIT_ENDED_ID, builder)
+    }
+
+    /**
+     * "No answer from Ana" after the ring limit hung up a placed call (#53).
+     * A tap or "Call again" opens the dialer with the number filled in, so
+     * each try is the user's own and CallShield never places a call.
+     */
+    fun showCallAgain(
+        context: Context,
+        number: String,
+        name: String?,
+    ): Boolean {
+        val dial =
+            PendingIntent.getActivity(
+                context,
+                CALL_AGAIN_NOTIFICATION_ID,
+                Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+        val shown = name?.takeIf { it.isNotBlank() }?.let(PhoneFormatter::isolate) ?: PhoneFormatter.formatIsolated(number)
+        val builder =
+            NotificationCompat
+                .Builder(context, CHANNEL_CALL_TIME_LIMIT)
+                .setSmallIcon(R.drawable.ic_launcher_monochrome)
+                .setContentTitle(context.getString(R.string.outgoing_no_answer_title, shown))
+                .setContentText(context.getString(R.string.outgoing_no_answer_text))
+                .setCategory(NotificationCompat.CATEGORY_CALL)
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setContentIntent(dial)
+                .addAction(0, context.getString(R.string.outgoing_call_again), dial)
+                .setTimeoutAfter(CALL_AGAIN_TIMEOUT_MS)
+                .setAutoCancel(true)
+        return safeNotify(context, CALL_AGAIN_NOTIFICATION_ID, builder)
+    }
+
+    /** An action tap leaves its notification up, so the next placed call takes it down. */
+    fun cancelCallAgain(context: Context) {
+        (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(CALL_AGAIN_NOTIFICATION_ID)
     }
 
     /**

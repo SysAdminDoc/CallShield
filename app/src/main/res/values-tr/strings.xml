@@ -308,7 +308,7 @@
     <string name="notif_call_forwarding_title">O kodu çevirmeyin</string>
     <string name="notif_call_forwarding_text">%1$s, aramalarınızı yönlendiren bir kod gönderdi</string>
     <string name="notif_call_forwarding_big_text">%1$s\'den gelen bir mesaj, %2$s kodunu çevirmenizi istiyor. Çevirmek, aramalarınızı — bankaların ve uygulamaların sizi doğrulamak için yaptığı aramalar dahil — başka bir telefona yönlendirir. Zaten çevirdiyseniz arama yönlendirmeyi kapatmak için ##002# çevirin (Verizon\'da *73 çevirin).</string>
-    <string name="notif_channel_call_time_limit_desc">Bir arama süre sınırına ulaşmadan 30 saniye önce uyarır</string>
+    <string name="notif_channel_call_time_limit_desc">Bir arama süre sınırına ulaşmadan 30 saniye önce uyarır, kimse açmadığında tekrar aramayı önerir</string>
     <string name="call_time_limit_warning_title">Bu arama 30 saniye içinde sona erecek</string>
     <string name="call_time_limit_warning_text">Süre dolduğunda CallShield aramayı kapatır.</string>
     <string name="call_time_limit_extend">5 dakika uzat</string>
@@ -321,6 +321,9 @@
         <item quantity="other">Bu arama %d saniye içinde bitecek</item>
     </plurals>
     <string name="outgoing_ring_timeout_hung_up">Kapatıldı: kimse açmadı.</string>
+    <string name="outgoing_no_answer_title">%1$s yanıt vermedi</string>
+    <string name="outgoing_no_answer_text">Bu numarayla telefon uygulamasını açmak için dokunun.</string>
+    <string name="outgoing_call_again">Tekrar ara</string>
     <string name="call_time_limit_hang_up_first">Önce bu aramayı kapatın.</string>
     <string name="notif_outgoing_held_title">%1$s araması durduruldu</string>
     <string name="notif_outgoing_held_big_text">%1$s Gerçekten bu numarayı aramak istediyseniz Yine de ara\'ya dokunun.</string>
@@ -1676,7 +1679,7 @@
     <string name="caregiver_fake_caller_warning">Arayan numarası taklit edilebilir, sesler kopyalanabilir. Aileden gelen bir arama para ya da kod isterse kapatın ve kişiyi kendiniz geri arayın.</string>
     <string name="settings_call_time_limit_card_note">Diğer uygulamaların üzerinde gösterme iznini açarsanız uyarı, arama ekranında büyük bir kart olarak da görünür. İzin vermek için dokunun.</string>
     <string name="settings_outgoing_ring_timeout">Kimsenin açmadığı aramaları kapat</string>
-    <string name="settings_outgoing_ring_timeout_desc">Bu telefondan yapılan bir arama yanıtsız çalmaya devam ederse CallShield aramayı kapatır. Tekrar aramaz.</string>
+    <string name="settings_outgoing_ring_timeout_desc">Bu telefondan yapılan bir arama yanıtsız çalmaya devam ederse CallShield aramayı kapatır ve Tekrar ara düğmesini gösterir. Kendiliğinden hiç aramaz.</string>
     <string name="settings_outgoing_ring_timeout_after">En fazla çalma süresi</string>
     <string name="settings_call_time_limit_counts_from_answer">Süre, bu telefondan yapılan aramalar dahil, arama yanıtlandığında başlar.</string>
     <string name="settings_call_time_limit_counts_from_dialing">Süre, arama yanıtlandığında başlar. Bu telefondan yapılan aramalarda, arama kontrolü açık değilse (Android 12 ve üstü) numara çevrildiği anda başlar.</string>

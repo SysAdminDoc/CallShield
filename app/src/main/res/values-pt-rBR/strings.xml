@@ -1029,7 +1029,7 @@
     <string name="caregiver_fake_caller_warning">O identificador de chamadas pode ser falsificado e vozes podem ser imitadas. Se uma chamada da família pedir dinheiro ou um código, desligue e ligue você mesmo para a pessoa.</string>
     <string name="settings_call_time_limit_card_note">Ative Permitir exibição sobre outros apps e o aviso também aparece como um cartão grande na tela da chamada. Toque para permitir.</string>
     <string name="settings_outgoing_ring_timeout">Desligar chamadas que ninguém atende</string>
-    <string name="settings_outgoing_ring_timeout_desc">Quando uma chamada feita por este telefone continua tocando sem resposta, o CallShield desliga. Ele não liga de novo.</string>
+    <string name="settings_outgoing_ring_timeout_desc">Quando uma chamada feita por este telefone continua tocando sem resposta, o CallShield desliga e mostra o botão Ligar de novo. Ele nunca disca por conta própria.</string>
     <string name="settings_outgoing_ring_timeout_after">Tocar por até</string>
     <string name="settings_call_time_limit_counts_from_answer">O tempo conta a partir do atendimento, inclusive nas chamadas feitas por este telefone.</string>
     <string name="settings_call_time_limit_counts_from_dialing">O tempo conta a partir do atendimento. Nas chamadas feitas por este telefone, conta desde a discagem, a menos que o controle de chamadas esteja ativo (Android 12 ou mais recente).</string>
@@ -1969,7 +1969,7 @@
     <string name="notif_call_forwarding_title">Não disque esse código</string>
     <string name="notif_call_forwarding_text">%1$s enviou um código que desvia suas chamadas</string>
     <string name="notif_call_forwarding_big_text">Uma mensagem de %1$s pede para você discar %2$s. Se você discar, suas chamadas vão para outro telefone, inclusive as que bancos e apps fazem para confirmar que é você. Se você já discou, disque ##002# para desativar o desvio de chamadas (na Verizon, disque *73).</string>
-    <string name="notif_channel_call_time_limit_desc">Avisa 30 segundos antes de uma chamada atingir o limite de tempo</string>
+    <string name="notif_channel_call_time_limit_desc">Avisa 30 segundos antes de uma chamada atingir o limite de tempo e oferece ligar de novo quando ninguém atendeu</string>
     <string name="call_time_limit_warning_title">Esta chamada termina em 30 segundos</string>
     <string name="call_time_limit_warning_text">O CallShield vai desligar quando o tempo acabar.</string>
     <string name="call_time_limit_extend">Estender 5 min</string>
@@ -1982,6 +1982,9 @@
         <item quantity="other">Esta chamada termina em %d segundos</item>
     </plurals>
     <string name="outgoing_ring_timeout_hung_up">Desligada: ninguém atendeu.</string>
+    <string name="outgoing_no_answer_title">%1$s não atendeu</string>
+    <string name="outgoing_no_answer_text">Toque para abrir o telefone com este número.</string>
+    <string name="outgoing_call_again">Ligar de novo</string>
     <string name="call_time_limit_hang_up_first">Desligue esta chamada primeiro.</string>
     <string name="notif_outgoing_held_title">Chamada para %1$s barrada</string>
     <string name="notif_outgoing_held_big_text">%1$s Toque em Ligar mesmo assim se você pretendia ligar para ele.</string>

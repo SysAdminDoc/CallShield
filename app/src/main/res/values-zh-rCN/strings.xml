@@ -752,7 +752,7 @@
     <string name="notif_call_forwarding_title">不要拨打这个代码</string>
     <string name="notif_call_forwarding_text">%1$s 发来一个会转接你来电的代码</string>
     <string name="notif_call_forwarding_big_text">来自 %1$s 的消息要你拨打 %2$s。拨打后，你的来电会转到另一部手机，包括银行和应用确认身份时打来的电话。如果已经拨过，请拨 ##002# 关闭呼叫转移（Verizon 用户请拨 *73）。</string>
-    <string name="notif_channel_call_time_limit_desc">在通话达到时长限制前 30 秒发出提醒</string>
+    <string name="notif_channel_call_time_limit_desc">在通话达到时长限制前 30 秒发出提醒，并在无人接听时提供再次拨打</string>
     <string name="call_time_limit_warning_title">此通话将在 30 秒后结束</string>
     <string name="call_time_limit_warning_text">计时结束时 CallShield 会挂断电话。</string>
     <string name="call_time_limit_extend">延长 5 分钟</string>
@@ -764,6 +764,9 @@
         <item quantity="other">通话将在 %d 秒后结束</item>
     </plurals>
     <string name="outgoing_ring_timeout_hung_up">无人接听，已挂断。</string>
+    <string name="outgoing_no_answer_title">%1$s 无人接听</string>
+    <string name="outgoing_no_answer_text">点按即可打开拨号界面并填入此号码。</string>
+    <string name="outgoing_call_again">再次拨打</string>
     <string name="call_time_limit_hang_up_first">请先挂断这通电话。</string>
     <string name="notif_outgoing_held_title">已拦下拨往 %1$s 的电话</string>
     <string name="notif_outgoing_held_big_text">%1$s 如确实要拨打，请点按“仍要拨打”。</string>
@@ -852,7 +855,7 @@
     <string name="caregiver_fake_caller_warning">来电号码可以伪造，声音也可以模仿。如果家人来电要钱或要验证码，请挂断后自己回拨给对方。</string>
     <string name="settings_call_time_limit_card_note">开启“显示在其他应用上层”后，警告还会以大卡片显示在通话界面上。点按即可允许。</string>
     <string name="settings_outgoing_ring_timeout">挂断无人接听的电话</string>
-    <string name="settings_outgoing_ring_timeout_desc">本机拨出的电话一直响铃无人接听时，CallShield 会挂断，不会自动重拨。</string>
+    <string name="settings_outgoing_ring_timeout_desc">本机拨出的电话一直响铃无人接听时，CallShield 会挂断，并显示“再次拨打”按钮。它不会自动重拨。</string>
     <string name="settings_outgoing_ring_timeout_after">最长响铃时间</string>
     <string name="settings_call_time_limit_counts_from_answer">从接通时开始计时，本机拨出的电话也一样。</string>
     <string name="settings_call_time_limit_counts_from_dialing">从接通时开始计时。本机拨出的电话从拨号时开始计时，除非已开启通话控制（Android 12 及更高版本）。</string>

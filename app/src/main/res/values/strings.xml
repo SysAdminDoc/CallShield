@@ -1065,7 +1065,7 @@
     <string name="caregiver_fake_caller_warning">Caller ID can be faked and voices can be copied. If a call from family asks for money or a code, hang up and call them back yourself.</string>
     <string name="settings_call_time_limit_card_note">Allow display over other apps and the warning also shows as a large card on the call screen. Tap to allow.</string>
     <string name="settings_outgoing_ring_timeout">Hang up calls nobody answers</string>
-    <string name="settings_outgoing_ring_timeout_desc">When a call this phone makes keeps ringing with no answer, CallShield hangs it up. It doesn\'t call again.</string>
+    <string name="settings_outgoing_ring_timeout_desc">When a call this phone makes keeps ringing with no answer, CallShield hangs it up and shows a Call again button. It never redials on its own.</string>
     <string name="settings_outgoing_ring_timeout_after">Ring for up to</string>
     <string name="settings_call_time_limit_counts_from_answer">Time counts from when a call is answered, calls this phone makes included.</string>
     <string name="settings_call_time_limit_counts_from_dialing">Time counts from when a call is answered. A call this phone makes counts from dialing, unless call control is on (Android 12 and newer).</string>
@@ -2050,7 +2050,7 @@
     <string name="notif_call_forwarding_title">Don\'t dial that code</string>
     <string name="notif_call_forwarding_text">%1$s sent a code that forwards your calls</string>
     <string name="notif_call_forwarding_big_text">A message from %1$s asks you to dial %2$s. Dialing it sends your calls to another phone, including the calls banks and apps make to check it\'s you. If you already dialed it, dial ##002# to turn call forwarding off (on Verizon, dial *73).</string>
-    <string name="notif_channel_call_time_limit_desc">Warns 30 seconds before a call reaches its time limit</string>
+    <string name="notif_channel_call_time_limit_desc">Warns 30 seconds before a call reaches its time limit, and offers to call again when nobody answered</string>
     <string name="call_time_limit_warning_title">This call ends in 30 seconds</string>
     <string name="call_time_limit_warning_text">CallShield hangs up when the timer runs out.</string>
     <string name="call_time_limit_extend">Extend 5 min</string>
@@ -2063,6 +2063,9 @@
         <item quantity="other">This call ends in %d seconds</item>
     </plurals>
     <string name="outgoing_ring_timeout_hung_up">Hung up: nobody answered.</string>
+    <string name="outgoing_no_answer_title">No answer from %1$s</string>
+    <string name="outgoing_no_answer_text">Tap to open the dialer with this number.</string>
+    <string name="outgoing_call_again">Call again</string>
     <string name="call_time_limit_hang_up_first">Hang up this call first.</string>
     <string name="notif_outgoing_held_title">Call to %1$s stopped</string>
     <string name="notif_outgoing_held_big_text">%1$s Tap Call anyway if you meant to call it.</string>
