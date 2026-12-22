@@ -29,6 +29,7 @@ object AppLanguage {
     const val PORTUGUESE_BRAZIL_TAG = "pt-BR"
     const val SPANISH_TAG = "es"
     const val TURKISH_TAG = "tr"
+    const val FRENCH_TAG = "fr"
     const val ACCENTED_PSEUDO_TAG = "en-XA"
     const val RTL_PSEUDO_TAG = "ar-XB"
 
@@ -40,6 +41,7 @@ object AppLanguage {
             add(AppLanguageOption(PORTUGUESE_BRAZIL_TAG, R.string.settings_language_portuguese_brazil))
             add(AppLanguageOption(SPANISH_TAG, R.string.settings_language_spanish))
             add(AppLanguageOption(TURKISH_TAG, R.string.settings_language_turkish))
+            add(AppLanguageOption(FRENCH_TAG, R.string.settings_language_french))
             if (includePseudoLocales) {
                 add(AppLanguageOption(ACCENTED_PSEUDO_TAG, R.string.settings_language_pseudo_accented))
                 add(AppLanguageOption(RTL_PSEUDO_TAG, R.string.settings_language_pseudo_rtl))
@@ -160,6 +162,9 @@ object AppLanguage {
             tag == SPANISH_TAG || tag.startsWith("$SPANISH_TAG-") -> SPANISH_TAG
 
             tag == TURKISH_TAG || tag.startsWith("$TURKISH_TAG-") -> TURKISH_TAG
+
+            // values-fr has no region either: fr-FR, fr-CI, fr-CA...
+            tag == FRENCH_TAG || tag.startsWith("$FRENCH_TAG-") -> FRENCH_TAG
 
             tag == ACCENTED_PSEUDO_TAG -> ACCENTED_PSEUDO_TAG
 
