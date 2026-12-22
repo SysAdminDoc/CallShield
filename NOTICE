@@ -15,3 +15,37 @@ Licensed under the Apache License, Version 2.0 (https://www.apache.org/licenses/
   - app/src/main/java/com/sysadmindoc/callshield/data/areacodes/GeographicAreaCodes.kt (scripts/generate_geographic_area_codes.py) and app/src/main/java/com/sysadmindoc/callshield/data/RegionCallingCodes.kt hold area codes and calling codes from libphonenumber metadata.
 
 All of them are read through phonenumbers (9.0.46, and 9.0.41 for RegionCallingCodes.kt), David Drysdale's Python port of libphonenumber (https://github.com/daviddrysdale/python-phonenumbers), also under the Apache License, Version 2.0.
+
+
+phoneoperator
+https://github.com/MrProLopstar/phoneoperator
+Copyright (c) 2026 MrProLopstar
+Licensed under the MIT License (text below)
+
+  - app/src/main/assets/ru_mobile_regions.bin holds the region of each Russian mobile (+7 9xx) number range, written by scripts/generate_russian_mobile_regions.py from phoneoperator's src/data/mobile.ts at commit 93dca55668b6b0a1789ed431f4c2a9c132fa31db, the register as of 2026-12-14.
+
+phoneoperator's data is the Russian numbering plan register (Ministry of Digital Development of the Russian Federation), an official document: https://opendata.digital.gov.ru/registry/numeric
+
+phoneoperator's license:
+
+MIT License
+
+Copyright (c) 2026 MrProLopstar
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
