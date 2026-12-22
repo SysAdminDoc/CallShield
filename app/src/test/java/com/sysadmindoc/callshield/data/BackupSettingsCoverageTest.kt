@@ -110,6 +110,7 @@ class BackupSettingsCoverageTest {
             seniorCare = BackupRestore.BackupSeniorCare(),
             messengerCallsOff = listOf("ru.oneme.app"),
             messengerCallDefaults = listOf("+12125550101=com.whatsapp"),
+            twoGCallNoticeEnabled = true,
         ).writeTo(preferences)
         return preferences.asMap().keys
     }
@@ -221,6 +222,7 @@ class BackupSettingsCoverageTest {
                     ),
                 messengerCallsOff = listOf("org.telegram.messenger", "ru.oneme.app"),
                 messengerCallDefaults = listOf("+12125550101=com.whatsapp", "+12125550102=ru.oneme.app"),
+                twoGCallNoticeEnabled = true,
             )
         val written = mutablePreferencesOf().also { custom.sanitized().writeTo(it) }
         val restored = mutablePreferencesOf().also { written.toBackupSettings().sanitized().writeTo(it) }

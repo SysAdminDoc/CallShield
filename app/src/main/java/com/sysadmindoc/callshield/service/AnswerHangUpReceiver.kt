@@ -11,7 +11,8 @@ import com.sysadmindoc.callshield.service.senior.SeniorCare
  * Forwards protected PHONE_STATE broadcasts to the pending answer-and-hang-up sequence, to
  * a microphone mute still to undo, which can outlive the process that set it, to the call
  * time limit, to senior care, which works on a ringing call and looks for a missed one
- * after it ends, and to the call timing log behind Recent's ring times.
+ * after it ends, to the call timing log behind Recent's ring times, and to the notice for a
+ * call on 2G.
  */
 class AnswerHangUpReceiver : BroadcastReceiver() {
     @Suppress("DEPRECATION")
@@ -33,6 +34,12 @@ class AnswerHangUpReceiver : BroadcastReceiver() {
             Log.w("AnswerHangUpReceiver", "Senior care couldn't follow the call", e)
         }
         recordCallTiming(context, intent)
+        try {
+            // Off hook only, so an incoming call's network is read after screening answered.
+            TwoGCallNotice.onPhoneState(context, intent.getStringExtra(TelephonyManager.EXTRA_STATE), ::goAsync)
+        } catch (e: RuntimeException) {
+            Log.w("TwoGCallNotice", "Couldn't check the call's network", e)
+        }
         AnswerHangUpController.configure(context)
         if (!AnswerHangUpController.wantsPhoneState()) return
         AnswerHangUpController.onPhoneState(

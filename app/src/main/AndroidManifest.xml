@@ -80,6 +80,16 @@
         <package android:name="us.zoom.videomeetings" />
         <!-- Messenger call buttons (MessengerCalls.packageNames); WhatsApp and Telegram are listed above -->
         <package android:name="ru.oneme.app" />
+        <!-- Settings pages a help row opens (SettingsPages), looked up before its button shows -->
+        <intent>
+            <action android:name="android.settings.NETWORK_OPERATOR_SETTINGS" />
+        </intent>
+        <intent>
+            <action android:name="android.settings.DATA_ROAMING_SETTINGS" />
+        </intent>
+        <intent>
+            <action android:name="android.settings.WIRELESS_SETTINGS" />
+        </intent>
     </queries>
 
     <application

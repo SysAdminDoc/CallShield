@@ -2465,4 +2465,17 @@
     <string name="settings_messenger_calls_sheet_desc">Adiciona um botão ao lado de Ligar na página de um número, em Recentes e depois de uma chamada, para ligar para o número por esse app. Só aparecem os apps instalados neste telefone.</string>
     <string name="settings_messenger_calls_none_installed">WhatsApp, Telegram e MAX não estão instalados</string>
     <string name="settings_messenger_calls_all_off">Todos desativados</string>
+    <string name="settings_mobile_network">Segurança da rede móvel</string>
+    <string name="settings_mobile_network_desc">Por que o 2G é arriscado e onde o seu telefone o desativa</string>
+    <string name="mobile_network_2g_body">O 2G é o tipo mais antigo de rede móvel, e a criptografia dele é fraca. Uma antena falsa pode forçar o telefone a usar 2G para ouvir chamadas e ler mensagens. Desativar o 2G fecha essa brecha. Em troca, onde o 2G é o único sinal, como em algumas áreas rurais, chamadas e mensagens podem não chegar.</string>
+    <string name="mobile_network_allow_2g">No Android 12 e versões mais recentes, muitos telefones têm uma opção Permitir 2G nas configurações do chip ou da rede móvel. Desative-a. Alguns telefones e operadoras não a mostram.</string>
+    <string name="mobile_network_android_16">O Android 16 adiciona notificações de rede em alguns telefones (por enquanto, o Pixel 10): Configurações &gt; Segurança e privacidade &gt; Mais segurança e privacidade &gt; Segurança da rede móvel &gt; Notificações de rede. Elas avisam quando uma rede pede os identificadores do seu telefone ou deixa de usar criptografia.</string>
+    <string name="mobile_network_open_settings">Abrir as configurações da rede móvel</string>
+    <string name="settings_two_g_call_notice">Avisar quando uma chamada estiver em 2G</string>
+    <string name="settings_two_g_call_notice_desc">Uma notificação silenciosa quando uma chamada se conecta em 2G. O CallShield confere o tipo de rede uma vez, depois que a chamada se conecta, e nunca usa a sua localização.</string>
+    <string name="settings_two_g_call_notice_needs_phone">Precisa da permissão de Telefone, que o CallShield ainda não tem.</string>
+    <string name="notif_channel_two_g_call">Chamadas em 2G</string>
+    <string name="notif_channel_two_g_call_desc">Um aviso silencioso quando uma chamada se conecta em 2G</string>
+    <string name="two_g_call_notice_title">Esta chamada está em 2G</string>
+    <string name="two_g_call_notice_text">O 2G tem criptografia fraca, então é mais fácil ouvir esta chamada. Evite passar códigos, senhas ou números de cartão nela.</string>
 </resources>

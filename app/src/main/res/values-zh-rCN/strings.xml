@@ -2320,4 +2320,17 @@
     <string name="settings_messenger_calls_sheet_desc">在号码页面、最近通话和通话结束后的“拨打”旁边添加一个按钮，用该应用拨打这个号码。只显示这部手机上已安装的应用。</string>
     <string name="settings_messenger_calls_none_installed">未安装 WhatsApp、Telegram 和 MAX</string>
     <string name="settings_messenger_calls_all_off">全部关闭</string>
+    <string name="settings_mobile_network">移动网络安全</string>
+    <string name="settings_mobile_network_desc">为什么 2G 有风险，以及手机在哪里关闭它</string>
+    <string name="mobile_network_2g_body">2G 是最老的移动网络，加密很弱。伪基站可以把手机降到 2G，从而监听通话、读取短信。关闭 2G 可以堵住这个漏洞。代价是：在只有 2G 信号的地方（比如一些农村地区），电话和短信可能无法接通。</string>
+    <string name="mobile_network_allow_2g">在 Android 12 及更高版本上，很多手机的 SIM 卡或移动网络设置里有“允许 2G”开关。把它关掉。有些手机和运营商不显示这个开关。</string>
+    <string name="mobile_network_android_16">Android 16 在部分手机上（目前是 Pixel 10）新增了网络通知：设置 &gt; 安全和隐私 &gt; 更多安全和隐私设置 &gt; 移动网络安全 &gt; 网络通知。当网络索取手机的识别码或停止加密时，它会提醒你。</string>
+    <string name="mobile_network_open_settings">打开移动网络设置</string>
+    <string name="settings_two_g_call_notice">通话使用 2G 时提醒我</string>
+    <string name="settings_two_g_call_notice_desc">通话通过 2G 接通时发出一条静默通知。CallShield 只在通话接通后检查一次网络类型，从不使用你的位置。</string>
+    <string name="settings_two_g_call_notice_needs_phone">需要“电话”权限，CallShield 还没有获得这个权限。</string>
+    <string name="notif_channel_two_g_call">2G 通话</string>
+    <string name="notif_channel_two_g_call_desc">通话通过 2G 接通时的静默提醒</string>
+    <string name="two_g_call_notice_title">这通电话正在使用 2G</string>
+    <string name="two_g_call_notice_text">2G 加密很弱，这通电话更容易被监听。不要在这通电话里说验证码、密码或银行卡号。</string>
 </resources>

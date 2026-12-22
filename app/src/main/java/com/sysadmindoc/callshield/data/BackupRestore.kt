@@ -261,6 +261,8 @@ object BackupRestore {
         val messengerCallsOff: List<String>? = null,
         /** Each number's messenger as "number=package", oldest first, or null in an older backup. */
         val messengerCallDefaults: List<String>? = null,
+        /** "Tell me when a call is on 2G", or null in a backup from before it existed. */
+        val twoGCallNoticeEnabled: Boolean? = null,
     )
 
     /** The call time limit and its trusted person; a blank number means nobody is set. */

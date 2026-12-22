@@ -183,6 +183,7 @@ internal fun Preferences.toBackupSettings(): BackupSettings =
             MessengerCallDefaults
                 .decode(this[SpamRepository.KEY_MESSENGER_CALL_DEFAULTS])
                 .map { (number, packageName) -> "$number=$packageName" },
+        twoGCallNoticeEnabled = valueOr(SpamRepository.KEY_TWO_G_CALL_NOTICE, false),
     )
 
 /**
@@ -500,6 +501,7 @@ internal fun BackupSettings.writeTo(preferences: MutablePreferences) {
             preferences[SpamRepository.KEY_MESSENGER_CALL_DEFAULTS] = lines.joinToString("\n")
         }
     }
+    twoGCallNoticeEnabled?.let { preferences[SpamRepository.KEY_TWO_G_CALL_NOTICE] = it }
 }
 
 /**

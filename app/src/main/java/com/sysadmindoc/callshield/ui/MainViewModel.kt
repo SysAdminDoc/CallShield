@@ -609,6 +609,9 @@ class MainViewModel
 
         /** Each number's chosen messenger, keyed by [messengerCallKey]. */
         val messengerCallDefaults = repo.messengerCallDefaults.screenState(emptyMap())
+
+        /** "Tell me when a call is on 2G" (#68). */
+        val twoGCallNotice = repo.twoGCallNotice.screenState(false)
         val liveCallerEnrichmentEnabled =
             repo.liveCallerEnrichmentEnabled
                 .screenState(false)
@@ -1677,6 +1680,8 @@ class MainViewModel
 
         /** The key [messengerCallDefaults] uses for [number]. */
         fun messengerCallKey(number: String): String = repo.normalizeNumber(number)
+
+        fun setTwoGCallNotice(v: Boolean) = viewModelScope.launch(actionFailed) { repo.setTwoGCallNotice(v) }
 
         fun setLiveCallerEnrichment(v: Boolean) = viewModelScope.launch(actionFailed) { repo.setLiveCallerEnrichment(v) }
 

@@ -2566,4 +2566,18 @@
     <string name="settings_messenger_calls_sheet_desc">Adds a button next to Call on a number\'s page, in Recent and after a call, to call the number in that app instead. Only apps on this phone show up.</string>
     <string name="settings_messenger_calls_none_installed">WhatsApp, Telegram and MAX aren\'t installed</string>
     <string name="settings_messenger_calls_all_off">All off</string>
+    <string name="settings_mobile_network">Mobile network security</string>
+    <string name="settings_mobile_network_desc">Why 2G is risky and where your phone turns it off</string>
+    <string name="mobile_network_2g_body">2G is the oldest kind of mobile network, and its encryption is weak. A fake cell tower can push a phone down to 2G to listen to calls and read texts. Turning 2G off closes that gap. The cost: where 2G is the only signal, as in some rural areas, calls and texts may not get through.</string>
+    <string name="mobile_network_allow_2g">On Android 12 and later, many phones have an Allow 2G switch in the SIM or mobile network settings. Turn it off. Some phones and carriers don\'t show it.</string>
+    <!-- The > marks are menu steps. Keep the Android menu names as the phone shows them in this language where you know them. -->
+    <string name="mobile_network_android_16">Android 16 adds network notifications on some phones (Pixel 10 so far): Settings &gt; Security and privacy &gt; More security and privacy &gt; Mobile network security &gt; Network notifications. They tell you when a network asks for your phone\'s IDs or drops encryption.</string>
+    <string name="mobile_network_open_settings">Open mobile network settings</string>
+    <string name="settings_two_g_call_notice">Tell me when a call is on 2G</string>
+    <string name="settings_two_g_call_notice_desc">A quiet notification when a call connects over 2G. CallShield checks the network type once, after the call connects, and never uses your location.</string>
+    <string name="settings_two_g_call_notice_needs_phone">Needs the Phone permission, which CallShield doesn\'t have yet.</string>
+    <string name="notif_channel_two_g_call">Calls on 2G</string>
+    <string name="notif_channel_two_g_call_desc">A quiet notice when a call connects over 2G</string>
+    <string name="two_g_call_notice_title">This call is on 2G</string>
+    <string name="two_g_call_notice_text">2G has weak encryption, so this call is easier to listen in on. Avoid sharing codes, passwords or card numbers on it.</string>
 </resources>

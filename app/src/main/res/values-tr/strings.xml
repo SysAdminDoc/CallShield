@@ -2464,4 +2464,17 @@
     <string name="settings_messenger_calls_sheet_desc">Bir numaranın sayfasında, Son aramalar\'da ve aramadan sonra Ara\'nın yanına, numarayı o uygulamadan aramak için bir düğme ekler. Yalnızca bu telefonda yüklü uygulamalar görünür.</string>
     <string name="settings_messenger_calls_none_installed">WhatsApp, Telegram ve MAX yüklü değil</string>
     <string name="settings_messenger_calls_all_off">Hepsi kapalı</string>
+    <string name="settings_mobile_network">Mobil ağ güvenliği</string>
+    <string name="settings_mobile_network_desc">2G neden risklidir ve telefonun onu nerede kapatır</string>
+    <string name="mobile_network_2g_body">2G en eski mobil ağ türüdür ve şifrelemesi zayıftır. Sahte bir baz istasyonu, aramaları dinlemek ve mesajları okumak için telefonu 2G\'ye düşürebilir. 2G\'yi kapatmak bu açığı kapatır. Bedeli şu: bazı kırsal bölgeler gibi tek sinyalin 2G olduğu yerlerde aramalar ve mesajlar ulaşmayabilir.</string>
+    <string name="mobile_network_allow_2g">Android 12 ve sonrasında birçok telefonda SIM veya mobil ağ ayarlarında 2G\'ye izin ver anahtarı bulunur. Bunu kapat. Bazı telefonlar ve operatörler bunu göstermez.</string>
+    <string name="mobile_network_android_16">Android 16 bazı telefonlara ağ bildirimleri ekler (şimdilik Pixel 10): Ayarlar &gt; Güvenlik ve gizlilik &gt; Daha fazla güvenlik ve gizlilik &gt; Mobil ağ güvenliği &gt; Ağ bildirimleri. Bir ağ telefonunun kimliklerini istediğinde veya şifrelemeyi bıraktığında haber verir.</string>
+    <string name="mobile_network_open_settings">Mobil ağ ayarlarını aç</string>
+    <string name="settings_two_g_call_notice">Bir arama 2G üzerindeyse bana haber ver</string>
+    <string name="settings_two_g_call_notice_desc">Bir arama 2G üzerinden bağlandığında sessiz bir bildirim. CallShield ağ türünü arama bağlandıktan sonra bir kez kontrol eder ve konumunu hiç kullanmaz.</string>
+    <string name="settings_two_g_call_notice_needs_phone">CallShield\'da henüz olmayan Telefon iznine ihtiyaç duyar.</string>
+    <string name="notif_channel_two_g_call">2G üzerindeki aramalar</string>
+    <string name="notif_channel_two_g_call_desc">Bir arama 2G üzerinden bağlandığında sessiz bir uyarı</string>
+    <string name="two_g_call_notice_title">Bu arama 2G üzerinde</string>
+    <string name="two_g_call_notice_text">2G\'nin şifrelemesi zayıftır, bu yüzden bu arama daha kolay dinlenebilir. Bu aramada kod, şifre veya kart numarası paylaşma.</string>
 </resources>

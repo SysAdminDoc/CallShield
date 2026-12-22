@@ -189,6 +189,8 @@ internal fun SafetySettings(
             stackValue = true,
             onClick = { showRegionCnapRules = true },
         )
+        GradientDivider()
+        MobileNetworkRows(viewModel)
     }
 
     if (showRegionCnapRules) {

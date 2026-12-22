@@ -23,9 +23,9 @@ import com.sysadmindoc.callshield.data.ContactGroupCatalog
 import com.sysadmindoc.callshield.data.HardBlockStyle
 import com.sysadmindoc.callshield.data.JsonMoshi
 import com.sysadmindoc.callshield.data.MeetingModeRegistry
-import com.sysadmindoc.callshield.data.MessengerCallDefaults
 import com.sysadmindoc.callshield.data.MessageCapabilitySource
 import com.sysadmindoc.callshield.data.MessageCapabilityStatus
+import com.sysadmindoc.callshield.data.MessengerCallDefaults
 import com.sysadmindoc.callshield.data.NotificationScreeningSources
 import com.sysadmindoc.callshield.data.RegionRules
 import com.sysadmindoc.callshield.data.RegulatoryPrefix
@@ -296,6 +296,7 @@ class SettingsRepository(
     val messengerCallsOff: Flow<Set<String>> = dataStore.data.map { it[SpamRepository.KEY_MESSENGER_CALLS_OFF] ?: emptySet() }
     val messengerCallDefaults: Flow<Map<String, String>> =
         dataStore.data.map { MessengerCallDefaults.decode(it[SpamRepository.KEY_MESSENGER_CALL_DEFAULTS]) }
+    val twoGCallNotice: Flow<Boolean> = dataStore.data.map { it[SpamRepository.KEY_TWO_G_CALL_NOTICE] ?: false }
 
     /** The stored release notice while [installedCode] is older and the user hasn't dismissed that release. */
     fun appReleaseNotice(installedCode: Int = BuildConfig.VERSION_CODE): Flow<AppReleaseNotice?> =
@@ -753,6 +754,11 @@ class SettingsRepository(
             prefs[SpamRepository.KEY_MESSENGER_CALL_DEFAULTS] = MessengerCallDefaults.encode(next)
         }
     }
+
+    suspend fun setTwoGCallNotice(enabled: Boolean) =
+        dataStore.edit {
+            it[SpamRepository.KEY_TWO_G_CALL_NOTICE] = enabled
+        }
 
     /** The stored switch; a setting that can't be read counts as on, so a failed read never lets a request out. */
     suspend fun isStrictOffline(): Boolean =

@@ -31,6 +31,7 @@ import com.sysadmindoc.callshield.ui.ACTION_OPEN_BLOCKED_LOG
 import com.sysadmindoc.callshield.ui.CallAnywayActivity
 import com.sysadmindoc.callshield.ui.CallInsteadActivity
 import com.sysadmindoc.callshield.ui.MainActivity
+import com.sysadmindoc.callshield.util.SettingsPages
 import com.sysadmindoc.callshield.util.filterAsciiDigits
 import com.sysadmindoc.callshield.util.filterAsciiDigitsLast
 import java.text.DateFormat
@@ -71,6 +72,7 @@ object NotificationHelper {
     const val CHANNEL_CALL_FORWARDING = "call_forwarding_code"
     const val CHANNEL_CALL_TIME_LIMIT = "call_time_limit"
     const val CHANNEL_SENIOR_MISSED_CALL = "senior_missed_call"
+    const val CHANNEL_TWO_G_CALL = "two_g_call"
     const val ACTION_BLOCK = "com.sysadmindoc.callshield.ACTION_BLOCK"
     const val ACTION_REPORT = "com.sysadmindoc.callshield.ACTION_REPORT"
     const val ACTION_SAFE = "com.sysadmindoc.callshield.ACTION_SAFE"
@@ -114,6 +116,7 @@ object NotificationHelper {
     internal const val EXPECTING_CALL_NOTIFICATION_ID = 7
     internal const val CALL_TIME_LIMIT_WARNING_ID = 8
     internal const val CALL_TIME_LIMIT_ENDED_ID = 9
+    internal const val TWO_G_CALL_NOTIFICATION_ID = 10
 
     /**
      * Notification ID for the after-call "Was this spam?" feedback notice.
@@ -288,6 +291,39 @@ object NotificationHelper {
         return safeNotify(context, CALL_TIME_LIMIT_ENDED_ID, builder)
     }
 
+    /**
+     * "This call is on 2G" (#68), quiet: it shows in the shade without a
+     * sound, since the call is already under way. A tap opens the mobile
+     * network settings where the phone has them.
+     */
+    fun showTwoGCall(context: Context): Boolean {
+        val text = context.getString(R.string.two_g_call_notice_text)
+        val target =
+            SettingsPages.firstThatOpens(context.packageManager, SettingsPages.MOBILE_NETWORK)
+                ?: Intent(context, MainActivity::class.java)
+        val open =
+            PendingIntent.getActivity(
+                context,
+                TWO_G_CALL_NOTIFICATION_ID,
+                target,
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+        val builder =
+            NotificationCompat
+                .Builder(context, CHANNEL_TWO_G_CALL)
+                .setSmallIcon(R.drawable.ic_launcher_monochrome)
+                .setContentTitle(context.getString(R.string.two_g_call_notice_title))
+                .setContentText(text)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+                .setCategory(NotificationCompat.CATEGORY_STATUS)
+                .setPriority(NotificationCompat.PRIORITY_LOW)
+                .setContentIntent(open)
+                .setSilent(true)
+                .setOnlyAlertOnce(true)
+                .setAutoCancel(true)
+        return safeNotify(context, TWO_G_CALL_NOTIFICATION_ID, builder)
+    }
+
     fun createChannels(context: Context) {
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         nm.createNotificationChannel(
@@ -392,6 +428,18 @@ object NotificationHelper {
         )
         // Silent channel: senior care plays its own chime, speech and vibration
         // on the reminder alarm, gated on the ringer mode and Do Not Disturb.
+        // Low importance and silent: a call is already under way.
+        nm.createNotificationChannel(
+            NotificationChannel(
+                CHANNEL_TWO_G_CALL,
+                context.getString(R.string.notif_channel_two_g_call),
+                NotificationManager.IMPORTANCE_LOW,
+            ).apply {
+                description = context.getString(R.string.notif_channel_two_g_call_desc)
+                setSound(null, null)
+                enableVibration(false)
+            },
+        )
         nm.createNotificationChannel(
             NotificationChannel(
                 CHANNEL_SENIOR_MISSED_CALL,

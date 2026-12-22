@@ -228,6 +228,9 @@ class SpamRepository(
         // and each number's chosen app as "number=package" lines, oldest first.
         val KEY_MESSENGER_CALLS_OFF = stringSetPreferencesKey("messenger_call_buttons_off")
         val KEY_MESSENGER_CALL_DEFAULTS = stringPreferencesKey("messenger_call_defaults")
+
+        // "Tell me when a call is on 2G" (#68): off unless turned on.
+        val KEY_TWO_G_CALL_NOTICE = booleanPreferencesKey("two_g_call_notice")
         val KEY_CONTACT_WHITELIST = booleanPreferencesKey("contact_whitelist_enabled")
         val KEY_CONTACTS_ONLY = booleanPreferencesKey("contacts_only_mode_enabled")
         val KEY_SELECTED_CONTACT_GROUPS = stringSetPreferencesKey("selected_contact_group_keys")
@@ -586,6 +589,7 @@ class SpamRepository(
     val strictOfflineEnabled: Flow<Boolean> = settingsRepository.strictOfflineEnabled
     val messengerCallsOff: Flow<Set<String>> = settingsRepository.messengerCallsOff
     val messengerCallDefaults: Flow<Map<String, String>> = settingsRepository.messengerCallDefaults
+    val twoGCallNotice: Flow<Boolean> = settingsRepository.twoGCallNotice
     val appUpdateState: Flow<AppUpdateState> = settingsRepository.appUpdateState
     val externalBlocklistSubscriptions = settingsRepository.externalBlocklistSubscriptions
     val feedMirrorUrl: Flow<String?> = settingsRepository.feedMirrorUrl
@@ -797,6 +801,8 @@ class SpamRepository(
         number: String,
         packageName: String?,
     ) = settingsRepository.setMessengerCallDefault(normalizeNumber(number), packageName)
+
+    suspend fun setTwoGCallNotice(enabled: Boolean) = settingsRepository.setTwoGCallNotice(enabled)
 
     suspend fun setContactWhitelist(enabled: Boolean) = settingsRepository.setContactWhitelist(enabled)
 
