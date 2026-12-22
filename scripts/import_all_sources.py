@@ -530,6 +530,15 @@ FCC_API_URL = "https://opendata.fcc.gov/resource/vakf-fz8e.json"
 FCC_CURSOR_FIELD = ":created_at"
 
 
+def later_cursor(stored: dict[str, str] | None, read: dict[str, str]) -> dict[str, str]:
+    """The one further along, so a read that started back at the FTC's day never moves a cursor back."""
+
+    kept = _valid_cursor(stored)
+    if kept is None or kept.get("field") != read.get("field"):
+        return read
+    return max(kept, read, key=lambda item: _cursor_key(item["timestamp"], item["id"]))
+
+
 def fcc_start_cursor(cursors: dict[str, dict[str, str]]) -> dict[str, str] | None:
     """Where the FCC read starts: its own cursor, or the FTC's day when that is older.
 
@@ -1255,8 +1264,6 @@ def main():
     attach_source_evidence(ftc, manifest, "ftc_complaints", retrieved_at=retrieved_at)
     all_numbers.extend(ftc)
     source_stats["ftc_complaints"] = _fetch_stats(ftc, retrieved_at)
-    if ftc.complete and ftc.cursor:
-        next_cursors["ftc_complaints"] = ftc.cursor
 
     # Source 2: FCC (biggest source — pull up to --max records)
     fcc = fetch_fcc(max_records=args.max, cursor=fcc_start_cursor(cursors))
@@ -1264,7 +1271,11 @@ def main():
     all_numbers.extend(fcc)
     source_stats["fcc_complaints"] = _fetch_stats(fcc, retrieved_at)
     if fcc.complete and fcc.cursor:
-        next_cursors["fcc_complaints"] = fcc.cursor
+        next_cursors["fcc_complaints"] = later_cursor(cursors.get("fcc_complaints"), fcc.cursor)
+    # A new number needs both agencies in one run, so without the FCC's half the
+    # FTC window is read again next time instead of being passed over.
+    if ftc.complete and ftc.cursor and fcc.complete:
+        next_cursors["ftc_complaints"] = ftc.cursor
 
     # Source 3: PhoneBlock (per-number lookup — seed only, real-time in app)
     pb = fetch_phoneblock(

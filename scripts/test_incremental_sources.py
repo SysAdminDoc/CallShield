@@ -861,12 +861,56 @@ def test_fcc_read_reaches_back_to_a_lagging_ftc_cursor():
         numbers = {row["number"] for row in json.loads(module.DB_FILE.read_text(encoding="utf-8"))["numbers"]}
     assert "2026-11-18T00:00:00" in wheres[0], wheres
     assert numbers == {"+12125561234"}, numbers
+    # The FCC read ended in November. Its cursor stays where it already was.
+    assert saved["fcc_complaints"] == fcc_cursor, saved
+    assert saved["ftc_complaints"]["timestamp"] == "2026-11-20 10:00:00", saved
 
     # With the FTC caught up, the FCC reads on from its own cursor as before.
     caught_up = {"fcc_complaints": fcc_cursor, "ftc_complaints": {"timestamp": "2026-12-19 08:00:00", "id": "b"}}
     assert module.fcc_start_cursor(caught_up) == fcc_cursor
     assert module.fcc_start_cursor({"fcc_complaints": fcc_cursor}) == fcc_cursor
     assert module.fcc_start_cursor({}) is None
+
+
+def test_ftc_cursor_waits_for_the_fcc():
+    # A new number needs both agencies in one run. With the FCC down, moving the
+    # FTC cursor on passed over that window's numbers for good.
+    module = load_importer()
+    cursors = {
+        "fcc_complaints": {"timestamp": "2026-12-18T06:36:43.628Z", "id": "9505875", "field": ":created_at"},
+        "ftc_complaints": {"timestamp": "2026-12-17 08:00:00", "id": "9ca7"},
+    }
+
+    def fake_get(url, params=None, timeout=0, **_):
+        if "opendata.fcc.gov" in url:
+            raise module.requests.RequestException("FCC is down")
+        record = {
+            "id": "a1",
+            "attributes": {
+                "company-phone-number": "2125561234",
+                "created-date": "2026-12-18 10:00:00",
+                "subject": "Other",
+            },
+        }
+        return FakeResponse({"data": [record]})
+
+    with tempfile.TemporaryDirectory() as directory:
+        module.DB_FILE = Path(directory) / "spam_numbers.json"
+        module.DB_FILE.write_text(
+            json.dumps({"version": 1, "updated": "2026-12-18", "numbers": [], "prefixes": []}), encoding="utf-8"
+        )
+        saved = {}
+        module.load_source_cursors = lambda: dict(cursors)
+        module.save_source_cursors = saved.update
+        module.requests.get, real_get = fake_get, module.requests.get
+        module.time.sleep, real_sleep = lambda _: None, module.time.sleep
+        module.sys.argv, real_argv = ["import_all_sources.py"], module.sys.argv
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                module.main()
+        finally:
+            module.requests.get, module.time.sleep, module.sys.argv = real_get, real_sleep, real_argv
+    assert {**cursors, **saved} == cursors, saved
 
 
 def main():
@@ -887,6 +931,7 @@ def main():
     test_keyed_ftc_run_stays_under_the_per_minute_limit()
     test_merge_summary_counts_only_numbers_that_stayed()
     test_fcc_read_reaches_back_to_a_lagging_ftc_cursor()
+    test_ftc_cursor_waits_for_the_fcc()
     print("incremental source tests: OK")
 
 
