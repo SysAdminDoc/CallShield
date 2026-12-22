@@ -2565,6 +2565,17 @@
     <string name="call_log_access_step_pixel">Pixel: Configurações &gt; Segurança e privacidade &gt; Controles de privacidade (Privacidade em versões anteriores) &gt; Gerenciador de permissões.</string>
     <string name="call_log_access_step_samsung">Samsung: Configurações &gt; Segurança e privacidade &gt; Gerenciador de permissões (dentro de Privacidade em algumas versões).</string>
     <string name="call_log_access_open">Abrir as configurações</string>
+    <string name="settings_ring_time">Tempo de toque e caixa postal</string>
+    <string name="settings_ring_time_desc">Dê mais tempo para chegar ao telefone, ou impeça que a caixa postal e o assistente da operadora atendam.</string>
+    <string name="ring_time_intro">Sua operadora decide quanto tempo uma chamada toca antes de a caixa postal ou o assistente dela atender. Cada botão abre seu app de telefone com o código da operadora já digitado. Nada muda até você tocar em ligar.</string>
+    <string name="ring_time_check">Ver para onde vão as chamadas perdidas</string>
+    <string name="ring_time_longest_body">30 segundos é o máximo que o padrão permite. Depois disso a chamada vai para a sua caixa postal, como antes.</string>
+    <string name="ring_time_longest">Tocar por 30 segundos</string>
+    <string name="ring_time_stop_body">Você também pode parar de desviar as chamadas. Assim nenhuma caixa postal ou assistente atende uma chamada que você perde, recusa ou não consegue receber, e o telefone toca até quem liga ou a rede desistir.</string>
+    <string name="ring_time_stop">Parar a caixa postal e os assistentes</string>
+    <string name="ring_time_restore">Ativar de novo</string>
+    <string name="ring_time_carriers">Algumas operadoras não aceitam esses códigos. Se aparecer um erro, procure desvio de chamadas ou caixa postal no app da sua operadora, ou fale com o suporte dela.</string>
+    <string name="ring_time_on_phone">Alguns telefones conseguem atender por você sem a operadora. No Pixel, procure Take a Message nas configurações do app Telefone. No Samsung Galaxy, procure Text call.</string>
     <string name="settings_search_hint">Pesquisar nas configurações</string>
     <string name="settings_search_clear">Limpar a pesquisa</string>
     <string name="settings_search_none">Nenhuma configuração corresponde a “%1$s”.</string>

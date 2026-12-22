@@ -2565,6 +2565,17 @@
     <string name="call_log_access_step_pixel">Pixel: Ajustes &gt; Seguridad y privacidad &gt; Controles de privacidad (Privacidad en versiones anteriores) &gt; Gestor de permisos.</string>
     <string name="call_log_access_step_samsung">Samsung: Ajustes &gt; Seguridad y privacidad &gt; Administrador de permisos (dentro de Privacidad en algunas versiones).</string>
     <string name="call_log_access_open">Abrir los ajustes</string>
+    <string name="settings_ring_time">Tiempo de timbre y buzón de voz</string>
+    <string name="settings_ring_time_desc">Da más tiempo para llegar al teléfono, o evita que contesten el buzón de voz y el asistente del operador.</string>
+    <string name="ring_time_intro">Tu operador decide cuánto suena una llamada antes de que conteste el buzón de voz o su asistente. Cada botón abre tu app de teléfono con el código del operador ya escrito. Nada cambia hasta que pulses llamar.</string>
+    <string name="ring_time_check">Ver adónde van las llamadas perdidas</string>
+    <string name="ring_time_longest_body">30 segundos es lo máximo que permite el estándar. Después la llamada va a tu buzón de voz como antes.</string>
+    <string name="ring_time_longest">Sonar durante 30 segundos</string>
+    <string name="ring_time_stop_body">También puedes dejar de desviar las llamadas. Así ningún buzón ni asistente contesta una llamada que pierdes, rechazas o no puedes recibir, y el teléfono suena hasta que se rinda quien llama o la red.</string>
+    <string name="ring_time_stop">Detener el buzón y los asistentes</string>
+    <string name="ring_time_restore">Volver a activarlos</string>
+    <string name="ring_time_carriers">Algunos operadores no aceptan estos códigos. Si ves un error, busca el desvío de llamadas o el buzón de voz en la app de tu operador, o pregunta a su soporte.</string>
+    <string name="ring_time_on_phone">Algunos teléfonos pueden contestar por ti sin el operador. En un Pixel, busca Take a Message en los ajustes de la app Teléfono. En un Samsung Galaxy, busca Text call.</string>
     <string name="settings_search_hint">Buscar en los ajustes</string>
     <string name="settings_search_clear">Borrar la búsqueda</string>
     <string name="settings_search_none">Ningún ajuste coincide con “%1$s”.</string>

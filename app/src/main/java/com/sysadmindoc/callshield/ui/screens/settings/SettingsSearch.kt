@@ -190,6 +190,14 @@ internal object SettingsSearchIndex {
                 R.string.settings_senior_call_volume_desc,
                 R.string.settings_senior_care,
             ),
+            basic(
+                "RING_TIME",
+                emptyList(),
+                R.string.settings_ring_time,
+                R.string.settings_ring_time_desc,
+                R.string.settings_senior_care,
+                listOf(R.string.ring_time_longest, R.string.ring_time_stop),
+            ),
             // Appearance
             basic("KEY_APP_THEME", listOf("KEY_APP_THEME"), R.string.settings_theme, null, R.string.settings_appearance),
             basic("LANGUAGE", emptyList(), R.string.settings_language, null, R.string.settings_appearance),
@@ -404,9 +412,9 @@ internal fun Modifier.settingsSearchRow(title: String): Modifier {
     val target = focus?.target
     val matched = target != null && target.title == title && target.card == card
     if (matched) {
-        SideEffect { focus?.rowFound = target!!.id }
+        SideEffect { focus.rowFound = target.id }
     }
-    return searchSpot(if (matched) target!!.id else null) { true }
+    return searchSpot(if (matched) target.id else null) { true }
 }
 
 /** A card's heading, lit when the picked result has no row of its own in the card (a field or a chooser). */
@@ -415,7 +423,7 @@ internal fun Modifier.settingsSearchCard(title: String): Modifier {
     val focus = LocalSettingsSearchFocus.current
     val target = focus?.target
     val mine = target != null && target.card == title
-    return searchSpot(if (mine) target!!.id else null) { focus?.rowFound != target?.id }
+    return searchSpot(if (mine) target.id else null) { focus?.rowFound != target?.id }
 }
 
 @OptIn(ExperimentalFoundationApi::class)

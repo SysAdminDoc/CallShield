@@ -2669,6 +2669,19 @@
     <!-- The > marks are menu steps. Use the Android menu names as a Samsung phone shows them in this language where you know them. -->
     <string name="call_log_access_step_samsung">Samsung: Settings &gt; Security and privacy &gt; Permission manager (inside Privacy on some versions).</string>
     <string name="call_log_access_open">Open settings</string>
+    <string name="settings_ring_time">Ring time and voicemail</string>
+    <string name="settings_ring_time_desc">Give someone longer to reach the phone, or stop voicemail and a carrier\'s assistant from answering.</string>
+    <!-- Opens a sheet. Each button opens the phone app with a carrier code typed in. -->
+    <string name="ring_time_intro">Your carrier decides how long a call rings before voicemail or its assistant answers. Each button below opens your phone app with the carrier\'s code typed in. Nothing changes until you press call there.</string>
+    <string name="ring_time_check">See where missed calls go</string>
+    <string name="ring_time_longest_body">30 seconds is the longest the standard allows. After that the call goes to your voicemail as before.</string>
+    <string name="ring_time_longest">Ring for 30 seconds</string>
+    <string name="ring_time_stop_body">You can also stop passing calls on. Then no voicemail or assistant answers a call you miss, decline or can\'t get, and the phone rings until the caller or the network gives up.</string>
+    <string name="ring_time_stop">Stop voicemail and assistants</string>
+    <string name="ring_time_restore">Turn them back on</string>
+    <string name="ring_time_carriers">Some carriers don\'t accept these codes. If you see an error, look for call forwarding or voicemail in your carrier\'s app, or ask their support.</string>
+    <!-- Take a Message and Text call are the names Google and Samsung use. Keep each one as those phones show it in this language where you know it. -->
+    <string name="ring_time_on_phone">Some phones can answer for you without the carrier. On a Pixel, look for Take a Message in the Phone app\'s settings. On a Samsung Galaxy, look for Text call.</string>
     <string name="settings_search_hint">Search settings</string>
     <string name="settings_search_clear">Clear search</string>
     <!-- Shown when nothing matches. %1$s is what the user typed. -->

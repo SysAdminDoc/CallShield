@@ -2564,6 +2564,17 @@
     <string name="call_log_access_step_pixel">Pixel: Ayarlar &gt; Güvenlik ve gizlilik &gt; Gizlilik kontrolleri (eski sürümlerde Gizlilik) &gt; İzin yöneticisi.</string>
     <string name="call_log_access_step_samsung">Samsung: Ayarlar &gt; Güvenlik ve gizlilik &gt; İzin yöneticisi (bazı sürümlerde Gizlilik altında).</string>
     <string name="call_log_access_open">Ayarları aç</string>
+    <string name="settings_ring_time">Çalma süresi ve sesli mesaj</string>
+    <string name="settings_ring_time_desc">Telefona ulaşmak için daha fazla zaman tanı ya da sesli mesajın ve operatör asistanının yanıtlamasını durdur.</string>
+    <string name="ring_time_intro">Bir aramanın, sesli mesaj ya da operatörün asistanı yanıtlamadan önce ne kadar çalacağına operatörün karar verir. Her düğme telefon uygulamanı operatör kodu yazılmış olarak açar. Orada ara düğmesine basana kadar hiçbir şey değişmez.</string>
+    <string name="ring_time_check">Cevapsız aramaların nereye gittiğini gör</string>
+    <string name="ring_time_longest_body">30 saniye, standardın izin verdiği en uzun süredir. Sonra arama eskisi gibi sesli mesajına gider.</string>
+    <string name="ring_time_longest">30 saniye çalsın</string>
+    <string name="ring_time_stop_body">Aramaların yönlendirilmesini de durdurabilirsin. O zaman kaçırdığın, reddettiğin ya da alamadığın bir aramayı sesli mesaj veya asistan yanıtlamaz, telefon da arayan ya da şebeke vazgeçene kadar çalar.</string>
+    <string name="ring_time_stop">Sesli mesajı ve asistanları durdur</string>
+    <string name="ring_time_restore">Yeniden aç</string>
+    <string name="ring_time_carriers">Bazı operatörler bu kodları kabul etmez. Hata görürsen operatörünün uygulamasında arama yönlendirme ya da sesli mesaj ayarını ara veya destek hattına sor.</string>
+    <string name="ring_time_on_phone">Bazı telefonlar operatör olmadan senin yerine yanıtlayabilir. Pixel\'de Telefon uygulamasının ayarlarında Take a Message seçeneğine bak. Samsung Galaxy\'de Text call seçeneğine bak.</string>
     <string name="settings_search_hint">Ayarlarda ara</string>
     <string name="settings_search_clear">Aramayı temizle</string>
     <string name="settings_search_none">“%1$s” ile eşleşen ayar yok.</string>

@@ -81,6 +81,7 @@ internal fun SeniorCareSettings(
         ) { on -> if (!on && aids.hidesBlockButtons) pinGuard { viewModel.setSeniorCare(false) } else viewModel.setSeniorCare(on) }
         if (!aids.enabled) {
             // #53: the guide is there before anything's turned on, to help decide.
+            RingTimeRow()
             FeatureGuideRow { showGuide = true }
             return@SettingsCard
         }
@@ -178,6 +179,7 @@ internal fun SeniorCareSettings(
             ) { requestCallerAccess(SeniorAccess.CALLER_PERMISSIONS) }
         }
         GradientDivider()
+        RingTimeRow()
         FeatureGuideRow { showGuide = true }
     }
     if (showGuide) FeatureGuideSheet(onDismiss = { showGuide = false })
