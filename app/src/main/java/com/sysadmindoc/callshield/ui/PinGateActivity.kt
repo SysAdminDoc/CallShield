@@ -30,6 +30,7 @@ import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.ExpectingCall
 import com.sysadmindoc.callshield.data.SpamRepository
 import com.sysadmindoc.callshield.i18n.LanguageFileResourcesSlot
+import com.sysadmindoc.callshield.i18n.LanguageFiles
 import com.sysadmindoc.callshield.service.ExpectingCallController
 import com.sysadmindoc.callshield.service.ProtectionHold
 import com.sysadmindoc.callshield.ui.theme.AppThemeMode
@@ -51,7 +52,7 @@ class PinGateActivity : AppCompatActivity() {
 
     override fun attachBaseContext(newBase: Context) {
         AppLanguage.keepSystemChosenLanguage(newBase)
-        super.attachBaseContext(newBase)
+        super.attachBaseContext(LanguageFiles.wrapActivityBaseContext(newBase))
     }
 
     override fun getResources(): Resources = languageFileResources.wrap(super.getResources())

@@ -53,6 +53,7 @@ import com.sysadmindoc.callshield.data.CallerDisplayName
 import com.sysadmindoc.callshield.data.PhoneFormatter
 import com.sysadmindoc.callshield.data.SpamRepository
 import com.sysadmindoc.callshield.i18n.LanguageFileResourcesSlot
+import com.sysadmindoc.callshield.i18n.LanguageFiles
 import com.sysadmindoc.callshield.service.BlockedCallEnder
 import com.sysadmindoc.callshield.service.SpamActionReceiver
 import com.sysadmindoc.callshield.ui.theme.AppThemeMode
@@ -90,7 +91,7 @@ class PostCallActivity : AppCompatActivity() {
 
     override fun attachBaseContext(newBase: Context) {
         AppLanguage.keepSystemChosenLanguage(newBase)
-        super.attachBaseContext(newBase)
+        super.attachBaseContext(LanguageFiles.wrapActivityBaseContext(newBase))
     }
 
     override fun getResources(): Resources = languageFileResources.wrap(super.getResources())

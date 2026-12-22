@@ -52,6 +52,7 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.i18n.LanguageFileResourcesSlot
+import com.sysadmindoc.callshield.i18n.LanguageFiles
 import com.sysadmindoc.callshield.service.ProtectionHealthWorker
 import com.sysadmindoc.callshield.ui.screens.activity.ActivityScreen
 import com.sysadmindoc.callshield.ui.screens.details.NumberDetailScreen
@@ -79,7 +80,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun attachBaseContext(newBase: Context) {
         AppLanguage.keepSystemChosenLanguage(newBase)
-        super.attachBaseContext(newBase)
+        super.attachBaseContext(LanguageFiles.wrapActivityBaseContext(newBase))
     }
 
     // Compose's stringResource reads these through LocalContext.

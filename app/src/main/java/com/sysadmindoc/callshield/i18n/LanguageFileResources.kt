@@ -5,6 +5,7 @@ import android.content.ContextWrapper
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.icu.text.PluralRules
+import android.text.TextUtils
 import java.util.IllegalFormatException
 import java.util.Locale
 
@@ -26,7 +27,7 @@ internal class LanguageFileResources(
     val table: LanguageTable,
     /** The language the text shows in, for plural rules and number formats (LanguageFiles.shownLocale). */
     private val shownLocale: Locale,
-) : Resources(base.assets, base.displayMetrics, base.configuration) {
+) : Resources(base.assets, base.displayMetrics, configurationWithDirection(base.configuration, shownLocale)) {
     private val pluralRules: PluralRules = PluralRules.forLocale(shownLocale)
 
     override fun getText(id: Int): CharSequence = table.string(id) ?: base.getText(id)
@@ -121,4 +122,13 @@ internal class LanguageFileContext(
     private val slot = LanguageFileResourcesSlot()
 
     override fun getResources(): Resources = slot.wrap(super.getResources())
+}
+
+private fun configurationWithDirection(
+    base: Configuration,
+    shownLocale: Locale,
+): Configuration {
+    val desired = TextUtils.getLayoutDirectionFromLocale(shownLocale)
+    if (desired == base.layoutDirection) return base
+    return Configuration(base).apply { setLayoutDirection(shownLocale) }
 }

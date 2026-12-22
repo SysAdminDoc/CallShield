@@ -1,6 +1,9 @@
 package com.sysadmindoc.callshield.i18n
 
 import android.app.Application
+import android.app.LocaleManager
+import android.os.LocaleList
+import android.view.View
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
@@ -104,5 +107,32 @@ class LanguageFileComposeTest {
 
         assertEquals("Язык", gate.getString(R.string.settings_language))
         assertEquals("Оформление", gate.resources.getString(R.string.settings_appearance))
+    }
+
+    @Test
+    fun `activities mirror to RTL for an unshipped Persian file and return to LTR when removed`() {
+        val localeManager = app.getSystemService(LocaleManager::class.java)
+        try {
+            localeManager.applicationLocales = LocaleList.forLanguageTags("fa")
+            LanguageFiles.importBytes(app, languageFile(mapOf("settings_language" to "زبان"), code = "fa", name = "فارسی"))
+
+            val postCall = Robolectric.buildActivity(PostCallActivity::class.java).get()
+            val gate = Robolectric.buildActivity(PinGateActivity::class.java).get()
+
+            assertEquals("زبان", postCall.getString(R.string.settings_language))
+            assertEquals(View.LAYOUT_DIRECTION_RTL, postCall.resources.configuration.layoutDirection)
+            assertEquals(View.LAYOUT_DIRECTION_RTL, gate.resources.configuration.layoutDirection)
+
+            LanguageFiles.remove(app)
+            localeManager.applicationLocales = LocaleList.getEmptyLocaleList()
+
+            val restoredPostCall = Robolectric.buildActivity(PostCallActivity::class.java).get()
+            val restoredGate = Robolectric.buildActivity(PinGateActivity::class.java).get()
+
+            assertEquals(View.LAYOUT_DIRECTION_LTR, restoredPostCall.resources.configuration.layoutDirection)
+            assertEquals(View.LAYOUT_DIRECTION_LTR, restoredGate.resources.configuration.layoutDirection)
+        } finally {
+            localeManager.applicationLocales = LocaleList.getEmptyLocaleList()
+        }
     }
 }

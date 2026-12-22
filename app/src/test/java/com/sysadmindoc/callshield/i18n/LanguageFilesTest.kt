@@ -4,6 +4,7 @@ import android.app.Application
 import android.app.LocaleManager
 import android.content.res.Resources
 import android.os.LocaleList
+import android.view.View
 import androidx.test.core.app.ApplicationProvider
 import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.i18n.LanguageFileException.Problem
@@ -14,6 +15,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -186,6 +188,40 @@ class LanguageFilesTest {
         } finally {
             localeManager.applicationLocales = LocaleList.getEmptyLocaleList()
         }
+    }
+
+    @Test
+    fun `an unshipped RTL language file mirrors layout direction and removing it restores LTR`() {
+        val localeManager = app.getSystemService(LocaleManager::class.java)
+        try {
+            localeManager.applicationLocales = LocaleList.forLanguageTags("fa")
+            LanguageFiles.importBytes(app, languageFile(mapOf("settings_language" to "زبان"), code = "fa", name = "فارسی"))
+
+            assertEquals(View.LAYOUT_DIRECTION_LTR, app.resources.configuration.layoutDirection)
+            assertEquals("زبان", resources.getString(R.string.settings_language))
+            assertEquals(View.LAYOUT_DIRECTION_RTL, resources.configuration.layoutDirection)
+            val wrappedBase = LanguageFiles.wrapActivityBaseContext(app)
+            assertEquals(View.LAYOUT_DIRECTION_RTL, wrappedBase.resources.configuration.layoutDirection)
+
+            LanguageFiles.remove(app)
+            localeManager.applicationLocales = LocaleList.getEmptyLocaleList()
+
+            assertSame(app, LanguageFiles.wrapActivityBaseContext(app))
+            assertEquals(View.LAYOUT_DIRECTION_LTR, resources.configuration.layoutDirection)
+        } finally {
+            localeManager.applicationLocales = LocaleList.getEmptyLocaleList()
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "es")
+    fun `shipped languages and matching LTR files leave the activity base context untouched`() {
+        assertSame(app, LanguageFiles.wrapActivityBaseContext(app))
+
+        LanguageFiles.importBytes(app, languageFile(mapOf("settings_language" to "Idioma"), code = "es", name = "Español"))
+
+        assertSame(app, LanguageFiles.wrapActivityBaseContext(app))
+        assertEquals(View.LAYOUT_DIRECTION_LTR, resources.configuration.layoutDirection)
     }
 
     @Test

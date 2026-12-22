@@ -4,6 +4,7 @@ All notable changes to CallShield will be documented in this file.
 
 ## Unreleased
 
+- Imported language files for right-to-left languages the app doesn't ship (such as Persian or Arabic) now mirror the app's layout direction automatically, and removing the file restores left-to-right; shipped languages keep Android's own direction.
 - Bundled offline place, carrier, and international geographic area-code tables are refreshed from `phonenumbers` 9.0.46 (up from 9.0.42), and the weekly pipeline liveness check warns when a recommended `list_catalog.json` GitHub upstream has not been updated within 120 days.
 - Opening the Blocked log automatically clears active blocked-call and flagged-text notifications (keeping call-time-limit, expecting-a-call, protection-health, sync and phishing alerts), and opening a number's detail screen dismisses that caller's blocked alert.
 - The app trims UI and secondary lookup caches (offline geodata chunks, opened private names, URL threat verdicts and idle HTTP connections) when the UI leaves the foreground or Android trims background memory, while keeping the small call-screening rule caches warm inside the 5-second budget.

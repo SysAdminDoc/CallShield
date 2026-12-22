@@ -9,6 +9,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.SystemClock
 import android.os.UserManager
+import android.text.TextUtils
 import android.util.Log
 import androidx.annotation.VisibleForTesting
 import androidx.appcompat.app.AppCompatDelegate
@@ -197,6 +198,32 @@ object LanguageFiles {
 
     /** [context] with the language file over its text. */
     fun wrap(context: Context): Context = LanguageFileContext(context)
+
+    /**
+     * Returns a copy of [configuration] carrying the active language file's
+     * script direction when Android fell back to a shipped LTR locale (such as
+     * `en-US` for an unshipped Persian `fa` file). Returns null when no file
+     * applies or the direction already matches, leaving shipped languages and
+     * LTR files untouched.
+     */
+    internal fun configurationWithFileLayoutDirection(configuration: Configuration): Configuration? {
+        val table = activeTable() ?: return null
+        val shown = shownLocale(configuration) ?: return null
+        if (!table.showsFor(shown)) return null
+        val desired = TextUtils.getLayoutDirectionFromLocale(shown)
+        if (desired == configuration.layoutDirection) return null
+        return Configuration(configuration).apply { setLayoutDirection(shown) }
+    }
+
+    /**
+     * Wraps an Activity's base context with the active language file's layout
+     * direction when Android kept LTR for an unshipped RTL per-app language.
+     * Shipped languages and matching directions return [newBase] unchanged.
+     */
+    fun wrapActivityBaseContext(newBase: Context): Context {
+        val overrideConfig = configurationWithFileLayoutDirection(newBase.resources.configuration) ?: return newBase
+        return newBase.createConfigurationContext(overrideConfig)
+    }
 
     /** Imports the document at [uri] and keeps its summary in [report] for the UI. */
     suspend fun import(
