@@ -6,6 +6,7 @@ import com.sysadmindoc.callshield.data.CallerDisplayName
 import com.sysadmindoc.callshield.data.EmergencyNumberFloor
 import com.sysadmindoc.callshield.data.IMPORT_TRANSACTION_CHUNK
 import com.sysadmindoc.callshield.data.KeywordPreset
+import com.sysadmindoc.callshield.data.LocalBlocklistEntry
 import com.sysadmindoc.callshield.data.PhoneIdentityCanonicalizer
 import com.sysadmindoc.callshield.data.PrivateText
 import com.sysadmindoc.callshield.data.SmsContentAnalyzer
@@ -189,6 +190,57 @@ class BlocklistRepository(
             }
         }
         return blocked
+    }
+
+    /**
+     * Inserts or upgrades one bounded chunk of user-blocked entries in a single
+     * Room transaction (no nested per-row savepoints), preserving emergency
+     * protection and whitelist conflict cleanup while bounding SQLite write-lock
+     * hold time during large local CSV/TXT imports.
+     */
+    internal suspend fun blockNumbersChunk(entries: List<LocalBlocklistEntry>): Int {
+        if (entries.isEmpty()) return 0
+        var count = 0
+        runInTransaction {
+            val now = System.currentTimeMillis()
+            val toInsert = ArrayList<SpamNumber>(entries.size)
+            val seenInChunk = HashSet<String>(entries.size * 2)
+            for (entry in entries) {
+                val normalized = normalizeNumber(entry.number)
+                if (normalized.isBlank() || EmergencyNumberFloor.isProtected(normalized) || !seenInChunk.add(normalized)) {
+                    continue
+                }
+                val existingWhitelist = equivalentForms(normalized).mapNotNull { dao.findWhitelistEntry(it) }
+                existingWhitelist.forEach { dao.deleteWhitelistEntry(it) }
+                val existing = dao.findByNumber(normalized)
+                toInsert.add(
+                    if (existing == null) {
+                        SpamNumber(
+                            number = normalized,
+                            type = entry.type.trim().ifBlank { "unknown" },
+                            description = entry.description.trim(),
+                            source = "user",
+                            isUserBlocked = true,
+                            expiresAt = null,
+                            blockedAt = now,
+                        )
+                    } else {
+                        existing.copy(
+                            type = entry.type.trim().ifBlank { existing.type },
+                            description = entry.description.trim().ifBlank { existing.description },
+                            isUserBlocked = true,
+                            expiresAt = null,
+                            blockedAt = existing.blockedAt.takeIf { existing.isUserBlocked } ?: now,
+                        )
+                    },
+                )
+            }
+            if (toInsert.isNotEmpty()) {
+                dao.insertNumbers(toInsert)
+                count = toInsert.size
+            }
+        }
+        return count
     }
 
     suspend fun temporaryBlockNumber(

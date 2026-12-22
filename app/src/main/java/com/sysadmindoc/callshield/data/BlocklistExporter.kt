@@ -102,8 +102,13 @@ object BlocklistExporter {
     suspend fun importNumbers(
         context: Context,
         json: String,
+    ): ImportResult = importNumbers(context, json, SpamRepository.getInstance(context))
+
+    internal suspend fun importNumbers(
+        context: Context,
+        json: String,
+        repo: SpamRepository,
     ): ImportResult {
-        val repo = SpamRepository.getInstance(context)
         val numbers = parseImport(json)
         if (numbers.isEmpty()) {
             return ImportResult(
@@ -125,12 +130,10 @@ object BlocklistExporter {
         var count = 0
         repo.cleanupExpiredTemporaryDecisions()
         for (chunk in numbers.chunked(IMPORT_TRANSACTION_CHUNK)) {
-            repo.runInTransaction {
-                for (n in chunk) {
-                    repo.blockNumber(n.number, n.type, n.description, cleanupExpired = false)
-                    count++
-                }
-            }
+            count +=
+                repo.blockNumbersChunk(
+                    chunk.map { LocalBlocklistEntry(number = it.number, type = it.type, description = it.description) },
+                )
         }
         return ImportResult(
             importedCount = count,
@@ -144,6 +147,7 @@ object BlocklistExporter {
         uri: Uri,
     ): ImportResult =
         withContext(Dispatchers.IO) {
+            val copy = File.createTempFile("blocklist-import-", ".tmp", context.cacheDir)
             try {
                 val stream =
                     context.contentResolver.openInputStream(uri)
@@ -152,30 +156,17 @@ object BlocklistExporter {
                             message = context.getString(R.string.blocklist_import_could_not_open),
                             success = false,
                         )
-                // Bounded read — reject a pathologically large file instead of
-                // materializing it whole into memory (OOM guard at the import
-                // trust boundary).
-                val json =
-                    stream.readTextBounded()
-                        ?: return@withContext ImportResult(
-                            importedCount = 0,
-                            message = context.getString(R.string.blocklist_import_fallback_read_error),
-                            success = false,
-                        )
-                if (json.isBlank()) {
-                    return@withContext ImportResult(
-                        importedCount = 0,
-                        message = context.getString(R.string.blocklist_import_empty),
-                        success = false,
-                    )
-                }
-                importNumbers(context, json)
+                stream.copyToFileBounded(copy, ExternalBlocklistParser.MAX_LOCAL_IMPORT_BYTES)
+                importLocalFile(context, SpamRepository.getInstance(context), copy)
             } catch (_: SecurityException) {
                 ImportResult(
                     importedCount = 0,
                     message = context.getString(R.string.blocklist_import_could_not_access),
                     success = false,
                 )
+            } catch (e: ExternalBlocklistValidationException) {
+                Log.w("BlocklistExporter", "Blocklist import refused (${e.reason})", e)
+                validationFailureResult(context, e)
             } catch (e: Exception) {
                 // Log the raw cause; show a localized generic reason rather than
                 // leaking exception text (content URIs, parser internals) to the UI.
@@ -189,8 +180,113 @@ object BlocklistExporter {
                         ),
                     success = false,
                 )
+            } finally {
+                copy.delete()
             }
         }
+
+    /**
+     * Imports a local JSON, CSV, or TXT blocklist [file] into [repo]. JSON uses
+     * the existing Moshi parser; CSV and TXT stream line-by-line up to
+     * [ExternalBlocklistParser.MAX_LOCAL_IMPORT_ROWS] / [ExternalBlocklistParser.MAX_LOCAL_IMPORT_BYTES]
+     * in chunked Room transactions with full validation before any write.
+     */
+    internal suspend fun importLocalFile(
+        context: Context,
+        repo: SpamRepository,
+        file: File,
+        maxRows: Int = ExternalBlocklistParser.MAX_LOCAL_IMPORT_ROWS,
+    ): ImportResult =
+        try {
+            val leading = firstNonWhitespaceChar(file)
+            when {
+                leading == null -> {
+                    ImportResult(
+                        importedCount = 0,
+                        message = context.getString(R.string.blocklist_import_empty),
+                        success = false,
+                    )
+                }
+
+                leading == '{' || leading == '[' -> {
+                    val json =
+                        file.inputStream().readTextBounded(ExternalBlocklistParser.MAX_LOCAL_IMPORT_BYTES)
+                            ?: return ImportResult(
+                                importedCount = 0,
+                                message = context.getString(R.string.blocklist_import_fallback_read_error),
+                                success = false,
+                            )
+                    importNumbers(context, json, repo)
+                }
+
+                else -> {
+                    var count = 0
+                    var cleanupDone = false
+                    ExternalBlocklistParser.streamLocalCsvOrTextFile(
+                        file = file,
+                        maxBytes = ExternalBlocklistParser.MAX_LOCAL_IMPORT_BYTES,
+                        maxRows = maxRows,
+                        chunkSize = IMPORT_TRANSACTION_CHUNK,
+                        normalizeNumber = { normalizeImportedNumber(it).orEmpty() },
+                    ) { chunk ->
+                        if (!cleanupDone) {
+                            repo.cleanupExpiredTemporaryDecisions()
+                            cleanupDone = true
+                        }
+                        count += repo.blockNumbersChunk(chunk)
+                    }
+                    if (count == 0) {
+                        ImportResult(
+                            importedCount = 0,
+                            message = context.getString(R.string.blocklist_import_no_valid_numbers),
+                            success = false,
+                        )
+                    } else {
+                        ImportResult(
+                            importedCount = count,
+                            message = context.resources.getQuantityString(R.plurals.blocklist_imported_numbers, count, count),
+                            success = true,
+                        )
+                    }
+                }
+            }
+        } catch (e: ExternalBlocklistValidationException) {
+            Log.w("BlocklistExporter", "Local blocklist import refused (${e.reason})", e)
+            validationFailureResult(context, e)
+        }
+
+    private fun firstNonWhitespaceChar(file: File): Char? {
+        file.inputStream().bufferedReader(Charsets.UTF_8).use { reader ->
+            var first = true
+            while (true) {
+                val ch = reader.read()
+                if (ch < 0) return null
+                val c = ch.toChar()
+                if (first && c == '\uFEFF') {
+                    first = false
+                    continue
+                }
+                first = false
+                if (!c.isWhitespace()) return c
+            }
+        }
+    }
+
+    private fun validationFailureResult(
+        context: Context,
+        e: ExternalBlocklistValidationException,
+    ): ImportResult {
+        val message =
+            if (e.reason == ExternalBlocklistFailureReason.EMPTY) {
+                context.getString(R.string.blocklist_import_no_valid_numbers)
+            } else {
+                context.getString(
+                    R.string.blocklist_import_failed,
+                    context.getString(R.string.blocklist_import_fallback_read_error),
+                )
+            }
+        return ImportResult(importedCount = 0, message = message, success = false)
+    }
 
     private fun parseExportEnvelope(json: String): List<ExportNumber>? =
         try {

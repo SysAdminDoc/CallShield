@@ -7,6 +7,8 @@ import com.sysadmindoc.callshield.data.model.ListNumberPlan
 import com.sysadmindoc.callshield.data.model.SpamNumber
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okio.Buffer
+import java.io.BufferedReader
+import java.io.File
 import java.security.MessageDigest
 
 internal enum class ExternalBlocklistFailureReason {
@@ -50,6 +52,25 @@ private data class ExternalBlocklistRow(
     val description: String = "",
 )
 
+internal data class LocalBlocklistEntry(
+    val number: String,
+    val type: String = "unknown",
+    val description: String = "",
+)
+
+internal data class LocalBlocklistStreamStats(
+    val format: String,
+    val validRows: Int,
+    val skippedRows: Int,
+)
+
+private data class CsvHeaderMapping(
+    val hasHeader: Boolean,
+    val numberIndex: Int,
+    val typeIndex: Int,
+    val descriptionIndex: Int,
+)
+
 @Suppress(
     "MagicNumber",
     "ReturnCount",
@@ -61,6 +82,9 @@ private data class ExternalBlocklistRow(
 internal object ExternalBlocklistParser {
     const val MAX_SUBSCRIPTION_BYTES = 1L * 1024L * 1024L
     const val MAX_SUBSCRIPTION_ROWS = 20_000
+    const val MAX_LOCAL_IMPORT_BYTES = MAX_IMPORT_FILE_BYTES
+    const val MAX_LOCAL_IMPORT_ROWS = 250_000
+    private const val STREAM_READ_BUFFER_BYTES = 64 * 1024
 
     // Spanish names too: Lista Hũ (Paraguay) exports "numero", "tipo" and "desc" or "Comentarios".
     private val numberFields = setOf("number", "phone", "phone_number", "phoneNumber", "msisdn", "numero")
@@ -134,6 +158,241 @@ internal object ExternalBlocklistParser {
             skippedRows = skippedRows,
             declaredRefreshHours = declaredRefreshHours(format, text) ?: 0,
         )
+    }
+
+    /**
+     * Streams a local CSV or TXT blocklist [file] line-by-line into bounded
+     * chunks of [chunkSize] rows without materializing the full file in heap.
+     *
+     * Runs a streaming validation pass first (O(1) memory) so oversize files,
+     * row-cap breaches, binary NUL bytes, malformed CSV quotes, or empty files
+     * fail cleanly before any chunk is handed to [onChunk] (full rollback).
+     */
+    @Suppress("LongParameterList")
+    suspend fun streamLocalCsvOrTextFile(
+        file: File,
+        maxBytes: Long = MAX_LOCAL_IMPORT_BYTES,
+        maxRows: Int = MAX_LOCAL_IMPORT_ROWS,
+        chunkSize: Int = IMPORT_TRANSACTION_CHUNK,
+        normalizeNumber: (String) -> String,
+        onChunk: suspend (List<LocalBlocklistEntry>) -> Unit,
+    ): LocalBlocklistStreamStats {
+        require(chunkSize > 0) { "chunkSize must be positive" }
+        val validation = validateLocalCsvOrTextFile(file, maxBytes, maxRows, normalizeNumber)
+        val batch = ArrayList<LocalBlocklistEntry>(chunkSize)
+        val seenInBatch = HashSet<String>(chunkSize * 2)
+        BufferedReader(file.inputStream().reader(Charsets.UTF_8), STREAM_READ_BUFFER_BYTES).use { reader ->
+            emitLocalEntries(reader, validation.format, validation.mapping, normalizeNumber) { entry ->
+                if (seenInBatch.add(entry.number)) {
+                    batch.add(entry)
+                    if (batch.size >= chunkSize) {
+                        onChunk(batch.toList())
+                        batch.clear()
+                        seenInBatch.clear()
+                    }
+                }
+            }
+        }
+        if (batch.isNotEmpty()) {
+            onChunk(batch.toList())
+            batch.clear()
+        }
+        return LocalBlocklistStreamStats(
+            format = validation.format,
+            validRows = validation.validRows,
+            skippedRows = validation.skippedRows,
+        )
+    }
+
+    private data class LocalStreamValidation(
+        val format: String,
+        val mapping: CsvHeaderMapping?,
+        val validRows: Int,
+        val skippedRows: Int,
+    )
+
+    private fun validateLocalCsvOrTextFile(
+        file: File,
+        maxBytes: Long,
+        maxRows: Int,
+        normalizeNumber: (String) -> String,
+    ): LocalStreamValidation {
+        if (file.length() > maxBytes) {
+            throw ExternalBlocklistValidationException(
+                ExternalBlocklistFailureReason.OVERSIZE,
+                "Local blocklist exceeded $maxBytes byte cap",
+            )
+        }
+        var format: String? = null
+        var mapping: CsvHeaderMapping? = null
+        var dataRows = 0
+        var validRows = 0
+        var skippedRows = 0
+        BufferedReader(file.inputStream().reader(Charsets.UTF_8), STREAM_READ_BUFFER_BYTES).use { reader ->
+            var firstLine = true
+            while (true) {
+                val rawLine = reader.readLine() ?: break
+                if ('\u0000' in rawLine) {
+                    throw ExternalBlocklistValidationException(
+                        ExternalBlocklistFailureReason.INVALID_FORMAT,
+                        "Local blocklist contains binary NUL bytes",
+                    )
+                }
+                val cleaned = if (firstLine) rawLine.removePrefix("\uFEFF") else rawLine
+                firstLine = false
+                val trimmed = cleaned.trim()
+                if (trimmed.isBlank() || trimmed.startsWith("#") || trimmed.startsWith("//")) continue
+                if (format == null) {
+                    val (detectedFormat, detectedMapping) = detectLocalFormat(trimmed)
+                    format = detectedFormat
+                    mapping = detectedMapping
+                    if (mapping?.hasHeader == true) continue
+                }
+                dataRows++
+                if (dataRows > maxRows) {
+                    throw ExternalBlocklistValidationException(
+                        ExternalBlocklistFailureReason.ROW_LIMIT,
+                        "Local blocklist row count exceeded cap $maxRows",
+                    )
+                }
+                val entry = parseLocalLine(trimmed, format, mapping, normalizeNumber)
+                if (entry == null) skippedRows++ else validRows++
+            }
+        }
+        val detected =
+            format ?: throw ExternalBlocklistValidationException(
+                ExternalBlocklistFailureReason.EMPTY,
+                "Local blocklist did not contain any valid phone numbers",
+            )
+        if (validRows == 0) {
+            throw ExternalBlocklistValidationException(
+                ExternalBlocklistFailureReason.EMPTY,
+                "Local blocklist did not contain any valid phone numbers",
+            )
+        }
+        return LocalStreamValidation(detected, mapping, validRows, skippedRows)
+    }
+
+    private fun detectLocalFormat(firstDataLine: String): Pair<String, CsvHeaderMapping?> {
+        if (firstDataLine.startsWith("{") || firstDataLine.startsWith("[")) {
+            throw ExternalBlocklistValidationException(
+                ExternalBlocklistFailureReason.INVALID_FORMAT,
+                "Expected CSV or TXT blocklist, found JSON",
+            )
+        }
+        val stripped = firstDataLine.replace(trailingComment, "")
+        if (!stripped.contains(",")) return "txt" to null
+        return "csv" to resolveCsvHeader(parseCsvLineStrict(firstDataLine))
+    }
+
+    private suspend fun emitLocalEntries(
+        reader: BufferedReader,
+        format: String,
+        mapping: CsvHeaderMapping?,
+        normalizeNumber: (String) -> String,
+        emit: suspend (LocalBlocklistEntry) -> Unit,
+    ) {
+        var firstLine = true
+        var headerSkipped = mapping?.hasHeader != true
+        while (true) {
+            val rawLine = reader.readLine() ?: break
+            val cleaned = if (firstLine) rawLine.removePrefix("\uFEFF") else rawLine
+            firstLine = false
+            val trimmed = cleaned.trim()
+            if (trimmed.isBlank() || trimmed.startsWith("#") || trimmed.startsWith("//")) continue
+            if (!headerSkipped) {
+                headerSkipped = true
+                continue
+            }
+            parseLocalLine(trimmed, format, mapping, normalizeNumber)?.let { emit(it) }
+        }
+    }
+
+    private fun parseLocalLine(
+        trimmed: String,
+        format: String,
+        mapping: CsvHeaderMapping?,
+        normalizeNumber: (String) -> String,
+    ): LocalBlocklistEntry? {
+        if (format == "csv") {
+            val cells = parseCsvLineStrict(trimmed)
+            val cols = mapping ?: CsvHeaderMapping(hasHeader = false, numberIndex = 0, typeIndex = -1, descriptionIndex = -1)
+            val normalized = normalizeNumber(cells.getOrNull(cols.numberIndex).orEmpty())
+            if (normalized.isBlank()) return null
+            return LocalBlocklistEntry(
+                number = normalized,
+                type =
+                    cells
+                        .getOrNull(cols.typeIndex)
+                        .orEmpty()
+                        .trim()
+                        .ifBlank { "unknown" },
+                description =
+                    cells
+                        .getOrNull(cols.descriptionIndex)
+                        .orEmpty()
+                        .trim(),
+            )
+        }
+        val rawNumber =
+            trimmed
+                .substringBefore('#')
+                .substringBefore("//")
+                .trim()
+                .trim(',')
+        val normalized = normalizeNumber(rawNumber)
+        if (normalized.isBlank()) return null
+        return LocalBlocklistEntry(number = normalized, type = "unknown", description = "")
+    }
+
+    private fun resolveCsvHeader(firstCells: List<String>): CsvHeaderMapping {
+        val headerLookup = firstCells.map { it.trim().lowercase() }
+        val lowerNumberFields = numberFields.map(String::lowercase)
+        val hasHeader = headerLookup.any { it in lowerNumberFields }
+        return CsvHeaderMapping(
+            hasHeader = hasHeader,
+            numberIndex = if (hasHeader) headerLookup.indexOfFirst { it in lowerNumberFields } else 0,
+            typeIndex = if (hasHeader) headerLookup.indexOfFirst { it in typeFields } else -1,
+            descriptionIndex = if (hasHeader) headerLookup.indexOfFirst { it in descriptionFields } else -1,
+        )
+    }
+
+    private fun parseCsvLineStrict(line: String): List<String> {
+        val cells = mutableListOf<String>()
+        val current = StringBuilder()
+        var inQuotes = false
+        var index = 0
+        while (index < line.length) {
+            val char = line[index]
+            when {
+                char == '"' && inQuotes && index + 1 < line.length && line[index + 1] == '"' -> {
+                    current.append('"')
+                    index++
+                }
+
+                char == '"' -> {
+                    inQuotes = !inQuotes
+                }
+
+                char == ',' && !inQuotes -> {
+                    cells += current.toString().trim()
+                    current.clear()
+                }
+
+                else -> {
+                    current.append(char)
+                }
+            }
+            index++
+        }
+        if (inQuotes) {
+            throw ExternalBlocklistValidationException(
+                ExternalBlocklistFailureReason.INVALID_FORMAT,
+                "Malformed CSV line: unterminated quote",
+            )
+        }
+        cells += current.toString().trim()
+        return cells
     }
 
     /**

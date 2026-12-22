@@ -4,6 +4,7 @@ All notable changes to CallShield will be documented in this file.
 
 ## Unreleased
 
+- Local CSV and TXT blocklist file imports now stream line-by-line into chunked database transactions up to 32 MB and 250,000 rows (leaving remote HTTPS subscription caps at 1 MB / 20,000 rows), validating the whole file before writing so malformed CSV or binary files never leave partial rows behind.
 - Recent calls on dual-SIM phones show each call's SIM carrier name and last four digits (falling back to carrier name or SIM slot when Android redacts the line number), without requesting any new permission.
 - Imported language files for right-to-left languages the app doesn't ship (such as Persian or Arabic) now mirror the app's layout direction automatically, and removing the file restores left-to-right; shipped languages keep Android's own direction.
 - Bundled offline place, carrier, and international geographic area-code tables are refreshed from `phonenumbers` 9.0.46 (up from 9.0.42), and the weekly pipeline liveness check warns when a recommended `list_catalog.json` GitHub upstream has not been updated within 120 days.

@@ -1078,6 +1078,8 @@ class SpamRepository(
         blockedAt: Long? = null,
     ) = blocklistRepository.blockNumber(number, type, description, cleanupExpired = cleanupExpired, keepLocal = keepLocal, blockedAt = blockedAt)
 
+    internal suspend fun blockNumbersChunk(entries: List<LocalBlocklistEntry>): Int = blocklistRepository.blockNumbersChunk(entries)
+
     suspend fun temporaryBlockNumber(
         number: String,
         expiresAt: Long,
