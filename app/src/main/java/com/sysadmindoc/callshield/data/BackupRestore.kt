@@ -309,6 +309,7 @@ object BackupRestore {
         val attentionRotation: String = AttentionRotation.SAME.id,
         val attentionSince: Int = 0,
         val varyReminders: Boolean = false,
+        val vibrationPattern: String? = null,
     ) {
         fun toSettings(): SeniorCareSettings =
             SeniorCareSettings(
@@ -333,6 +334,7 @@ object BackupRestore {
                 attentionRotation = AttentionRotation.of(attentionRotation),
                 attentionSince = attentionSince,
                 varyReminders = varyReminders,
+                vibrationPattern = VibrationPattern.of(vibrationPattern),
             ).sanitized()
 
         companion object {
@@ -360,6 +362,7 @@ object BackupRestore {
                         attentionRotation = attentionRotation.id,
                         attentionSince = attentionSince,
                         varyReminders = varyReminders,
+                        vibrationPattern = vibrationPattern.id,
                     )
                 }
         }

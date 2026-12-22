@@ -733,7 +733,13 @@
     <string name="settings_senior_attention_two_weeks">Cambiar cada 14 días</string>
     <string name="settings_senior_attention_same_note">Suena el primero de la lista que esté elegido.</string>
     <string name="settings_senior_strong_vibration">Vibración fuerte</string>
-    <string name="settings_senior_strong_vibration_desc">Una vibración larga e intensa mientras suena el teléfono y con cada recordatorio. El modo silencio y los ajustes de vibración de Android aún pueden desactivarla.</string>
+    <string name="settings_senior_strong_vibration_desc">Una vibración intensa mientras suena el teléfono y con cada recordatorio. El modo silencio y los ajustes de vibración de Android aún pueden desactivarla.</string>
+    <string name="settings_senior_vibration_pattern">Patrón de vibración</string>
+    <string name="settings_senior_vibration_long">Pulsos largos</string>
+    <string name="settings_senior_vibration_quick">Toques rápidos</string>
+    <string name="settings_senior_vibration_sos">SOS</string>
+    <string name="settings_senior_vibration_try">Probar</string>
+    <string name="settings_senior_vibration_silent">El timbre está en silencio, así que el teléfono no vibra.</string>
     <string name="settings_senior_hide_block_buttons">Ocultar botones de bloqueo</string>
     <string name="settings_senior_hide_block_buttons_desc">Quita Bloquear de las notificaciones y las pantallas de llamada, para que nadie bloquee por error a quien llama. Desbloquear y No es spam se quedan, y Mostrar botones de bloqueo trae Bloquear de vuelta durante 30 segundos.</string>
     <string name="settings_senior_speaker_on_answer">Altavoz al contestar</string>
@@ -791,6 +797,9 @@
     <string name="feature_guide_attention_for">Reproduce un sonido hecho para llamar la atención mientras suena el teléfono, por turnos con el nombre dicho en voz alta. Elige entre los cinco de la app o añade tus archivos de sonido.</string>
     <string name="feature_guide_attention_helps">Para quien duerme o habla sin darse cuenta de un tono normal. Los cinco sonidos quedan por debajo de los agudos, que suelen ser lo primero que se deja de oír.</string>
     <string name="feature_guide_attention_in_the_way">Es un segundo sonido encima del timbre, y lo oyen todos los que están cerca. Para oír solo uno, guarda el sonido en los tonos del teléfono y elígelo como tono de llamada.</string>
+    <string name="feature_guide_vibration_for">Vibra con más fuerza que la vibración propia de Android mientras suena el teléfono y con cada recordatorio de llamada perdida. Hay tres ritmos, y Probar reproduce uno.</string>
+    <string name="feature_guide_vibration_helps">Para un teléfono que va en el bolsillo o de noche bajo la mano. Los toques cortos pueden despertar a quien no se entera de una vibración larga.</string>
+    <string name="feature_guide_vibration_in_the_way">Sobre una mesa dura hace bastante ruido, y gasta un poco más de batería. Sigue aunque una tecla de volumen silencie el timbre, hasta que se conteste o termine la llamada.</string>
     <string name="feature_guide_flash_for">Hace parpadear la luz de la cámara mientras suena el teléfono, y también puede hacer pulsar un marco brillante alrededor de la pantalla, una vez por segundo.</string>
     <string name="feature_guide_flash_helps">Para quien no oye el timbre pero tiene el teléfono a la vista, o está en un lugar ruidoso.</string>
     <string name="feature_guide_flash_in_the_way">Molesta a otras personas en una habitación oscura, y a algunas personas les sienta mal la luz intermitente. El pulso de la pantalla necesita Mostrar sobre otras apps.</string>

@@ -101,6 +101,7 @@ class SettingsRenderCoverageTest {
             "KEY_SENIOR_PULSE_SCREEN" to Control(Tab.BASIC, R.string.settings_senior_pulse_screen),
             "KEY_SENIOR_SPEAK_CALLER" to Control(Tab.BASIC, R.string.settings_senior_speak_caller),
             "KEY_SENIOR_STRONG_VIBRATION" to Control(Tab.BASIC, R.string.settings_senior_strong_vibration),
+            "KEY_SENIOR_VIBRATION_PATTERN" to Control(Tab.BASIC, R.string.settings_senior_vibration_pattern),
             "KEY_SENIOR_HIDE_BLOCK_BUTTONS" to Control(Tab.BASIC, R.string.settings_senior_hide_block_buttons),
             "KEY_SENIOR_SPEAKER_ON_ANSWER" to Control(Tab.BASIC, R.string.settings_senior_speaker_on_answer),
             "KEY_SENIOR_CALL_VOLUME_FLOOR" to Control(Tab.BASIC, R.string.settings_senior_call_volume),
@@ -239,6 +240,7 @@ class SettingsRenderCoverageTest {
             SpamRepository.KEY_SENIOR_MISSED_CALL_REMINDERS,
             SpamRepository.KEY_SENIOR_CALL_VOLUME_FLOOR,
             SpamRepository.KEY_SENIOR_ATTENTION_SOUND,
+            SpamRepository.KEY_SENIOR_STRONG_VIBRATION,
         )
 
     private val context: Context = ApplicationProvider.getApplicationContext()

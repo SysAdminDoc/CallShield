@@ -46,6 +46,8 @@ data class SeniorCareSettings(
     val attentionSince: Int = 0,
     // Each gap between reminders a little shorter or longer than picked (#53).
     val varyReminders: Boolean = false,
+    // The strong vibration's rhythm (#53).
+    val vibrationPattern: VibrationPattern = VibrationPattern.LONG_PULSES,
 ) {
     val keepRingerAudible: Boolean get() = enabled && ringerFloor
     val ringLouder: Boolean get() = enabled && escalatingRing
@@ -107,6 +109,7 @@ data class SeniorCareSettings(
         preferences[SpamRepository.KEY_SENIOR_ATTENTION_ROTATION] = clean.attentionRotation.id
         preferences[SpamRepository.KEY_SENIOR_ATTENTION_SINCE] = clean.attentionSince
         preferences[SpamRepository.KEY_SENIOR_VARY_REMINDERS] = clean.varyReminders
+        preferences[SpamRepository.KEY_SENIOR_VIBRATION_PATTERN] = clean.vibrationPattern.id
     }
 
     companion object {
@@ -177,6 +180,7 @@ data class SeniorCareSettings(
                 attentionRotation = AttentionRotation.of(preferences[SpamRepository.KEY_SENIOR_ATTENTION_ROTATION]),
                 attentionSince = preferences[SpamRepository.KEY_SENIOR_ATTENTION_SINCE] ?: 0,
                 varyReminders = preferences[SpamRepository.KEY_SENIOR_VARY_REMINDERS] ?: false,
+                vibrationPattern = VibrationPattern.of(preferences[SpamRepository.KEY_SENIOR_VIBRATION_PATTERN]),
             ).sanitized()
 
         /**

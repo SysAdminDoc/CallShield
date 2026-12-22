@@ -199,7 +199,19 @@ internal object SettingsSearchIndex {
                     R.string.settings_senior_attention_rotation,
                 ),
             ),
-            basic("KEY_SENIOR_STRONG_VIBRATION", listOf("KEY_SENIOR_STRONG_VIBRATION"), R.string.settings_senior_strong_vibration, R.string.settings_senior_strong_vibration_desc, R.string.settings_senior_care),
+            basic(
+                "KEY_SENIOR_STRONG_VIBRATION",
+                listOf("KEY_SENIOR_STRONG_VIBRATION", "KEY_SENIOR_VIBRATION_PATTERN"),
+                R.string.settings_senior_strong_vibration,
+                R.string.settings_senior_strong_vibration_desc,
+                R.string.settings_senior_care,
+                listOf(
+                    R.string.settings_senior_vibration_pattern,
+                    R.string.settings_senior_vibration_long,
+                    R.string.settings_senior_vibration_quick,
+                    R.string.settings_senior_vibration_sos,
+                ),
+            ),
             basic("KEY_SENIOR_HIDE_BLOCK_BUTTONS", listOf("KEY_SENIOR_HIDE_BLOCK_BUTTONS"), R.string.settings_senior_hide_block_buttons, R.string.settings_senior_hide_block_buttons_desc, R.string.settings_senior_care),
             basic("KEY_SENIOR_SPEAKER_ON_ANSWER", listOf("KEY_SENIOR_SPEAKER_ON_ANSWER"), R.string.settings_senior_speaker_on_answer, R.string.settings_senior_speaker_on_answer_desc, R.string.settings_senior_care),
             basic(

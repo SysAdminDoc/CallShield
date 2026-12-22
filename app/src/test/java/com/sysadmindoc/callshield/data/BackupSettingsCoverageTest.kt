@@ -226,6 +226,7 @@ class BackupSettingsCoverageTest {
                         attentionRotation = "week",
                         attentionSince = 20_000,
                         varyReminders = true,
+                        vibrationPattern = "sos",
                     ),
                 messengerCallsOff = listOf("org.telegram.messenger", "ru.oneme.app"),
                 messengerCallDefaults = listOf("+12125550101=com.whatsapp", "+12125550102=ru.oneme.app"),

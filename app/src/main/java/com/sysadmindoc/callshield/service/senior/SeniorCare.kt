@@ -308,7 +308,7 @@ internal object SeniorCare {
                 memory = PrefsVolumeMemory(app),
                 speaker = if (settings.announceCaller) TtsSpeaker(app) else null,
                 torch = if (settings.flash) TorchBlinker.forCall(app) else null,
-                haptics = if (settings.vibrateStrongly) StrongVibration(app) else null,
+                haptics = if (settings.vibrateStrongly) StrongVibration(app, settings.vibrationPattern) else null,
                 screen = if (settings.screenPulse) ScreenPulse(app) else null,
                 attention = AttentionPlayer.forRing(app, settings),
             )

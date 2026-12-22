@@ -1471,7 +1471,13 @@
     <string name="settings_senior_attention_two_weeks">14 günde bir değiştir</string>
     <string name="settings_senior_attention_same_note">Listede seçili olan ilk ses çalar.</string>
     <string name="settings_senior_strong_vibration">Güçlü titreşim</string>
-    <string name="settings_senior_strong_vibration_desc">Telefon çalarken ve her hatırlatıcıda uzun, güçlü bir titreşim. Sessiz mod ve Android\'in titreşim ayarları bunu yine de kapatabilir.</string>
+    <string name="settings_senior_strong_vibration_desc">Telefon çalarken ve her hatırlatıcıda güçlü bir titreşim. Sessiz mod ve Android\'in titreşim ayarları bunu yine de kapatabilir.</string>
+    <string name="settings_senior_vibration_pattern">Titreşim düzeni</string>
+    <string name="settings_senior_vibration_long">Uzun titreşimler</string>
+    <string name="settings_senior_vibration_quick">Hızlı vuruşlar</string>
+    <string name="settings_senior_vibration_sos">SOS</string>
+    <string name="settings_senior_vibration_try">Dene</string>
+    <string name="settings_senior_vibration_silent">Zil sessizde olduğundan telefon titremez.</string>
     <string name="settings_senior_hide_block_buttons">Engelleme düğmelerini gizle</string>
     <string name="settings_senior_hide_block_buttons_desc">Engelle düğmesini bildirimlerden ve arama ekranlarından kaldırır, böylece arayan kişi yanlışlıkla engellenmez. Engeli kaldır ve Spam değil seçenekleri yerinde kalır. Engelleme düğmelerini göster, Engelle düğmesini 30 saniyeliğine geri getirir.</string>
     <string name="settings_senior_speaker_on_answer">Cevaplayınca hoparlör</string>
@@ -1529,6 +1535,9 @@
     <string name="feature_guide_attention_for">Telefon çalarken fark edilmek için yapılmış bir ses çalar ve sesli okunan adla sırayla duyulur. Uygulamadaki beş sesten seçin veya kendi ses dosyalarınızı ekleyin.</string>
     <string name="feature_guide_attention_helps">Sıradan bir zil sesini uykuda veya konuşurken fark etmeyen biri için. Beş ses de işitme kaybında genellikle ilk duyulmaz olan tiz seslerin altında kalır.</string>
     <string name="feature_guide_attention_in_the_way">Zilin üzerine ikinci bir sestir ve yakındaki herkes duyar. Yalnızca birini duymak için sesi telefonun zil seslerine kaydedip zil sesi olarak seçin.</string>
+    <string name="feature_guide_vibration_for">Telefon çalarken ve her cevapsız arama hatırlatıcısında Android\'in kendi titreşiminden daha güçlü titrer. Üç ritim vardır, Dene düğmesi birini çalar.</string>
+    <string name="feature_guide_vibration_helps">Cepte ya da gece elin altında duran bir telefon için. Kısa vuruşlar, tek uzun titreşimle uyanmayan birini uyandırabilir.</string>
+    <string name="feature_guide_vibration_in_the_way">Sert bir masada epey ses çıkarır ve biraz daha fazla pil harcar. Ses tuşu zili sustursa bile arama yanıtlanana veya bitene kadar sürer.</string>
     <string name="feature_guide_flash_for">Telefon çalarken kamera ışığını yakıp söndürür, ayrıca ekranın çevresindeki parlak bir çerçeveyi saniyede bir yakıp söndürebilir.</string>
     <string name="feature_guide_flash_helps">Zili duymayan ama telefonu gözünün önünde tutan ya da gürültülü bir ortamda olan biri için.</string>
     <string name="feature_guide_flash_in_the_way">Karanlık bir odada başkalarını rahatsız eder ve bazı kişiler yanıp sönen ışıktan kötü etkilenir. Ekran çerçevesi için Diğer uygulamaların üzerinde göster izni gerekir.</string>

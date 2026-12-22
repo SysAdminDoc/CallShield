@@ -5,8 +5,10 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.pm.ResolveInfo
+import android.media.AudioManager
 import android.net.Uri
 import android.os.Looper
+import android.os.VibratorManager
 import android.provider.Settings
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
@@ -30,10 +32,12 @@ import com.sysadmindoc.callshield.data.IsolatedRepositoryFixture
 import com.sysadmindoc.callshield.data.OwnSound
 import com.sysadmindoc.callshield.data.SeniorCareSettings
 import com.sysadmindoc.callshield.data.TrustedMedia
+import com.sysadmindoc.callshield.data.VibrationPattern
 import com.sysadmindoc.callshield.data.repository.SpamRepositoryAdapter
 import com.sysadmindoc.callshield.domain.usecase.ExportLogsUseCase
 import com.sysadmindoc.callshield.domain.usecase.ManageBlocklistUseCase
 import com.sysadmindoc.callshield.domain.usecase.SyncDatabaseUseCase
+import com.sysadmindoc.callshield.service.senior.StrongVibration
 import com.sysadmindoc.callshield.ui.MainViewModel
 import com.sysadmindoc.callshield.ui.theme.CallShieldTheme
 import kotlinx.coroutines.CoroutineScope
@@ -42,6 +46,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Before
@@ -209,6 +214,26 @@ class SeniorCareControlsTest {
         val deadline = System.currentTimeMillis() + TIMEOUT_MS
         while (TrustedMedia.file(context, file) != null && System.currentTimeMillis() < deadline) composeRule.waitForIdle()
         assertNull(TrustedMedia.file(context, file))
+    }
+
+    @Test
+    fun `a vibration pattern can be picked, and Try it plays one round of it`() {
+        // #53
+        show()
+        waitFor(R.string.settings_senior_vibration_sos)
+        composeRule.onNode(hasText(context.getString(R.string.settings_senior_vibration_sos))).performScrollTo().performClick()
+        awaitSettings { it.vibrationPattern == VibrationPattern.SOS }
+        composeRule.waitForIdle()
+
+        val vibrator = shadowOf(context.getSystemService(VibratorManager::class.java).defaultVibrator)
+        val tryIt = composeRule.onNode(hasText(context.getString(R.string.settings_senior_vibration_try)))
+        tryIt.performScrollTo().performClick()
+        assertArrayEquals(StrongVibration.ring(VibrationPattern.SOS), vibrator.pattern)
+        assertEquals("once, not until the call ends", -1, vibrator.repeat)
+
+        context.getSystemService(AudioManager::class.java).ringerMode = AudioManager.RINGER_MODE_SILENT
+        tryIt.performClick()
+        assertEquals(context.getString(R.string.settings_senior_vibration_silent), ShadowToast.getTextOfLatestToast())
     }
 
     private fun toggle(label: Int) =

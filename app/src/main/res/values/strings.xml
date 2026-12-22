@@ -762,7 +762,13 @@
     <string name="settings_senior_attention_two_weeks">Change every 14 days</string>
     <string name="settings_senior_attention_same_note">Plays the first one picked in the list.</string>
     <string name="settings_senior_strong_vibration">Strong vibration</string>
-    <string name="settings_senior_strong_vibration_desc">A long, heavy buzz while the phone rings and with each reminder. Silent mode and Android\'s vibration settings can still turn it off.</string>
+    <string name="settings_senior_strong_vibration_desc">A heavy buzz while the phone rings and with each reminder. Silent mode and Android\'s vibration settings can still turn it off.</string>
+    <string name="settings_senior_vibration_pattern">Vibration pattern</string>
+    <string name="settings_senior_vibration_long">Long pulses</string>
+    <string name="settings_senior_vibration_quick">Quick taps</string>
+    <string name="settings_senior_vibration_sos">SOS</string>
+    <string name="settings_senior_vibration_try">Try it</string>
+    <string name="settings_senior_vibration_silent">The ringer is on silent, so the phone won\'t vibrate.</string>
     <string name="settings_senior_hide_block_buttons">Hide block buttons</string>
     <string name="settings_senior_hide_block_buttons_desc">Takes Block off notifications and call screens, so a caller isn\'t blocked by mistake. Unblock and Not spam stay, and Show block buttons brings Block back for 30 seconds.</string>
     <string name="settings_senior_speaker_on_answer">Speaker on answer</string>
@@ -820,6 +826,9 @@
     <string name="feature_guide_attention_for">Plays a sound made to be noticed while the phone rings, in turns with the spoken name. Pick from the five in the app or add your own sound files.</string>
     <string name="feature_guide_attention_helps">For someone who sleeps or talks through an ordinary ringtone. The five sounds stay below the high notes that hearing loss usually takes first.</string>
     <string name="feature_guide_attention_in_the_way">It\'s a second sound over the ringtone, and everyone nearby hears it. To hear just one, save the sound to the phone\'s ringtones and pick it as the ringtone.</string>
+    <string name="feature_guide_vibration_for">Buzzes harder than Android\'s own vibration while the phone rings, and with each missed-call reminder. There are three rhythms, and Try it plays one.</string>
+    <string name="feature_guide_vibration_helps">For a phone kept in a pocket, or under a hand at night. Short taps can wake someone who sleeps through one long buzz.</string>
+    <string name="feature_guide_vibration_in_the_way">On a hard table it rattles loudly, and it uses a little more battery. It keeps going after a volume key silences the ring, until the call is answered or ends.</string>
     <string name="feature_guide_flash_for">Blinks the camera light while the phone rings, and can also pulse a bright frame around the screen, once a second.</string>
     <string name="feature_guide_flash_helps">For someone who doesn\'t hear the ring but keeps the phone in sight, or who\'s in a loud room.</string>
     <string name="feature_guide_flash_in_the_way">It bothers other people in a dark room, and some people react badly to flashing light. The screen pulse needs Display over other apps.</string>

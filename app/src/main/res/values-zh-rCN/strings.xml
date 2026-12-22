@@ -558,7 +558,13 @@
     <string name="settings_senior_attention_two_weeks">每 14 天更换</string>
     <string name="settings_senior_attention_same_note">播放列表中选中的第一个。</string>
     <string name="settings_senior_strong_vibration">强力振动</string>
-    <string name="settings_senior_strong_vibration_desc">手机响铃时和每次提醒时都会长时间强烈振动。静音模式和 Android 的振动设置仍可将其关闭。</string>
+    <string name="settings_senior_strong_vibration_desc">手机响铃时和每次提醒时都会强烈振动。静音模式和 Android 的振动设置仍可将其关闭。</string>
+    <string name="settings_senior_vibration_pattern">振动模式</string>
+    <string name="settings_senior_vibration_long">长振动</string>
+    <string name="settings_senior_vibration_quick">快速敲击</string>
+    <string name="settings_senior_vibration_sos">SOS</string>
+    <string name="settings_senior_vibration_try">试一下</string>
+    <string name="settings_senior_vibration_silent">手机处于静音模式，因此不会振动。</string>
     <string name="settings_senior_hide_block_buttons">隐藏拦截按钮</string>
     <string name="settings_senior_hide_block_buttons_desc">从通知和通话界面去掉“拦截”，以免误拦来电者。“取消拦截”和“非垃圾”会保留，点“显示拦截按钮”可让“拦截”回来 30 秒。</string>
     <string name="settings_senior_speaker_on_answer">接听后开免提</string>
@@ -616,6 +622,9 @@
     <string name="feature_guide_attention_for">手机响铃时播放专为引起注意而设计的声音，与朗读来电者名字交替进行。可从应用自带的五个声音中选择，也可添加自己的音频文件。</string>
     <string name="feature_guide_attention_helps">适合睡觉或聊天时听不到普通铃声的人。这五个声音都低于听力下降时通常最先听不到的高音。</string>
     <string name="feature_guide_attention_in_the_way">这是叠加在铃声上的第二个声音，附近的人都会听到。如果只想听一个声音，请把它保存到本机铃声并选为来电铃声。</string>
+    <string name="feature_guide_vibration_for">手机响铃时和每次未接来电提醒时，振动比 Android 自带的更强。共有三种节奏，点按“试一下”即可感受。</string>
+    <string name="feature_guide_vibration_helps">适合把手机放在口袋里、或夜里放在手边的人。短促的敲击能叫醒对长振动没有反应的人。</string>
+    <string name="feature_guide_vibration_in_the_way">放在硬桌面上会发出很大的响声，也会多耗一点电。即使用音量键让铃声静音，振动仍会持续到接听或通话结束。</string>
     <string name="feature_guide_flash_for">响铃时闪烁相机闪光灯，也可以让屏幕四周的亮边框每秒闪动一次。</string>
     <string name="feature_guide_flash_helps">适合听不到铃声、但手机就在视线内的人，或身处嘈杂环境的人。</string>
     <string name="feature_guide_flash_in_the_way">在暗的房间里会打扰别人，有些人对闪烁的光会不适。屏幕边框闪动需要显示在其他应用上层的权限。</string>

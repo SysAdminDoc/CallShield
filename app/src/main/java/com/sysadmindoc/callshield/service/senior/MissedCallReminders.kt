@@ -328,7 +328,7 @@ internal object ReminderAlert {
         main.postDelayed(finish, GIVE_UP_MS)
         try {
             if (settings.keepRingerAudible) RingerFloor.apply(context, settings.ringerFloorPercent)
-            if (settings.vibrateStrongly) StrongVibration(context).pulse()
+            if (settings.vibrateStrongly) StrongVibration(context, settings.vibrationPattern).pulse()
             val doNotDisturb = RingerFloor.doNotDisturbOn(context.getSystemService(NotificationManager::class.java))
             if (settings.flash && !doNotDisturb) TorchBlinker.forReminder(context)?.start()
             val ringerNormal = context.getSystemService(AudioManager::class.java)?.ringerMode == AudioManager.RINGER_MODE_NORMAL

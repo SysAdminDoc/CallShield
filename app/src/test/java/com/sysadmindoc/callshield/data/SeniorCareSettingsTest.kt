@@ -127,13 +127,14 @@ class SeniorCareSettingsTest {
                 attentionRotation = AttentionRotation.TWO_WEEKS,
                 attentionSince = 20_000,
                 varyReminders = true,
+                vibrationPattern = VibrationPattern.SOS,
             )
         val prefs = mutablePreferencesOf()
 
         settings.writeTo(prefs)
 
         assertEquals(settings, SeniorCareSettings.from(prefs))
-        assertEquals(22, prefs.asMap().size)
+        assertEquals(23, prefs.asMap().size)
     }
 
     /** #53: a choice of its own, like the flash, and it has to have something to play. */
