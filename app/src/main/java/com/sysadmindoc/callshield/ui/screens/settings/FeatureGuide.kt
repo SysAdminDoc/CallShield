@@ -143,7 +143,7 @@ internal object FeatureGuide {
                 R.string.feature_guide_missed_calls_for,
                 R.string.feature_guide_missed_calls_helps,
                 R.string.feature_guide_missed_calls_in_the_way,
-                rows = listOf(R.string.settings_senior_missed_call_reminders),
+                rows = listOf(R.string.settings_senior_missed_call_reminders, R.string.settings_senior_vary_reminders),
             ),
             GuideEntry(
                 R.string.settings_senior_call_volume,

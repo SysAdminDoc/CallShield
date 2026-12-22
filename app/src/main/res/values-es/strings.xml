@@ -810,6 +810,8 @@
     <string name="settings_senior_missed_call_reminders">Recordar las llamadas perdidas</string>
     <string name="settings_senior_missed_call_reminders_desc">Después de una llamada perdida de un contacto o de un número de tu lista de permitidos, el teléfono vuelve a sonar hasta que tocas o deslizas el aviso, o desbloqueas el teléfono. Los recordatorios se detienen después de una hora.</string>
     <string name="settings_senior_reminder_every">Recordar cada</string>
+    <string name="settings_senior_vary_reminders">Variar el tiempo entre recordatorios</string>
+    <string name="settings_senior_vary_reminders_desc">Un sonido que vuelve siempre al mismo ritmo se deja de oír con facilidad. Esto hace cada espera un poco más corta o más larga que la elegida arriba, nunca de menos de 45 segundos.</string>
     <plurals name="settings_senior_reminder_minutes">
         <item quantity="one">%d minuto</item>
         <item quantity="other">%d minutos</item>

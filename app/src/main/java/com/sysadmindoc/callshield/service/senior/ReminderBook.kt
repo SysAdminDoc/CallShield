@@ -1,6 +1,7 @@
 package com.sysadmindoc.callshield.service.senior
 
 import android.provider.CallLog
+import kotlin.random.Random
 
 /**
  * A caller whose missed call a reminder repeats. [missedAt] is wall-clock time,
@@ -21,6 +22,11 @@ internal object ReminderBook {
     /** Callers kept, far more than ring unanswered in an hour. */
     const val MAX_CALLS = 20
     const val MINUTE_MS = 60_000L
+
+    /** How far a varied gap strays from the interval, and the shortest one there is. */
+    const val MIN_VARY = 0.75
+    const val MAX_VARY = 1.5
+    const val MIN_GAP_MS = 45_000L
     private const val MATCH_DIGITS = 10
     private const val SPOKEN_DIGITS = 4
     private val FIELD = Char(0x1F)
@@ -49,15 +55,26 @@ internal object ReminderBook {
         shown: (MissedCall) -> Boolean,
     ): List<MissedCall> = calls.filter { now - it.missedAt < CAP_MS && shown(it) }
 
-    /** When the next reminder goes off, or null when none of [calls] would still be inside its hour. */
+    /**
+     * When the next reminder goes off, or null when none of [calls] would still
+     * be inside its hour. With [vary] the gap is a little different each time
+     * (#53), so the chime doesn't turn into a beat people stop hearing.
+     */
     fun nextAlarmAt(
         calls: List<MissedCall>,
         now: Long,
         intervalMinutes: Int,
+        vary: Random? = null,
     ): Long? {
-        val next = now + intervalMinutes.coerceAtLeast(1) * MINUTE_MS
+        val interval = intervalMinutes.coerceAtLeast(1) * MINUTE_MS
+        val next = now + if (vary == null) interval else variedGap(interval, vary)
         return next.takeIf { calls.any { next - it.missedAt < CAP_MS } }
     }
+
+    private fun variedGap(
+        interval: Long,
+        random: Random,
+    ): Long = (interval * random.nextDouble(MIN_VARY, MAX_VARY)).toLong().coerceAtLeast(MIN_GAP_MS)
 
     fun notificationId(number: String): Int = ("senior-missed:" + digits(number)).hashCode() and Int.MAX_VALUE
 

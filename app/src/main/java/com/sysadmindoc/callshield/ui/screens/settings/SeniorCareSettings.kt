@@ -267,6 +267,12 @@ private fun ReminderControls(
     ) { minutes -> update { it.copy(reminderMinutes = minutes) } }
     Spacer(Modifier.height(4.dp))
     SettingsToggle(
+        stringResource(R.string.settings_senior_vary_reminders),
+        stringResource(R.string.settings_senior_vary_reminders_desc),
+        Icons.Default.Shuffle,
+        aids.varyReminders,
+    ) { on -> update { it.copy(varyReminders = on) } }
+    SettingsToggle(
         stringResource(R.string.settings_senior_spoken_reminder),
         stringResource(R.string.settings_senior_spoken_reminder_desc),
         Icons.Default.RecordVoiceOver,

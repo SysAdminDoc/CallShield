@@ -4,7 +4,9 @@ import android.provider.CallLog
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.random.Random
 
 class ReminderBookTest {
     private val minute = 60_000L
@@ -47,6 +49,43 @@ class ReminderBookTest {
         assertNull(ReminderBook.nextAlarmAt(listOf(daughter), start + 58 * minute, 2))
         assertNull(ReminderBook.nextAlarmAt(emptyList(), start, 2))
     }
+
+    /** #53: a fixed beat is easy to stop hearing. */
+    @Test
+    fun `a varied gap stays between three quarters and one and a half times the interval`() {
+        listOf(1, 2, 5).forEach { minutes ->
+            val random = Random(53)
+            val gaps = List(500) { checkNotNull(ReminderBook.nextAlarmAt(listOf(daughter), start, minutes, random)) - start }
+
+            assertTrue("$minutes: ${gaps.min()}", gaps.min() >= minutes * minute * 3 / 4)
+            assertTrue("$minutes: ${gaps.max()}", gaps.max() <= minutes * minute * 3 / 2)
+            assertTrue("$minutes: under 45 seconds", gaps.min() >= 45_000L)
+            assertTrue("$minutes: always the same", gaps.toSet().size > 100)
+            assertTrue("$minutes: only ever longer or shorter", gaps.any { it < minutes * minute } && gaps.any { it > minutes * minute })
+        }
+    }
+
+    @Test
+    fun `the shortest and the longest varied gaps, with the hour still the end`() {
+        assertEquals(start + 45_000L, ReminderBook.nextAlarmAt(listOf(daughter), start, 1, rolls(0.0)))
+        assertEquals(start + 90_000L, ReminderBook.nextAlarmAt(listOf(daughter), start, 2, rolls(0.0)))
+        assertEquals(start + 3 * minute, ReminderBook.nextAlarmAt(listOf(daughter), start, 2, rolls(1.0)))
+
+        // A minute after 58 is inside the hour; a minute and a half after 59 isn't.
+        assertEquals(start + 58 * minute + 45_000L, ReminderBook.nextAlarmAt(listOf(daughter), start + 58 * minute, 1, rolls(0.0)))
+        assertNull(ReminderBook.nextAlarmAt(listOf(daughter), start + 59 * minute, 1, rolls(1.0)))
+    }
+
+    /** A random source that always lands [share] of the way from the shortest gap to the longest. */
+    private fun rolls(share: Double) =
+        object : Random() {
+            override fun nextBits(bitCount: Int) = 0
+
+            override fun nextDouble(
+                from: Double,
+                until: Double,
+            ) = from + (until - from) * share
+        }
 
     @Test
     fun `the store round-trips names with any characters`() {

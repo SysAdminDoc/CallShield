@@ -839,6 +839,8 @@
     <string name="settings_senior_missed_call_reminders">Remind about missed calls</string>
     <string name="settings_senior_missed_call_reminders_desc">After a missed call from a contact or a number on your allow list, the phone chimes again until the notice is tapped or swiped away or the phone is unlocked. Reminders stop after an hour.</string>
     <string name="settings_senior_reminder_every">Remind every</string>
+    <string name="settings_senior_vary_reminders">Vary the time between reminders</string>
+    <string name="settings_senior_vary_reminders_desc">A chime that always comes back on the same beat is easy to stop hearing. This makes each wait a little shorter or longer than the one picked above, never under 45 seconds.</string>
     <plurals name="settings_senior_reminder_minutes">
         <item quantity="one">%d minute</item>
         <item quantity="other">%d minutes</item>

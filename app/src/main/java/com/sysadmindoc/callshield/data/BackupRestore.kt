@@ -308,6 +308,7 @@ object BackupRestore {
         val attentionSounds: List<String> = listOf(AttentionSound.TWIN_BELL.id),
         val attentionRotation: String = AttentionRotation.SAME.id,
         val attentionSince: Int = 0,
+        val varyReminders: Boolean = false,
     ) {
         fun toSettings(): SeniorCareSettings =
             SeniorCareSettings(
@@ -331,6 +332,7 @@ object BackupRestore {
                 attentionSounds = attentionSounds.toSet(),
                 attentionRotation = AttentionRotation.of(attentionRotation),
                 attentionSince = attentionSince,
+                varyReminders = varyReminders,
             ).sanitized()
 
         companion object {
@@ -357,6 +359,7 @@ object BackupRestore {
                         attentionSounds = attentionSounds.sorted(),
                         attentionRotation = attentionRotation.id,
                         attentionSince = attentionSince,
+                        varyReminders = varyReminders,
                     )
                 }
         }

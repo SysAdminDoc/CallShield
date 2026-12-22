@@ -28,6 +28,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.random.Random
 
 /**
  * Missed-call reminders: a "Missed call from Daughter" notification that
@@ -44,7 +45,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  * it's an alarm that's allowed to fire in Doze. With "Alarms & reminders"
  * (SCHEDULE_EXACT_ALARM) granted it's an exact one; AlarmManagerService lets an
  * app fire 72 of those an hour in Doze, enough for a reminder every minute
- * for the whole hour. Without the grant (Android 14 denies it by default to
+ * for the whole hour, and still enough with the gaps varied: those average
+ * longer than the interval. Without the grant (Android 14 denies it by default to
  * apps targeting 13 and later) it's an inexact while-idle alarm, which Doze
  * holds to about one every 9 minutes, so Settings offers the grant.
  * USE_EXACT_ALARM isn't asked for: Android reserves it for alarm clock and
@@ -93,7 +95,7 @@ internal object MissedCallReminders {
         val calls = ReminderBook.add(load(context), call.copy(name = sealedName(call.name)))
         save(context, calls)
         notify(context, call)
-        schedule(context, ReminderBook.nextAlarmAt(calls, System.currentTimeMillis(), settings.reminderMinutes))
+        schedule(context, ReminderBook.nextAlarmAt(calls, System.currentTimeMillis(), settings.reminderMinutes, settings.gapSource()))
     }
 
     /**
@@ -128,9 +130,11 @@ internal object MissedCallReminders {
         val now = System.currentTimeMillis()
         val due = ReminderBook.stillDue(load(context), now) { ReminderBook.notificationId(it.number) in shown }
         save(context, due)
-        schedule(context, ReminderBook.nextAlarmAt(due, now, settings.reminderMinutes))
+        schedule(context, ReminderBook.nextAlarmAt(due, now, settings.reminderMinutes, settings.gapSource()))
         return due
     }
+
+    private fun SeniorCareSettings.gapSource(): Random? = Random.takeIf { varyReminders }
 
     /** Swiped away: that call's reminders stop. */
     fun dismissed(

@@ -300,6 +300,9 @@ class SpamRepository(
         val KEY_SENIOR_ATTENTION_ROTATION = stringPreferencesKey("senior_attention_rotation")
         val KEY_SENIOR_ATTENTION_SINCE = intPreferencesKey("senior_attention_since_day")
 
+        /** Senior care: the gap between missed-call reminders is a little different each time (#53). */
+        val KEY_SENIOR_VARY_REMINDERS = booleanPreferencesKey("senior_vary_reminders")
+
         // "Expecting a call": unknown callers ring until this wall-clock time (0 = off).
         val KEY_EXPECTING_CALL_UNTIL = longPreferencesKey("expecting_call_until")
 

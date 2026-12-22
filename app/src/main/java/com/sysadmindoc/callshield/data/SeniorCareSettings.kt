@@ -44,6 +44,8 @@ data class SeniorCareSettings(
     val attentionRotation: AttentionRotation = AttentionRotation.SAME,
     // The day (since 1970) the 7 or 14-day turns count from.
     val attentionSince: Int = 0,
+    // Each gap between reminders a little shorter or longer than picked (#53).
+    val varyReminders: Boolean = false,
 ) {
     val keepRingerAudible: Boolean get() = enabled && ringerFloor
     val ringLouder: Boolean get() = enabled && escalatingRing
@@ -104,6 +106,7 @@ data class SeniorCareSettings(
         }
         preferences[SpamRepository.KEY_SENIOR_ATTENTION_ROTATION] = clean.attentionRotation.id
         preferences[SpamRepository.KEY_SENIOR_ATTENTION_SINCE] = clean.attentionSince
+        preferences[SpamRepository.KEY_SENIOR_VARY_REMINDERS] = clean.varyReminders
     }
 
     companion object {
@@ -173,6 +176,7 @@ data class SeniorCareSettings(
                 ownSounds = OwnSound.decode(preferences[SpamRepository.KEY_SENIOR_OWN_SOUNDS]),
                 attentionRotation = AttentionRotation.of(preferences[SpamRepository.KEY_SENIOR_ATTENTION_ROTATION]),
                 attentionSince = preferences[SpamRepository.KEY_SENIOR_ATTENTION_SINCE] ?: 0,
+                varyReminders = preferences[SpamRepository.KEY_SENIOR_VARY_REMINDERS] ?: false,
             ).sanitized()
 
         /**

@@ -126,13 +126,14 @@ class SeniorCareSettingsTest {
                 ownSounds = listOf(OwnSound("ring-a.mp3", "Doorbell", picked = false), OwnSound("ring-b.ogg", "Grandma's bell")),
                 attentionRotation = AttentionRotation.TWO_WEEKS,
                 attentionSince = 20_000,
+                varyReminders = true,
             )
         val prefs = mutablePreferencesOf()
 
         settings.writeTo(prefs)
 
         assertEquals(settings, SeniorCareSettings.from(prefs))
-        assertEquals(21, prefs.asMap().size)
+        assertEquals(22, prefs.asMap().size)
     }
 
     /** #53: a choice of its own, like the flash, and it has to have something to play. */

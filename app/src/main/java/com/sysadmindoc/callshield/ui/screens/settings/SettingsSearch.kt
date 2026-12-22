@@ -178,6 +178,7 @@ internal object SettingsSearchIndex {
                 R.string.settings_senior_missed_call_reminders_desc,
                 R.string.settings_senior_care,
             ),
+            basic("KEY_SENIOR_VARY_REMINDERS", listOf("KEY_SENIOR_VARY_REMINDERS"), R.string.settings_senior_vary_reminders, R.string.settings_senior_vary_reminders_desc, R.string.settings_senior_care),
             basic("KEY_SENIOR_SPOKEN_REMINDER", listOf("KEY_SENIOR_SPOKEN_REMINDER"), R.string.settings_senior_spoken_reminder, R.string.settings_senior_spoken_reminder_desc, R.string.settings_senior_care),
             basic("KEY_SENIOR_FLASH", listOf("KEY_SENIOR_FLASH"), R.string.settings_senior_flash, R.string.settings_senior_flash_desc, R.string.settings_senior_care),
             basic("KEY_SENIOR_PULSE_SCREEN", listOf("KEY_SENIOR_PULSE_SCREEN"), R.string.settings_senior_pulse_screen, R.string.settings_senior_pulse_screen_desc, R.string.settings_senior_care),
