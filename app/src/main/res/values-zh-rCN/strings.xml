@@ -541,6 +541,12 @@
     <string name="senior_say_unknown_caller">未知来电</string>
     <string name="senior_say_missed_call">你错过了 %1$s 的来电</string>
     <string name="senior_say_missed_call_ending">你错过了一个尾号为 %1$s 的来电</string>
+    <plurals name="senior_say_missed_calls">
+        <item quantity="other">你错过了 %1$d 个来电，最近一个来自 %2$s</item>
+    </plurals>
+    <plurals name="senior_say_missed_calls_ending">
+        <item quantity="other">你错过了 %1$d 个来电，最近一个来自尾号为 %2$s 的号码</item>
+    </plurals>
     <string name="senior_missed_call_title">%1$s 的未接来电</string>
     <string name="senior_missed_call_text">点按即可回拨。</string>
     <string name="settings_appearance">外观</string>

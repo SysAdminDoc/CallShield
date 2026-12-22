@@ -1446,6 +1446,14 @@
     <string name="senior_say_unknown_caller">Bilinmeyen arayan</string>
     <string name="senior_say_missed_call">%1$s sizi aradı, aramayı kaçırdınız</string>
     <string name="senior_say_missed_call_ending">Sonu %1$s ile biten bir numara sizi aradı, aramayı kaçırdınız</string>
+    <plurals name="senior_say_missed_calls">
+        <item quantity="one">%1$d cevapsız aramanız var. Son arayan: %2$s</item>
+        <item quantity="other">%1$d cevapsız aramanız var. Son arayan: %2$s</item>
+    </plurals>
+    <plurals name="senior_say_missed_calls_ending">
+        <item quantity="one">%1$d cevapsız aramanız var. Son arayan, sonu %2$s ile biten bir numaraydı</item>
+        <item quantity="other">%1$d cevapsız aramanız var. Son arayan, sonu %2$s ile biten bir numaraydı</item>
+    </plurals>
     <string name="senior_missed_call_title">Cevapsız arama: %1$s</string>
     <string name="senior_missed_call_text">Geri aramak için dokunun.</string>
     <string name="settings_appearance">Görünüm</string>

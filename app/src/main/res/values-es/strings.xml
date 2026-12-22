@@ -717,6 +717,14 @@
     <string name="senior_say_unknown_caller">Número desconocido</string>
     <string name="senior_say_missed_call">Tienes una llamada perdida de %1$s</string>
     <string name="senior_say_missed_call_ending">Tienes una llamada perdida de un número que termina en %1$s</string>
+    <plurals name="senior_say_missed_calls">
+        <item quantity="one">Tienes %1$d llamada perdida. La última fue de %2$s</item>
+        <item quantity="other">Tienes %1$d llamadas perdidas. La última fue de %2$s</item>
+    </plurals>
+    <plurals name="senior_say_missed_calls_ending">
+        <item quantity="one">Tienes %1$d llamada perdida. La última fue de un número que termina en %2$s</item>
+        <item quantity="other">Tienes %1$d llamadas perdidas. La última fue de un número que termina en %2$s</item>
+    </plurals>
     <string name="senior_missed_call_title">Llamada perdida de %1$s</string>
     <string name="senior_missed_call_text">Toca para devolver la llamada.</string>
     <string name="settings_appearance">Apariencia</string>

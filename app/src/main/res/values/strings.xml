@@ -746,6 +746,14 @@
     <string name="senior_say_unknown_caller">Unknown caller</string>
     <string name="senior_say_missed_call">You missed a call from %1$s</string>
     <string name="senior_say_missed_call_ending">You missed a call from a number ending in %1$s</string>
+    <plurals name="senior_say_missed_calls">
+        <item quantity="one">You missed %1$d call. The latest was from %2$s</item>
+        <item quantity="other">You missed %1$d calls. The latest was from %2$s</item>
+    </plurals>
+    <plurals name="senior_say_missed_calls_ending">
+        <item quantity="one">You missed %1$d call. The latest was from a number ending in %2$s</item>
+        <item quantity="other">You missed %1$d calls. The latest was from a number ending in %2$s</item>
+    </plurals>
     <string name="senior_missed_call_title">Missed call from %1$s</string>
     <string name="senior_missed_call_text">Tap to call back.</string>
     <string name="settings_appearance">Appearance</string>

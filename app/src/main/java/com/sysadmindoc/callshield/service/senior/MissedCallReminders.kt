@@ -356,19 +356,26 @@ internal object ReminderAlert {
         }
     }
 
-    /** "You missed a call from Daughter", or for a number with no name, only how it ends (#70). */
+    /**
+     * "You missed a call from Daughter", or for a number with no name, only how
+     * it ends (#70). Several calls are said as a count and the latest caller:
+     * the chime and the words have to finish inside [GIVE_UP_MS], and one
+     * sentence per call ran past it from the third call on.
+     */
     internal fun spokenText(
         context: Context,
         calls: List<MissedCall>,
-    ): String =
-        calls.joinToString(" ") { call ->
-            // A number shown wrapped in direction marks is read without them.
-            val name = call.name.filterNot { Character.getType(it) == Character.FORMAT.toInt() }
-            val ending = ReminderBook.spokenEnding(name, call.number)
-            if (ending != null) {
-                context.getString(R.string.senior_say_missed_call_ending, ending)
-            } else {
-                context.getString(R.string.senior_say_missed_call, name)
-            }
+    ): String {
+        val latest = calls.maxByOrNull { it.missedAt } ?: return ""
+        // A number shown wrapped in direction marks is read without them.
+        val name = latest.name.filterNot { Character.getType(it) == Character.FORMAT.toInt() }
+        val ending = ReminderBook.spokenEnding(name, latest.number)
+        val res = context.resources
+        return when {
+            calls.size == 1 && ending != null -> context.getString(R.string.senior_say_missed_call_ending, ending)
+            calls.size == 1 -> context.getString(R.string.senior_say_missed_call, name)
+            ending != null -> res.getQuantityString(R.plurals.senior_say_missed_calls_ending, calls.size, calls.size, ending)
+            else -> res.getQuantityString(R.plurals.senior_say_missed_calls, calls.size, calls.size, name)
         }
+    }
 }
