@@ -51,6 +51,7 @@ import com.sysadmindoc.callshield.data.SettingsPin
 import com.sysadmindoc.callshield.permissions.CallShieldPermissions
 import com.sysadmindoc.callshield.service.CallShieldDeviceAdmin
 import com.sysadmindoc.callshield.service.senior.SpeakerAccess
+import com.sysadmindoc.callshield.ui.CardSnackbarHost
 import com.sysadmindoc.callshield.ui.MainViewModel
 import com.sysadmindoc.callshield.ui.rememberPermissionRequest
 import com.sysadmindoc.callshield.ui.rememberSettingsPinGuard
@@ -260,7 +261,7 @@ internal fun CaregiverSettings(
         KeepInstalledToggle(viewModel)
         GradientDivider()
         FeatureGuideRow { showGuide = true }
-        SnackbarHost(snackbar)
+        CardSnackbarHost(snackbar)
     }
     if (showGuide) FeatureGuideSheet(onDismiss = { showGuide = false })
 

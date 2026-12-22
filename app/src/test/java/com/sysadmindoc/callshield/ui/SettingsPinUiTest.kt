@@ -3,8 +3,13 @@ package com.sysadmindoc.callshield.ui
 import android.app.Application
 import android.content.Context
 import android.os.Looper
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
@@ -12,6 +17,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.ViewModelStore
@@ -33,6 +39,7 @@ import com.sysadmindoc.callshield.ui.screens.settings.SETTINGS_PIN_REPEAT_TAG
 import com.sysadmindoc.callshield.ui.screens.settings.SETTINGS_PIN_ROW_TAG
 import com.sysadmindoc.callshield.ui.screens.settings.SETTINGS_PIN_SAVE_TAG
 import com.sysadmindoc.callshield.ui.theme.CallShieldTheme
+import com.sysadmindoc.callshield.ui.viewmodel.MAIN_VIEW_MODEL_TAG
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -47,6 +54,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowLog
 
 /**
  * The Settings PIN on screen: Settings stays behind it, Home asks for it before
@@ -152,17 +160,20 @@ class SettingsPinUiTest {
     fun `the Caregiver card sets the PIN, and removing it offers Undo`() {
         composeRule.setContent {
             CallShieldTheme {
-                CaregiverSettings(
-                    viewModel = viewModel,
-                    contactsPermissionGranted = true,
-                    allowContacts = {},
-                    notificationsGranted = true,
-                    onEnableNotifications = {},
-                )
+                // Scrolls like Settings does; the card is taller than this screen.
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    CaregiverSettings(
+                        viewModel = viewModel,
+                        contactsPermissionGranted = true,
+                        allowContacts = {},
+                        notificationsGranted = true,
+                        onEnableNotifications = {},
+                    )
+                }
             }
         }
 
-        composeRule.onNodeWithTag(SETTINGS_PIN_ROW_TAG).performClick()
+        composeRule.onNodeWithTag(SETTINGS_PIN_ROW_TAG).performScrollTo().performClick()
         composeRule.onNodeWithTag(SETTINGS_PIN_NEW_TAG).performTextInput("2468")
         composeRule.onNodeWithTag(SETTINGS_PIN_REPEAT_TAG).performTextInput("2469")
         composeRule.onNodeWithText(context.getString(R.string.settings_pin_mismatch)).assertExists()
@@ -176,12 +187,14 @@ class SettingsPinUiTest {
         waitForText(context.getString(R.string.settings_pin_saved))
         waitForText(context.getString(R.string.settings_pin_on))
 
-        composeRule.onNodeWithTag(SETTINGS_PIN_ROW_TAG).performClick()
+        composeRule.onNodeWithTag(SETTINGS_PIN_ROW_TAG).performScrollTo().performClick()
         composeRule.onNodeWithTag(SETTINGS_PIN_REMOVE_TAG).performClick()
         waitForPinSet(false)
         waitForText(context.getString(R.string.settings_pin_removed))
 
-        composeRule.onNodeWithText(context.getString(R.string.profile_undo)).performClick()
+        // The bar sits at the card's end, below this screen until the page scrolls to it.
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText(context.getString(R.string.profile_undo)).assertIsDisplayed().performClick()
         waitForPinSet(true)
         assertEquals(
             SettingsPin.Check.Accepted,
@@ -209,7 +222,9 @@ class SettingsPinUiTest {
     private fun waitForPinSet(expected: Boolean) {
         val deadline = System.currentTimeMillis() + TIMEOUT_MS
         while (await { fixture.repository.settingsPinSet.first() } != expected) {
-            check(System.currentTimeMillis() < deadline) { "The PIN never became set=$expected" }
+            check(System.currentTimeMillis() < deadline) {
+                "The PIN never became set=$expected. Logged: ${ShadowLog.getLogsForTag(MAIN_VIEW_MODEL_TAG).map { it.msg to it.throwable }}"
+            }
             composeRule.waitForIdle()
         }
     }

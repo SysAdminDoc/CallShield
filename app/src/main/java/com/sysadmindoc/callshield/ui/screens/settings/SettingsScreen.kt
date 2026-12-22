@@ -36,6 +36,7 @@ import com.sysadmindoc.callshield.data.BackupRestore
 import com.sysadmindoc.callshield.data.BlockingProfiles
 import com.sysadmindoc.callshield.data.model.ExternalBlocklistSubscription
 import com.sysadmindoc.callshield.permissions.CallShieldPermissions
+import com.sysadmindoc.callshield.ui.CardSnackbarHost
 import com.sysadmindoc.callshield.ui.MainViewModel
 import com.sysadmindoc.callshield.ui.rememberAllowContacts
 import com.sysadmindoc.callshield.ui.rememberPermissionRequest
@@ -300,9 +301,8 @@ fun SettingsScreen(viewModel: MainViewModel) {
             } else {
                 PremiumCard(modifier = Modifier.fillMaxWidth(), accentColor = CatGreen) {
                     Column(modifier = Modifier.padding(18.dp)) {
-                        val protectionTitle = stringResource(R.string.settings_protection_level)
-                        Box(modifier = Modifier.fillMaxWidth().settingsSearchCard(protectionTitle)) {
-                            SectionHeader(protectionTitle, CatGreen)
+                        Box(modifier = Modifier.fillMaxWidth().settingsSearchCard(stringResource(R.string.settings_protection_level))) {
+                            SectionHeader(stringResource(R.string.settings_protection_level), CatGreen)
                         }
                         Spacer(Modifier.height(8.dp))
                         Text(
@@ -325,7 +325,7 @@ fun SettingsScreen(viewModel: MainViewModel) {
                             Spacer(Modifier.width(8.dp))
                             Text(stringResource(R.string.settings_restore_recommended))
                         }
-                        SnackbarHost(profileSnackbar)
+                        CardSnackbarHost(profileSnackbar)
                     }
                 }
 

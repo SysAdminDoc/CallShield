@@ -46,7 +46,6 @@ import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Switch
@@ -84,6 +83,7 @@ import com.sysadmindoc.callshield.permissions.BackgroundExecutionRisk
 import com.sysadmindoc.callshield.permissions.BackgroundExecutionStatus
 import com.sysadmindoc.callshield.permissions.CallShieldPermissions
 import com.sysadmindoc.callshield.service.ProtectionHold
+import com.sysadmindoc.callshield.ui.CardSnackbarHost
 import com.sysadmindoc.callshield.ui.ContactsOnlyPausedNote
 import com.sysadmindoc.callshield.ui.ExchangeBlock
 import com.sysadmindoc.callshield.ui.MainViewModel
@@ -695,7 +695,7 @@ fun DashboardScreen(
         PremiumCard(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(18.dp)) {
                 SectionHeader(stringResource(R.string.dashboard_quick_profiles), CatGreen)
-                SnackbarHost(profileSnackbar)
+                CardSnackbarHost(profileSnackbar)
                 Spacer(Modifier.height(12.dp))
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ProfileChip(
@@ -1240,7 +1240,7 @@ fun DashboardScreen(
                             )
                         }
                     }
-                    SnackbarHost(areaSnackbar)
+                    CardSnackbarHost(areaSnackbar)
                 }
             }
         }
