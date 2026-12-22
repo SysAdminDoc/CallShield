@@ -6,8 +6,10 @@ import android.widget.Toast
 import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.CallerDisplayName
 import com.sysadmindoc.callshield.data.EmergencyNumberFloor
+import com.sysadmindoc.callshield.data.KeepPrivate
 import com.sysadmindoc.callshield.data.KeywordPreset
 import com.sysadmindoc.callshield.data.RuleConflictAnalyzer
+import com.sysadmindoc.callshield.data.SavedContact
 import com.sysadmindoc.callshield.data.SpamRepository
 import com.sysadmindoc.callshield.data.StandingRuleConflict
 import com.sysadmindoc.callshield.data.TimeSchedule
@@ -25,6 +27,7 @@ import com.sysadmindoc.callshield.service.BlockedCallEnder
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
@@ -33,6 +36,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @Suppress("TooManyFunctions")
@@ -340,6 +344,17 @@ internal class RulesViewModelDelegate(
             Log.e(MAIN_VIEW_MODEL_TAG, "Naming a trusted caller failed", e)
             Toast.makeText(appContext, appContext.getString(R.string.action_failed), Toast.LENGTH_LONG).show()
             null
+        }
+
+    suspend fun keepPrivate(contact: SavedContact): Int =
+        try {
+            withContext(Dispatchers.IO) { KeepPrivate.copy(repo, contact) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(MAIN_VIEW_MODEL_TAG, "Copying a contact to the trusted list failed", e)
+            Toast.makeText(appContext, appContext.getString(R.string.action_failed), Toast.LENGTH_LONG).show()
+            0
         }
 
     fun restoreTrustedName(previous: WhitelistEntry) =

@@ -1593,6 +1593,11 @@
     <string name="feedback_text">你接到来自 %s 的来电</string>
     <string name="caller_name_with_number">%1$s（%2$s）</string>
     <string name="caller_private_name_caption">你为此号码设置的私人备注名</string>
+    <string name="keep_private">仅自己可见</string>
+    <string name="keep_private_desc">将姓名和号码复制到信任列表，在本机加密保存，然后打开该联系人，由您自行删除。CallShield 从不删除联系人。</string>
+    <plurals name="keep_private_saved">
+        <item quantity="other">已将 %d 个号码保存到信任列表。如果只想保留在 CallShield 中，请删除该联系人。</item>
+    </plurals>
     <string name="feedback_spam">垃圾</string>
     <string name="feedback_not_spam">非垃圾</string>
     <string name="feedback_blocked">号码已拦截并举报</string>

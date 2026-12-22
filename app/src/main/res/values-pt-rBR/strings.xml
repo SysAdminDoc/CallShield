@@ -2049,6 +2049,13 @@
     <string name="feedback_text">Você recebeu uma chamada de %s</string>
     <string name="caller_name_with_number">%1$s (%2$s)</string>
     <string name="caller_private_name_caption">Seu nome particular para este número</string>
+    <string name="keep_private">Manter em particular</string>
+    <string name="keep_private_desc">Copia o nome e os números para a sua lista de confiáveis, criptografados neste telefone, e abre o contato para você apagar. O CallShield nunca apaga contatos.</string>
+    <plurals name="keep_private_saved">
+        <item quantity="one">Salvo na sua lista de confiáveis. Apague o contato se quiser ele só no CallShield.</item>
+        <item quantity="many">%d números salvos na sua lista de confiáveis. Apague o contato se quiser eles só no CallShield.</item>
+        <item quantity="other">%d números salvos na sua lista de confiáveis. Apague o contato se quiser eles só no CallShield.</item>
+    </plurals>
     <string name="feedback_spam">Spam</string>
     <string name="feedback_not_spam">Não é spam</string>
     <string name="feedback_blocked">Número bloqueado e denunciado</string>

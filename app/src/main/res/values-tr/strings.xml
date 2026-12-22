@@ -2465,6 +2465,12 @@
     <string name="feedback_text">%s sizi aradı</string>
     <string name="caller_name_with_number">%1$s (%2$s)</string>
     <string name="caller_private_name_caption">Bu numaraya verdiğiniz özel ad</string>
+    <string name="keep_private">Gizli tut</string>
+    <string name="keep_private_desc">Adı ve numaraları bu telefonda şifreli olarak güvenilir listenize kopyalar, sonra silebilmeniz için kişiyi açar. CallShield kişileri asla silmez.</string>
+    <plurals name="keep_private_saved">
+        <item quantity="one">Güvenilir listenize kaydedildi. Yalnızca CallShield\'de kalsın istiyorsanız kişiyi silin.</item>
+        <item quantity="other">%d numara güvenilir listenize kaydedildi. Yalnızca CallShield\'de kalsın istiyorsanız kişiyi silin.</item>
+    </plurals>
     <string name="feedback_spam">Spam</string>
     <string name="feedback_not_spam">Spam değil</string>
     <string name="feedback_blocked">Numara engellendi ve bildirildi</string>

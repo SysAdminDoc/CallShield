@@ -2135,6 +2135,12 @@
     <string name="feedback_text">You received a call from %s</string>
     <string name="caller_name_with_number">%1$s (%2$s)</string>
     <string name="caller_private_name_caption">Your private name for this number</string>
+    <string name="keep_private">Keep private</string>
+    <string name="keep_private_desc">Copies the name and numbers to your trusted list, encrypted on this phone, then opens the contact so you can delete it. CallShield never deletes contacts.</string>
+    <plurals name="keep_private_saved">
+        <item quantity="one">Saved to your trusted list. Delete the contact if you want it only in CallShield.</item>
+        <item quantity="other">%d numbers saved to your trusted list. Delete the contact if you want them only in CallShield.</item>
+    </plurals>
     <string name="feedback_spam">Spam</string>
     <string name="feedback_not_spam">Not spam</string>
     <string name="feedback_blocked">Number blocked and reported</string>

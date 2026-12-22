@@ -103,11 +103,15 @@ fun NumberDetailScreen(
     val messengerKey = remember(number) { viewModel.messengerCallKey(number) }
 
     val forms = remember(number) { viewModel.lookupForms(number) }
+    // Counts up once "Keep private" copied the contact and on each return after
+    // that, so the private name takes over when the contact is gone.
+    var keptPrivate by remember(number) { mutableIntStateOf(0) }
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner, context, number, forms) {
         val observer =
             LifecycleEventObserver { _, event ->
                 if (event == Lifecycle.Event.ON_RESUME) {
+                    if (keptPrivate > 0) keptPrivate++
                     NotificationHelper.cancelBlockedNotificationForNumber(
                         context = context.applicationContext,
                         number = number,
@@ -171,7 +175,7 @@ fun NumberDetailScreen(
     var trustedExtras by remember(number) { mutableStateOf<com.sysadmindoc.callshield.data.model.WhitelistEntry?>(null) }
     // What an imported caller label list says about the number.
     var callerLabel by remember(number) { mutableStateOf<String?>(null) }
-    LaunchedEffect(context.applicationContext, number) {
+    LaunchedEffect(context.applicationContext, number, keptPrivate) {
         contactName =
             withContext(Dispatchers.IO) {
                 CallerDisplayName.contactName(context.applicationContext, number)
@@ -900,6 +904,10 @@ fun NumberDetailScreen(
                     modifier = Modifier.weight(1f),
                     outlined = true,
                 )
+            }
+
+            if (contactName != null && !isBlocked) {
+                KeepPrivateRow(number, keep = viewModel::keepPrivate, onKept = { keptPrivate++ })
             }
 
             // A wrongly flagged number, shared without an account and without

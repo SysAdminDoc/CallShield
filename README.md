@@ -93,7 +93,7 @@ The v1.15.0 highlights (Caregiver limits, Senior care, the Settings PIN and more
 
 **Rules and lists**
 - Six rule tabs: exact blocks, wildcards and regex, `#` range patterns, SMS keywords, trusted numbers and the database, with day and hour schedules on patterns
-- Trusted numbers can carry a private name (encrypted on the phone), cover an office's number block like `(555) 234-56XX`, and export as CSV or JSON
+- Trusted numbers can carry a private name (encrypted on the phone), copied from a contact with Keep private if you like, cover an office's number block like `(555) 234-56XX`, and export as CSV or JSON
 - Smart suggestions spot an area code that keeps calling or a campaign cycling through one exchange, and block it in one tap
 - Subscribe to outside blocklists and caller label lists, YACB's sia.zip included, or add a recommended list for a country the database barely covers
 - A [feed mirror](data/README.md#mirrors-and-recovery) for places where GitHub is blocked, with jsDelivr one tap away
