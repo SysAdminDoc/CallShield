@@ -53,7 +53,10 @@ internal fun PermissionsAccessCard(
                 stringResource(R.string.settings_setup_attention_summary)
             }
         val setupColor = if (setupReadyCount == setupTotal) CatGreen else CatYellow
-        SectionHeader(stringResource(R.string.settings_permissions_access), setupColor)
+        val heading = stringResource(R.string.settings_permissions_access)
+        Box(modifier = Modifier.fillMaxWidth().settingsSearchCard(heading)) {
+            SectionHeader(stringResource(R.string.settings_permissions_access), setupColor)
+        }
         Spacer(Modifier.height(12.dp))
         Text(
             setupSummary,
@@ -81,13 +84,15 @@ internal fun PermissionsAccessCard(
             drawStopIndicator = {},
         )
         Spacer(Modifier.height(12.dp))
-        SettingsLinkRow(
-            title = stringResource(R.string.settings_run_setup_again),
-            value = stringResource(R.string.settings_run_setup_again_detail),
-            icon = Icons.Default.Tune,
-            stackValue = true,
-            onClick = onRunSetupAgain,
-        )
+        CompositionLocalProvider(LocalSettingsCardTitle provides heading) {
+            SettingsLinkRow(
+                title = stringResource(R.string.settings_run_setup_again),
+                value = stringResource(R.string.settings_run_setup_again_detail),
+                icon = Icons.Default.Tune,
+                stackValue = true,
+                onClick = onRunSetupAgain,
+            )
+        }
         Spacer(Modifier.height(12.dp))
         // The side-by-side summary is only labels, so anything missing gets
         // the rows with Grant and Enable buttons instead, at any text size.

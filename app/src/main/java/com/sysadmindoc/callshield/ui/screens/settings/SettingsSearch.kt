@@ -150,7 +150,9 @@ internal object SettingsSearchIndex {
                 R.string.settings_outgoing_ring_timeout_desc,
                 R.string.settings_caregiver,
             ),
+            basic("KEEP_INSTALLED", emptyList(), R.string.settings_keep_installed, R.string.settings_keep_installed_desc, R.string.settings_caregiver),
             basic("KEY_SETTINGS_PIN", listOf("KEY_SETTINGS_PIN"), R.string.settings_pin, null, R.string.settings_caregiver),
+            basic("FEATURE_GUIDE", emptyList(), R.string.feature_guide_title, R.string.feature_guide_row_desc, R.string.settings_caregiver),
             // Notifications
             basic("KEY_POST_CALL_SCREEN", listOf("KEY_POST_CALL_SCREEN"), R.string.settings_post_call_screen, R.string.settings_post_call_screen_desc, R.string.settings_notifications),
             // Senior care
@@ -203,6 +205,16 @@ internal object SettingsSearchIndex {
             basic("LANGUAGE", emptyList(), R.string.settings_language, null, R.string.settings_appearance),
             basic("LANGUAGE_FILE", emptyList(), R.string.settings_language_file, null, R.string.settings_appearance),
             basic("KEY_MESSENGER_CALLS_OFF", listOf("KEY_MESSENGER_CALLS_OFF"), R.string.settings_messenger_calls, R.string.settings_messenger_calls_sheet_desc, R.string.settings_appearance),
+            // Access status
+            advanced(
+                "ACCESS_STATUS",
+                emptyList(),
+                R.string.settings_permissions_access,
+                null,
+                R.string.settings_permissions_access,
+                listOf(R.string.settings_access_calls_messages, R.string.settings_access_call_screening),
+            ),
+            advanced("RUN_SETUP_AGAIN", emptyList(), R.string.settings_run_setup_again, R.string.settings_run_setup_again_detail, R.string.settings_permissions_access),
             // When a call is blocked
             advanced("KEY_SILENT_VOICEMAIL", listOf("KEY_SILENT_VOICEMAIL"), R.string.settings_silent_voicemail, R.string.settings_silent_voicemail_desc, R.string.settings_when_blocked),
             advanced("KEY_AUTOMUTE_LOW_CONFIDENCE", listOf("KEY_AUTOMUTE_LOW_CONFIDENCE"), R.string.settings_automute_low_confidence, R.string.settings_automute_low_confidence_desc, R.string.settings_when_blocked),
@@ -255,7 +267,15 @@ internal object SettingsSearchIndex {
             advanced("KEY_SMS_CONTENT", listOf("KEY_SMS_CONTENT"), R.string.settings_sms_content, R.string.settings_sms_content_desc, R.string.settings_detection_engines),
             advanced("KEY_REMOTE_URL_LOOKUP", listOf("KEY_REMOTE_URL_LOOKUP"), R.string.settings_remote_url_lookup, R.string.settings_remote_url_lookup_desc, R.string.settings_detection_engines),
             advanced("KEY_LIVE_CALLER_ENRICHMENT", listOf("KEY_LIVE_CALLER_ENRICHMENT"), R.string.settings_live_caller_enrichment, R.string.settings_live_caller_enrichment_desc, R.string.settings_detection_engines),
-            advanced("KEY_STRICT_OFFLINE", listOf("KEY_STRICT_OFFLINE"), R.string.settings_strict_offline, R.string.settings_strict_offline_desc, R.string.settings_detection_engines),
+            // Update lists once sits right under the switch, and only while it's on.
+            advanced(
+                "KEY_STRICT_OFFLINE",
+                listOf("KEY_STRICT_OFFLINE"),
+                R.string.settings_strict_offline,
+                R.string.settings_strict_offline_desc,
+                R.string.settings_detection_engines,
+                listOf(R.string.settings_update_lists_once, R.string.settings_update_lists_once_desc),
+            ),
             advanced("KEY_SMS_BURST", listOf("KEY_SMS_BURST"), R.string.settings_sms_burst, R.string.settings_sms_burst_desc, R.string.settings_detection_engines),
             advanced("KEY_FREQ_ESCALATION", listOf("KEY_FREQ_ESCALATION", "KEY_FREQ_THRESHOLD"), R.string.settings_repeat_caller, R.string.settings_repeat_caller_desc, R.string.settings_detection_engines),
             advanced("KEY_ML_SCORER", listOf("KEY_ML_SCORER"), R.string.settings_ml_scorer, R.string.settings_ml_scorer_desc, R.string.settings_detection_engines),
@@ -282,6 +302,9 @@ internal object SettingsSearchIndex {
                 R.string.settings_log_cleanup,
                 listOf(R.string.settings_keep_for),
             ),
+            advanced("EXPORT_CSV", emptyList(), R.string.settings_export_csv, R.string.settings_export_csv_desc, R.string.settings_export),
+            advanced("EXPORT_REDRESS_CSV", emptyList(), R.string.settings_export_redress_csv, R.string.settings_export_redress_csv_desc, R.string.settings_export),
+            advanced("EXPORT_RAW_SMS_CSV", emptyList(), R.string.settings_export_raw_sms_csv, R.string.settings_export_raw_sms_csv_desc, R.string.settings_export),
             advanced("BACKUP_RESTORE", emptyList(), R.string.settings_backup_restore, null, R.string.settings_backup_restore),
             // Lists and mirror
             advanced(

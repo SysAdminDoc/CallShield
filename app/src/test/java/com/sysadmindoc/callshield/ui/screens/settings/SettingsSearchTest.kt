@@ -142,6 +142,51 @@ class SettingsSearchTest {
     }
 
     @Test
+    fun `buttons and links that store nothing are found too`() {
+        assertTrue("KEEP_INSTALLED" in ids(context.getString(R.string.settings_keep_installed)))
+        assertTrue("FEATURE_GUIDE" in ids(context.getString(R.string.feature_guide_title)))
+        assertTrue("RUN_SETUP_AGAIN" in ids(context.getString(R.string.settings_run_setup_again)))
+        assertTrue("ACCESS_STATUS" in ids(context.getString(R.string.settings_permissions_access)))
+        assertTrue("EXPORT_CSV" in ids(context.getString(R.string.settings_export_csv)))
+        assertTrue("EXPORT_REDRESS_CSV" in ids(context.getString(R.string.settings_export_redress_csv)))
+        assertTrue("EXPORT_RAW_SMS_CSV" in ids(context.getString(R.string.settings_export_raw_sms_csv)))
+        // Only on screen in strict offline mode, right under its switch.
+        assertTrue("KEY_STRICT_OFFLINE" in ids(context.getString(R.string.settings_update_lists_once)))
+    }
+
+    @Test
+    fun `an export button found by search lights up`() {
+        assertLightsUp(context.getString(R.string.settings_export_redress_csv), "EXPORT_REDRESS_CSV")
+    }
+
+    @Test
+    fun `Run setup again found by search lights its card's heading`() {
+        assertLightsUp(context.getString(R.string.settings_run_setup_again), "RUN_SETUP_AGAIN")
+    }
+
+    private fun assertLightsUp(
+        query: String,
+        id: String,
+    ) {
+        show()
+        composeRule.onNodeWithTag(SETTINGS_SEARCH_FIELD_TAG).performTextInput(query)
+        composeRule.waitForIdle()
+        composeRule.mainClock.autoAdvance = false
+
+        composeRule.onNodeWithTag(SETTINGS_SEARCH_RESULT_TAG_PREFIX + id).performClick()
+        var lit = false
+        repeat(STEPS) {
+            composeRule.mainClock.advanceTimeBy(STEP_MS)
+            if (highlighted() > 0 && !lit) {
+                lit = true
+                composeRule.onNode(SemanticsMatcher.expectValue(SettingsSearchHighlighted, true)).assertIsDisplayed()
+            }
+        }
+        assertTrue("$id never lit up", lit)
+        composeRule.mainClock.autoAdvance = true
+    }
+
+    @Test
     fun `a result for a field without its own row lands on its card's heading`() {
         show()
         composeRule.onNodeWithTag(SETTINGS_SEARCH_FIELD_TAG).performTextInput("feed mirror")

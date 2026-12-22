@@ -61,7 +61,7 @@ internal fun LogSettings(viewModel: MainViewModel) {
                 hapticTick(context)
                 viewModel.exportLog()
             },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.settingsSearchRow(stringResource(R.string.settings_export_csv)).fillMaxWidth(),
         )
         Text(stringResource(R.string.settings_export_csv_desc), style = MaterialTheme.typography.labelSmall, color = CatSubtext)
         Spacer(Modifier.height(8.dp))
@@ -73,7 +73,7 @@ internal fun LogSettings(viewModel: MainViewModel) {
                 hapticTick(context)
                 viewModel.exportRedressLog()
             },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.settingsSearchRow(stringResource(R.string.settings_export_redress_csv)).fillMaxWidth(),
             outlined = true,
         )
         Text(
@@ -90,7 +90,7 @@ internal fun LogSettings(viewModel: MainViewModel) {
                 hapticTick(context)
                 showRawSmsExportDialog = true
             },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.settingsSearchRow(stringResource(R.string.settings_export_raw_sms_csv)).fillMaxWidth(),
             outlined = true,
         )
         Text(
