@@ -1,0 +1,17 @@
+CallShield
+Copyright (c) 2026 SysAdminDoc
+Licensed under the MIT License (see LICENSE).
+
+CallShield ships data generated from the third-party work below.
+
+
+libphonenumber
+https://github.com/google/libphonenumber
+Copyright (C) 2009 The Libphonenumber Authors
+Licensed under the Apache License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0)
+
+  - app/src/main/java/com/sysadmindoc/callshield/data/InternationalNumberFormats.kt holds the international number formats from libphonenumber v9.0.46 metadata, written by scripts/generate_number_formats.py.
+  - app/src/main/assets/number_geodata.bin holds libphonenumber's geocoder and carrier tables, written by scripts/generate_number_geodata.py.
+  - app/src/main/java/com/sysadmindoc/callshield/data/areacodes/GeographicAreaCodes.kt (scripts/generate_geographic_area_codes.py) and app/src/main/java/com/sysadmindoc/callshield/data/RegionCallingCodes.kt hold area codes and calling codes from libphonenumber metadata.
+
+All of them are read through phonenumbers (9.0.46, and 9.0.41 for RegionCallingCodes.kt), David Drysdale's Python port of libphonenumber (https://github.com/daviddrysdale/python-phonenumbers), also under the Apache License, Version 2.0.

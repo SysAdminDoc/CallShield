@@ -35,12 +35,79 @@ class PhoneFormatterTest {
 
     @Test
     fun `format international number with plus prefix`() {
-        assertEquals("+442012345678", PhoneFormatter.format("+442012345678"))
+        assertEquals("+44 20 1234 5678", PhoneFormatter.format("+442012345678"))
     }
 
     @Test
     fun `format international number preserves plus and strips formatting`() {
-        assertEquals("+4915123456789", PhoneFormatter.format("+49-151-2345-6789"))
+        assertEquals("+49 1512 3456789", PhoneFormatter.format("+49-151-2345-6789"))
+    }
+
+    // #55. Expected text is libphonenumber's INTERNATIONAL format (Python phonenumbers 9.0.42).
+    @Test
+    fun `numbers outside North America group the way their country writes them`() {
+        mapOf(
+            "+78619913378" to "+7 861 991-33-78",
+            "+79031234567" to "+7 903 123-45-67",
+            "+77012345678" to "+7 701 234 5678",
+            "+4930123456" to "+49 30 123456",
+            "+4915123456789" to "+49 1512 3456789",
+            "+5511987654321" to "+55 11 98765-4321",
+            "+551133334444" to "+55 11 3333-4444",
+            "+390612345678" to "+39 06 1234 5678",
+            "+393123456789" to "+39 312 345 6789",
+            "+40721234567" to "+40 721 234 567",
+            "+40212345678" to "+40 21 234 5678",
+            "+33123456789" to "+33 1 23 45 67 89",
+            "+33612345678" to "+33 6 12 34 56 78",
+            "+442079460018" to "+44 20 7946 0018",
+            "+447911123456" to "+44 7911 123456",
+            "+905321234567" to "+90 532 123 45 67",
+            "+902121234567" to "+90 212 123 45 67",
+            "+525512345678" to "+52 55 1234 5678",
+            "+573131918305" to "+57 313 1918305",
+            "+576012345678" to "+57 601 2345678",
+            "+919876543210" to "+91 98765 43210",
+            "+911123456789" to "+91 11 2345 6789",
+            "+8613812345678" to "+86 138 1234 5678",
+            "+861012345678" to "+86 10 1234 5678",
+            "+34612345678" to "+34 612 34 56 78",
+            "+80012345678" to "+800 1234 5678",
+        ).forEach { (number, written) -> assertEquals(number, written, PhoneFormatter.format(number)) }
+        // Already grouped another way, or with a national 8 dropped by the canonicalizer: same output.
+        assertEquals("+7 861 991-33-78", PhoneFormatter.format("+7 (861) 991 33 78"))
+    }
+
+    @Test
+    fun `a number no format of its country fits keeps plus and digits`() {
+        // Danish numbers don't start with 1, and Moroccan ones have nine digits.
+        assertEquals("+4512345678", PhoneFormatter.format("+4512345678"))
+        assertEquals("+2125551234", PhoneFormatter.format("+2125551234"))
+        // A calling code nobody has.
+        assertEquals("+999123456789", PhoneFormatter.format("+999123456789"))
+    }
+
+    @Test
+    fun `a grouped international number still masks its last digits`() {
+        assertEquals("$fsi+7 861 991-3X-XX$pdi", PhoneFormatter.formatBlockIsolated("+78619913378", 3))
+        assertEquals("$fsi+44 20 7946 XXXX$pdi", PhoneFormatter.formatBlockIsolated("+442079460018", 4))
+    }
+
+    @Test
+    fun `every format compiles and none applies to North America`() {
+        assertTrue("1" !in INTERNATIONAL_NUMBER_FORMATS)
+        INTERNATIONAL_NUMBER_FORMATS.forEach { (code, rules) ->
+            rules.split(';').forEach { rule ->
+                val fields = rule.split(' ', limit = 3)
+                assertEquals("+$code $rule", 3, fields.size)
+                if (fields[0].isNotEmpty()) {
+                    java.util.regex.Pattern
+                        .compile(fields[0])
+                }
+                java.util.regex.Pattern
+                    .compile(fields[1])
+            }
+        }
     }
 
     @Test
@@ -136,7 +203,8 @@ class PhoneFormatterTest {
 
     @Test
     fun `formatWithCountryCode preserves plus for international`() {
-        assertEquals("+442012345678", PhoneFormatter.formatWithCountryCode("+442012345678"))
+        assertEquals("+44 20 1234 5678", PhoneFormatter.formatWithCountryCode("+442012345678"))
+        assertEquals("+7 861 991-33-78", PhoneFormatter.formatWithCountryCode("+78619913378"))
     }
 
     @Test
@@ -187,7 +255,7 @@ class PhoneFormatterTest {
     @Test
     fun `formatWithCountryCodeIsolated preserves international number order`() {
         assertEquals(
-            "$fsi+442012345678$pdi",
+            "$fsi+44 20 1234 5678$pdi",
             PhoneFormatter.formatWithCountryCodeIsolated("+442012345678"),
         )
     }

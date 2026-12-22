@@ -6,7 +6,9 @@ import com.sysadmindoc.callshield.util.filterAsciiDigits
  * Formats phone numbers for display throughout the app.
  * +12125551234 -> (212) 555-1234
  * 2125551234 -> (212) 555-1234
- * International numbers pass through with just + prefix formatting.
+ * +78619913378 -> +7 861 991-33-78, grouped the way the number's country
+ * writes it ([InternationalGrouping]); an international number no format
+ * fits shows as + and its digits.
  */
 object PhoneFormatter {
     // Unicode bidirectional isolate controls. Wrapping a phone number (an LTR
@@ -85,9 +87,9 @@ object PhoneFormatter {
         // Short codes (5-6 digits)
         if (digits.length in 5..6) return digits
 
-        // International: just add + and group
+        // International: grouped the way its country writes it, else + and the digits
         if (number.startsWith("+") && digits.length > 6) {
-            return "+$digits"
+            return InternationalGrouping.format(digits) ?: "+$digits"
         }
 
         return number
@@ -108,7 +110,7 @@ object PhoneFormatter {
         if (usDigits != null) {
             return "+1 (${usDigits.substring(0, 3)}) ${usDigits.substring(3, 6)}-${usDigits.substring(6)}"
         }
-        return if (number.startsWith("+")) number else "+$number"
+        return if (number.startsWith("+")) InternationalGrouping.format(digits) ?: number else "+$number"
     }
 
     fun formatWithCountryCodeIsolated(number: String): String = isolate(formatWithCountryCode(number))
