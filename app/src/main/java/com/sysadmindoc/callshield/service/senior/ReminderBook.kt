@@ -2,32 +2,40 @@ package com.sysadmindoc.callshield.service.senior
 
 import android.provider.CallLog
 
-/** A missed call a reminder repeats. [missedAt] is wall-clock time, from the call log. */
+/**
+ * A caller whose missed call a reminder repeats. [missedAt] is wall-clock time,
+ * from the call log; [count] is how many of their calls it stands for.
+ */
 internal data class MissedCall(
     val number: String,
     val name: String,
     val missedAt: Long,
+    val count: Int = 1,
 )
 
 /** The bookkeeping behind missed-call reminders, free of Android so it can be tested on its own. */
 internal object ReminderBook {
     /** Reminders for one call stop after an hour. */
     const val CAP_MS = 60 * 60_000L
-    const val MAX_CALLS = 5
+
+    /** Callers kept, far more than ring unanswered in an hour. */
+    const val MAX_CALLS = 20
     const val MINUTE_MS = 60_000L
     private const val MATCH_DIGITS = 10
     private const val SPOKEN_DIGITS = 4
     private val FIELD = Char(0x1F)
     private val RECORD = Char(0x1E)
 
-    /** A newer missed call from the same number replaces the older one. */
+    /** A newer missed call from the same number replaces the older one and counts both. */
     fun add(
         calls: List<MissedCall>,
         call: MissedCall,
-    ): List<MissedCall> =
-        (calls.filterNot { sameNumber(it.number, call.number) } + call)
+    ): List<MissedCall> {
+        val (earlier, others) = calls.partition { sameNumber(it.number, call.number) }
+        return (others + call.copy(count = call.count + earlier.sumOf { it.count }))
             .sortedBy { it.missedAt }
             .takeLast(MAX_CALLS)
+    }
 
     fun remove(
         calls: List<MissedCall>,
@@ -70,7 +78,7 @@ internal object ReminderBook {
 
     fun encode(calls: List<MissedCall>): String =
         calls.joinToString(RECORD.toString()) { call ->
-            listOf(call.number, call.name, call.missedAt.toString()).joinToString(FIELD.toString()) { field ->
+            listOf(call.number, call.name, call.missedAt.toString(), call.count.toString()).joinToString(FIELD.toString()) { field ->
                 field.replace(FIELD, ' ').replace(RECORD, ' ')
             }
         }
@@ -82,7 +90,9 @@ internal object ReminderBook {
             .mapNotNull { record ->
                 val fields = record.split(FIELD)
                 val missedAt = fields.getOrNull(2)?.toLongOrNull() ?: return@mapNotNull null
-                MissedCall(fields[0], fields[1], missedAt).takeIf { it.number.isNotBlank() }
+                // Reminders stored before the count was kept have none.
+                val count = fields.getOrNull(3)?.toIntOrNull()?.coerceAtLeast(1) ?: 1
+                MissedCall(fields[0], fields[1], missedAt, count).takeIf { it.number.isNotBlank() }
             }
 
     private fun digits(number: String): String = number.filter { it in '0'..'9' }.takeLast(MATCH_DIGITS)

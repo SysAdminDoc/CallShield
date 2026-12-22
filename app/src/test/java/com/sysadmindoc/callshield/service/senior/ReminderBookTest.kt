@@ -12,20 +12,22 @@ class ReminderBookTest {
     private val daughter = MissedCall("+15551234567", "Daughter", start)
 
     @Test
-    fun `a newer missed call from the same number replaces the older one`() {
+    fun `a newer missed call from the same number replaces the older one and counts both`() {
         val calls = ReminderBook.add(listOf(daughter), MissedCall("5551234567", "Daughter", start + minute))
 
         assertEquals(listOf(start + minute), calls.map { it.missedAt })
+        assertEquals(listOf(2), calls.map { it.count })
+        assertEquals(3, ReminderBook.add(calls, MissedCall("+15551234567", "Daughter", start + 2 * minute)).single().count)
     }
 
     @Test
-    fun `only the five latest callers are kept`() {
+    fun `an hour of callers is kept, and only the latest twenty`() {
         val calls =
-            (1..7).fold(emptyList<MissedCall>()) { acc, i ->
-                ReminderBook.add(acc, MissedCall("55500000$i", "Caller $i", start + i * minute))
+            (1..22).fold(emptyList<MissedCall>()) { acc, i ->
+                ReminderBook.add(acc, MissedCall("55500000${10 + i}", "Caller $i", start + i * minute))
             }
 
-        assertEquals((3..7).map { "Caller $it" }, calls.map { it.name })
+        assertEquals((3..22).map { "Caller $it" }, calls.map { it.name })
     }
 
     @Test
@@ -48,11 +50,18 @@ class ReminderBookTest {
 
     @Test
     fun `the store round-trips names with any characters`() {
-        val calls = listOf(daughter, MissedCall("5559876543", "Dr. Smith's office, 2nd floor", start + minute))
+        val calls = listOf(daughter, MissedCall("5559876543", "Dr. Smith's office, 2nd floor", start + minute, count = 3))
 
         assertEquals(calls, ReminderBook.decode(ReminderBook.encode(calls)))
         assertEquals(emptyList<MissedCall>(), ReminderBook.decode(null))
         assertEquals(emptyList<MissedCall>(), ReminderBook.decode("garbage"))
+    }
+
+    @Test
+    fun `a reminder stored before calls were counted stands for one`() {
+        val stored = listOf(daughter.number, daughter.name, daughter.missedAt.toString()).joinToString(Char(0x1F).toString())
+
+        assertEquals(listOf(daughter.copy(count = 1)), ReminderBook.decode(stored))
     }
 
     @Test

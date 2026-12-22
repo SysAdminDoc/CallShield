@@ -43,6 +43,17 @@ class ReminderSpeechTest {
         )
     }
 
+    @Test
+    fun `one caller's several calls are all counted`() {
+        val calls = (1L..3L).fold(emptyList<MissedCall>()) { acc, at -> ReminderBook.add(acc, daughter.copy(missedAt = at)) }
+
+        assertEquals("You missed 3 calls. The latest was from Daughter", ReminderAlert.spokenText(context, calls))
+        assertEquals(
+            "You missed 4 calls. The latest was from a number ending in 45 89",
+            ReminderAlert.spokenText(context, ReminderBook.add(calls, unnamed.copy(missedAt = 4L))),
+        )
+    }
+
     /** One sentence per call ran past the alert's time limit from the third call on. */
     @Test
     fun `the most calls the reminder keeps still make one short sentence`() {

@@ -371,11 +371,12 @@ internal object ReminderAlert {
         val name = latest.name.filterNot { Character.getType(it) == Character.FORMAT.toInt() }
         val ending = ReminderBook.spokenEnding(name, latest.number)
         val res = context.resources
+        val missed = calls.sumOf { it.count }
         return when {
-            calls.size == 1 && ending != null -> context.getString(R.string.senior_say_missed_call_ending, ending)
-            calls.size == 1 -> context.getString(R.string.senior_say_missed_call, name)
-            ending != null -> res.getQuantityString(R.plurals.senior_say_missed_calls_ending, calls.size, calls.size, ending)
-            else -> res.getQuantityString(R.plurals.senior_say_missed_calls, calls.size, calls.size, name)
+            missed == 1 && ending != null -> context.getString(R.string.senior_say_missed_call_ending, ending)
+            missed == 1 -> context.getString(R.string.senior_say_missed_call, name)
+            ending != null -> res.getQuantityString(R.plurals.senior_say_missed_calls_ending, missed, missed, ending)
+            else -> res.getQuantityString(R.plurals.senior_say_missed_calls, missed, missed, name)
         }
     }
 }
