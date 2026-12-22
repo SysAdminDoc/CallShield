@@ -1,0 +1,32 @@
+name: Build CallShield APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "master", "main" ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Configurer Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Donner les droits à gradlew
+        run: chmod +x ./gradlew
+
+      - name: Compiler l'APK Debug
+        run: ./gradlew assembleDebug
+
+      - name: Publier l'APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: CallShield-FR-debug
+          path: app/build/outputs/apk/debug/*.apk
