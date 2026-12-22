@@ -77,7 +77,8 @@ class HashWildcardMatcher
          *   - `+1` prepended if number has 10 digits (NANP).
          *   - `+` prepended if number has 11 digits and starts with `1`.
          *   - Leading `+CC` swapped for `0` and vice versa (crude but works
-         *     for most European "national format" cases).
+         *     for most European "national format" cases). For +39 and +225
+         *     the 0 stays: `+390612345678` ↔ `0612345678`.
          *
          * @param countryPrefixes optional list of known country prefixes
          *        (e.g. `["+33", "+44"]`) — when present, used to generate
@@ -121,17 +122,19 @@ class HashWildcardMatcher
             // Country-prefix swap: if the number starts with +CC, also try
             // "0<national>"; if it starts with 0, also try each known +CC.
             // Sort prefixes by length descending so "+358" wins over "+35".
+            // Italy and Côte d'Ivoire keep the 0 after the country code
+            // (+39 06 … is Rome), so there the 0 is neither added nor dropped.
             val sortedPrefixes = countryPrefixes.sortedByDescending { it.length }
             for (cc in sortedPrefixes) {
                 if (trimmed.startsWith(cc)) {
-                    val national = "0" + trimmed.drop(cc.length)
-                    variants.add(national)
+                    val rest = trimmed.drop(cc.length)
+                    variants.add(if (cc in ZERO_KEPT_PREFIXES) rest else "0$rest")
                 }
             }
             if (trimmed.startsWith("0") && trimmed.length > 1) {
                 val national = trimmed.drop(1)
                 for (cc in sortedPrefixes) {
-                    variants.add(cc + national)
+                    variants.add(cc + if (cc in ZERO_KEPT_PREFIXES) trimmed else national)
                 }
             }
             return variants.toList()
@@ -235,6 +238,10 @@ class HashWildcardMatcher
                     "+61", // Australia
                     "+64", // NZ
                 )
+
+            /** Country codes whose numbers keep their leading 0 after the code,
+             *  the same set as CommunityContributor's trunk-zero list. */
+            private val ZERO_KEPT_PREFIXES = setOf("+39", "+225")
 
             fun matches(
                 pattern: String,

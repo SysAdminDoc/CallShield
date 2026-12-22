@@ -4,6 +4,7 @@ All notable changes to CallShield will be documented in this file.
 
 ## Unreleased
 
+- `#` wildcard rules match Italian numbers in either format. `+3906########` now catches a call shown as `0612345678`, and `06########` catches `+390612345678`, because Italy keeps the 0 after +39 (Côte d'Ivoire's +225 too).
 - Local CSV and TXT blocklist file imports now stream line-by-line into chunked database transactions up to 32 MB and 250,000 rows (leaving remote HTTPS subscription caps at 1 MB / 20,000 rows), validating the whole file before writing so malformed CSV or binary files never leave partial rows behind.
 - Recent calls on dual-SIM phones show each call's SIM carrier name and last four digits (falling back to carrier name or SIM slot when Android redacts the line number), without requesting any new permission.
 - Imported language files for right-to-left languages the app doesn't ship (such as Persian or Arabic) now mirror the app's layout direction automatically, and removing the file restores left-to-right; shipped languages keep Android's own direction.

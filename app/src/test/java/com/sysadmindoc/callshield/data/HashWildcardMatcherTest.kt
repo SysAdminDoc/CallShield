@@ -67,6 +67,40 @@ class HashWildcardMatcherTest {
         )
     }
 
+    @Test fun `Italian national number matches international pattern with its leading 0 kept`() {
+        // Rome is +39 06 …: Italy keeps the 0 after the country code
+        assertTrue(
+            HashWildcardMatcher.matchesWithVariants(
+                pattern = "+3906########",
+                number = "0612345678",
+            ),
+        )
+    }
+
+    @Test fun `Italian international number matches national pattern`() {
+        assertTrue(
+            HashWildcardMatcher.matchesWithVariants(
+                pattern = "06########",
+                number = "+390612345678",
+            ),
+        )
+        assertTrue(
+            HashWildcardMatcher.matchesWithVariants(
+                pattern = "333#######",
+                number = "+393331234567",
+            ),
+        )
+    }
+
+    @Test fun `Italian number variants never drop or add a 0 after +39`() {
+        val fromInternational = HashWildcardMatcher.numberVariants("+390612345678", listOf("+39"))
+        assertTrue("0612345678" in fromInternational)
+        assertFalse("00612345678" in fromInternational) // that reads as +61 Australia
+        val fromNational = HashWildcardMatcher.numberVariants("0612345678", listOf("+39"))
+        assertTrue("+390612345678" in fromNational)
+        assertFalse("+39612345678" in fromNational)
+    }
+
     @Test fun `NANP 10-digit number matches plus-one variant`() {
         assertTrue(
             HashWildcardMatcher.matchesWithVariants(
