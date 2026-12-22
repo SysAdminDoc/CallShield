@@ -812,6 +812,9 @@
     <string name="feature_guide_sounds_for">Ajusta lo fuerte que suenan los sonidos de CallShield frente al tono de llamada y qué frecuencias destacan en ellos.</string>
     <string name="feature_guide_sounds_helps">Para un tono fuerte que tapa el nombre, o para oídos a los que molestan los agudos. A través de las paredes ayuda cuando el teléfono suena en otra habitación.</string>
     <string name="feature_guide_sounds_in_the_way">Cerca del máximo, un altavoz pequeño puede distorsionar. Muy bajo, el nombre se pierde bajo el tono de llamada.</string>
+    <string name="feature_guide_night_for">Mantiene el timbre por debajo del volumen que elijas entre dos horas, sin nada que parpadee. Todas las llamadas siguen entrando.</string>
+    <string name="feature_guide_night_helps">Ayuda cuando un timbre fuerte en plena noche asusta o cuando otra persona duerme en la misma habitación.</string>
+    <string name="feature_guide_night_in_the_way">Una persona importante que no esté en la lista de permitidos también sonará bajo, y quien duerme profundo puede no oírla.</string>
     <string name="feature_guide_call_volume_for">Durante una llamada, evita que el volumen se quede por debajo del nivel que elijas.</string>
     <string name="feature_guide_call_volume_helps">Un botón lateral pulsado sin querer ya no deja a la otra persona demasiado baja para oírla. El volumen vuelve en menos de un segundo.</string>
     <string name="feature_guide_call_volume_in_the_way">La llamada no se puede bajar de ese nivel, ni siquiera a propósito.</string>
@@ -837,6 +840,14 @@
     <string name="settings_senior_sound_shape_soft">Agudos más suaves</string>
     <string name="settings_senior_sound_shape_note">Usa el ecualizador del propio teléfono. Un teléfono que no lo tenga reproduce los sonidos como se grabaron.</string>
     <string name="settings_senior_sound_hear">Escuchar</string>
+    <string name="settings_senior_night">Más suave de noche</string>
+    <string name="settings_senior_night_desc">Baja el timbre y los recordatorios entre estas horas, sin luz ni pantalla parpadeante. No bloquea ni silencia ninguna llamada, y las de emergencia suenan como siempre.</string>
+    <string name="settings_senior_night_cap">Volumen máximo del timbre</string>
+    <string name="settings_senior_night_trusted">Las personas de confianza suenan como siempre</string>
+    <string name="settings_senior_night_trusted_desc">Los números de tu lista de permitidos conservan su volumen y su luz de siempre, de día y de noche.</string>
+    <string name="settings_senior_night_all_day">El inicio y el fin coinciden, así que funciona todo el día.</string>
+    <string name="settings_senior_night_call_log">Registros de llamadas</string>
+    <string name="settings_senior_night_call_log_note">Necesario para saber quién llama. Hasta que lo permitas, todas las llamadas suenan a su volumen de siempre.</string>
     <string name="settings_senior_sound_stop">Detener</string>
     <plurals name="settings_senior_reminder_minutes">
         <item quantity="one">%d minuto</item>

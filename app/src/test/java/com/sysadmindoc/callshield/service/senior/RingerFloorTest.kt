@@ -125,4 +125,39 @@ class RingerFloorTest {
 
         assertEquals(emptyList<Pair<Int, Int>>(), audio.writes)
     }
+
+    /** #53: the cap rounds down where the floor rounds up, and never mutes. */
+    @Test
+    fun `the cap is the step at or below the percentage and never zero`() {
+        assertEquals(6, RingerFloor.capIndex(15, 40))
+        assertEquals(2, RingerFloor.capIndex(7, 40))
+        assertEquals(1, RingerFloor.capIndex(3, 20))
+        assertEquals(0, RingerFloor.capIndex(0, 40))
+    }
+
+    @Test
+    fun `at night the floor stops at the cap and leaves a louder ring to the call`() {
+        val audio = FakeAudio(ring = 2, notification = 12)
+
+        assertEquals(RingerFloor.Outcome.RAISED, RingerFloor.apply(audio, 60, capPercent = 40))
+
+        assertEquals(6, audio.levels[AudioManager.STREAM_RING])
+        assertEquals("the floor never turns anything down", 12, audio.levels[AudioManager.STREAM_NOTIFICATION])
+    }
+
+    @Test
+    fun `a call that has to stay soft leaves a muted ringer muted`() {
+        listOf(AudioManager.RINGER_MODE_VIBRATE, AudioManager.RINGER_MODE_SILENT).forEach { mode ->
+            val audio = FakeAudio(ringerMode = mode, policyAccess = true)
+
+            assertEquals(RingerFloor.Outcome.LEFT_MUTED, RingerFloor.apply(audio, 60, capPercent = 40, unmute = false))
+
+            assertEquals(mode, audio.ringerMode)
+            assertEquals(emptyList<Pair<Int, Int>>(), audio.writes)
+        }
+        val quietStream = FakeAudio(ring = 0, notification = 2)
+        RingerFloor.apply(quietStream, 60, capPercent = 40, unmute = false)
+        assertEquals(0, quietStream.levels[AudioManager.STREAM_RING])
+        assertEquals(6, quietStream.levels[AudioManager.STREAM_NOTIFICATION])
+    }
 }

@@ -812,6 +812,9 @@
     <string name="feature_guide_sounds_for">Define a altura dos sons do CallShield em relação ao toque e quais frequências se destacam neles.</string>
     <string name="feature_guide_sounds_helps">Para um toque alto que encobre o nome falado, ou para ouvidos que se incomodam com agudos. Através das paredes ajuda quando o telefone toca em outro cômodo.</string>
     <string name="feature_guide_sounds_in_the_way">Perto do máximo, um alto-falante pequeno pode distorcer. Muito baixo, o nome falado some debaixo do toque.</string>
+    <string name="feature_guide_night_for">Mantém o toque no máximo no volume que você escolher entre dois horários, sem nada piscando. Todas as chamadas continuam chegando.</string>
+    <string name="feature_guide_night_helps">Ajuda quando um toque alto no meio da noite assusta ou quando outra pessoa dorme no mesmo quarto.</string>
+    <string name="feature_guide_night_in_the_way">Uma pessoa importante que não esteja na lista de permitidos também vai tocar baixo, e quem dorme pesado pode não ouvir.</string>
     <string name="feature_guide_call_volume_for">Durante uma ligação, não deixa o volume ficar abaixo do nível que você escolher.</string>
     <string name="feature_guide_call_volume_helps">Um botão lateral apertado sem querer não deixa mais a outra pessoa baixa demais para ouvir. O volume volta em até um segundo.</string>
     <string name="feature_guide_call_volume_in_the_way">Não dá para baixar a ligação abaixo desse nível, nem de propósito.</string>
@@ -837,6 +840,14 @@
     <string name="settings_senior_sound_shape_soft">Agudos mais suaves</string>
     <string name="settings_senior_sound_shape_note">Usa o equalizador do próprio telefone. Um telefone sem equalizador toca os sons como foram gravados.</string>
     <string name="settings_senior_sound_hear">Ouvir</string>
+    <string name="settings_senior_night">Mais suave à noite</string>
+    <string name="settings_senior_night_desc">Abaixa o toque e os lembretes entre esses horários, sem luz nem tela piscando. Não bloqueia nem silencia nenhuma chamada, e as de emergência tocam como sempre.</string>
+    <string name="settings_senior_night_cap">Volume máximo do toque</string>
+    <string name="settings_senior_night_trusted">Pessoas de confiança tocam como sempre</string>
+    <string name="settings_senior_night_trusted_desc">Os números da sua lista de permitidos mantêm o volume e a luz de sempre, de dia e de noite.</string>
+    <string name="settings_senior_night_all_day">Início e fim são iguais, então vale o dia todo.</string>
+    <string name="settings_senior_night_call_log">Registros de chamadas</string>
+    <string name="settings_senior_night_call_log_note">Necessário para saber quem está ligando. Até você permitir, todas as chamadas tocam no volume de sempre.</string>
     <string name="settings_senior_sound_stop">Parar</string>
     <plurals name="settings_senior_reminder_minutes">
         <item quantity="one">%d minuto</item>

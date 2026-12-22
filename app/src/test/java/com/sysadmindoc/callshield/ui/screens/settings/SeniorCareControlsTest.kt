@@ -64,6 +64,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowToast
 import java.io.ByteArrayInputStream
 import java.time.LocalDate
+import java.util.Locale
 
 /** The Senior care card's own controls, as someone setting it up taps them. */
 @RunWith(RobolectricTestRunner::class)
@@ -264,6 +265,42 @@ class SeniorCareControlsTest {
 
         assertEquals(0, count(R.string.settings_senior_sound_gain))
         assertEquals(0, count(R.string.settings_senior_sound_shape))
+    }
+
+    @Test
+    fun `Softer at night shows its hours and cap once it's on`() {
+        // #53
+        await { fixture.repository.updateSeniorCare { it.copy(ringerFloor = false, escalatingRing = false) } }
+        show()
+        assertEquals("nothing to set while it's off", 0, count(R.string.settings_senior_night_cap))
+
+        toggle(R.string.settings_senior_night)
+        awaitSettings { it.softerAtNight }
+        waitFor(R.string.settings_senior_night_cap)
+        assertEquals("it can't tell who calls yet", 1, count(R.string.settings_senior_night_call_log))
+        composeRule.onNode(hasContentDescription("Start, 10:00 PM")).performScrollTo().performClick()
+        composeRule.onNode(hasText("9:30 PM")).performScrollTo().performClick()
+        awaitSettings { it.nightStartMinutes == 21 * 60 + 30 }
+
+        composeRule
+            .onNode(hasContentDescription(context.getString(R.string.settings_increase_value)))
+            .performScrollTo()
+            .performClick()
+        awaitSettings { it.nightCapPercent == 50 }
+        toggle(R.string.settings_senior_night_trusted)
+        awaitSettings { !it.nightTrustedExempt }
+
+        assertEquals(0, count(R.string.settings_senior_night_all_day))
+        await { fixture.repository.updateSeniorCare { it.copy(nightEndMinutes = it.nightStartMinutes) } }
+        waitFor(R.string.settings_senior_night_all_day)
+    }
+
+    @Test
+    fun `night times follow the phone's 12 or 24-hour clock`() {
+        assertEquals("12:00 AM", nightTimeLabel(0, use24Hour = false, Locale.US))
+        assertEquals("9:30 PM", nightTimeLabel(21 * 60 + 30, use24Hour = false, Locale.US))
+        assertEquals("21:30", nightTimeLabel(21 * 60 + 30, use24Hour = true, Locale.US))
+        assertEquals("07:00", nightTimeLabel(7 * 60, use24Hour = true, Locale.US))
     }
 
     private fun toggle(label: Int) =

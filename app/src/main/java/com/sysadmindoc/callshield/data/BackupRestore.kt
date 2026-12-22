@@ -316,6 +316,11 @@ object BackupRestore {
         val vibrationPattern: String? = null,
         val soundGainDb: Int = SoundTuning.DEFAULT_GAIN_DB,
         val soundShape: String? = null,
+        val softerAtNight: Boolean = false,
+        val nightStartMinutes: Int = SeniorCareSettings.DEFAULT_NIGHT_START_MINUTES,
+        val nightEndMinutes: Int = SeniorCareSettings.DEFAULT_NIGHT_END_MINUTES,
+        val nightCapPercent: Int = SeniorCareSettings.DEFAULT_NIGHT_CAP_PERCENT,
+        val nightTrustedExempt: Boolean = true,
     ) {
         fun toSettings(): SeniorCareSettings =
             SeniorCareSettings(
@@ -343,6 +348,11 @@ object BackupRestore {
                 vibrationPattern = VibrationPattern.of(vibrationPattern),
                 soundGainDb = soundGainDb,
                 soundShape = SoundShape.of(soundShape),
+                softerAtNight = softerAtNight,
+                nightStartMinutes = nightStartMinutes,
+                nightEndMinutes = nightEndMinutes,
+                nightCapPercent = nightCapPercent,
+                nightTrustedExempt = nightTrustedExempt,
             ).sanitized()
 
         companion object {
@@ -373,6 +383,11 @@ object BackupRestore {
                         vibrationPattern = vibrationPattern.id,
                         soundGainDb = soundGainDb,
                         soundShape = soundShape.id,
+                        softerAtNight = softerAtNight,
+                        nightStartMinutes = nightStartMinutes,
+                        nightEndMinutes = nightEndMinutes,
+                        nightCapPercent = nightCapPercent,
+                        nightTrustedExempt = nightTrustedExempt,
                     )
                 }
         }

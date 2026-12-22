@@ -315,6 +315,13 @@ class SpamRepository(
         val KEY_SENIOR_SOUND_GAIN_DB = intPreferencesKey("senior_sound_gain_db")
         val KEY_SENIOR_SOUND_SHAPE = stringPreferencesKey("senior_sound_shape")
 
+        /** Senior care: a ring stays at or under a cap between two times, in minutes since midnight (#53). Blocks nothing. */
+        val KEY_SENIOR_SOFTER_AT_NIGHT = booleanPreferencesKey("senior_softer_at_night")
+        val KEY_SENIOR_NIGHT_START = intPreferencesKey("senior_night_start_minutes")
+        val KEY_SENIOR_NIGHT_END = intPreferencesKey("senior_night_end_minutes")
+        val KEY_SENIOR_NIGHT_CAP_PERCENT = intPreferencesKey("senior_night_cap_percent")
+        val KEY_SENIOR_NIGHT_TRUSTED_EXEMPT = booleanPreferencesKey("senior_night_trusted_exempt")
+
         // "Expecting a call": unknown callers ring until this wall-clock time (0 = off).
         val KEY_EXPECTING_CALL_UNTIL = longPreferencesKey("expecting_call_until")
 

@@ -25,6 +25,15 @@ import kotlin.math.ceil
  * plays in the same slot, on the same stream, under the same rules. A sound
  * that won't play hands the slot back for the rest of the ring. An attention
  * sound (#53) shares the slot: the sound, then the name, and round again.
+ *
+ * "Softer at night" (#53) needs to know who's calling first, so a night ring
+ * starts with [askingNight] on: it rings as the phone does by itself, and
+ * nothing here speaks, flashes or touches the volume until [settleNight] says
+ * which it is. A soft ring never flashes and stays at or under the cap. One
+ * above the cap comes down once and the louder ring is off for that call; one
+ * at or under it may climb, a step at a time, up to the cap. Only one of the
+ * two ever writes the volume in one ring, so what they saved to put back is
+ * always the person's own level.
  */
 @Suppress("LongParameterList", "TooManyFunctions")
 internal class SeniorRingSession(
@@ -38,7 +47,11 @@ internal class SeniorRingSession(
     private val haptics: Haptics? = null,
     private val screen: Light? = null,
     private var attention: ClipPlayer? = null,
+    askNight: Boolean = false,
 ) {
+    /** Whether this ring has to stay soft. */
+    private enum class Night { NO, ASKING, SOFT }
+
     internal interface Scheduler {
         fun postDelayed(
             delayMillis: Long,
@@ -61,7 +74,7 @@ internal class SeniorRingSession(
         fun setRingVolume(index: Int)
     }
 
-    /** Where a raised ring volume is written down, so a process that dies mid-ring still puts it back. */
+    /** Where a raised or lowered ring volume is written down, so a process that dies mid-ring still puts it back. */
     internal interface VolumeMemory {
         fun save(
             from: Int,
@@ -128,9 +141,13 @@ internal class SeniorRingSession(
     private var escalationStep = 1
     private var atTop = false
     private var escalationOff = false
+    private var night = if (askNight) Night.ASKING else Night.NO
 
     val isSilenced: Boolean get() = silenced
     val isEnded: Boolean get() = ended
+
+    /** Whether this ring still waits to hear if it has to stay soft. */
+    val askingNight: Boolean get() = night == Night.ASKING && !ended
 
     fun start() {
         if (started) return
@@ -166,6 +183,15 @@ internal class SeniorRingSession(
         // The person's own sound has the slot to itself from here on.
         if (player != null) attention?.stop()
     }
+
+    /** The answer to [askingNight], which counts once. A muted ring, or one the person silenced, is left as it is. */
+    fun settleNight(soft: Boolean) {
+        if (!askingNight) return
+        night = if (soft) Night.SOFT else Night.NO
+        if (soft && !silenced && lower(audio, memory, nightCap())) escalationOff = true
+    }
+
+    private fun nightCap(): Int = RingerFloor.capIndex(audio.maxRingVolume(), settings.nightCapPercent)
 
     /** Whether the person's ring sound, not speech, has the slot now. */
     val playsClip: Boolean get() = clip != null
@@ -203,21 +229,25 @@ internal class SeniorRingSession(
         } else if (heardRinging && !silenced) {
             silence()
         }
-        if (!silenced && heardRinging) {
+        if (!silenced && heardRinging && night != Night.ASKING) {
             if (settings.ringLouder && !escalationOff && now - startedAt >= settings.escalateAfterSeconds * SECOND_MS) {
                 stepUp()
             }
             if (playing) maybeSpeak(now)
         }
-        if (torch != null && settings.flash && !lit && (playing || !audio.doNotDisturb())) {
+        if (night == Night.NO && (playing || !audio.doNotDisturb())) startLights()
+        scheduler.postDelayed(TICK_MS) { tick() }
+    }
+
+    private fun startLights() {
+        if (torch != null && settings.flash && !lit) {
             torch.start()
             lit = true
         }
-        if (screen != null && settings.screenPulse && !pulsing && (playing || !audio.doNotDisturb())) {
+        if (screen != null && settings.screenPulse && !pulsing) {
             screen.start()
             pulsing = true
         }
-        scheduler.postDelayed(TICK_MS) { tick() }
     }
 
     private fun silence() {
@@ -281,7 +311,8 @@ internal class SeniorRingSession(
      */
     private fun stepUp() {
         val current = audio.ringVolume()
-        val max = audio.maxRingVolume()
+        val soft = night == Night.SOFT
+        val max = if (soft) nightCap() else audio.maxRingVolume()
         val ours = escalatedTo
         if (ours == null) {
             // Nothing to raise from a muted ring, and nothing above the top.
@@ -290,7 +321,7 @@ internal class SeniorRingSession(
                 return
             }
             escalatedFrom = current
-            escalationStep = ceil((max - current) / ESCALATION_STEPS.toDouble()).toInt().coerceAtLeast(1)
+            escalationStep = if (soft) 1 else ceil((max - current) / ESCALATION_STEPS.toDouble()).toInt().coerceAtLeast(1)
         } else if (current > ours || current <= 0) {
             // Turned up past ours, or muted outright: theirs stands.
             escalationOff = true
@@ -322,7 +353,20 @@ internal class SeniorRingSession(
         const val ESCALATION_STEPS = 6
         const val MAX_RING_MS = 3 * 60_000L
 
-        /** Puts a ring volume this aid raised back where it was, unless someone has moved it since. */
+        /** Brings a ring volume above [cap] down to it, written down first so [restore] can put it back; false when it wasn't. */
+        fun lower(
+            audio: RingAudio,
+            memory: VolumeMemory,
+            cap: Int,
+        ): Boolean {
+            val current = audio.ringVolume()
+            if (current <= cap) return false
+            memory.save(current, cap)
+            audio.setRingVolume(cap)
+            return true
+        }
+
+        /** Puts a ring volume this aid raised or lowered back where it was, unless someone has moved it since. */
         fun restore(
             audio: RingAudio,
             memory: VolumeMemory,

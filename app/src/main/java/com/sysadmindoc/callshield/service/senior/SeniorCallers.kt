@@ -13,6 +13,7 @@ import com.sysadmindoc.callshield.data.openedPrivateFields
 import com.sysadmindoc.callshield.permissions.CallShieldPermissions
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
 /** Who's calling, as senior care says it out loud. */
@@ -65,6 +66,7 @@ internal sealed interface SeniorCaller {
 
 internal object SeniorCallers {
     private const val TAG = "SeniorCallers"
+    private const val MAX_CONTACT_NUMBERS = 20
 
     fun announcement(
         context: Context,
@@ -124,6 +126,43 @@ internal object SeniorCallers {
                 Log.w(TAG, "Couldn't look up the contact", e)
                 null
             }
+        }
+    }
+
+    /**
+     * Whether an app's caller shown as [name] is on the allow list: by the
+     * private name an entry has, or by one of that contact's numbers. Those apps
+     * post no number with a call.
+     */
+    suspend fun trustedByName(
+        context: Context,
+        name: String,
+    ): Boolean {
+        val wanted = name.trim()
+        if (wanted.isEmpty()) return false
+        val entries = SpamRepository.getInstance(context).getAllWhitelist().first()
+        return entries.any { it.name.trim().equals(wanted, ignoreCase = true) } ||
+            numbersOf(context, wanted).any { trustedEntry(context, it) != null }
+    }
+
+    private suspend fun numbersOf(
+        context: Context,
+        contactName: String,
+    ): List<String> {
+        if (!CallShieldPermissions.isPermissionGranted(context, Manifest.permission.READ_CONTACTS)) return emptyList()
+        return withContext(Dispatchers.IO) {
+            val numbers = mutableListOf<String>()
+            context.contentResolver
+                .query(
+                    ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                    arrayOf(ContactsContract.CommonDataKinds.Phone.NUMBER),
+                    "${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} = ?",
+                    arrayOf(contactName),
+                    null,
+                )?.use { cursor ->
+                    while (numbers.size < MAX_CONTACT_NUMBERS && cursor.moveToNext()) cursor.getString(0)?.let { numbers += it }
+                }
+            numbers
         }
     }
 

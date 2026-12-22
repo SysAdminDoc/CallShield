@@ -179,6 +179,13 @@ internal fun SeniorCareSettings(
             SoundTuningControls(aids, update)
         }
         GradientDivider()
+        NightModeControls(
+            aids = aids,
+            callLogGranted = access.callLog,
+            update = update,
+            onGrantCallLog = { requestCallerAccess(listOf(Manifest.permission.READ_CALL_LOG)) },
+        )
+        GradientDivider()
         RingTimeRow()
         FeatureGuideRow { showGuide = true }
     }
@@ -330,7 +337,7 @@ private fun SpeakerControls(
 
 /** A missing piece of access, with what it's for and a button to grant it. */
 @Composable
-private fun SeniorAccessRow(
+internal fun SeniorAccessRow(
     title: String,
     note: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
@@ -403,6 +410,7 @@ private data class SeniorAccess(
     val policy: Boolean,
     val exactAlarms: Boolean,
     val callerDetails: Boolean,
+    val callLog: Boolean,
     val speaker: Boolean,
     val overlay: Boolean,
 ) {
@@ -416,6 +424,7 @@ private data class SeniorAccess(
                     Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
                         context.getSystemService(AlarmManager::class.java)?.canScheduleExactAlarms() == true,
                 callerDetails = CALLER_PERMISSIONS.all { CallShieldPermissions.isPermissionGranted(context, it) },
+                callLog = CallShieldPermissions.isPermissionGranted(context, Manifest.permission.READ_CALL_LOG),
                 speaker = SpeakerAccess.granted(context),
                 overlay = Settings.canDrawOverlays(context),
             )

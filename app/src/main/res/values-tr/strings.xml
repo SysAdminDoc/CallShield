@@ -1554,6 +1554,9 @@
     <string name="feature_guide_sounds_for">CallShield\'in kendi seslerinin zil sesine göre ne kadar yüksek olacağını ve hangi tonların öne çıkacağını ayarlar.</string>
     <string name="feature_guide_sounds_helps">Yüksek bir zil sesi okunan adı bastırıyorsa ya da tiz sesler kulağı rahatsız ediyorsa işe yarar. Telefon başka bir odada çalarken Duvarların ardından seçeneği yardımcı olur.</string>
     <string name="feature_guide_sounds_in_the_way">En üste yakın değerlerde küçük bir hoparlör cızırdayabilir. Çok kısılırsa okunan ad zil sesinin altında kaybolur.</string>
+    <string name="feature_guide_night_for">İki saat arasında zil sesini seçtiğiniz seviyede veya altında tutar, hiçbir şey yanıp sönmez. Tüm aramalar yine gelir.</string>
+    <string name="feature_guide_night_helps">Gece yarısı yüksek sesle çalan telefon ürkütüyorsa veya aynı odada başka biri uyuyorsa işe yarar.</string>
+    <string name="feature_guide_night_in_the_way">Önemli olduğu hâlde izin listesinde bulunmayan biri de kısık çalar, uykusu ağır olan duymayabilir.</string>
     <string name="feature_guide_call_volume_for">Arama sırasında arama sesinin belirlediğiniz seviyenin altında kalmasını önler.</string>
     <string name="feature_guide_call_volume_helps">Yanlışlıkla basılan bir yan tuş, karşı tarafın sesini artık duyulmayacak kadar kısmaz. Ses bir saniye içinde geri gelir.</string>
     <string name="feature_guide_call_volume_in_the_way">Arama sesi bilerek bile o seviyenin altına indirilemez.</string>
@@ -1579,6 +1582,14 @@
     <string name="settings_senior_sound_shape_soft">Daha yumuşak tizler</string>
     <string name="settings_senior_sound_shape_note">Telefonun kendi ekolayzırını kullanır. Ekolayzırı olmayan bir telefon sesleri kaydedildiği gibi çalar.</string>
     <string name="settings_senior_sound_hear">Dinle</string>
+    <string name="settings_senior_night">Geceleri daha kısık</string>
+    <string name="settings_senior_night_desc">Bu saatler arasında zil sesini ve hatırlatıcıları kısar, ışık ve ekran yanıp sönmez. Hiçbir aramayı engellemez veya susturmaz, acil aramalar her zamanki gibi çalar.</string>
+    <string name="settings_senior_night_cap">En yüksek zil sesi seviyesi</string>
+    <string name="settings_senior_night_trusted">Güvenilen kişiler her zamanki gibi çalar</string>
+    <string name="settings_senior_night_trusted_desc">İzin listenizdeki numaralar gece gündüz her zamanki ses ve ışıkla çalar.</string>
+    <string name="settings_senior_night_all_day">Başlangıç ve bitiş aynı olduğundan tüm gün geçerlidir.</string>
+    <string name="settings_senior_night_call_log">Arama günlükleri</string>
+    <string name="settings_senior_night_call_log_note">Arayanın kim olduğunu anlamak için gerekir. İzin verilene kadar tüm aramalar her zamanki sesle çalar.</string>
     <string name="settings_senior_sound_stop">Durdur</string>
     <plurals name="settings_senior_reminder_minutes">
         <item quantity="one">%d dakika</item>

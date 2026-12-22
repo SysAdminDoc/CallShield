@@ -51,6 +51,13 @@ data class SeniorCareSettings(
     // How loud CallShield's own sounds play next to the ringtone, and their shape (#53).
     val soundGainDb: Int = SoundTuning.DEFAULT_GAIN_DB,
     val soundShape: SoundShape = SoundShape.AS_RECORDED,
+    // Between these hours a ring stays at or under a cap, with nothing flashing (#53). It blocks nothing.
+    val softerAtNight: Boolean = false,
+    val nightStartMinutes: Int = DEFAULT_NIGHT_START_MINUTES,
+    val nightEndMinutes: Int = DEFAULT_NIGHT_END_MINUTES,
+    val nightCapPercent: Int = DEFAULT_NIGHT_CAP_PERCENT,
+    // Numbers on the allow list ring as they do by day.
+    val nightTrustedExempt: Boolean = true,
 ) {
     val keepRingerAudible: Boolean get() = enabled && ringerFloor
     val ringLouder: Boolean get() = enabled && escalatingRing
@@ -72,9 +79,15 @@ data class SeniorCareSettings(
     /** How the spoken name, the attention sound, a person's ring sound and the reminder chime play. */
     val soundTuning: SoundTuning get() = SoundTuning(soundGainDb, soundShape)
 
+    val softenNights: Boolean get() = enabled && softerAtNight
+
+    /** The most of the ring volume a ring gets at [minuteOfDay], or null when it isn't held down then. */
+    fun nightCapAt(minuteOfDay: Int): Int? = nightCapPercent.takeIf { softenNights && NightHours.covers(minuteOfDay, nightStartMinutes, nightEndMinutes) }
+
     /** Whether any aid does something while a call rings. */
     val actsOnRing: Boolean
-        get() = keepRingerAudible || ringLouder || flash || announceCaller || vibrateStrongly || screenPulse || playAttention
+        get() =
+            keepRingerAudible || ringLouder || flash || announceCaller || vibrateStrongly || screenPulse || playAttention || softenNights
 
     fun sanitized(): SeniorCareSettings =
         copy(
@@ -86,6 +99,9 @@ data class SeniorCareSettings(
             ownSounds = ownSounds.distinctBy { it.file }.take(OwnSound.MAX_SOUNDS),
             attentionSince = attentionSince.coerceAtLeast(0),
             soundGainDb = soundGainDb.coerceIn(SoundTuning.MIN_GAIN_DB, SoundTuning.MAX_GAIN_DB),
+            nightStartMinutes = nightStartMinutes.coerceIn(0, NightHours.MINUTES_PER_DAY - 1),
+            nightEndMinutes = nightEndMinutes.coerceIn(0, NightHours.MINUTES_PER_DAY - 1),
+            nightCapPercent = nightCapPercent.coerceIn(MIN_NIGHT_CAP_PERCENT, MAX_NIGHT_CAP_PERCENT),
         )
 
     fun writeTo(preferences: MutablePreferences) {
@@ -119,6 +135,11 @@ data class SeniorCareSettings(
         preferences[SpamRepository.KEY_SENIOR_VIBRATION_PATTERN] = clean.vibrationPattern.id
         preferences[SpamRepository.KEY_SENIOR_SOUND_GAIN_DB] = clean.soundGainDb
         preferences[SpamRepository.KEY_SENIOR_SOUND_SHAPE] = clean.soundShape.id
+        preferences[SpamRepository.KEY_SENIOR_SOFTER_AT_NIGHT] = clean.softerAtNight
+        preferences[SpamRepository.KEY_SENIOR_NIGHT_START] = clean.nightStartMinutes
+        preferences[SpamRepository.KEY_SENIOR_NIGHT_END] = clean.nightEndMinutes
+        preferences[SpamRepository.KEY_SENIOR_NIGHT_CAP_PERCENT] = clean.nightCapPercent
+        preferences[SpamRepository.KEY_SENIOR_NIGHT_TRUSTED_EXEMPT] = clean.nightTrustedExempt
     }
 
     companion object {
@@ -133,6 +154,13 @@ data class SeniorCareSettings(
         const val DEFAULT_CALL_VOLUME_PERCENT = 70
         const val DEFAULT_REMINDER_MINUTES = 2
         val REMINDER_MINUTE_CHOICES = listOf(1, 2, 5)
+
+        /** 10:00 PM to 7:00 AM. */
+        const val DEFAULT_NIGHT_START_MINUTES = 22 * NightHours.MINUTES_PER_HOUR
+        const val DEFAULT_NIGHT_END_MINUTES = 7 * NightHours.MINUTES_PER_HOUR
+        const val DEFAULT_NIGHT_CAP_PERCENT = 40
+        const val MIN_NIGHT_CAP_PERCENT = 20
+        const val MAX_NIGHT_CAP_PERCENT = 60
 
         /** The aids' own switches, which the master's first turn-on fills in. */
         private val AID_SWITCHES =
@@ -192,6 +220,11 @@ data class SeniorCareSettings(
                 vibrationPattern = VibrationPattern.of(preferences[SpamRepository.KEY_SENIOR_VIBRATION_PATTERN]),
                 soundGainDb = preferences[SpamRepository.KEY_SENIOR_SOUND_GAIN_DB] ?: SoundTuning.DEFAULT_GAIN_DB,
                 soundShape = SoundShape.of(preferences[SpamRepository.KEY_SENIOR_SOUND_SHAPE]),
+                softerAtNight = preferences[SpamRepository.KEY_SENIOR_SOFTER_AT_NIGHT] ?: false,
+                nightStartMinutes = preferences[SpamRepository.KEY_SENIOR_NIGHT_START] ?: DEFAULT_NIGHT_START_MINUTES,
+                nightEndMinutes = preferences[SpamRepository.KEY_SENIOR_NIGHT_END] ?: DEFAULT_NIGHT_END_MINUTES,
+                nightCapPercent = preferences[SpamRepository.KEY_SENIOR_NIGHT_CAP_PERCENT] ?: DEFAULT_NIGHT_CAP_PERCENT,
+                nightTrustedExempt = preferences[SpamRepository.KEY_SENIOR_NIGHT_TRUSTED_EXEMPT] ?: true,
             ).sanitized()
 
         /**

@@ -160,6 +160,13 @@ internal object FeatureGuide {
                 rows = listOf(R.string.settings_senior_sound_gain, R.string.settings_senior_sound_shape),
             ),
             GuideEntry(
+                R.string.settings_senior_night,
+                R.string.feature_guide_night_for,
+                R.string.feature_guide_night_helps,
+                R.string.feature_guide_night_in_the_way,
+                rows = listOf(R.string.settings_senior_night),
+            ),
+            GuideEntry(
                 R.string.settings_senior_call_volume,
                 R.string.feature_guide_call_volume_for,
                 R.string.feature_guide_call_volume_helps,

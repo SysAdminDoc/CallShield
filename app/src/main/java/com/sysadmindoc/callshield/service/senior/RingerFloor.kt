@@ -5,6 +5,7 @@ import android.content.Context
 import android.media.AudioManager
 import android.util.Log
 import kotlin.math.ceil
+import kotlin.math.floor
 
 /**
  * Keeps the ring and notification volumes from sitting below a floor, so a
@@ -18,13 +19,16 @@ import kotlin.math.ceil
  * - Silent: AudioService refuses with "Not allowed to change Do Not Disturb
  *   state" unless the app holds notification policy access. Without it the
  *   floor waits, and Settings offers the grant.
+ *
+ * With "Softer at night" (#53) on, the floor never goes above the night's cap,
+ * and a call that has to stay soft leaves a muted ringer muted.
  */
 internal object RingerFloor {
     private const val TAG = "RingerFloor"
     private const val PERCENT = 100.0
     val STREAMS = listOf(AudioManager.STREAM_RING, AudioManager.STREAM_NOTIFICATION)
 
-    enum class Outcome { RAISED, ALREADY_AUDIBLE, DO_NOT_DISTURB, SILENT_NEEDS_ACCESS, FIXED_VOLUME }
+    enum class Outcome { RAISED, ALREADY_AUDIBLE, DO_NOT_DISTURB, SILENT_NEEDS_ACCESS, FIXED_VOLUME, LEFT_MUTED }
 
     interface Audio {
         val ringerMode: Int
@@ -50,12 +54,21 @@ internal object RingerFloor {
         percent: Int,
     ): Int = if (max <= 0) 0 else ceil(max * percent / PERCENT).toInt().coerceIn(1, max)
 
+    /** The highest volume step at or below [percent] of [max]; never 0 while the stream has steps, since that mutes it. */
+    fun capIndex(
+        max: Int,
+        percent: Int,
+    ): Int = if (max <= 0) 0 else floor(max * percent / PERCENT).toInt().coerceIn(1, max)
+
     fun apply(
         audio: Audio,
         percent: Int,
+        capPercent: Int? = null,
+        unmute: Boolean = true,
     ): Outcome {
         if (audio.volumeFixed) return Outcome.FIXED_VOLUME
         if (audio.doNotDisturb) return Outcome.DO_NOT_DISTURB
+        if (!unmute && audio.ringerMode != AudioManager.RINGER_MODE_NORMAL) return Outcome.LEFT_MUTED
         return try {
             var raised = false
             when (audio.ringerMode) {
@@ -73,8 +86,11 @@ internal object RingerFloor {
                 }
             }
             STREAMS.forEach { stream ->
-                val target = floorIndex(audio.maxVolume(stream), percent)
-                if (audio.volume(stream) < target) {
+                val max = audio.maxVolume(stream)
+                val lowest = floorIndex(max, percent)
+                val target = if (capPercent == null) lowest else minOf(lowest, capIndex(max, capPercent))
+                val level = audio.volume(stream)
+                if (level < target && (unmute || level > 0)) {
                     audio.setVolume(stream, target)
                     raised = true
                 }
@@ -89,9 +105,11 @@ internal object RingerFloor {
     fun apply(
         context: Context,
         percent: Int,
+        capPercent: Int? = null,
+        unmute: Boolean = true,
     ): Outcome =
         try {
-            apply(SystemAudio(context), percent)
+            apply(SystemAudio(context), percent, capPercent, unmute)
         } catch (e: RuntimeException) {
             Log.w(TAG, "Couldn't check the ringer", e)
             Outcome.ALREADY_AUDIBLE

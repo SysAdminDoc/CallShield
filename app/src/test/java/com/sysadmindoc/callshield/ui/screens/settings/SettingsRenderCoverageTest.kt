@@ -104,6 +104,11 @@ class SettingsRenderCoverageTest {
             "KEY_SENIOR_VIBRATION_PATTERN" to Control(Tab.BASIC, R.string.settings_senior_vibration_pattern),
             "KEY_SENIOR_SOUND_GAIN_DB" to Control(Tab.BASIC, R.string.settings_senior_sound_gain),
             "KEY_SENIOR_SOUND_SHAPE" to Control(Tab.BASIC, R.string.settings_senior_sound_shape),
+            "KEY_SENIOR_SOFTER_AT_NIGHT" to Control(Tab.BASIC, R.string.settings_senior_night),
+            "KEY_SENIOR_NIGHT_START" to Control(Tab.BASIC, R.string.settings_time_start),
+            "KEY_SENIOR_NIGHT_END" to Control(Tab.BASIC, R.string.settings_time_end),
+            "KEY_SENIOR_NIGHT_CAP_PERCENT" to Control(Tab.BASIC, R.string.settings_senior_night_cap),
+            "KEY_SENIOR_NIGHT_TRUSTED_EXEMPT" to Control(Tab.BASIC, R.string.settings_senior_night_trusted),
             "KEY_SENIOR_HIDE_BLOCK_BUTTONS" to Control(Tab.BASIC, R.string.settings_senior_hide_block_buttons),
             "KEY_SENIOR_SPEAKER_ON_ANSWER" to Control(Tab.BASIC, R.string.settings_senior_speaker_on_answer),
             "KEY_SENIOR_CALL_VOLUME_FLOOR" to Control(Tab.BASIC, R.string.settings_senior_call_volume),
@@ -247,6 +252,7 @@ class SettingsRenderCoverageTest {
             SpamRepository.KEY_SENIOR_CALL_VOLUME_FLOOR,
             SpamRepository.KEY_SENIOR_ATTENTION_SOUND,
             SpamRepository.KEY_SENIOR_STRONG_VIBRATION,
+            SpamRepository.KEY_SENIOR_SOFTER_AT_NIGHT,
         )
 
     private val context: Context = ApplicationProvider.getApplicationContext()

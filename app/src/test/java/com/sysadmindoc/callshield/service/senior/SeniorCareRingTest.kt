@@ -139,7 +139,79 @@ class SeniorCareRingTest {
         assertEquals(1, audio.getStreamVolume(AudioManager.STREAM_VOICE_CALL))
     }
 
-    private fun ring() {
+    /** #53: turned down for the call, never blocked, and back where it was afterwards. */
+    @Test
+    fun `at night a stranger's call comes down to the cap and goes back after`() {
+        shadowOf(application).grantPermissions(Manifest.permission.READ_CALL_LOG)
+        softAllDay()
+        val loud = max() - 1
+        audio.setStreamVolume(AudioManager.STREAM_RING, loud, 0)
+
+        ring()
+        awaitVolume(RingerFloor.capIndex(max(), 40))
+        idleFor(10_000)
+        assertEquals("the louder ring stays off", RingerFloor.capIndex(max(), 40), audio.getStreamVolume(AudioManager.STREAM_RING))
+
+        shadowOf(phone).setCallState(TelephonyManager.CALL_STATE_IDLE)
+        SeniorCare.onPhoneState(application, TelephonyManager.EXTRA_STATE_IDLE, null, false) { null }
+        idle()
+        assertEquals(loud, audio.getStreamVolume(AudioManager.STREAM_RING))
+    }
+
+    @Test
+    fun `at night without call log access the ring goes up to the floor as by day`() {
+        shadowOf(application).denyPermissions(Manifest.permission.READ_CALL_LOG)
+        softAllDay()
+        audio.setStreamVolume(AudioManager.STREAM_RING, 1, 0)
+
+        ring()
+        idle()
+
+        assertEquals(RingerFloor.floorIndex(max(), 60), audio.getStreamVolume(AudioManager.STREAM_RING))
+    }
+
+    @Test
+    fun `a night call whose number never comes rings as by day after a short wait`() {
+        shadowOf(application).grantPermissions(Manifest.permission.READ_CALL_LOG)
+        softAllDay()
+        audio.setStreamVolume(AudioManager.STREAM_RING, 1, 0)
+
+        ring(hasNumber = false)
+        idleFor(4_000)
+        assertEquals(1, audio.getStreamVolume(AudioManager.STREAM_RING))
+        idleFor(2_000)
+
+        assertEquals(RingerFloor.floorIndex(max(), 60), audio.getStreamVolume(AudioManager.STREAM_RING))
+    }
+
+    private fun softAllDay() {
+        SeniorCare.onSettings(
+            application,
+            SeniorCareSettings(
+                enabled = true,
+                ringerFloor = true,
+                ringerFloorPercent = 60,
+                softerAtNight = true,
+                nightStartMinutes = 0,
+                nightEndMinutes = 0,
+            ),
+        )
+        idle()
+    }
+
+    private fun max(): Int = audio.getStreamMaxVolume(AudioManager.STREAM_RING)
+
+    /** The answer comes from a background thread, so the clock the ring runs on stands still here. */
+    private fun awaitVolume(level: Int) {
+        val deadline = System.currentTimeMillis() + 20_000L
+        while (audio.getStreamVolume(AudioManager.STREAM_RING) != level && System.currentTimeMillis() < deadline) {
+            idle()
+            Thread.sleep(5)
+        }
+        assertEquals(level, audio.getStreamVolume(AudioManager.STREAM_RING))
+    }
+
+    private fun ring(hasNumber: Boolean = true) {
         shadowOf(phone).setCallState(TelephonyManager.CALL_STATE_RINGING)
         shadowOf(audio).setActivePlaybackConfigurationsFor(
             listOf(
@@ -150,7 +222,7 @@ class SeniorCareRingTest {
                     .build(),
             ),
         )
-        SeniorCare.onPhoneState(application, TelephonyManager.EXTRA_STATE_RINGING, "5551234567", true) { null }
+        SeniorCare.onPhoneState(application, TelephonyManager.EXTRA_STATE_RINGING, "5551234567".takeIf { hasNumber }, hasNumber) { null }
     }
 
     private fun idle() = shadowOf(Looper.getMainLooper()).idle()

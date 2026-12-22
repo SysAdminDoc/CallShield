@@ -664,4 +664,120 @@ class SeniorRingSessionTest {
 
         assertEquals(0, screen.starts)
     }
+
+    private val screenLight = FakeLight()
+    private val night = all.copy(pulseScreen = true, softerAtNight = true, nightCapPercent = 40)
+
+    private fun nightSession() = SeniorRingSession(night, scheduler, { now }, audio, memory, speaker, light, haptics, screenLight, askNight = true)
+
+    /** #53: 40 percent of 15 steps is 6. */
+    @Test
+    fun `a loud ring that has to stay soft comes down and goes back after`() {
+        audio.volume = 12
+        val session = nightSession()
+        session.start()
+        session.announce("Call from Daughter")
+        audio.playing = true
+        scheduler.advance(1_000)
+
+        session.settleNight(soft = true)
+        assertEquals(6, audio.volume)
+        scheduler.advance(30_000)
+
+        assertEquals("no climb after it came down", listOf(6), audio.writes)
+        assertEquals("the name is still spoken", listOf("Call from Daughter"), speaker.said)
+        assertTrue("the vibration stays", haptics.on)
+        assertEquals("no flash", 0, light.starts)
+        assertEquals("no screen pulse", 0, screenLight.starts)
+
+        session.end()
+        assertEquals(12, audio.volume)
+        assertNull(memory.saved)
+    }
+
+    @Test
+    fun `a quiet ring that has to stay soft climbs a step at a time to the cap`() {
+        audio.volume = 2
+        val session = nightSession()
+        session.start()
+        audio.playing = true
+        session.settleNight(soft = true)
+        assertEquals("under the cap already", emptyList<Int>(), audio.writes)
+
+        scheduler.advance(40_000)
+        assertEquals(listOf(3, 4, 5, 6), audio.writes)
+        assertEquals(2 to 6, memory.saved)
+
+        session.end()
+        assertEquals(2, audio.volume)
+    }
+
+    @Test
+    fun `a muted ring stays muted at night`() {
+        audio.volume = 0
+        val session = nightSession()
+        session.start()
+        session.settleNight(soft = true)
+        scheduler.advance(30_000)
+        session.end()
+
+        assertEquals(emptyList<Int>(), audio.writes)
+    }
+
+    @Test
+    fun `until it's known who calls at night nothing speaks, flashes or climbs`() {
+        val session = nightSession()
+        session.start()
+        session.announce("Call from Daughter")
+        audio.playing = true
+
+        scheduler.advance(15_000)
+        assertTrue(session.askingNight)
+        assertEquals(emptyList<Int>(), audio.writes)
+        assertEquals(emptyList<String>(), speaker.said)
+        assertEquals(0, light.starts)
+        assertEquals(0, screenLight.starts)
+
+        session.settleNight(soft = false)
+        session.settleNight(soft = true)
+        scheduler.advance(10_000)
+        assertFalse(session.askingNight)
+        assertEquals("as loud as by day, and the first answer stands", 15, audio.volume)
+        assertEquals(listOf("Call from Daughter"), speaker.said)
+        assertTrue(light.on)
+        assertTrue(screenLight.on)
+    }
+
+    @Test
+    fun `a night call silenced before the answer keeps its volume`() {
+        audio.volume = 12
+        val session = nightSession()
+        session.start()
+        audio.playing = true
+        scheduler.advance(1_000)
+        audio.playing = false
+        scheduler.advance(500)
+
+        session.settleNight(soft = true)
+        scheduler.advance(20_000)
+
+        assertTrue(session.isSilenced)
+        assertEquals(emptyList<Int>(), audio.writes)
+        assertEquals("it was never put on for this call", 0, light.starts)
+    }
+
+    @Test
+    fun `a ring turned down at night goes back up after its process died`() {
+        audio.volume = 12
+        val session = nightSession()
+        session.start()
+        audio.playing = true
+        session.settleNight(soft = true)
+
+        // The next broadcast's process finds what this one wrote down.
+        SeniorRingSession.restore(audio, memory)
+
+        assertEquals(12, audio.volume)
+        assertNull(memory.saved)
+    }
 }

@@ -241,6 +241,20 @@ internal object SettingsSearchIndex {
                     R.string.settings_senior_sound_shape_soft,
                 ),
             ),
+            basic(
+                "KEY_SENIOR_SOFTER_AT_NIGHT",
+                listOf(
+                    "KEY_SENIOR_SOFTER_AT_NIGHT",
+                    "KEY_SENIOR_NIGHT_START",
+                    "KEY_SENIOR_NIGHT_END",
+                    "KEY_SENIOR_NIGHT_CAP_PERCENT",
+                    "KEY_SENIOR_NIGHT_TRUSTED_EXEMPT",
+                ),
+                R.string.settings_senior_night,
+                R.string.settings_senior_night_desc,
+                R.string.settings_senior_care,
+                listOf(R.string.settings_senior_night_cap, R.string.settings_senior_night_trusted),
+            ),
             basic("KEY_SENIOR_HIDE_BLOCK_BUTTONS", listOf("KEY_SENIOR_HIDE_BLOCK_BUTTONS"), R.string.settings_senior_hide_block_buttons, R.string.settings_senior_hide_block_buttons_desc, R.string.settings_senior_care),
             basic("KEY_SENIOR_SPEAKER_ON_ANSWER", listOf("KEY_SENIOR_SPEAKER_ON_ANSWER"), R.string.settings_senior_speaker_on_answer, R.string.settings_senior_speaker_on_answer_desc, R.string.settings_senior_care),
             basic(

@@ -12,6 +12,7 @@ import android.telephony.TelephonyManager
 import android.util.Log
 import androidx.core.content.ContextCompat
 import com.sysadmindoc.callshield.CallShieldApp
+import com.sysadmindoc.callshield.data.NightHours
 import com.sysadmindoc.callshield.data.SeniorCareSettings
 import com.sysadmindoc.callshield.data.SpamRepository
 import com.sysadmindoc.callshield.data.TrustedMedia
@@ -35,6 +36,9 @@ internal object SeniorCare {
     /** How often an answer or hang-up Telecom doesn't back yet is looked at again. */
     private const val RECHECK_MS = 1_000L
 
+    /** How long a night ring waits to hear who's calling before it goes on as it would by day. */
+    private const val NIGHT_WAIT_MS = 5_000L
+
     /** When to look in the call log after a call ends: Telecom writes the row a moment later. */
     private val SCAN_DELAYS_MS = listOf(1_500L, 4_000L)
 
@@ -44,10 +48,14 @@ internal object SeniorCare {
     private var session: SeniorRingSession? = null
     private var sessionKey: String? = null
     private var announced = false
+    private var nightAsked = false
     private var cellularState: String? = null
     private var phoneStates = 0
     private var callVolume: CallVolumeFloor? = null
     private var userPresentReceiver: BroadcastReceiver? = null
+
+    /** Whether senior care is following a ring now. Main thread. */
+    val ringing: Boolean get() = session != null
 
     suspend fun settings(
         context: Context,
@@ -69,7 +77,7 @@ internal object SeniorCare {
         guarded("ringer floor") {
             if (settings.keepRingerAudible) {
                 SeniorCareWorker.schedule(app)
-                RingerFloor.apply(app, settings.ringerFloorPercent)
+                RingerFloor.apply(app, settings.ringerFloorPercent, settings.nightCapAt(NightHours.now()))
             } else {
                 SeniorCareWorker.cancel(app)
             }
@@ -155,9 +163,9 @@ internal object SeniorCare {
             return
         }
         if (sessionKey != null) return
-        if (settings.keepRingerAudible) RingerFloor.apply(app, settings.ringerFloorPercent)
-        val started = startSession(app, settings, sbn.key)
+        val started = startRing(app, settings, sbn.key)
         val name = SeniorVoipCalls.callerName(sbn)
+        askNight(app, settings, started) { NightRules.softensAppCall(app, settings, name.orEmpty()) }
         started.announce(SeniorCallers.announcement(app, if (name != null) SeniorCaller.Named(name) else SeniorCaller.Unknown))
     }
 
@@ -247,8 +255,7 @@ internal object SeniorCare {
         val current =
             when (sessionKey) {
                 null -> {
-                    if (settings.keepRingerAudible) RingerFloor.apply(app, settings.ringerFloorPercent)
-                    startSession(app, settings, CELLULAR)
+                    startRing(app, settings, CELLULAR)
                 }
 
                 CELLULAR -> {
@@ -259,6 +266,7 @@ internal object SeniorCare {
                     return
                 }
             }
+        if (hasNumber) askNight(app, settings, current) { NightRules.softensCall(app, settings, number.orEmpty()) }
         if (announced) return
         val flagged = note?.flagged == true
         when {
@@ -294,10 +302,62 @@ internal object SeniorCare {
         }
     }
 
+    /**
+     * A ring begins. By day the ringer floor acts at once; at night (#53) it
+     * waits for [settleNight], since it goes no higher than the cap for a call
+     * that has to stay soft.
+     */
+    private fun startRing(
+        app: Context,
+        settings: SeniorCareSettings,
+        key: String,
+    ): SeniorRingSession {
+        // A level left by a ring whose process died, or held down by a reminder's
+        // chime, goes back first: what this ring finds has to be the person's own.
+        guarded("restore") { SeniorRingSession.restore(SystemRingAudio(app), PrefsVolumeMemory(app)) }
+        val ask = settings.nightCapAt(NightHours.now()) != null && NightRules.canAsk(app)
+        if (!ask && settings.keepRingerAudible) RingerFloor.apply(app, settings.ringerFloorPercent)
+        nightAsked = false
+        val started = startSession(app, settings, key, ask)
+        if (ask) main.postDelayed({ guarded("night wait") { settleNight(app, settings, started, false) } }, NIGHT_WAIT_MS)
+        return started
+    }
+
+    /** Finds out once per ring whether it has to stay soft, off the main thread. */
+    private fun askNight(
+        app: Context,
+        settings: SeniorCareSettings,
+        current: SeniorRingSession,
+        softens: suspend () -> Boolean,
+    ) {
+        if (nightAsked || !current.askingNight) return
+        nightAsked = true
+        CallShieldApp.appScope.launch {
+            guardedSuspend("night volume") {
+                val soft = softens()
+                withContext(Dispatchers.Main) { settleNight(app, settings, current, soft) }
+            }
+        }
+    }
+
+    private fun settleNight(
+        app: Context,
+        settings: SeniorCareSettings,
+        current: SeniorRingSession,
+        soft: Boolean,
+    ) {
+        if (session !== current || !current.askingNight) return
+        if (settings.keepRingerAudible && !current.isSilenced) {
+            RingerFloor.apply(app, settings.ringerFloorPercent, settings.nightCapPercent.takeIf { soft }, unmute = !soft)
+        }
+        current.settleNight(soft)
+    }
+
     private fun startSession(
         app: Context,
         settings: SeniorCareSettings,
         key: String,
+        askNight: Boolean,
     ): SeniorRingSession {
         val started =
             SeniorRingSession(
@@ -311,6 +371,7 @@ internal object SeniorCare {
                 haptics = if (settings.vibrateStrongly) StrongVibration(app, settings.vibrationPattern) else null,
                 screen = if (settings.screenPulse) ScreenPulse(app) else null,
                 attention = AttentionPlayer.forRing(app, settings),
+                askNight = askNight,
             )
         session = started
         sessionKey = key
@@ -331,7 +392,7 @@ internal object SeniorCare {
                 announced = false
             }
 
-            // A ring volume raised by a process that died mid-ring.
+            // A ring volume moved by a process that died mid-ring.
             null -> {
                 guarded("restore") { SeniorRingSession.restore(SystemRingAudio(app), PrefsVolumeMemory(app)) }
             }

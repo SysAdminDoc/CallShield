@@ -89,6 +89,9 @@ class SeniorCareSettingsTest {
                 SpamRepository.KEY_SENIOR_ESCALATE_AFTER_SECONDS to 1,
                 SpamRepository.KEY_SENIOR_REMINDER_MINUTES to 3,
                 SpamRepository.KEY_SENIOR_CALL_VOLUME_PERCENT to 5,
+                SpamRepository.KEY_SENIOR_NIGHT_START to -5,
+                SpamRepository.KEY_SENIOR_NIGHT_END to 1_440,
+                SpamRepository.KEY_SENIOR_NIGHT_CAP_PERCENT to 90,
             )
 
         val settings = SeniorCareSettings.from(prefs)
@@ -97,6 +100,9 @@ class SeniorCareSettingsTest {
         assertEquals(5, settings.escalateAfterSeconds)
         assertEquals(2, settings.reminderMinutes)
         assertEquals(30, settings.callVolumePercent)
+        assertEquals(0, settings.nightStartMinutes)
+        assertEquals(1_439, settings.nightEndMinutes)
+        assertEquals(60, settings.nightCapPercent)
         assertEquals(1, SeniorCareSettings(reminderMinutes = 0).sanitized().reminderMinutes)
         assertEquals(5, SeniorCareSettings(reminderMinutes = 60).sanitized().reminderMinutes)
     }
@@ -130,13 +136,18 @@ class SeniorCareSettingsTest {
                 vibrationPattern = VibrationPattern.SOS,
                 soundGainDb = -4,
                 soundShape = SoundShape.THROUGH_WALLS,
+                softerAtNight = true,
+                nightStartMinutes = 1_290,
+                nightEndMinutes = 390,
+                nightCapPercent = 30,
+                nightTrustedExempt = false,
             )
         val prefs = mutablePreferencesOf()
 
         settings.writeTo(prefs)
 
         assertEquals(settings, SeniorCareSettings.from(prefs))
-        assertEquals(25, prefs.asMap().size)
+        assertEquals(30, prefs.asMap().size)
     }
 
     /** #53: a choice of its own, like the flash, and it has to have something to play. */
@@ -215,5 +226,16 @@ class SeniorCareSettingsTest {
         val settings = SeniorCareSettings(enabled = true, missedCallReminders = false, spokenReminder = true)
 
         assertFalse(settings.speakReminder)
+    }
+
+    /** #53: on its own it still needs the ring followed; it's no part of what the master turns on. */
+    @Test
+    fun `softer at night acts on the ring only while the master is on`() {
+        assertTrue(SeniorCareSettings(enabled = true, softerAtNight = true).actsOnRing)
+        assertFalse(SeniorCareSettings(enabled = false, softerAtNight = true).actsOnRing)
+
+        val prefs = mutablePreferencesOf()
+        SeniorCareSettings.setEnabled(prefs, true)
+        assertFalse(SeniorCareSettings.from(prefs).softerAtNight)
     }
 }

@@ -7,6 +7,7 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import com.sysadmindoc.callshield.data.NightHours
 import kotlinx.coroutines.CancellationException
 import java.util.concurrent.TimeUnit
 
@@ -22,7 +23,9 @@ class SeniorCareWorker(
     override suspend fun doWork(): Result =
         try {
             val settings = SeniorCare.settings(applicationContext, fresh = true)
-            if (settings.keepRingerAudible) RingerFloor.apply(applicationContext, settings.ringerFloorPercent)
+            if (settings.keepRingerAudible) {
+                RingerFloor.apply(applicationContext, settings.ringerFloorPercent, settings.nightCapAt(NightHours.now()))
+            }
             Result.success()
         } catch (e: CancellationException) {
             throw e

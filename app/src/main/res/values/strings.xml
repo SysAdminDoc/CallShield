@@ -841,6 +841,9 @@
     <string name="feature_guide_sounds_for">Sets how loud CallShield\'s own sounds are next to the ringtone, and which pitches stand out in them.</string>
     <string name="feature_guide_sounds_helps">For a loud ringtone that drowns out the spoken name, or ears that find high notes harsh. Through walls helps when the phone rings in another room.</string>
     <string name="feature_guide_sounds_in_the_way">Near the top, a small speaker can sound rough. Turned far down, the spoken name gets lost under the ringtone.</string>
+    <string name="feature_guide_night_for">Keeps a ring at or under a volume you pick between two times, with nothing flashing. Every call still comes through.</string>
+    <string name="feature_guide_night_helps">Helps when a loud ring in the dark is frightening, or someone else sleeps in the same room.</string>
+    <string name="feature_guide_night_in_the_way">Someone who matters but isn\'t on the allow list rings softly too, and a deep sleeper may miss it.</string>
     <string name="feature_guide_call_volume_for">During a call, keeps the call volume from staying under the level you set.</string>
     <string name="feature_guide_call_volume_helps">A side button pressed by accident no longer leaves the caller too quiet to hear. The volume comes back within a second.</string>
     <string name="feature_guide_call_volume_in_the_way">The call can\'t be turned down below that level, even on purpose.</string>
@@ -866,6 +869,14 @@
     <string name="settings_senior_sound_shape_soft">Softer highs</string>
     <string name="settings_senior_sound_shape_note">It uses the phone\'s own equalizer. A phone without one plays the sounds as recorded.</string>
     <string name="settings_senior_sound_hear">Hear it</string>
+    <string name="settings_senior_night">Softer at night</string>
+    <string name="settings_senior_night_desc">Brings a ring or reminder down between these times, with no flashing light or screen. It doesn\'t block or silence any call, and emergency calls ring as usual.</string>
+    <string name="settings_senior_night_cap">Ring no louder than</string>
+    <string name="settings_senior_night_trusted">Trusted callers ring as usual</string>
+    <string name="settings_senior_night_trusted_desc">Numbers on your allow list keep their usual volume and flash, day and night.</string>
+    <string name="settings_senior_night_all_day">Start and end match, so this runs all day.</string>
+    <string name="settings_senior_night_call_log">Call logs</string>
+    <string name="settings_senior_night_call_log_note">Needed to tell who\'s calling. Until it\'s allowed, every call rings at its usual volume.</string>
     <string name="settings_senior_sound_stop">Stop</string>
     <plurals name="settings_senior_reminder_minutes">
         <item quantity="one">%d minute</item>

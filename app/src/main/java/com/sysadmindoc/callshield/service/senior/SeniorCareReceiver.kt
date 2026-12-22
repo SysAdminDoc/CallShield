@@ -44,7 +44,9 @@ class SeniorCareReceiver : BroadcastReceiver() {
                 val due = MissedCallReminders.due(app, settings)
                 if (due.isNotEmpty()) {
                     val named = MissedCallReminders.withNames(app, due)
-                    withContext(Dispatchers.Main) { ReminderAlert.play(app, named, settings) { pending.finish() } }
+                    // One caller who rings as usual at night is reason enough for the usual chime.
+                    val soft = due.all { NightRules.softensCall(app, settings, it.number) }
+                    withContext(Dispatchers.Main) { ReminderAlert.play(app, named, settings, soft) { pending.finish() } }
                     handedOff = true
                 }
             } catch (e: CancellationException) {

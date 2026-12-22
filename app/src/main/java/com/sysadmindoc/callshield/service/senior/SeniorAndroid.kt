@@ -89,7 +89,7 @@ internal class SystemRingAudio(
     }
 }
 
-/** Keeps a raised ring volume across a process that dies mid-ring. */
+/** Keeps what a raised or lowered ring volume was across a process that dies mid-ring. */
 internal class PrefsVolumeMemory(
     context: Context,
 ) : SeniorRingSession.VolumeMemory {

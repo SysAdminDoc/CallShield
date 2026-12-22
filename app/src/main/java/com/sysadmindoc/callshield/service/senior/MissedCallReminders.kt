@@ -310,33 +310,44 @@ internal object ReminderAlert {
     private const val CHIME_MS = 2_500L
     private const val GIVE_UP_MS = 9_000L
 
-    /** Plays the alert on the main thread and calls [finished] once, when it's over or has taken too long. */
+    /**
+     * Plays the alert on the main thread and calls [finished] once, when it's
+     * over or has taken too long. A [soft] one (#53) has no flash, and holds the
+     * ring volume, which the chime and the words play at, to the night's cap
+     * until it's over. A ring that's on has the volume to itself.
+     */
     fun play(
         context: Context,
         calls: List<MissedCall>,
         settings: SeniorCareSettings,
+        soft: Boolean = false,
         finished: () -> Unit,
     ) {
         val main = Handler(Looper.getMainLooper())
         val once = AtomicBoolean(false)
         var speaker: TtsSpeaker? = null
+        var lowered = false
         val finish = {
             if (once.compareAndSet(false, true)) {
                 speaker?.release()
+                if (lowered && !SeniorCare.ringing) SeniorRingSession.restore(SystemRingAudio(context), PrefsVolumeMemory(context))
                 finished()
             }
         }
         main.postDelayed(finish, GIVE_UP_MS)
         try {
-            if (settings.keepRingerAudible) RingerFloor.apply(context, settings.ringerFloorPercent)
+            if (settings.keepRingerAudible) {
+                RingerFloor.apply(context, settings.ringerFloorPercent, settings.nightCapPercent.takeIf { soft }, unmute = !soft)
+            }
             if (settings.vibrateStrongly) StrongVibration(context, settings.vibrationPattern).pulse()
             val doNotDisturb = RingerFloor.doNotDisturbOn(context.getSystemService(NotificationManager::class.java))
-            if (settings.flash && !doNotDisturb) TorchBlinker.forReminder(context)?.start()
+            if (settings.flash && !doNotDisturb && !soft) TorchBlinker.forReminder(context)?.start()
             val ringerNormal = context.getSystemService(AudioManager::class.java)?.ringerMode == AudioManager.RINGER_MODE_NORMAL
             if (doNotDisturb || !ringerNormal) {
                 finish()
                 return
             }
+            if (soft && !SeniorCare.ringing) lowered = holdDown(context, settings.nightCapPercent)
             chime(context, settings.soundTuning.chime)
             // The speech engine starts up during the chime, so the words follow it closely.
             val voice = if (settings.speakReminder) TtsSpeaker(context, settings.soundTuning).also { speaker = it } else null
@@ -347,6 +358,18 @@ internal object ReminderAlert {
             Log.w(TAG, "The reminder alert failed", e)
             finish()
         }
+    }
+
+    /** Brings the ring volume down to [capPercent] of its top; false when it's already there. */
+    private fun holdDown(
+        context: Context,
+        capPercent: Int,
+    ): Boolean {
+        val audio = SystemRingAudio(context)
+        val memory = PrefsVolumeMemory(context)
+        // A level an earlier alert or ring left behind when its process died.
+        SeniorRingSession.restore(audio, memory)
+        return SeniorRingSession.lower(audio, memory, RingerFloor.capIndex(audio.maxRingVolume(), capPercent))
     }
 
     /**
