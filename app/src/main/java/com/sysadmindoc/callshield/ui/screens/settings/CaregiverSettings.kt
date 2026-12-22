@@ -104,6 +104,7 @@ internal fun CaregiverSettings(
     val undoLabel = stringResource(R.string.profile_undo)
     val pinSet by viewModel.settingsPinSet.collectAsStateWithLifecycle()
     var showPin by rememberSaveable { mutableStateOf(false) }
+    var showGuide by rememberSaveable { mutableStateOf(false) }
     val pinSavedMessage = stringResource(R.string.settings_pin_saved)
     val pinRemovedMessage = stringResource(R.string.settings_pin_removed)
 
@@ -257,8 +258,11 @@ internal fun CaregiverSettings(
         )
         GradientDivider()
         KeepInstalledToggle(viewModel)
+        GradientDivider()
+        FeatureGuideRow { showGuide = true }
         SnackbarHost(snackbar)
     }
+    if (showGuide) FeatureGuideSheet(onDismiss = { showGuide = false })
 
     if (showPin) {
         SettingsPinSetupSheet(

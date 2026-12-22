@@ -18,6 +18,7 @@ import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
@@ -69,6 +70,7 @@ internal fun SeniorCareSettings(
     // Bringing the Block buttons back asks for the Settings PIN when one is set,
     // whether that's this switch or the master switch while it's on.
     val pinGuard = rememberSettingsPinGuard(viewModel)
+    var showGuide by rememberSaveable { mutableStateOf(false) }
 
     SettingsCard(stringResource(R.string.settings_senior_care)) {
         SettingsToggle(
@@ -77,7 +79,11 @@ internal fun SeniorCareSettings(
             Icons.Default.Elderly,
             aids.enabled,
         ) { on -> if (!on && aids.hidesBlockButtons) pinGuard { viewModel.setSeniorCare(false) } else viewModel.setSeniorCare(on) }
-        if (!aids.enabled) return@SettingsCard
+        if (!aids.enabled) {
+            // #53: the guide is there before anything's turned on, to help decide.
+            FeatureGuideRow { showGuide = true }
+            return@SettingsCard
+        }
         Text(
             stringResource(R.string.settings_senior_dnd_note),
             style = MaterialTheme.typography.labelSmall,
@@ -171,7 +177,10 @@ internal fun SeniorCareSettings(
                 icon = Icons.Default.Contacts,
             ) { requestCallerAccess(SeniorAccess.CALLER_PERMISSIONS) }
         }
+        GradientDivider()
+        FeatureGuideRow { showGuide = true }
     }
+    if (showGuide) FeatureGuideSheet(onDismiss = { showGuide = false })
 }
 
 @Composable
