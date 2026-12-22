@@ -1245,6 +1245,8 @@
     <string name="onboarding_optional_hint">可以跳过此步骤，稍后在设置中启用。</string>
     <string name="onboarding_restricted_settings_hint">对于从应用商店以外安装的应用，Android 可能会阻止此设置。如果系统提示该设置受限，请打开应用信息，点按右上角的三点菜单，选择“允许受限设置”，然后重试。</string>
     <string name="onboarding_open_app_info">打开应用信息</string>
+    <string name="onboarding_reinstall_hint">Android 没有询问短信或通话记录权限，或者它们又变回了拒绝？对于由 %1$s 安装的应用，Android 会扣下这些权限。请从 GitHub Releases 下载 APK，在“文件”应用中打开，然后覆盖安装当前这个版本。您的设置会保留。</string>
+    <string name="onboarding_get_apk">获取 APK</string>
     <string name="recent_filter_all">全部（%d）</string>
     <string name="recent_filter_incoming">来电（%d）</string>
     <string name="recent_filter_outgoing">去电（%d）</string>
