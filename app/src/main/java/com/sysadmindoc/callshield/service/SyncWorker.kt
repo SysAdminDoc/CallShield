@@ -32,8 +32,13 @@ class SyncWorker
         private val repo: SpamRepository,
     ) : CoroutineWorker(context, params) {
         override suspend fun doWork(): Result {
-            // Strict offline mode: nothing to fetch, and a retry would only ask again. The next period checks again.
-            if (StrictOffline.blocksRequests()) return Result.success()
+            // Strict offline mode: no request, and a retry would only ask again. The
+            // sync still runs, since an empty database gets the list that came with
+            // the app without one. The next period checks again.
+            if (StrictOffline.blocksRequests()) {
+                syncDatabase()
+                return Result.success()
+            }
             val result = syncDatabase()
 
             // Also sync the ML model weights file — lightweight, same GitHub repo

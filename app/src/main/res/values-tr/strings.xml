@@ -2449,4 +2449,5 @@
         <item quantity="one">%d numara spam değil olarak işaretlendi</item>
         <item quantity="other">%d numara spam değil olarak işaretlendi</item>
     </plurals>
+    <string name="sync_strict_offline_bundled">Çevrimdışı mod açık olduğundan hiçbir şey indirilmedi. Bunun yerine uygulamayla gelen liste yüklendi: %1$s ve %2$s.</string>
 </resources>

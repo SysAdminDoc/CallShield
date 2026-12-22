@@ -2450,4 +2450,5 @@
     <string name="lookup_message_offline">O modo offline está ativado. A verificação é feita só neste telefone e nada é enviado.</string>
     <string name="dashboard_sync_offline">%1$s. Modo offline ativado</string>
     <string name="settings_feed_mirror_offline">O modo offline está ativado, então não foi possível verificar nem salvar o endereço.</string>
+    <string name="sync_strict_offline_bundled">O modo offline está ativado, então nada foi baixado. No lugar, foi carregada a lista que veio com o app: %1$s e %2$s.</string>
 </resources>

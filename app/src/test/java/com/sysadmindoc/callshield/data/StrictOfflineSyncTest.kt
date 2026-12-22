@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.sysadmindoc.callshield.R
+import com.sysadmindoc.callshield.data.model.SpamNumber
 import com.sysadmindoc.callshield.data.remote.ExternalBlocklistDataSource
 import com.sysadmindoc.callshield.data.remote.StrictOffline
 import com.sysadmindoc.callshield.data.remote.StrictOfflineException
@@ -38,6 +39,8 @@ class StrictOfflineSyncTest {
 
     @Test
     fun `a manual sync says offline mode is on instead of failing or loading the bundled snapshot`() {
+        // An empty database gets the bundled list (StrictOfflineBundledDatabaseTest); this one has rows.
+        runBlocking { fixture.dao.insertNumbers(listOf(SpamNumber(number = "+12125550123", type = "robocall", source = "github"))) }
         StrictOffline.set(true)
 
         val result = runBlocking { fixture.repository.syncFromGitHub(force = true) }
@@ -47,7 +50,7 @@ class StrictOfflineSyncTest {
         assertTrue(result.offline)
         assertFalse(result.shouldRetry)
         assertEquals(context.getString(R.string.sync_strict_offline), result.message)
-        assertEquals("the bundled snapshot was not loaded over the data on the phone", 0, runBlocking { fixture.dao.getSpamCount() })
+        assertEquals("the bundled snapshot was not loaded over the data on the phone", 1, runBlocking { fixture.dao.getSpamCount() })
     }
 
     @Test

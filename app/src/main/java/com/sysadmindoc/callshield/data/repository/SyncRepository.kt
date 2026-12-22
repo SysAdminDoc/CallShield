@@ -99,16 +99,8 @@ class SyncRepository(
     @Suppress("LongMethod", "TooGenericExceptionCaught")
     suspend fun syncFromGitHub(force: Boolean = false): SyncResult =
         withContext(Dispatchers.IO) {
-            // Strict offline mode: no fetch, and no fall back to the bundled snapshot that a failed
-            // fetch would load. Said plainly, as a notice rather than a failed sync.
-            if (StrictOffline.blocksRequests()) {
-                return@withContext SyncResult(
-                    success = true,
-                    message = context.getString(R.string.sync_strict_offline),
-                    warning = true,
-                    offline = true,
-                )
-            }
+            // Strict offline mode: no fetch. Said plainly, as a notice rather than a failed sync.
+            if (StrictOffline.blocksRequests()) return@withContext offlineSync()
             syncMutex.withLock {
                 try {
                     val currentCount = dao.getSpamCount()
@@ -239,6 +231,48 @@ class SyncRepository(
                     )
                 }
             }
+        }
+
+    /**
+     * A sync with strict offline on: nothing is requested. Someone who turned it
+     * on (or chose Stay offline during setup) before the first download would
+     * otherwise have no database at all, so an empty one gets the list that came
+     * with the app. Rows already here are never replaced by it.
+     */
+    @Suppress("TooGenericExceptionCaught")
+    private suspend fun offlineSync(): SyncResult =
+        syncMutex.withLock {
+            val loaded =
+                try {
+                    if (dao.getCountBySource(GITHUB_SOURCE) > 0) {
+                        null
+                    } else {
+                        loadBundledSpamDatabase()
+                            .onFailure { android.util.Log.w("SyncRepository", "Bundled spam database failed to load", it) }
+                            .getOrNull()
+                            ?.let { database ->
+                                persistSpamDatabase(
+                                    database = database,
+                                    sha = null,
+                                    syncSource = SpamRepository.SYNC_SOURCE_BUNDLED,
+                                    shardHashes = emptyMap(),
+                                )
+                            }
+                    }
+                } catch (e: Exception) {
+                    currentCoroutineContext().ensureActive()
+                    android.util.Log.w("SyncRepository", "Bundled spam database failed to load", e)
+                    null
+                }
+            val message =
+                loaded?.let { (numberCount, prefixCount) ->
+                    context.getString(
+                        R.string.sync_strict_offline_bundled,
+                        context.resources.getQuantityString(R.plurals.sync_bundled_snapshot_numbers, numberCount, numberCount),
+                        context.resources.getQuantityString(R.plurals.sync_bundled_snapshot_prefixes, prefixCount, prefixCount),
+                    )
+                } ?: context.getString(R.string.sync_strict_offline)
+            SyncResult(success = true, message = message, warning = true, offline = true)
         }
 
     suspend fun replaceHotList(

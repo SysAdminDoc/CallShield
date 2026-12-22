@@ -2547,4 +2547,6 @@
     <string name="lookup_message_offline">Offline mode is on. Checked on this phone only, and nothing is sent.</string>
     <string name="dashboard_sync_offline">%1$s. Offline mode is on</string>
     <string name="settings_feed_mirror_offline">Offline mode is on, so the address could not be checked or saved.</string>
+    <!-- %1$s is sync_bundled_snapshot_numbers, %2$s is sync_bundled_snapshot_prefixes. -->
+    <string name="sync_strict_offline_bundled">Offline mode is on, so nothing was downloaded. Loaded the list that came with the app instead: %1$s and %2$s.</string>
 </resources>

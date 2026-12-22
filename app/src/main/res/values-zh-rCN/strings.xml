@@ -2305,4 +2305,5 @@
     <string name="lookup_message_offline">离线模式已开启。只在这部手机上检查，不会发送任何内容。</string>
     <string name="dashboard_sync_offline">%1$s。离线模式已开启</string>
     <string name="settings_feed_mirror_offline">离线模式已开启，所以无法检查或保存这个地址。</string>
+    <string name="sync_strict_offline_bundled">离线模式已开启，所以没有下载任何内容。已改为载入应用自带的名单：%1$s和%2$s。</string>
 </resources>
