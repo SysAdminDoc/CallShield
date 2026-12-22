@@ -530,6 +530,26 @@ FCC_API_URL = "https://opendata.fcc.gov/resource/vakf-fz8e.json"
 FCC_CURSOR_FIELD = ":created_at"
 
 
+def fcc_start_cursor(cursors: dict[str, dict[str, str]]) -> dict[str, str] | None:
+    """Where the FCC read starts: its own cursor, or the FTC's day when that is older.
+
+    A new number is added only when both agencies' complaints about it arrive in
+    the same run. With the FTC a month behind and the FCC read on from its own
+    cursor, the FCC half of that month was never in hand and its numbers were
+    dropped. Reading FCC rows a second time changes nothing: counts keep the
+    larger value.
+    """
+
+    fcc = _valid_cursor(cursors.get("fcc_complaints"))
+    ftc = _valid_cursor(cursors.get("ftc_complaints"))
+    if fcc is None or ftc is None or fcc.get("field") != FCC_CURSOR_FIELD:
+        return cursors.get("fcc_complaints")
+    ftc_day = ftc["timestamp"][:10]
+    if ftc_day >= fcc["timestamp"][:10]:
+        return fcc
+    return {"timestamp": f"{ftc_day}T00:00:00.000Z", "id": "0", "field": FCC_CURSOR_FIELD}
+
+
 def fetch_fcc(
     max_records: int = 50000,
     cursor: dict[str, str] | None = None,
@@ -1239,7 +1259,7 @@ def main():
         next_cursors["ftc_complaints"] = ftc.cursor
 
     # Source 2: FCC (biggest source — pull up to --max records)
-    fcc = fetch_fcc(max_records=args.max, cursor=cursors.get("fcc_complaints"))
+    fcc = fetch_fcc(max_records=args.max, cursor=fcc_start_cursor(cursors))
     attach_source_evidence(fcc, manifest, "fcc_complaints", retrieved_at=retrieved_at)
     all_numbers.extend(fcc)
     source_stats["fcc_complaints"] = _fetch_stats(fcc, retrieved_at)

@@ -806,6 +806,69 @@ def test_merge_summary_counts_only_numbers_that_stayed():
         assert "  Total:   1\n" in summary, summary
 
 
+def test_fcc_read_reaches_back_to_a_lagging_ftc_cursor():
+    # On 2026-12-22 the FTC cursor stood at 11-18 and the FCC's at 12-18. The
+    # import read a month of FTC complaints beside four days of FCC ones, so a
+    # number both agencies had reported in November counted as uncorroborated.
+    module = load_importer()
+    fcc_cursor = {"timestamp": "2026-12-18T06:36:43.628Z", "id": "9505875", "field": ":created_at"}
+    ftc_cursor = {"timestamp": "2026-11-18 11:34:46", "id": "9ca7"}
+    wheres = []
+
+    def fake_get(url, params=None, timeout=0, **_):
+        if "opendata.fcc.gov" not in url:
+            record = {
+                "id": "a1",
+                "attributes": {
+                    "company-phone-number": "2125561234",
+                    "created-date": "2026-11-20 10:00:00",
+                    "subject": "Other",
+                },
+            }
+            return FakeResponse({"data": [record, {**record, "id": "a2"}]})
+        wheres.append(params["$where"])
+        if "2026-12-18T06:36:43" in params["$where"]:
+            return FakeResponse([])
+        return FakeResponse(
+            [
+                {
+                    "id": "9400001",
+                    ":created_at": "2026-11-21T06:00:00.000Z",
+                    "issue_date": "2026-11-20T00:00:00.000",
+                    "caller_id_number": "212-556-1234",
+                    "type_of_call_or_messge": "Prerecorded Voice",
+                }
+            ]
+        )
+
+    with tempfile.TemporaryDirectory() as directory:
+        directory = Path(directory)
+        module.DB_FILE = directory / "spam_numbers.json"
+        module.DB_FILE.write_text(
+            json.dumps({"version": 1, "updated": "2026-12-18", "numbers": [], "prefixes": []}), encoding="utf-8"
+        )
+        saved = {}
+        module.load_source_cursors = lambda: {"fcc_complaints": fcc_cursor, "ftc_complaints": ftc_cursor}
+        module.save_source_cursors = saved.update
+        module.requests.get, real_get = fake_get, module.requests.get
+        module.time.sleep, real_sleep = lambda _: None, module.time.sleep
+        module.sys.argv, real_argv = ["import_all_sources.py"], module.sys.argv
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                module.main()
+        finally:
+            module.requests.get, module.time.sleep, module.sys.argv = real_get, real_sleep, real_argv
+        numbers = {row["number"] for row in json.loads(module.DB_FILE.read_text(encoding="utf-8"))["numbers"]}
+    assert "2026-11-18T00:00:00" in wheres[0], wheres
+    assert numbers == {"+12125561234"}, numbers
+
+    # With the FTC caught up, the FCC reads on from its own cursor as before.
+    caught_up = {"fcc_complaints": fcc_cursor, "ftc_complaints": {"timestamp": "2026-12-19 08:00:00", "id": "b"}}
+    assert module.fcc_start_cursor(caught_up) == fcc_cursor
+    assert module.fcc_start_cursor({"fcc_complaints": fcc_cursor}) == fcc_cursor
+    assert module.fcc_start_cursor({}) is None
+
+
 def main():
     test_fcc_retains_roles_and_spoof_signals()
     test_future_fcc_row_cannot_poison_the_cursor()
@@ -821,7 +884,9 @@ def main():
     test_ftc_demo_key_run_stays_inside_the_hourly_budget()
     test_keyed_ftc_run_reads_its_whole_backlog()
     test_keyed_ftc_run_keeps_what_it_read_before_a_429()
+    test_keyed_ftc_run_stays_under_the_per_minute_limit()
     test_merge_summary_counts_only_numbers_that_stayed()
+    test_fcc_read_reaches_back_to_a_lagging_ftc_cursor()
     print("incremental source tests: OK")
 
 

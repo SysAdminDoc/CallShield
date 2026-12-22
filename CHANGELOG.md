@@ -58,6 +58,7 @@ All notable changes to CallShield will be documented in this file.
 - Help sheets in Settings scroll, so large text can't push their buttons off the screen.
 - Voice Access and Switch Access can reach the Remove button on an outside blocklist by its name.
 - `MainViewModel` is split into one file per area, 897 lines down from about 2,300, with no change on screen.
+- The database import no longer drops numbers that both the FTC and the FCC reported when the FTC data is running behind. The FCC read now goes back as far as the FTC one
 
 ## v1.16.0 (2026-12-12)
 
