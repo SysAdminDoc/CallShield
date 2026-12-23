@@ -100,6 +100,42 @@ class MessengerCallsTest {
         assertNull(MessengerCalls.pickCallRow(listOf(shown), "+12125550123"))
     }
 
+    /** Work in New York and home in Los Angeles can share the last seven digits. */
+    @Test
+    fun `numbers that differ only in the area code aren't taken for each other`() {
+        val newYork = ContactDataRow(7, WHATSAPP_VOICE, data1 = "12125550123@s.whatsapp.net", summary = "Voice call +1 212-555-0123")
+        val losAngeles = ContactDataRow(8, WHATSAPP_VOICE, data1 = "13105550123@s.whatsapp.net", summary = "Voice call +1 310-555-0123")
+
+        assertEquals(losAngeles, MessengerCalls.pickCallRow(listOf(newYork, losAngeles), "+13105550123"))
+        assertNull(MessengerCalls.pickCallRow(listOf(newYork), "+13105550123"))
+        assertEquals("no country code", losAngeles, MessengerCalls.pickCallRow(listOf(newYork, losAngeles), "(310) 555-0123"))
+        val london = ContactDataRow(9, WHATSAPP_VOICE, data1 = "447700900123:4@s.whatsapp.net")
+        assertEquals("a leading 0 for the country code", london, MessengerCalls.pickCallRow(listOf(london), "07700 900123"))
+    }
+
+    /** A hidden Telegram number is the contact's only one or it could be any of them. */
+    @Test
+    fun `a call row that names no number isn't used for a contact with several numbers`() {
+        val hidden = ContactDataRow(4, TELEGRAM_CALL, data1 = "5551234567890", summary = "Voice call")
+
+        assertNull(MessengerCalls.pickCallRow(listOf(hidden), "+12125550123") { false })
+        assertEquals(hidden, MessengerCalls.pickCallRow(listOf(hidden), "+12125550123") { true })
+    }
+
+    @Test
+    fun `the contact's saved numbers decide whether a hidden one can be called`() {
+        val provider = contacts()
+        provider.hideTelegramNumber = true
+
+        fun telegram() = MessengerCalls.target(MessengerApp.TELEGRAM, NUMBER, true, context.contentResolver, context.packageManager)
+
+        provider.phones = listOf("(212) 555-0123", "+1 212-555-0123")
+        assertEquals("one number, spelled twice", Uri.parse("content://com.android.contacts/data/711"), telegram()!!.intent.data)
+
+        provider.phones = listOf("(212) 555-0123", "(310) 555-0199")
+        assertTrue("two numbers", telegram() is MessengerCallTarget.Fallback)
+    }
+
     @Test
     fun `a call row opens in its own app with the row's type`() {
         val intent = MessengerCalls.callRowIntent(MessengerApp.WHATSAPP, ContactDataRow(42, WHATSAPP_VOICE))
@@ -269,6 +305,8 @@ class MessengerCallsTest {
     class FakeContacts : ContentProvider() {
         var queries = 0
         var refuse = false
+        var hideTelegramNumber = false
+        var phones = listOf("+12125550123")
         val accountTypes = mutableListOf<String>()
 
         private val rawContacts = mapOf(70L to WHATSAPP, 71L to TELEGRAM)
@@ -294,6 +332,11 @@ class MessengerCallsTest {
             if (refuse) throw SecurityException("no contacts access")
             val cursor = MatrixCursor(arrayOf(*projection.orEmpty()))
             val segments = uri.pathSegments
+            if (uri.path == "/data/phones") {
+                require(selection.orEmpty().contains("IN (7)")) { selection.orEmpty() }
+                phones.forEach { cursor.addRow(arrayOf<Any?>(it)) }
+                return cursor
+            }
             when (segments.firstOrNull()) {
                 "phone_lookup" -> {
                     val digits = segments.last().filter { it.isDigit() }
@@ -316,7 +359,8 @@ class MessengerCallsTest {
                             .split(",")
                             .map { it.trim().toLong() }
                     dataRows.filter { (it[1] as Long) in ids }.forEach { row ->
-                        cursor.addRow(arrayOf(row[0], row[2], row[3], row[4]))
+                        val summary = if (hideTelegramNumber && row[1] == 71L) "Voice call" else row[4]
+                        cursor.addRow(arrayOf(row[0], row[2], row[3], summary))
                     }
                 }
             }

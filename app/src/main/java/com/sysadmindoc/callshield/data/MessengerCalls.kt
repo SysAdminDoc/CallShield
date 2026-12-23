@@ -82,23 +82,41 @@ internal object MessengerCalls {
 
     /**
      * The voice call row among [rows] for [number]. A row that names another of
-     * the contact's numbers is never used, and neither is a guess between
-     * several that name none (Telegram hides some numbers): null opens a chat
-     * with [number] instead.
+     * the contact's numbers is never used, and neither is a guess: between
+     * several rows that name none (Telegram hides some numbers), or for the only
+     * one when the contact has other numbers it could belong to
+     * ([hasOneNumber]). Null opens a chat with [number] instead.
      */
     fun pickCallRow(
         rows: List<ContactDataRow>,
         number: String,
+        hasOneNumber: () -> Boolean = { true },
     ): ContactDataRow? {
         val calls = rows.filter { isVoiceCallMime(it.mimeType) }
-        val tail = digits(number).takeLast(MATCH_DIGITS)
-        return calls.firstOrNull { row ->
-            tail.length == MATCH_DIGITS && listOfNotNull(row.data1, row.summary).any { digits(it).endsWith(tail) }
-        } ?: calls.singleOrNull()?.takeUnless(::namesANumber)
+        return calls.firstOrNull { row -> namedNumbers(row).any { sameLine(it, number) } }
+            ?: calls.singleOrNull()?.takeIf { namedNumbers(it).isEmpty() && hasOneNumber() }
     }
 
-    /** Whether [row] says which number it calls. DATA1 is only a number in WhatsApp's "number@server"; in Telegram it's a user ID. */
-    private fun namesANumber(row: ContactDataRow): Boolean = listOfNotNull(row.summary, row.data1?.takeIf { "@" in it }).any { digits(it).length >= MATCH_DIGITS }
+    /** The numbers [row] says it calls. DATA1 is only a number in WhatsApp's "number@server"; in Telegram it's a user ID. */
+    private fun namedNumbers(row: ContactDataRow): List<String> =
+        listOfNotNull(
+            row.summary,
+            row.data1
+                ?.takeIf { "@" in it }
+                ?.substringBefore('@')
+                ?.substringBefore(':'),
+        ).map(::digits)
+            .filter { it.length >= MATCH_DIGITS }
+
+    /**
+     * The same number, with or without a country code or a leading 0. Matching
+     * only the last seven digits took a contact's work and home numbers for one
+     * when just the area code differs.
+     */
+    private fun sameLine(
+        first: String,
+        second: String,
+    ): Boolean = CallTimeLimitPolicy.sameNumber(digits(first).trimStart('0'), digits(second).trimStart('0'))
 
     /** Opens a contact's call row in [app], which starts the call there. */
     fun callRowIntent(
@@ -152,7 +170,8 @@ internal object MessengerCalls {
         if (canReadContacts) {
             val row =
                 try {
-                    pickCallRow(contactRows(resolver, app, number), number)
+                    val contacts = contactIds(resolver, number)
+                    pickCallRow(contactRows(resolver, app, contacts), number) { hasOneNumber(resolver, contacts) }
                 } catch (e: Exception) {
                     // A contacts provider that refuses or fails leaves the fallback.
                     android.util.Log.w("MessengerCalls", "Contact call rows unreadable", e)
@@ -163,21 +182,49 @@ internal object MessengerCalls {
         return fallbackIntent(app, number, packageManager)?.let { MessengerCallTarget.Fallback(it) }
     }
 
-    /** [app]'s Data rows on the contacts [number] belongs to, found by the app's account type. */
-    internal fun contactRows(
+    /** The contacts [number] belongs to. */
+    private fun contactIds(
+        resolver: ContentResolver,
+        number: String,
+    ): List<Long> {
+        if (number.isBlank()) return emptyList()
+        return longColumn(
+            resolver,
+            Uri.withAppendedPath(ContactsContract.PhoneLookup.CONTENT_FILTER_URI, Uri.encode(number)),
+            ContactsContract.PhoneLookup._ID,
+            null,
+            null,
+        )
+    }
+
+    /** Whether every phone number saved on [contactIds] is the same one, however it's spelled. */
+    private fun hasOneNumber(
+        resolver: ContentResolver,
+        contactIds: List<Long>,
+    ): Boolean {
+        val numbers = mutableListOf<String>()
+        resolver
+            .query(
+                ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                arrayOf(ContactsContract.CommonDataKinds.Phone.NUMBER),
+                "${ContactsContract.CommonDataKinds.Phone.CONTACT_ID} IN (${contactIds.joinToString(",")})",
+                null,
+                null,
+            )?.use { cursor ->
+                while (cursor.moveToNext()) {
+                    val saved = cursor.getString(0) ?: continue
+                    if (numbers.none { sameLine(it, saved) }) numbers += saved
+                }
+            }
+        return numbers.size <= 1
+    }
+
+    /** [app]'s Data rows on [contactIds], found by the app's account type. */
+    private fun contactRows(
         resolver: ContentResolver,
         app: MessengerApp,
-        number: String,
+        contactIds: List<Long>,
     ): List<ContactDataRow> {
-        if (number.isBlank()) return emptyList()
-        val contactIds =
-            longColumn(
-                resolver,
-                Uri.withAppendedPath(ContactsContract.PhoneLookup.CONTENT_FILTER_URI, Uri.encode(number)),
-                ContactsContract.PhoneLookup._ID,
-                null,
-                null,
-            )
         if (contactIds.isEmpty()) return emptyList()
         val rawIds =
             longColumn(
