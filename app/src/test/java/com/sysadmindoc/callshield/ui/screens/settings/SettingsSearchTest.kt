@@ -24,7 +24,9 @@ import com.sysadmindoc.callshield.domain.usecase.ManageBlocklistUseCase
 import com.sysadmindoc.callshield.domain.usecase.SyncDatabaseUseCase
 import com.sysadmindoc.callshield.ui.MainViewModel
 import com.sysadmindoc.callshield.ui.theme.CallShieldTheme
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -246,6 +248,58 @@ class SettingsSearchTest {
     @Test
     fun `varied reminders light the Senior care switch while that's off`() {
         assertLightsUp(text(R.string.settings_senior_vary_reminders), "KEY_SENIOR_VARY_REMINDERS", text(R.string.settings_senior_care_toggle))
+    }
+
+    /** Senior care can go off, or its missed call switch with it, while the pick is still live. */
+    @Test
+    fun `the light moves out when the nearer switch goes`() {
+        assertLightMoves(from = R.string.settings_senior_missed_call_reminders, to = R.string.settings_senior_care_toggle, seniorCare = true)
+    }
+
+    @Test
+    fun `the light moves in when a nearer switch comes`() {
+        assertLightMoves(from = R.string.settings_senior_care_toggle, to = R.string.settings_senior_missed_call_reminders, seniorCare = false)
+    }
+
+    /** Picks "varied reminders" with Senior care on or off, then turns it the other way once the first switch is lit. */
+    private fun assertLightMoves(
+        from: Int,
+        to: Int,
+        seniorCare: Boolean,
+    ) {
+        show { updateSeniorCare { it.copy(enabled = seniorCare, missedCallReminders = false) } }
+        composeRule.onNodeWithTag(SETTINGS_SEARCH_FIELD_TAG).performTextInput(text(R.string.settings_senior_vary_reminders))
+        composeRule.waitForIdle()
+        composeRule.mainClock.autoAdvance = false
+        composeRule.onNodeWithTag(SETTINGS_SEARCH_RESULT_TAG_PREFIX + "KEY_SENIOR_VARY_REMINDERS").performClick()
+        // The saved settings land after the screen, so the first light has to hold for a moment.
+        assertTrue("\"${text(from)}\" never lit up", advanceUntil { rowLit(from) && !rowLit(to) })
+        repeat(3) { composeRule.mainClock.advanceTimeBy(STEP_MS) }
+
+        val saved = CoroutineScope(Dispatchers.IO).async { requireNotNull(fixture).repository.updateSeniorCare { it.copy(enabled = !seniorCare) } }
+        while (!saved.isCompleted) {
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(5)
+        }
+
+        assertTrue("the light never moved to \"${text(to)}\"", advanceUntil { rowLit(to) && !rowLit(from) })
+        composeRule.mainClock.autoAdvance = true
+    }
+
+    /** Steps the clock by less than a pick stays live. The settings flow answers in real time, so each step gives it some. */
+    private fun advanceUntil(condition: () -> Boolean): Boolean {
+        repeat(STEPS / 3) {
+            composeRule.mainClock.advanceTimeBy(STEP_MS)
+            Thread.sleep(20)
+            shadowOf(Looper.getMainLooper()).idle()
+            if (condition()) return true
+        }
+        return false
+    }
+
+    private fun rowLit(title: Int): Boolean {
+        val row = SemanticsMatcher.expectValue(SettingsSearchHighlighted, true) and hasText(text(title))
+        return composeRule.onAllNodes(row).fetchSemanticsNodes().isNotEmpty()
     }
 
     private fun text(id: Int) = context.getString(id)
