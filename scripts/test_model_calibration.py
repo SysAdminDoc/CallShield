@@ -196,7 +196,8 @@ class BudgetTest(unittest.TestCase):
         self.assertFalse(check_budget(stump("nxx_555", 6.0), 0.7, set(), count=2000))
 
     def test_candidates_are_never_written_into_data(self):
-        for folder in (DB_FILE.parent, DB_FILE.parent / "candidates", DB_FILE.parent / "candidates" / ".."):
+        data = DB_FILE.parent
+        for folder in (data, data / "candidates", data.parent / "scripts" / ".." / data.name):
             with (
                 self.subTest(folder=str(folder)),
                 mock.patch("sys.argv", ["train_budgeted_model.py", "--output-dir", str(folder)]),
