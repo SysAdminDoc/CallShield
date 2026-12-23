@@ -450,7 +450,7 @@ class CallerIdOverlayService : Service() {
          */
         internal const val QUESTION_LINGER_MS = 60_000L
 
-        /** How long the phone gets to drop a declined call before the popup asks whether it's still up. */
+        /** How often a popup with a question asks whether its call is still up, once it's answered or turned down. */
         private const val CALL_GONE_CHECK_MS = 1_000L
 
         /** How long the Blocked strip offers Undo before the overlay closes. */
@@ -1210,9 +1210,9 @@ class CallerIdOverlayService : Service() {
 
     /**
      * No timer while it rings, since the ring can outlast one; the usual one
-     * starts over when the call is answered. A call turned down while another is
-     * up on the same line reads off hook too, so once it [rang] the in-call
-     * service is asked whether this one is still there.
+     * starts over when the call is answered. With another call up on the same
+     * line it reads off hook even after this one is turned down or ends, so once
+     * it [rang] the in-call service is asked whether this one is still there.
      */
     private fun keepQuestionUp(
         sessionId: Long,
@@ -1229,14 +1229,26 @@ class CallerIdOverlayService : Service() {
 
             android.telephony.TelephonyManager.CALL_STATE_OFFHOOK -> {
                 scheduleDismiss(sessionId, QUESTION_LINGER_MS)
-                if (rang) {
-                    handler.postDelayed(
-                        { if (isCurrentSession(sessionId) && !blockedStripShows() && LiveCalls.incomingUp(number) == false) dismiss(sessionId) },
-                        CALL_GONE_CHECK_MS,
-                    )
-                }
+                if (rang) closeOnceCallIsGone(sessionId, number)
             }
         }
+    }
+
+    /** Asks every [CALL_GONE_CHECK_MS] until the popup goes, which the timer sees to within a minute. */
+    private fun closeOnceCallIsGone(
+        sessionId: Long,
+        number: String,
+    ) {
+        handler.postDelayed(
+            {
+                when {
+                    !isCurrentSession(sessionId) || blockedStripShows() -> Unit
+                    LiveCalls.incomingUp(number) == false -> dismiss(sessionId)
+                    else -> closeOnceCallIsGone(sessionId, number)
+                }
+            },
+            CALL_GONE_CHECK_MS,
+        )
     }
 
     private fun blockedStripShows(): Boolean = blockedStrip?.visibility == android.view.View.VISIBLE

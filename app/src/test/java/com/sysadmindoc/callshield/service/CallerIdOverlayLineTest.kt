@@ -235,6 +235,29 @@ class CallerIdOverlayLineTest {
         assertTrue("turned down", overlayViews().isEmpty())
     }
 
+    /** The other call keeps the line off hook, so nothing but the call list says this one is over. */
+    @Test
+    fun `a question goes when an answered waiting call ends while the first call goes on`() {
+        LiveCalls.connected(true)
+        activeSims(1)
+        LiveCalls.added(application, line("2025550199", Call.STATE_ACTIVE))
+        val waiting = line("(202) 555-0142", Call.STATE_RINGING)
+        LiveCalls.added(application, waiting)
+        shadowOf(phone).setCallState(TelephonyManager.CALL_STATE_RINGING)
+        openQuestion()
+        waiting.state = Call.STATE_ACTIVE
+        LiveCalls.stateChanged(application, waiting)
+        shadowOf(phone).setCallState(TelephonyManager.CALL_STATE_OFFHOOK)
+        idleFor(10_000L)
+        assertEquals("answered", 1, overlayViews().size)
+
+        waiting.state = Call.STATE_DISCONNECTED
+        LiveCalls.stateChanged(application, waiting)
+        idleFor(2_000L)
+
+        assertTrue("ended", overlayViews().isEmpty())
+    }
+
     /** Nothing says when the call ends without it, so a minute could outlast the caller by a minute. */
     @Test
     fun `without the phone permission a question goes after 20 seconds like any popup`() {
