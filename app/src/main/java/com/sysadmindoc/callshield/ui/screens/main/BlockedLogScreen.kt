@@ -52,6 +52,7 @@ import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.CallerCountry
 import com.sysadmindoc.callshield.data.PhoneFormatter
 import com.sysadmindoc.callshield.data.SmsBodyRedactor
+import com.sysadmindoc.callshield.data.abroadFromEvery
 import com.sysadmindoc.callshield.data.model.BlockedCall
 import com.sysadmindoc.callshield.domain.model.BlockReasonCode
 import com.sysadmindoc.callshield.domain.model.BlockReasonGroup
@@ -77,6 +78,7 @@ import com.sysadmindoc.callshield.ui.isStaleFor
 import com.sysadmindoc.callshield.ui.rememberBlockButtons
 import com.sysadmindoc.callshield.ui.rememberBlockGuard
 import com.sysadmindoc.callshield.ui.rememberHomeRegion
+import com.sysadmindoc.callshield.ui.rememberHomeRegions
 import com.sysadmindoc.callshield.ui.rememberNumberPlaceLine
 import com.sysadmindoc.callshield.ui.rememberReportsToOperator
 import com.sysadmindoc.callshield.ui.rememberTemporaryDecisionDurations
@@ -976,7 +978,8 @@ private fun rememberCallerPlace(
     homeRegion: String?,
     isCall: Boolean,
 ): String? {
-    val abroad = remember(number, homeRegion) { CallerCountry.abroad(number, homeRegion) }
+    val homes = rememberHomeRegions()
+    val abroad = remember(number, homes) { abroadFromEvery(homes) { CallerCountry.abroad(number, it) } }
     val location = rememberNumberPlaceLine(number, homeRegion)
     val label = if (isCall) R.string.caller_abroad else R.string.caller_abroad_text
     return abroad?.let { stringResource(label, CallerCountry.displayName(it)) } ?: location

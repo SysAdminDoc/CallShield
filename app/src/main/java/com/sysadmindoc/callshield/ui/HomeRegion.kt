@@ -16,6 +16,13 @@ fun rememberHomeRegion(): String? {
     return remember(context) { PhoneIdentityCanonicalizer.cachedFromContext(context).homeRegionIso }
 }
 
+/** Every country the phone is at home in, one for each SIM, for telling a call from abroad. */
+@Composable
+fun rememberHomeRegions(): List<String> {
+    val context = LocalContext.current
+    return remember(context) { PhoneIdentityCanonicalizer.cachedHomeRegions(context) }
+}
+
 /**
  * [input] as the key the app matches and stores it under, the same one a
  * call from that number gets: on a Russian phone "8 (861) 991-33-78" and

@@ -26,6 +26,7 @@ import com.sysadmindoc.callshield.data.SpamHeuristics
 import com.sysadmindoc.callshield.data.SpamMLScorer
 import com.sysadmindoc.callshield.data.SpamRepository
 import com.sysadmindoc.callshield.data.SystemBlockList
+import com.sysadmindoc.callshield.data.abroadFromEvery
 import com.sysadmindoc.callshield.data.model.SpamNumber
 import com.sysadmindoc.callshield.data.repository.DB_PREFIX_MIN_MATCHES_DEFAULT
 import com.sysadmindoc.callshield.data.repository.SpamRepositoryImpl
@@ -548,6 +549,12 @@ internal class PrefixChecker(
 /** The phone's home region, which decides what a number in national form means. */
 private val phoneHomeRegion: (Context) -> String? = { PhoneIdentityCanonicalizer.cachedFromContext(it).homeRegionIso }
 
+/** The phone's home region and the countries of its other SIMs, for rules a regulator set for calls in its country. */
+private fun homes(
+    ctx: CheckContext,
+    homeRegion: (Context) -> String?,
+): List<String?> = listOf(homeRegion(ctx.appContext)) + ctx.otherSimRegions
+
 /** Opt-in blocks for sales-call ranges a regulator set aside ([RegulatoryPrefix]). */
 internal class RegulatoryPrefixChecker(
     private val homeRegion: (Context) -> String? = phoneHomeRegion,
@@ -555,10 +562,10 @@ internal class RegulatoryPrefixChecker(
     override val priority = CheckerPriority.REGULATORY_PREFIX
     override val name = "regulatory_prefix"
 
-    override suspend fun isEnabled(ctx: CheckContext): Boolean = RegulatoryPrefix.entries.any { !it.allows && it.isOn(ctx.prefs) { homeRegion(ctx.appContext) } }
+    override suspend fun isEnabled(ctx: CheckContext): Boolean = RegulatoryPrefix.entries.any { !it.allows && it.isOn(ctx.prefs) { homes(ctx, homeRegion) } }
 
     override suspend fun check(ctx: CheckContext): BlockResult? =
-        RegulatoryPrefix.enabledMatch(ctx.prefs, ctx.number, allows = false) { homeRegion(ctx.appContext) }?.let { range ->
+        RegulatoryPrefix.enabledMatch(ctx.prefs, ctx.number, allows = false) { homes(ctx, homeRegion) }?.let { range ->
             BlockResult.block(name, "telemarketer", ctx.appContext.getString(range.descriptionRes))
         }
 }
@@ -571,13 +578,13 @@ internal class RegulatoryAllowChecker(
     override val name = "regulatory_allow"
 
     override suspend fun isEnabled(ctx: CheckContext): Boolean {
-        val home = homeRegion(ctx.appContext)
-        return home == RegulatoryPrefix.INDIA_140.regionIso || RegulatoryPrefix.entries.any { it.allows && it.isOn(ctx.prefs) { home } }
+        val homes = homes(ctx, homeRegion)
+        return RegulatoryPrefix.INDIA_140.regionIso in homes || RegulatoryPrefix.entries.any { it.allows && it.isOn(ctx.prefs) { homes } }
     }
 
     override suspend fun check(ctx: CheckContext): BlockResult? =
         RegulatoryPrefix
-            .ringsPastAutomatic(ctx.prefs, ctx.number, isCall = ctx.smsBody == null) { homeRegion(ctx.appContext) }
+            .ringsPastAutomatic(ctx.prefs, ctx.number, isCall = ctx.smsBody == null) { homes(ctx, homeRegion) }
             ?.let { series -> BlockResult.allow(name, description = ctx.appContext.getString(series.descriptionRes)) }
 }
 
@@ -828,7 +835,7 @@ internal class CallerNameBlockChecker : IChecker {
 
 /**
  * Opt-in: blocks calls from other countries, except the ones the user allows
- * ([InternationalCalls]). It needs the country the SIM or the network reports,
+ * ([InternationalCalls]). It needs the country a SIM or the network reports,
  * and blocks nothing without one. The user's contacts always ring, also when
  * contacts aren't trusted for everything else, so without access to them it
  * can't tell who to let through and blocks nothing either.
@@ -846,7 +853,8 @@ internal class InternationalCallChecker(
     override suspend fun isEnabled(ctx: CheckContext): Boolean = ctx.smsBody == null && ctx.prefs[SpamRepository.KEY_BLOCK_INTERNATIONAL] == true
 
     override suspend fun check(ctx: CheckContext): BlockResult? {
-        val call = InternationalCalls.abroad(ctx.number, homeCountry(ctx.appContext)) ?: return null
+        val homes = listOfNotNull(homeCountry(ctx.appContext)) + ctx.otherSimRegions
+        val call = abroadFromEvery(homes) { InternationalCalls.abroad(ctx.number, it) } ?: return null
         if (InternationalCalls.isAllowed(call, ctx.prefs[SpamRepository.KEY_INTERNATIONAL_ALLOWED].orEmpty())) return null
         if (!contactsReadable(ctx.appContext) || isContact(ctx.appContext, ctx.number)) return null
         return BlockResult.block(matchSource = MATCH_SOURCE, type = MATCH_SOURCE, description = description(ctx.appContext, call))

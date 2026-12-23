@@ -33,6 +33,7 @@ import com.sysadmindoc.callshield.data.PrivateText
 import com.sysadmindoc.callshield.data.SpamHeuristics
 import com.sysadmindoc.callshield.data.SpamRepository
 import com.sysadmindoc.callshield.data.TrustedMedia
+import com.sysadmindoc.callshield.data.abroadFromEvery
 import com.sysadmindoc.callshield.data.areacodes.CallerPlaceLookup
 import com.sysadmindoc.callshield.data.remote.ExternalLookup
 import com.sysadmindoc.callshield.data.remote.RemoteLookupStatus
@@ -658,8 +659,7 @@ class CallerIdOverlayService : Service() {
     ) {
         // Where the caller dialed from, when that's another country.
         // A label only, like the carrier's "Overseas call".
-        CallerCountry
-            .abroad(number, PhoneIdentityCanonicalizer.cachedFromContext(context).homeRegionIso)
+        abroadFromEvery(PhoneIdentityCanonicalizer.cachedHomeRegions(context)) { CallerCountry.abroad(number, it) }
             ?.takeUnless { outgoingRiskWarning }
             ?.let { country ->
                 addView(

@@ -114,7 +114,7 @@ class SpamRepository(
             dataStore = settingsDataStore ?: appContext.dataStore,
             privateDataStore =
                 privateSettingsDataStore ?: appContext.noBackupDataStore("callshield_private_prefs"),
-            homeRegionIso = { canonicalizer().homeRegionIso },
+            homeRegions = { listOfNotNull(canonicalizer().homeRegionIso) + PhoneIdentityCanonicalizer.cachedOtherSimRegions(appContext) },
             defaultSmsPackage = {
                 // Some OEM builds throw from the default-app lookup; no answer
                 // just means only the fixed defaults apply.
@@ -134,6 +134,7 @@ class SpamRepository(
             normalizePhone = { canonicalizer().canonicalizePhone(it) },
             normalizeSenderIdentity = { canonicalizer().canonicalizeIdentity(it) },
             senderRegionIso = { canonicalizer().homeRegionIso },
+            otherSimRegions = { PhoneIdentityCanonicalizer.cachedOtherSimRegions(appContext) },
             equivalentForms = { canonicalizer().equivalentForms(it) },
             wallClock = wallClock,
         )

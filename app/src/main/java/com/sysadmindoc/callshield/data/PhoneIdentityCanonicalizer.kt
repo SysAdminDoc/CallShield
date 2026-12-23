@@ -1,7 +1,9 @@
 package com.sysadmindoc.callshield.data
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.telephony.PhoneNumberUtils
+import android.telephony.SubscriptionManager
 import android.telephony.TelephonyManager
 import com.sysadmindoc.callshield.util.cleanPhoneText
 import java.util.Locale
@@ -166,9 +168,31 @@ class PhoneIdentityCanonicalizer internal constructor(
             return carrierRegion(context.applicationContext).also { cachedCarrier = now to it }
         }
 
+        /** When the other SIMs were read and their countries, for [cachedOtherSimRegions]. */
+        @Volatile
+        private var cachedOtherSims: Pair<Long, List<String>>? = null
+
+        /**
+         * The countries of the phone's other SIMs: with two SIMs a call can come
+         * in on either, so a rule about calls from home counts both. Empty without
+         * the phone permission, which Android wants for the list. Numbers are still
+         * read by the default SIM alone.
+         */
+        internal fun cachedOtherSimRegions(context: Context): List<String> {
+            val now = System.currentTimeMillis()
+            cachedOtherSims?.let { (readAt, regions) ->
+                if (now - readAt < REGION_CACHE_TTL_MS) return regions
+            }
+            return otherSimRegions(context.applicationContext).also { cachedOtherSims = now to it }
+        }
+
+        /** Every country this phone is at home in, the one its numbers are read by first. */
+        internal fun cachedHomeRegions(context: Context): List<String> = (listOfNotNull(cachedFromContext(context).homeRegionIso) + cachedOtherSimRegions(context)).distinct()
+
         internal fun resetCacheForTests() {
             cachedInstance = null
             cachedCarrier = null
+            cachedOtherSims = null
         }
 
         internal fun resolveRegion(context: Context): String? = carrierRegion(context) ?: normalizeRegion(Locale.getDefault().country)
@@ -188,6 +212,16 @@ class PhoneIdentityCanonicalizer internal constructor(
                     runCatching { telephony?.networkCountryIso }.getOrNull(),
                 )
             return candidates.firstNotNullOfOrNull(::normalizeRegion)
+        }
+
+        @SuppressLint("MissingPermission") // Without the permission Android throws, and that reads as no other SIM.
+        internal fun otherSimRegions(context: Context): List<String> {
+            val sims =
+                runCatching { context.getSystemService(SubscriptionManager::class.java)?.activeSubscriptionInfoList }
+                    .getOrNull()
+                    .orEmpty()
+            val default = carrierRegion(context)
+            return sims.mapNotNull { normalizeRegion(it.countryIso) }.distinct().filter { it != default }
         }
 
         private fun normalizeRegion(value: String?): String? =

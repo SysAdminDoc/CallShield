@@ -5,6 +5,22 @@ import com.sysadmindoc.callshield.util.filterAsciiDigits
 import java.util.Locale
 
 /**
+ * What [abroad] says of a call on a phone at home in every one of [homes], as
+ * one with two SIMs is: the first answer, or null when any of them calls it home.
+ */
+internal inline fun <T : Any> abroadFromEvery(
+    homes: Collection<String>,
+    abroad: (String) -> T?,
+): T? {
+    var first: T? = null
+    for (home in homes) {
+        val call = abroad(home) ?: return null
+        first = first ?: call
+    }
+    return first
+}
+
+/**
  * Which country a caller dialed from, when it isn't the phone's own. Carriers
  * label these ("Unverified: Overseas Call"), and a one-ring scam from the
  * Caribbean looks like any other +1 number until someone says where it is.

@@ -2,6 +2,7 @@
 
 package com.sysadmindoc.callshield.ui.screens.settings
 
+import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -71,11 +72,11 @@ internal fun InternationalCallsSettings(
     val context = LocalContext.current
     val enabled by viewModel.blockInternationalEnabled.collectAsStateWithLifecycle()
     val allowed by viewModel.internationalAllowed.collectAsStateWithLifecycle()
-    var homeCountry by remember { mutableStateOf(PhoneIdentityCanonicalizer.carrierRegion(context)) }
+    var homeCountry by remember { mutableStateOf(phoneCountry(context)) }
     var refused by rememberSaveable { mutableStateOf(false) }
     var showCountries by rememberSaveable { mutableStateOf(false) }
     LifecycleResumeEffect(context) {
-        homeCountry = PhoneIdentityCanonicalizer.carrierRegion(context)
+        homeCountry = phoneCountry(context)
         onPauseOrDispose { }
     }
 
@@ -86,7 +87,7 @@ internal fun InternationalCallsSettings(
         enabled,
         toggleTag = BLOCK_INTERNATIONAL_TAG,
         onCheckedChange = { enable ->
-            homeCountry = PhoneIdentityCanonicalizer.carrierRegion(context)
+            homeCountry = phoneCountry(context)
             refused = enable && homeCountry == null
             if (!refused) viewModel.setBlockInternational(enable)
         },
@@ -132,6 +133,9 @@ internal fun InternationalCallsSettings(
         )
     }
 }
+
+/** A country to go by, from any SIM or the network. */
+private fun phoneCountry(context: Context): String? = PhoneIdentityCanonicalizer.carrierRegion(context) ?: PhoneIdentityCanonicalizer.otherSimRegions(context).firstOrNull()
 
 /** Typed the way the region rules take a country: its calling code, or +1 and an area code. */
 @OptIn(ExperimentalMaterial3Api::class)

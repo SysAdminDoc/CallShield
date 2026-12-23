@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Application
 import android.content.Context
 import android.telecom.Connection
+import android.telephony.SubscriptionManager
 import android.telephony.TelephonyManager
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
@@ -19,6 +20,7 @@ import com.sysadmindoc.callshield.data.checker.RegulatoryAllowChecker
 import com.sysadmindoc.callshield.data.model.SpamNumber
 import com.sysadmindoc.callshield.domain.model.CallerIdentity
 import com.sysadmindoc.callshield.domain.model.SpamCheckResult
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -30,6 +32,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowSubscriptionManager.SubscriptionInfoBuilder
 
 /**
  * TRAI doesn't let a call app block or flag India's 140, 1600 and 1601 calls
@@ -54,6 +57,20 @@ class IndiaTraiSeriesTest {
 
     private fun setSim(country: String) {
         shadowOf(context.getSystemService(TelephonyManager::class.java)).setSimCountryIso(country)
+        PhoneIdentityCanonicalizer.resetCacheForTests()
+    }
+
+    private fun setSims(vararg countries: String) {
+        val sims =
+            countries.mapIndexed { slot, country ->
+                SubscriptionInfoBuilder
+                    .newBuilder()
+                    .setId(slot + 1)
+                    .setSimSlotIndex(slot)
+                    .setCountryIso(country)
+                    .buildSubscriptionInfo()
+            }
+        shadowOf(context.getSystemService(SubscriptionManager::class.java)).setActiveSubscriptionInfos(*sims.toTypedArray())
         PhoneIdentityCanonicalizer.resetCacheForTests()
     }
 
@@ -127,6 +144,25 @@ class IndiaTraiSeriesTest {
     fun `a failed caller ID check doesn't stop the series either`() {
         for (number in series) assertEquals(number, "regulatory_allow", screenUnverified(number).matchSource)
         assertEquals("stir_shaken_failed", screenUnverified("+919812345678").matchSource)
+    }
+
+    @Test
+    fun `an Indian SIM in the second slot counts as well`() {
+        fixture.close()
+        setSim("us")
+        setSims("us", "in")
+        fixture = IsolatedRepositoryFixture(context)
+
+        assertTrue(OperatorReporting.appliesTo(context))
+        for (number in series) {
+            listAsSpam(number)
+            assertFalse(number, screen(number).isSpam)
+        }
+        val on = runBlocking { fixture.repository.enabledRegulatoryPrefixes.first() }
+        assertTrue(on.toString(), RegulatoryPrefix.INDIA_1601 in on)
+        // The other SIM's numbers are screened as before.
+        listAsSpam("+12125550123")
+        assertEquals("database", screen("+12125550123").matchSource)
     }
 
     @Test

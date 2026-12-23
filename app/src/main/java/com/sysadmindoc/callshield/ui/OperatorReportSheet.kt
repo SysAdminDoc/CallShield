@@ -47,7 +47,10 @@ internal const val OPERATOR_REPORT_SHEET_TAG = "operator_report_sheet"
 
 /** Whether Report spam on this phone points at the operator instead of sending anything ([OperatorReporting]). */
 @Composable
-fun rememberReportsToOperator(): Boolean = OperatorReporting.appliesTo(rememberHomeRegion())
+fun rememberReportsToOperator(): Boolean {
+    val context = LocalContext.current
+    return remember(context) { OperatorReporting.appliesTo(context) }
+}
 
 /**
  * How to report a number in India, shown wherever Report spam would have sent

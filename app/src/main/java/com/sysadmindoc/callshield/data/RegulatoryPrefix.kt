@@ -23,7 +23,7 @@ import com.sysadmindoc.callshield.R
  * and stays: +39 0844. The national
  * form only means that country when the phone's home region is that
  * country: on a US phone a malformed caller ID shaped like 1600xxxxxx is
- * not an Indian bank.
+ * not an Indian bank. A phone with two SIMs is at home in both countries.
  */
 enum class RegulatoryPrefix(
     val key: Preferences.Key<Boolean>,
@@ -136,13 +136,13 @@ enum class RegulatoryPrefix(
     /** The person's own setting, or else the range's default for this phone. */
     fun isOn(
         prefs: Preferences,
-        homeRegionIso: () -> String?,
-    ): Boolean = prefs[key] ?: (onByDefaultAtHome && homeRegionIso() == regionIso)
+        homeRegions: () -> Collection<String?>,
+    ): Boolean = prefs[key] ?: (onByDefaultAtHome && regionIso in homeRegions())
 
-    /** [homeRegionIso] is read only for a number in national form. */
+    /** [homeRegions] is read only for a number in national form. */
     fun matches(
         number: String,
-        homeRegionIso: () -> String?,
+        homeRegions: () -> Collection<String?>,
     ): Boolean {
         // Indian networks also deliver the national form with the trunk 0 in front.
         val national = if (regionIso == INDIA) number.removePrefix("0") else number
@@ -151,7 +151,7 @@ enum class RegulatoryPrefix(
                 !number.startsWith("+") &&
                     national.length == nationalLength &&
                     national.startsWith(nationalPrefix) &&
-                    homeRegionIso() == regionIso
+                    regionIso in homeRegions()
             )
     }
 
@@ -163,10 +163,10 @@ enum class RegulatoryPrefix(
             prefs: Preferences,
             number: String,
             allows: Boolean,
-            homeRegionIso: () -> String?,
+            homeRegions: () -> Collection<String?>,
         ): RegulatoryPrefix? =
             entries.firstOrNull {
-                it.allows == allows && it.isOn(prefs, homeRegionIso) && it.matches(number, homeRegionIso)
+                it.allows == allows && it.isOn(prefs, homeRegions) && it.matches(number, homeRegions)
             }
 
         /**
@@ -179,9 +179,9 @@ enum class RegulatoryPrefix(
             prefs: Preferences,
             number: String,
             isCall: Boolean,
-            homeRegionIso: () -> String?,
+            homeRegions: () -> Collection<String?>,
         ): RegulatoryPrefix? =
-            enabledMatch(prefs, number, allows = true, homeRegionIso)
-                ?: INDIA_140.takeIf { isCall && homeRegionIso() == it.regionIso && it.matches(number, homeRegionIso) }
+            enabledMatch(prefs, number, allows = true, homeRegions)
+                ?: INDIA_140.takeIf { isCall && it.regionIso in homeRegions() && it.matches(number, homeRegions) }
     }
 }

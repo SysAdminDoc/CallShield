@@ -16,9 +16,8 @@ object OperatorReporting {
 
     private const val INDIA = "IN"
 
-    fun appliesTo(homeRegionIso: String?): Boolean = homeRegionIso == INDIA
-
-    fun appliesTo(context: Context): Boolean = appliesTo(PhoneIdentityCanonicalizer.cachedFromContext(context).homeRegionIso)
+    /** With two SIMs, an Indian one in either slot is enough. */
+    fun appliesTo(context: Context): Boolean = INDIA in PhoneIdentityCanonicalizer.cachedHomeRegions(context)
 
     /** Opens TRAI's DND app, or null when it isn't on this phone. */
     fun openAppIntent(context: Context): Intent? = context.packageManager.getLaunchIntentForPackage(TRAI_DND_PACKAGE)

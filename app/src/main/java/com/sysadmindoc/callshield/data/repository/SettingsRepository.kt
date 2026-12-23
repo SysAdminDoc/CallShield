@@ -108,7 +108,7 @@ internal fun feedTrustFailureFor(
 class SettingsRepository(
     private val dataStore: DataStore<Preferences>,
     private val privateDataStore: DataStore<Preferences>,
-    private val homeRegionIso: () -> String? = { null },
+    private val homeRegions: () -> List<String> = { emptyList() },
     private val defaultSmsPackage: () -> String? = { null },
 ) {
     private companion object {
@@ -182,7 +182,7 @@ class SettingsRepository(
     val regionBlockEnabled: Flow<Boolean> =
         dataStore.data.map { it[SpamRepository.KEY_REGION_BLOCK] ?: false }
     val enabledRegulatoryPrefixes: Flow<Set<RegulatoryPrefix>> =
-        dataStore.data.map { prefs -> RegulatoryPrefix.entries.filterTo(mutableSetOf()) { it.isOn(prefs, homeRegionIso) } }
+        dataStore.data.map { prefs -> RegulatoryPrefix.entries.filterTo(mutableSetOf()) { it.isOn(prefs, homeRegions) } }
     val meetingModeEnabled: Flow<Boolean> = dataStore.data.map { it[SpamRepository.KEY_MEETING_MODE] ?: false }
     val meetingModeCalendar: Flow<Boolean> = dataStore.data.map { it[SpamRepository.KEY_MEETING_MODE_CALENDAR] ?: false }
     val seniorCare: Flow<SeniorCareSettings> = dataStore.data.map { SeniorCareSettings.from(it) }

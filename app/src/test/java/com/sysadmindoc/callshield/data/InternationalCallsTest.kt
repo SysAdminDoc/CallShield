@@ -10,6 +10,7 @@ import android.database.MatrixCursor
 import android.net.Uri
 import android.provider.CallLog
 import android.provider.ContactsContract
+import android.telephony.SubscriptionManager
 import android.telephony.TelephonyManager
 import androidx.datastore.preferences.core.edit
 import androidx.test.core.app.ApplicationProvider
@@ -32,6 +33,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowSubscriptionManager.SubscriptionInfoBuilder
 import java.util.Locale
 
 /** "Block international calls": what counts as abroad, and what still rings, through the real checker chain. */
@@ -137,6 +139,26 @@ class InternationalCallsTest {
         shadowOf(context as Application).denyPermissions(Manifest.permission.READ_CONTACTS)
         start()
         assertFalse(screen(london).isSpam)
+    }
+
+    @Test
+    fun `calls from either SIM's country are from home`() {
+        val sims =
+            listOf("us", "gb").mapIndexed { slot, country ->
+                SubscriptionInfoBuilder
+                    .newBuilder()
+                    .setId(slot + 1)
+                    .setSimSlotIndex(slot)
+                    .setCountryIso(country)
+                    .buildSubscriptionInfo()
+            }
+        shadowOf(context.getSystemService(SubscriptionManager::class.java)).setActiveSubscriptionInfos(*sims.toTypedArray())
+        PhoneIdentityCanonicalizer.resetCacheForTests()
+        start()
+
+        assertFalse(screen(london).isSpam)
+        assertFalse(screen("+12125550123").isSpam)
+        assertEquals("International call from Jamaica", screen(kingston).description)
     }
 
     @Test

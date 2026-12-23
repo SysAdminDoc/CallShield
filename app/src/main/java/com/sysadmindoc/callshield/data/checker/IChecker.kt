@@ -160,13 +160,15 @@ data class CheckContext(
     val homeRegionIso: String? = null,
     /** The SIM subscription a live text arrived on, when the broadcast named one. Null for calls and rescans. */
     val subscriptionId: Int? = null,
+    /** The countries of the phone's other SIMs, home as well for the rules that go by country. */
+    val otherSimRegions: List<String> = emptyList(),
 ) {
     /** Shared plan classification for NANP-only checkers in this evaluation. */
     val numberingPlan: NumberingPlan = NumberingPlan.from(number, homeRegionIso)
 
     /** The number is in a series no automatic layer may stop ([RegulatoryPrefix.ringsPastAutomatic]). */
     val ringsPastAutomatic: Boolean by lazy {
-        RegulatoryPrefix.ringsPastAutomatic(prefs, number, isCall = smsBody == null) { homeRegionIso } != null
+        RegulatoryPrefix.ringsPastAutomatic(prefs, number, isCall = smsBody == null) { listOf(homeRegionIso) + otherSimRegions } != null
     }
 
     /**

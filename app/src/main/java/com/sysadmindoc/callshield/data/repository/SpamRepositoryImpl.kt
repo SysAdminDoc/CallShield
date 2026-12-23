@@ -46,6 +46,7 @@ class SpamRepositoryImpl(
     private val senderProvenanceResolver: SenderProvenanceResolver = SenderProvenanceResolver(),
     /** The phone's home region now; it can change while the process runs. */
     private val senderRegionIso: () -> String? = { null },
+    private val otherSimRegions: () -> List<String> = { emptyList() },
     /** Every stored spelling of a canonical number, canonical first. */
     private val equivalentForms: (String) -> List<String> = { listOf(it) },
     private val wallClock: () -> Long = System::currentTimeMillis,
@@ -333,6 +334,7 @@ class SpamRepositoryImpl(
                 senderProvenance = senderProvenance,
                 alternateForms = equivalentForms(normalized).drop(1),
                 homeRegionIso = senderRegionIso(),
+                otherSimRegions = otherSimRegions(),
             )
 
         val pipelineRun = CheckerPipeline.runWithDiagnostics(callChain, ctx)
@@ -411,6 +413,7 @@ class SpamRepositoryImpl(
                 smsFirstContact = smsFirstContact,
                 senderProvenance = senderProvenance,
                 homeRegionIso = senderRegionIso(),
+                otherSimRegions = otherSimRegions(),
                 subscriptionId = subscriptionId,
             )
         val pipelineRun = CheckerPipeline.runWithDiagnostics(smsExtensions, ctx)
@@ -442,6 +445,7 @@ class SpamRepositoryImpl(
                 prefs = prefs,
                 alternateForms = equivalentForms(normalized).drop(1),
                 homeRegionIso = senderRegionIso(),
+                otherSimRegions = otherSimRegions(),
             )
         return CheckerPipeline.traceAll(callChain, ctx)
     }
