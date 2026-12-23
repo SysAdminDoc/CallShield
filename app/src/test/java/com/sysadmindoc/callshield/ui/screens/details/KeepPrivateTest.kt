@@ -92,9 +92,34 @@ class KeepPrivateTest {
         assertEquals(emptyList<String>(), OneContact.writes)
     }
 
+    /** The contact opens so it can be deleted, which would take the name off the number that wasn't saved. */
+    @Test
+    fun `a contact with a number left out isn't opened, and the row says to keep it`() {
+        runBlocking { fixture.repository.blockNumber("212-555-0142") }
+        val opened = mutableListOf<Intent>()
+        val recording =
+            object : ContextWrapper(context) {
+                override fun startActivity(intent: Intent) {
+                    opened += intent
+                }
+            }
+        composeRule.setContent {
+            CompositionLocalProvider(LocalContext provides recording) {
+                CallShieldTheme { KeepPrivateRow(mobile, keep = { KeepPrivate.copy(fixture.repository, it) }, onKept = {}) }
+            }
+        }
+        waitUntil { composeRule.onAllNodes(hasText("Keep private")).fetchSemanticsNodes().isNotEmpty() }
+
+        composeRule.onNode(hasText("Keep private") and hasClickAction()).performClick()
+        waitUntil { composeRule.onAllNodes(hasText("Only 1 of 2 numbers", substring = true)).fetchSemanticsNodes().isNotEmpty() || opened.isNotEmpty() }
+
+        assertEquals(emptyList<Intent>(), opened)
+        assertEquals("Ana Diaz", runBlocking { nameOf(mobile) })
+    }
+
     @Test
     fun `a number that isn't a contact doesn't offer it`() {
-        composeRule.setContent { CallShieldTheme { KeepPrivateRow("+12125550199", keep = { 1 }, onKept = {}) } }
+        composeRule.setContent { CallShieldTheme { KeepPrivateRow("+12125550199", keep = { KeepPrivate.Copied(1, 1) }, onKept = {}) } }
         shadowOf(Looper.getMainLooper()).idle()
         Thread.sleep(300)
         composeRule.waitForIdle()
@@ -109,7 +134,7 @@ class KeepPrivateTest {
             fixture.repository.addToWhitelist("212-555-0141", "Night nurse", isEmergency = true, name = "Aunt")
             fixture.repository.addToWhitelist(work, "Front desk")
 
-            assertEquals(2, KeepPrivate.copy(fixture.repository, contact()))
+            assertEquals(KeepPrivate.Copied(saved = 2, total = 2), KeepPrivate.copy(fixture.repository, contact()))
 
             val aunt = checkNotNull(fixture.repository.trustedEntryFor(mobile))
             assertEquals(listOf("Aunt", "Night nurse", true), listOf(aunt.name, aunt.description, aunt.isEmergency))
@@ -134,7 +159,7 @@ class KeepPrivateTest {
         runBlocking {
             fixture.repository.blockNumber("212-555-0142")
 
-            assertEquals(1, KeepPrivate.copy(fixture.repository, contact()))
+            assertEquals(KeepPrivate.Copied(saved = 1, total = 2), KeepPrivate.copy(fixture.repository, contact()))
 
             assertNotNull(fixture.repository.trustedEntryFor(mobile))
             assertNull(fixture.repository.trustedEntryFor(work))

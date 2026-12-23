@@ -346,7 +346,7 @@ internal class RulesViewModelDelegate(
             null
         }
 
-    suspend fun keepPrivate(contact: SavedContact): Int =
+    suspend fun keepPrivate(contact: SavedContact): KeepPrivate.Copied? =
         try {
             withContext(Dispatchers.IO) { KeepPrivate.copy(repo, contact) }
         } catch (e: CancellationException) {
@@ -354,7 +354,7 @@ internal class RulesViewModelDelegate(
         } catch (e: Exception) {
             Log.e(MAIN_VIEW_MODEL_TAG, "Copying a contact to the trusted list failed", e)
             Toast.makeText(appContext, appContext.getString(R.string.action_failed), Toast.LENGTH_LONG).show()
-            0
+            null
         }
 
     fun restoreTrustedName(previous: WhitelistEntry) =

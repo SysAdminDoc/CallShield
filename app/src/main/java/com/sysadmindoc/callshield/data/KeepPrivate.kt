@@ -73,32 +73,42 @@ object KeepPrivate {
             }.orEmpty()
     }
 
+    /** How a copy went: [saved] of the contact's [total] numbers show a private name now. */
+    data class Copied(
+        val saved: Int,
+        val total: Int,
+    ) {
+        /** Only then is it safe to delete the contact: a number left out would lose its name. */
+        val all: Boolean get() = saved > 0 && saved == total
+    }
+
     /**
-     * Puts [contact]'s numbers on the trusted list under its name; the count
-     * that show a private name afterwards. An entry already there keeps its own
-     * name, note and settings, a temporary one becomes permanent, and a number
-     * the user blocked stays blocked.
+     * Puts [contact]'s numbers on the trusted list under its name. An entry
+     * already there keeps its own name, note and settings, a temporary one
+     * becomes permanent, and a number the user blocked stays blocked and
+     * counts as not saved.
      */
     suspend fun copy(
         repository: SpamRepository,
         contact: SavedContact,
-    ): Int {
+    ): Copied {
         val blocked = repository.getUserBlockedNumbers().first().mapTo(HashSet()) { it.number }
-        return contact.numbers
-            .map(repository::normalizeNumber)
-            .filter { it.isNotBlank() }
-            .distinctBy { repository.lookupForms(it).toSet() }
-            .filter { number -> repository.lookupForms(number).none(blocked::contains) }
-            .count { number ->
-                val temporary = repository.trustedEntryFor(number)?.takeIf { it.expiresAt != null }
-                repository.addToWhitelist(
-                    number,
-                    description = temporary?.description.orEmpty(),
-                    keepLocal = true,
-                    name = contact.name.takeIf { temporary?.name.isNullOrBlank() },
-                )
-                repository.privateNameFor(number) != null
-            }
+        val (usable, unusable) = contact.numbers.partition { repository.normalizeNumber(it).isNotBlank() }
+        val numbers = usable.map(repository::normalizeNumber).distinctBy { repository.lookupForms(it).toSet() }
+        val saved =
+            numbers
+                .filter { number -> repository.lookupForms(number).none(blocked::contains) }
+                .count { number ->
+                    val temporary = repository.trustedEntryFor(number)?.takeIf { it.expiresAt != null }
+                    repository.addToWhitelist(
+                        number,
+                        description = temporary?.description.orEmpty(),
+                        keepLocal = true,
+                        name = contact.name.takeIf { temporary?.name.isNullOrBlank() },
+                    )
+                    repository.privateNameFor(number) != null
+                }
+        return Copied(saved = saved, total = numbers.size + unusable.distinct().size)
     }
 
     /** Opens [contact] in the Contacts app. */

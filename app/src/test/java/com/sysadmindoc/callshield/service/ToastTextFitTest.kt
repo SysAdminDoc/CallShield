@@ -111,6 +111,8 @@ class ToastTextFitTest {
         // one can be 15 digits, which formats as one word too wide for a line.
         val TOASTS =
             listOf(
+                R.string.keep_private_saved,
+                R.string.block_needs_settings_pin,
                 R.string.notif_not_spam_allowed,
                 R.string.notif_not_spam_refused,
                 R.string.more_no_crash_logs,

@@ -2127,11 +2127,10 @@
     <string name="caller_private_name_caption">Seu nome particular para este número</string>
     <string name="keep_private">Manter em particular</string>
     <string name="keep_private_desc">Copia o nome e os números para a sua lista de confiáveis, criptografados neste telefone, e abre o contato para você apagar. O CallShield nunca apaga contatos.</string>
-    <plurals name="keep_private_saved">
-        <item quantity="one">Salvo na sua lista de confiáveis. Apague o contato se quiser ele só no CallShield.</item>
-        <item quantity="many">%d números salvos na sua lista de confiáveis. Apague o contato se quiser eles só no CallShield.</item>
-        <item quantity="other">%d números salvos na sua lista de confiáveis. Apague o contato se quiser eles só no CallShield.</item>
-    </plurals>
+    <string name="keep_private_saved">Salvo. Você pode apagar o contato.</string>
+    <string name="keep_private_partly">Só %1$d de %2$d números foram para a sua lista de confiáveis, então mantenha o contato. Números bloqueados ficam de fora.</string>
+    <string name="keep_private_none">Nenhum destes números pôde ir para a sua lista de confiáveis, então mantenha o contato. Números bloqueados ficam de fora.</string>
+    <string name="block_needs_settings_pin">Pede o PIN. Abra o CallShield.</string>
     <string name="feedback_spam">Spam</string>
     <string name="feedback_not_spam">Não é spam</string>
     <string name="feedback_blocked">Número bloqueado e denunciado</string>

@@ -2213,10 +2213,10 @@
     <string name="caller_private_name_caption">Your private name for this number</string>
     <string name="keep_private">Keep private</string>
     <string name="keep_private_desc">Copies the name and numbers to your trusted list, encrypted on this phone, then opens the contact so you can delete it. CallShield never deletes contacts.</string>
-    <plurals name="keep_private_saved">
-        <item quantity="one">Saved to your trusted list. Delete the contact if you want it only in CallShield.</item>
-        <item quantity="other">%d numbers saved to your trusted list. Delete the contact if you want them only in CallShield.</item>
-    </plurals>
+    <string name="keep_private_saved">Saved. You can delete the contact.</string>
+    <string name="keep_private_partly">Only %1$d of %2$d numbers went on your trusted list, so keep the contact. Blocked numbers are left out.</string>
+    <string name="keep_private_none">None of these numbers could go on your trusted list, so keep the contact. Blocked numbers are left out.</string>
+    <string name="block_needs_settings_pin">Needs the PIN. Open CallShield.</string>
     <string name="feedback_spam">Spam</string>
     <string name="feedback_not_spam">Not spam</string>
     <string name="feedback_blocked">Number blocked and reported</string>

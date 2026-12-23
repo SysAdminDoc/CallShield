@@ -21,6 +21,7 @@ import com.sysadmindoc.callshield.data.DatabaseSourceFilter
 import com.sysadmindoc.callshield.data.DatabaseTypeFilter
 import com.sysadmindoc.callshield.data.ExpectingCall
 import com.sysadmindoc.callshield.data.HardBlockStyle
+import com.sysadmindoc.callshield.data.KeepPrivate
 import com.sysadmindoc.callshield.data.KeywordPreset
 import com.sysadmindoc.callshield.data.RegulatoryPrefix
 import com.sysadmindoc.callshield.data.SavedContact
@@ -485,8 +486,8 @@ class MainViewModel
             reminder: String? = null,
         ): WhitelistEntry? = rulesDelegate.renameTrusted(id, name, note, reminder)
 
-        /** Copies [contact]'s name and numbers to the trusted list (#60); how many it holds now, 0 when it failed. */
-        suspend fun keepPrivate(contact: SavedContact): Int = rulesDelegate.keepPrivate(contact)
+        /** Copies [contact]'s name and numbers to the trusted list (#60); how that went, or null when it failed. */
+        suspend fun keepPrivate(contact: SavedContact): KeepPrivate.Copied? = rulesDelegate.keepPrivate(contact)
 
         /** Undo [renameTrusted]: the name, note and question go back to what [previous] had. */
         fun restoreTrustedName(previous: WhitelistEntry) = rulesDelegate.restoreTrustedName(previous)

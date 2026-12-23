@@ -2569,10 +2569,10 @@
     <string name="caller_private_name_caption">Bu numaraya verdiğiniz özel ad</string>
     <string name="keep_private">Gizli tut</string>
     <string name="keep_private_desc">Adı ve numaraları bu telefonda şifreli olarak güvenilir listenize kopyalar, sonra silebilmeniz için kişiyi açar. CallShield kişileri asla silmez.</string>
-    <plurals name="keep_private_saved">
-        <item quantity="one">Güvenilir listenize kaydedildi. Yalnızca CallShield\'de kalsın istiyorsanız kişiyi silin.</item>
-        <item quantity="other">%d numara güvenilir listenize kaydedildi. Yalnızca CallShield\'de kalsın istiyorsanız kişiyi silin.</item>
-    </plurals>
+    <string name="keep_private_saved">Kaydedildi. Kişiyi silebilirsiniz.</string>
+    <string name="keep_private_partly">%2$d numaradan yalnızca %1$d tanesi güvenilir listenize eklendi, bu yüzden kişiyi silmeyin. Engellenen numaralar eklenmez.</string>
+    <string name="keep_private_none">Bu numaraların hiçbiri güvenilir listenize eklenemedi, bu yüzden kişiyi silmeyin. Engellenen numaralar eklenmez.</string>
+    <string name="block_needs_settings_pin">PIN gerekli. CallShield\'i açın.</string>
     <string name="feedback_spam">Spam</string>
     <string name="feedback_not_spam">Spam değil</string>
     <string name="feedback_blocked">Numara engellendi ve bildirildi</string>
