@@ -159,11 +159,15 @@ def cross_validate(train: SplitRows, validation: SplitRows, folds: int) -> dict[
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description="Train budgeted candidates for the on-device number model.")
-    parser.add_argument("--output-dir", type=Path, required=True, help="Where the candidates go, never data/")
+    parser.add_argument("--output-dir", type=Path, required=True, help="Where the candidates go, anywhere but data/")
     parser.add_argument("--random-train", type=int, default=50_000, help="Random clean numbers to train on")
     parser.add_argument("--random-validation", type=int, default=200_000, help="Random clean numbers to set thresholds on")
     parser.add_argument("--folds", type=int, default=5)
     args = parser.parse_args()
+    data = DB_FILE.parent.resolve()
+    output = args.output_dir.resolve()
+    if output == data or data in output.parents:
+        parser.error("--output-dir can't be inside data/, where the shipped model lives")
 
     database = load_database(DB_FILE)
     print(f"Database version {database.get('version')} ({database.get('updated')}), {len(database['numbers']):,} rows")

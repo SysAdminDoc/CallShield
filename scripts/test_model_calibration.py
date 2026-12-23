@@ -1,4 +1,7 @@
+import contextlib
+import io
 import unittest
+from unittest import mock
 
 import numpy as np
 
@@ -14,7 +17,9 @@ from ml_dataset import (
     split_of,
     threshold_at_budget,
 )
+import train_budgeted_model
 from train_spam_model import (
+    DB_FILE,
     FEATURE_NAMES,
     TOLL_FREE_PREFIXES,
     calibrate_threshold,
@@ -189,6 +194,19 @@ class BudgetTest(unittest.TestCase):
         # Protection test's own clean sample is a 555 number, one of 64 reviewed.
         self.assertIn("+12125551234", reviewed_legitimate())
         self.assertFalse(check_budget(stump("nxx_555", 6.0), 0.7, set(), count=2000))
+
+    def test_candidates_are_never_written_into_data(self):
+        for folder in (DB_FILE.parent, DB_FILE.parent / "candidates", DB_FILE.parent / "candidates" / ".."):
+            with (
+                self.subTest(folder=str(folder)),
+                mock.patch("sys.argv", ["train_budgeted_model.py", "--output-dir", str(folder)]),
+                mock.patch.object(train_budgeted_model, "load_database", side_effect=AssertionError("training started")),
+                contextlib.redirect_stderr(io.StringIO()) as errors,
+            ):
+                with self.assertRaises(SystemExit) as refused:
+                    train_budgeted_model.main()
+                self.assertEqual(2, refused.exception.code)
+                self.assertIn("--output-dir", errors.getvalue())
 
 
 if __name__ == "__main__":
