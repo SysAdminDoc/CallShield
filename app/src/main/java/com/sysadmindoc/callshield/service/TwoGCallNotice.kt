@@ -120,25 +120,37 @@ internal object TwoGCallNotice {
         post = NotificationHelper::showTwoGCall
     }
 
-    /** The voice network type of each SIM with a call up; none without the phone permission. */
+    /**
+     * The voice network type of each SIM with a call up; none without the phone
+     * permission. Android 11 and older can't say which SIM a call is on, and the
+     * default one may sit on 2G while the call runs on the other, so there every
+     * SIM with service has to be on 2G before any of them counts.
+     */
     private fun callNetworkTypes(context: Context): List<Int> {
         if (context.checkSelfPermission(Manifest.permission.READ_PHONE_STATE) != PackageManager.PERMISSION_GRANTED) return emptyList()
         val telephony = context.getSystemService(TelephonyManager::class.java) ?: return emptyList()
         return try {
-            lines(context, telephony).filter(::inCall).map { it.voiceNetworkType }
+            val lines = lines(context, telephony)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                lines.filter(::inCall).map { it.voiceNetworkType }
+            } else if (inCall(telephony)) {
+                val types = lines.map { it.voiceNetworkType }.filter { it != TelephonyManager.NETWORK_TYPE_UNKNOWN }
+                if (types.all(::isTwoG)) types else emptyList()
+            } else {
+                emptyList()
+            }
         } catch (e: SecurityException) {
             Log.w(TAG, "No access to the network type", e)
             emptyList()
         }
     }
 
-    /** One manager per active SIM, so a call on the second one isn't judged by the first; Android 11 and older can't tell them apart. */
+    /** One manager per active SIM, so a call on the second one isn't judged by the first. */
     @SuppressLint("MissingPermission") // callNetworkTypes checked it.
     private fun lines(
         context: Context,
         telephony: TelephonyManager,
     ): List<TelephonyManager> {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return listOf(telephony)
         val sims = context.getSystemService(SubscriptionManager::class.java)?.activeSubscriptionInfoList.orEmpty()
         return sims.map { telephony.createForSubscriptionId(it.subscriptionId) }.ifEmpty { listOf(telephony) }
     }

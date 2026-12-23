@@ -168,14 +168,7 @@ class TwoGCallNoticeTest {
             val phone = shadowOf(context.getSystemService(TelephonyManager::class.java))
             phone.setTelephonyManagerForSubscriptionId(1, idle)
             phone.setTelephonyManagerForSubscriptionId(2, inCall)
-            val sims =
-                (1..2).map {
-                    SubscriptionInfoBuilder
-                        .newBuilder()
-                        .setId(it)
-                        .setSimSlotIndex(it - 1)
-                        .buildSubscriptionInfo()
-                }
+            val sims = (1..2).map { subscription(it) }
             shadowOf(context.getSystemService(SubscriptionManager::class.java)).setActiveSubscriptionInfos(*sims.toTypedArray())
 
             assertFalse("the idle SIM is on 2G, the call isn't", TwoGCallNotice.checkCall(context))
@@ -183,6 +176,32 @@ class TwoGCallNoticeTest {
             shadowOf(inCall).setVoiceNetworkType(TelephonyManager.NETWORK_TYPE_GSM)
             shadowOf(idle).setVoiceNetworkType(TelephonyManager.NETWORK_TYPE_LTE)
             assertTrue(TwoGCallNotice.checkCall(context))
+        }
+
+    /** Android 11 can't say which SIM a call is on, so it only speaks up when no SIM could be on anything better. */
+    @Test
+    @Config(sdk = [30])
+    fun `before Android 12 a 2G SIM beside one on LTE gets no notice`() =
+        runTest {
+            readTheRealNetwork()
+            shadowOf(context as Application).grantPermissions(Manifest.permission.READ_PHONE_STATE)
+            val phone = shadowOf(context.getSystemService(TelephonyManager::class.java))
+            // The default SIM is the one on 2G.
+            phone.setVoiceNetworkType(TelephonyManager.NETWORK_TYPE_GSM)
+            phone.setCallState(TelephonyManager.CALL_STATE_OFFHOOK)
+            val other = sim(TelephonyManager.NETWORK_TYPE_LTE, TelephonyManager.CALL_STATE_IDLE)
+            phone.setTelephonyManagerForSubscriptionId(1, sim(TelephonyManager.NETWORK_TYPE_GSM, TelephonyManager.CALL_STATE_IDLE))
+            phone.setTelephonyManagerForSubscriptionId(2, other)
+            val sims = (1..2).map { subscription(it) }
+            shadowOf(context.getSystemService(SubscriptionManager::class.java)).setActiveSubscriptionInfos(*sims.toTypedArray())
+
+            assertFalse("the call may be on the LTE SIM", TwoGCallNotice.checkCall(context))
+
+            shadowOf(other).setVoiceNetworkType(TelephonyManager.NETWORK_TYPE_UNKNOWN)
+            assertTrue("a SIM with no service can't be carrying it", TwoGCallNotice.checkCall(context))
+
+            phone.setCallState(TelephonyManager.CALL_STATE_IDLE)
+            assertFalse("the call is over", TwoGCallNotice.checkCall(context))
         }
 
     @Test
@@ -214,6 +233,13 @@ class TwoGCallNoticeTest {
             true
         }
     }
+
+    private fun subscription(id: Int) =
+        SubscriptionInfoBuilder
+            .newBuilder()
+            .setId(id)
+            .setSimSlotIndex(id - 1)
+            .buildSubscriptionInfo()
 
     private fun sim(
         networkType: Int,
