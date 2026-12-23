@@ -442,8 +442,15 @@ class CallerIdOverlayService : Service() {
         private const val FAST_SPAM_HIT_TIMEOUT_MS = 1_500L
         private const val AUTO_DISMISS_MS = 20_000L
 
-        /** How long a question to ask stays up after the call is answered, or at all when the call can't be watched. */
+        /**
+         * How long a question to ask stays up after the call is answered. Without
+         * the phone permission nothing says when a call ends, so there the popup
+         * keeps its usual [AUTO_DISMISS_MS].
+         */
         internal const val QUESTION_LINGER_MS = 60_000L
+
+        /** How long the phone gets to drop a declined call before the popup asks whether it's still up. */
+        private const val CALL_GONE_CHECK_MS = 1_000L
 
         /** How long the Blocked strip offers Undo before the overlay closes. */
         private const val UNDO_WINDOW_MS = 6_000L
@@ -1028,8 +1035,8 @@ class CallerIdOverlayService : Service() {
         // for the same caller is closed by withdrawIncoming(). A question to ask
         // (#53) stays for as long as it rings and a while into the call.
         val asksQuestion = overlayReminderLine(this, identity, outgoingRiskWarning) != null
-        scheduleDismiss(sessionId, if (asksQuestion) QUESTION_LINGER_MS else AUTO_DISMISS_MS)
-        registerCallStateWatcher(sessionId, outgoingRiskWarning, asksQuestion)
+        scheduleDismiss(sessionId, if (asksQuestion && canReadPhoneState()) QUESTION_LINGER_MS else AUTO_DISMISS_MS)
+        registerCallStateWatcher(sessionId, number, outgoingRiskWarning, asksQuestion)
         return sessionId
     }
 
@@ -1137,6 +1144,8 @@ class CallerIdOverlayService : Service() {
                 reason
             }
 
+    private fun canReadPhoneState(): Boolean = checkSelfPermission(android.Manifest.permission.READ_PHONE_STATE) == android.content.pm.PackageManager.PERMISSION_GRANTED
+
     /**
      * Dismiss the overlay when the phone returns to [TelephonyManager.CALL_STATE_IDLE].
      * Permission-gated and best-effort: if READ_PHONE_STATE isn't granted or
@@ -1145,15 +1154,12 @@ class CallerIdOverlayService : Service() {
      */
     private fun registerCallStateWatcher(
         sessionId: Long,
+        number: String,
         outgoingRiskWarning: Boolean,
         asksQuestion: Boolean,
     ) {
         try {
-            if (checkSelfPermission(android.Manifest.permission.READ_PHONE_STATE) !=
-                android.content.pm.PackageManager.PERMISSION_GRANTED
-            ) {
-                return
-            }
+            if (!canReadPhoneState()) return
             val tm = getSystemService(android.telephony.TelephonyManager::class.java) ?: return
             val lines = callStateLines(tm)
             // Both registration APIs deliver the *current* state immediately.
@@ -1163,12 +1169,18 @@ class CallerIdOverlayService : Service() {
             // warning before the user can read it. Outgoing sessions therefore
             // ignore IDLE until a non-idle state has been observed.
             val shouldDismissOnIdle = idleDismissGate(outgoingRiskWarning, lines.size)
+            // The line this call rings on, once one says so. The other SIM can be
+            // in a call of its own, which must neither keep this popup up after
+            // its call ends nor count as this call being answered.
+            var ringingLine: Int? = null
             lines.forEachIndexed { line, lineManager ->
                 val onState: (Int) -> Unit = { state ->
-                    if (shouldDismissOnIdle(line, state)) {
+                    val allIdle = shouldDismissOnIdle(line, state)
+                    if (ringingLine == null && !outgoingRiskWarning && state == android.telephony.TelephonyManager.CALL_STATE_RINGING) ringingLine = line
+                    if (allIdle || (line == ringingLine && state == android.telephony.TelephonyManager.CALL_STATE_IDLE)) {
                         dismiss(sessionId)
-                    } else if (asksQuestion && isCurrentSession(sessionId)) {
-                        keepQuestionUp(sessionId, state)
+                    } else if (asksQuestion && isCurrentSession(sessionId) && (ringingLine == null || line == ringingLine)) {
+                        keepQuestionUp(sessionId, number, state, rang = line == ringingLine)
                     }
                 }
                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
@@ -1196,18 +1208,38 @@ class CallerIdOverlayService : Service() {
         }
     }
 
-    /** No timer while it rings, since the ring can outlast one; the usual one starts over when the call is answered. */
+    /**
+     * No timer while it rings, since the ring can outlast one; the usual one
+     * starts over when the call is answered. A call turned down while another is
+     * up on the same line reads off hook too, so once it [rang] the in-call
+     * service is asked whether this one is still there.
+     */
     private fun keepQuestionUp(
         sessionId: Long,
+        number: String,
         state: Int,
+        rang: Boolean,
     ) {
         // Block's strip runs its own timer.
-        if (blockedStrip?.visibility == android.view.View.VISIBLE) return
+        if (blockedStripShows()) return
         when (state) {
-            android.telephony.TelephonyManager.CALL_STATE_RINGING -> clearDismissCallback()
-            android.telephony.TelephonyManager.CALL_STATE_OFFHOOK -> scheduleDismiss(sessionId, QUESTION_LINGER_MS)
+            android.telephony.TelephonyManager.CALL_STATE_RINGING -> {
+                clearDismissCallback()
+            }
+
+            android.telephony.TelephonyManager.CALL_STATE_OFFHOOK -> {
+                scheduleDismiss(sessionId, QUESTION_LINGER_MS)
+                if (rang) {
+                    handler.postDelayed(
+                        { if (isCurrentSession(sessionId) && !blockedStripShows() && LiveCalls.incomingUp(number) == false) dismiss(sessionId) },
+                        CALL_GONE_CHECK_MS,
+                    )
+                }
+            }
         }
     }
+
+    private fun blockedStripShows(): Boolean = blockedStrip?.visibility == android.view.View.VISIBLE
 
     @androidx.annotation.RequiresApi(android.os.Build.VERSION_CODES.S)
     private fun registerModernCallStateWatcher(

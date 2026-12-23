@@ -51,11 +51,15 @@ internal object LiveCalls {
     /** A placed call that's dialing: the other phone rings, or the network is still connecting it. */
     private val PLACED = setOf(Call.STATE_DIALING, Call.STATE_CONNECTING)
     private val ENDED = setOf(Call.STATE_DISCONNECTING, Call.STATE_DISCONNECTED)
+    private const val TAIL_DIGITS = 7
 
     private val lock = Any()
     private val lines = linkedSetOf<Line>()
     private val answered = mutableSetOf<Line>()
     private val ringTimers = mutableMapOf<Line, Job>()
+
+    /** The last call placed: an older one that rings out isn't offered again while this is still going. */
+    private var newestPlaced: Line? = null
     private var connected = false
 
     private fun mainScope() = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -101,6 +105,7 @@ internal object LiveCalls {
                 answered.clear()
                 ringTimers.values.forEach { it.cancel() }
                 ringTimers.clear()
+                newestPlaced = null
             }
         }
     }
@@ -111,6 +116,7 @@ internal object LiveCalls {
     ) {
         synchronized(lock) {
             lines += line
+            if (line.outgoing) newestPlaced = line
             // Already up when the service came: when it was answered isn't known, so the start stays.
             if (line.state == Call.STATE_ACTIVE) {
                 answered += line
@@ -164,6 +170,27 @@ internal object LiveCalls {
         return ended
     }
 
+    /**
+     * Whether an incoming call from [number] is still up, or null when that
+     * can't be told: the in-call service isn't connected, or a call hides its
+     * number. Compares the last digits only, since Telecom can spell a number
+     * with a trunk 0 or 8 where the caller's own has a country code.
+     */
+    fun incomingUp(number: String): Boolean? {
+        val tail = number.filter(Char::isDigit).takeLast(TAIL_DIGITS)
+        synchronized(lock) {
+            if (!connected || tail.isEmpty()) return null
+            val tails = lines.filter { !it.outgoing && it.state !in ENDED }.map { it.number.filter(Char::isDigit).takeLast(TAIL_DIGITS) }
+            return if (tail in tails) {
+                true
+            } else if (tails.any { it.isEmpty() }) {
+                null
+            } else {
+                false
+            }
+        }
+    }
+
     private fun answeredNow(
         context: Context,
         line: Line,
@@ -191,14 +218,14 @@ internal object LiveCalls {
         app: Context,
         line: Line,
     ) {
+        // A new call is going out, 911 included, so the last one's "Call again" is done with.
+        NotificationHelper.cancelCallAgain(app)
         if (line.emergency) return
         val job =
             synchronized(lock) {
                 if (line in answered || line in ringTimers || line !in lines) return
                 scope.launch(start = CoroutineStart.LAZY) { hangUpIfUnanswered(app, line) }.also { ringTimers[line] = it }
             }
-        // A new call is going out, so the last one's "Call again" is done with.
-        NotificationHelper.cancelCallAgain(app)
         job.start()
     }
 
@@ -234,8 +261,17 @@ internal object LiveCalls {
             Log.w(TAG, "Couldn't hang up the unanswered call", e)
             return
         }
-        if (line.number.isNotBlank()) offerCallAgain(app, line.number)
+        if (line.number.isBlank() || newerCallPlaced(line)) return
+        offerCallAgain(app, line.number)
+        // Reading the name took a moment, and a call placed in it cleared a notification that wasn't up yet.
+        if (newerCallPlaced(line)) NotificationHelper.cancelCallAgain(app)
     }
+
+    private fun newerCallPlaced(line: Line): Boolean =
+        synchronized(lock) {
+            val newest = newestPlaced
+            newest != null && newest !== line && newest.state !in ENDED
+        }
 
     internal fun resetForTests() {
         connected(false)

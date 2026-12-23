@@ -3,6 +3,7 @@ package com.sysadmindoc.callshield.service
 import android.Manifest
 import android.app.Application
 import android.os.Looper
+import android.telecom.Call
 import android.telephony.SubscriptionManager
 import android.telephony.TelephonyManager
 import android.view.View
@@ -58,6 +59,7 @@ class CallerIdOverlayLineTest {
     @After
     fun tearDown() {
         controller.destroy()
+        LiveCalls.connected(false)
     }
 
     @Test
@@ -188,6 +190,63 @@ class CallerIdOverlayLineTest {
         assertTrue(overlayViews().isEmpty())
     }
 
+    /** The other SIM's call kept the question on screen for a minute after this caller had gone. */
+    @Test
+    fun `a question goes when its own call ends though the other SIM is in a call`() {
+        activeSims(2)
+        shadowOf(simOne).setCallState(TelephonyManager.CALL_STATE_OFFHOOK)
+        shadowOf(simTwo).setCallState(TelephonyManager.CALL_STATE_RINGING)
+        openQuestion()
+
+        idleFor(2 * CallerIdOverlayService.QUESTION_LINGER_MS)
+        assertEquals("still ringing", 1, overlayViews().size)
+
+        shadowOf(simTwo).setCallState(TelephonyManager.CALL_STATE_IDLE)
+        shadowOf(Looper.getMainLooper()).idle()
+
+        assertTrue(overlayViews().isEmpty())
+    }
+
+    /** Call waiting on one SIM: turning the second call down reads off hook, the same as answering it. */
+    @Test
+    fun `a question goes when a waiting call is turned down, and stays when it's answered`() {
+        LiveCalls.connected(true)
+        activeSims(1)
+        LiveCalls.added(application, line("2025550199", Call.STATE_ACTIVE))
+        val waiting = line("(202) 555-0142", Call.STATE_RINGING)
+        LiveCalls.added(application, waiting)
+        shadowOf(phone).setCallState(TelephonyManager.CALL_STATE_RINGING)
+        openQuestion()
+
+        waiting.state = Call.STATE_ACTIVE
+        LiveCalls.stateChanged(application, waiting)
+        shadowOf(phone).setCallState(TelephonyManager.CALL_STATE_OFFHOOK)
+        idleFor(5_000L)
+        assertEquals("answered", 1, overlayViews().size)
+
+        waiting.state = Call.STATE_RINGING
+        shadowOf(phone).setCallState(TelephonyManager.CALL_STATE_RINGING)
+        shadowOf(Looper.getMainLooper()).idle()
+        waiting.state = Call.STATE_DISCONNECTED
+        LiveCalls.stateChanged(application, waiting)
+        shadowOf(phone).setCallState(TelephonyManager.CALL_STATE_OFFHOOK)
+        idleFor(2_000L)
+
+        assertTrue("turned down", overlayViews().isEmpty())
+    }
+
+    /** Nothing says when the call ends without it, so a minute could outlast the caller by a minute. */
+    @Test
+    fun `without the phone permission a question goes after 20 seconds like any popup`() {
+        shadowOf(application).denyPermissions(Manifest.permission.READ_PHONE_STATE)
+        openQuestion()
+        assertEquals(1, overlayViews().size)
+
+        idleFor(21_000L)
+
+        assertTrue(overlayViews().isEmpty())
+    }
+
     @Test
     fun `a popup with no question still goes after 20 seconds`() {
         activeSims(1)
@@ -230,6 +289,28 @@ class CallerIdOverlayLineTest {
         CallerIdOverlayService.startIncoming(application, CALLER, 40, "invalid_format")
         deliverNextStart()
     }
+
+    private fun openQuestion() {
+        CallerIdOverlayService.startIncoming(application, CALLER, 0, "", identity = CallerOverlayIdentity(name = "Rosa", reminder = "What's the dog's name?"))
+        deliverNextStart()
+    }
+
+    private class FakeLine(
+        override val number: String,
+        override var state: Int,
+    ) : LiveCalls.Line {
+        override val outgoing = false
+        override val emergency = false
+
+        override fun reject() = Unit
+
+        override fun disconnect() = Unit
+    }
+
+    private fun line(
+        number: String,
+        state: Int,
+    ) = FakeLine(number, state)
 
     private fun idleFor(ms: Long) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms))
 

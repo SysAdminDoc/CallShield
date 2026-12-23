@@ -134,6 +134,84 @@ class LiveCallsTest {
         assertNull(manager.getNotification(NotificationHelper.CALL_AGAIN_NOTIFICATION_ID))
     }
 
+    /** 911 is never timed, and it used to leave the last call's "Call again" sitting there. */
+    @Test
+    fun `an emergency call takes Call again down too`() {
+        shadowOf(context as Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val manager = shadowOf(context.getSystemService(NotificationManager::class.java))
+        NotificationHelper.createChannels(context)
+        assertTrue(NotificationHelper.showCallAgain(context, "+12125550101", "Ana"))
+
+        LiveCalls.added(context, FakeLine("911", state = Call.STATE_DIALING, outgoing = true, emergency = true))
+
+        assertNull(manager.getNotification(NotificationHelper.CALL_AGAIN_NOTIFICATION_ID))
+    }
+
+    @Test
+    fun `a call that rings out isn't offered again while a newer one is going`() {
+        val first = FakeLine("2125550101", state = Call.STATE_DIALING, outgoing = true)
+        LiveCalls.added(context, first)
+        timers.advanceTimeBy(20_000L)
+        val second = FakeLine("2125550102", state = Call.STATE_ACTIVE, outgoing = true)
+        LiveCalls.added(context, second)
+
+        timers.advanceTimeBy(6_000L)
+        timers.runCurrent()
+
+        assertEquals(1, first.disconnects)
+        assertEquals(emptyList<String>(), offeredAgain)
+    }
+
+    @Test
+    fun `a newer call that already ended doesn't hold the offer back`() {
+        val first = FakeLine("2125550101", state = Call.STATE_DIALING, outgoing = true)
+        LiveCalls.added(context, first)
+        val second = FakeLine("2125550102", state = Call.STATE_ACTIVE, outgoing = true)
+        LiveCalls.added(context, second)
+        second.state = Call.STATE_DISCONNECTED
+        LiveCalls.stateChanged(context, second)
+
+        timers.advanceTimeBy(26_000L)
+        timers.runCurrent()
+
+        assertEquals(listOf("2125550101"), offeredAgain)
+    }
+
+    /** Reading the name takes a moment, and a call placed in it had nothing to take down yet. */
+    @Test
+    fun `a call placed while Call again is being put up takes it down`() {
+        shadowOf(context as Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val manager = shadowOf(context.getSystemService(NotificationManager::class.java))
+        NotificationHelper.createChannels(context)
+        LiveCalls.offerCallAgain = { app, number ->
+            LiveCalls.added(app, FakeLine("2125550102", state = Call.STATE_DIALING, outgoing = true))
+            NotificationHelper.showCallAgain(app, number, null)
+        }
+        LiveCalls.added(context, FakeLine("2125550101", state = Call.STATE_DIALING, outgoing = true))
+
+        timers.advanceTimeBy(26_000L)
+        timers.runCurrent()
+
+        assertNull(manager.getNotification(NotificationHelper.CALL_AGAIN_NOTIFICATION_ID))
+    }
+
+    @Test
+    fun `whether a caller is still up is known only when every call shows its number`() {
+        val waiting = FakeLine("(212) 555-0101", state = Call.STATE_RINGING)
+        LiveCalls.added(context, waiting)
+        LiveCalls.added(context, FakeLine("2125550199", state = Call.STATE_ACTIVE, outgoing = true))
+        assertEquals(true, LiveCalls.incomingUp("+12125550101"))
+        assertEquals("a placed call isn't the caller's", false, LiveCalls.incomingUp("+12125550199"))
+
+        waiting.state = Call.STATE_DISCONNECTED
+        assertEquals(false, LiveCalls.incomingUp("+12125550101"))
+
+        LiveCalls.added(context, FakeLine("", state = Call.STATE_ACTIVE))
+        assertNull(LiveCalls.incomingUp("+12125550101"))
+        LiveCalls.connected(false)
+        assertNull(LiveCalls.incomingUp("+12125550101"))
+    }
+
     @Test
     fun `with the ring timeout off a placed call rings on`() {
         ringTimeout = null
