@@ -56,6 +56,9 @@ internal object LiveCalls {
     private val lock = Any()
     private val lines = linkedSetOf<Line>()
     private val answered = mutableSetOf<Line>()
+
+    /** The last digits of incoming calls that came and went since the service connected. */
+    private val goneTails = mutableSetOf<String>()
     private val ringTimers = mutableMapOf<Line, Job>()
 
     /** The last call placed: an older one that rings out isn't offered again while this is still going. */
@@ -103,6 +106,7 @@ internal object LiveCalls {
             if (!isConnected) {
                 lines.clear()
                 answered.clear()
+                goneTails.clear()
                 ringTimers.values.forEach { it.cancel() }
                 ringTimers.clear()
                 newestPlaced = null
@@ -145,6 +149,7 @@ internal object LiveCalls {
         synchronized(lock) {
             lines -= line
             answered -= line
+            if (!line.outgoing) goneTails += tailOf(line.number)
             ringTimers.remove(line)?.cancel()
         }
     }
@@ -175,23 +180,25 @@ internal object LiveCalls {
     /**
      * Whether an incoming call from [number] is still up, or null when that
      * can't be told: the in-call service isn't connected, or a call hides its
-     * number. Compares the last digits only, since Telecom can spell a number
-     * with a trunk 0 or 8 where the caller's own has a country code.
+     * number and none from [number] was ever seen. Compares the last digits only,
+     * since Telecom can spell a number with a trunk 0 or 8 where the caller's own
+     * has a country code.
      */
     fun incomingUp(number: String): Boolean? {
-        val tail = number.filter(Char::isDigit).takeLast(TAIL_DIGITS)
+        val tail = tailOf(number)
         synchronized(lock) {
             if (!connected || tail.isEmpty()) return null
-            val tails = lines.filter { !it.outgoing && it.state !in ENDED }.map { it.number.filter(Char::isDigit).takeLast(TAIL_DIGITS) }
-            return if (tail in tails) {
-                true
-            } else if (tails.any { it.isEmpty() }) {
-                null
-            } else {
-                false
+            val (ended, up) = lines.filter { !it.outgoing }.partition { it.state in ENDED }
+            return when {
+                up.any { tailOf(it.number) == tail } -> true
+                tail in goneTails || ended.any { tailOf(it.number) == tail } -> false
+                up.any { tailOf(it.number).isEmpty() } -> null
+                else -> false
             }
         }
     }
+
+    private fun tailOf(number: String): String = number.filter(Char::isDigit).takeLast(TAIL_DIGITS)
 
     private fun answeredNow(
         context: Context,

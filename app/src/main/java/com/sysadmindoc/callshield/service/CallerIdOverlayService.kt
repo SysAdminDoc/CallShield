@@ -1173,14 +1173,25 @@ class CallerIdOverlayService : Service() {
             // in a call of its own, which must neither keep this popup up after
             // its call ends nor count as this call being answered.
             var ringingLine: Int? = null
+            // Answered or turned down. Another call ringing on the same line is
+            // none of this popup's, and mustn't start its minute over.
+            var ringOver = false
             lines.forEachIndexed { line, lineManager ->
                 val onState: (Int) -> Unit = { state ->
                     val allIdle = shouldDismissOnIdle(line, state)
                     if (ringingLine == null && !outgoingRiskWarning && state == android.telephony.TelephonyManager.CALL_STATE_RINGING) ringingLine = line
                     if (allIdle || (line == ringingLine && state == android.telephony.TelephonyManager.CALL_STATE_IDLE)) {
                         dismiss(sessionId)
-                    } else if (asksQuestion && isCurrentSession(sessionId) && (ringingLine == null || line == ringingLine)) {
+                    } else if (
+                        asksQuestion &&
+                        !ringOver &&
+                        isCurrentSession(sessionId) &&
+                        // Block's strip runs its own timer.
+                        !blockedStripShows() &&
+                        (ringingLine == null || line == ringingLine)
+                    ) {
                         keepQuestionUp(sessionId, number, state, rang = line == ringingLine)
+                        ringOver = line == ringingLine && state == android.telephony.TelephonyManager.CALL_STATE_OFFHOOK
                     }
                 }
                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
@@ -1220,8 +1231,6 @@ class CallerIdOverlayService : Service() {
         state: Int,
         rang: Boolean,
     ) {
-        // Block's strip runs its own timer.
-        if (blockedStripShows()) return
         when (state) {
             android.telephony.TelephonyManager.CALL_STATE_RINGING -> {
                 clearDismissCallback()

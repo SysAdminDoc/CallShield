@@ -212,7 +212,7 @@ class LiveCallsTest {
     }
 
     @Test
-    fun `whether a caller is still up is known only when every call shows its number`() {
+    fun `whether a caller is still up is known unless a hidden number could be theirs`() {
         val waiting = FakeLine("(212) 555-0101", state = Call.STATE_RINGING)
         LiveCalls.added(context, waiting)
         LiveCalls.added(context, FakeLine("2125550199", state = Call.STATE_ACTIVE, outgoing = true))
@@ -223,7 +223,10 @@ class LiveCallsTest {
         assertEquals(false, LiveCalls.incomingUp("+12125550101"))
 
         LiveCalls.added(context, FakeLine("", state = Call.STATE_ACTIVE))
-        assertNull(LiveCalls.incomingUp("+12125550101"))
+        assertNull("the hidden one could be them", LiveCalls.incomingUp("+12125550177"))
+        assertEquals("seen ending", false, LiveCalls.incomingUp("+12125550101"))
+        LiveCalls.removed(waiting)
+        assertEquals("seen ending and gone", false, LiveCalls.incomingUp("+12125550101"))
         LiveCalls.connected(false)
         assertNull(LiveCalls.incomingUp("+12125550101"))
     }

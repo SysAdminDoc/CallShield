@@ -258,6 +258,47 @@ class CallerIdOverlayLineTest {
         assertTrue("ended", overlayViews().isEmpty())
     }
 
+    /** One caller with no number left the call list unsure of the other, so only the timer closed the popup. */
+    @Test
+    fun `a question goes when its waiting call ends though the first caller hides their number`() {
+        LiveCalls.connected(true)
+        activeSims(1)
+        LiveCalls.added(application, line("", Call.STATE_ACTIVE))
+        val waiting = line("(202) 555-0142", Call.STATE_RINGING)
+        LiveCalls.added(application, waiting)
+        shadowOf(phone).setCallState(TelephonyManager.CALL_STATE_RINGING)
+        openQuestion()
+        waiting.state = Call.STATE_ACTIVE
+        LiveCalls.stateChanged(application, waiting)
+        shadowOf(phone).setCallState(TelephonyManager.CALL_STATE_OFFHOOK)
+        idleFor(10_000L)
+        assertEquals("answered", 1, overlayViews().size)
+
+        LiveCalls.removed(waiting)
+        idleFor(2_000L)
+
+        assertTrue("ended", overlayViews().isEmpty())
+    }
+
+    /** Every extra call on the line gave the question another minute. */
+    @Test
+    fun `another call ringing after the answer doesn't start the question's minute over`() {
+        activeSims(1)
+        shadowOf(phone).setCallState(TelephonyManager.CALL_STATE_RINGING)
+        openQuestion()
+        shadowOf(phone).setCallState(TelephonyManager.CALL_STATE_OFFHOOK)
+        idleFor(CallerIdOverlayService.QUESTION_LINGER_MS - 10_000L)
+
+        shadowOf(phone).setCallState(TelephonyManager.CALL_STATE_RINGING)
+        idleFor(2_000L)
+        shadowOf(phone).setCallState(TelephonyManager.CALL_STATE_OFFHOOK)
+        idleFor(7_000L)
+        assertEquals("still inside the minute", 1, overlayViews().size)
+
+        idleFor(2_000L)
+        assertTrue("a minute after the answer", overlayViews().isEmpty())
+    }
+
     /** Nothing says when the call ends without it, so a minute could outlast the caller by a minute. */
     @Test
     fun `without the phone permission a question goes after 20 seconds like any popup`() {
