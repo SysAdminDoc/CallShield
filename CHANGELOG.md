@@ -36,7 +36,9 @@ All notable changes to CallShield will be documented in this file.
 - Home's suggestion to block a busy exchange counts the last 14 days from now, the way the blocked counts do. It counted from when the screen first opened, so an app left open for days kept old calls in the count.
 - Database v25 adds three indexes to the spam number table (your own blocks, each row's source, and the Database tab's order). Database prefix expansion reads a range of the number index instead of matching with LIKE, which couldn't use that index.
 - Backups, exports, the feeds and the list catalog are read and written by code made at build time instead of by reflection, so the app no longer ships kotlin-reflect.
-- `scripts/test_ml_feature_contract.py` checks the scorer's three prefix tables against the trainer's, and `train_spam_model.py --broad-negatives` draws its clean numbers from every area code in service instead of the 20 it used, ready for the v4 retrain.
+- `scripts/test_ml_feature_contract.py` checks the scorer's three prefix tables against the trainer's.
+- `train_budgeted_model.py` trains number-model candidates on clean numbers from every area code and on spam that both the FTC and FCC have complaints about. None beat the current model, so it stays.
+- `evaluate_model.py` now scores numbers the way the app does, and fails a model that flags over 0.5% of random valid numbers or 1% of the reviewed legitimate ones.
 - The Rules, Home and Release notes screens are split into smaller files, with no change on screen. The coverage floor is 75% (the suite measures 83%).
 - Numbers outside North America are grouped the way their own country writes them, so +78619913378 reads as +7 861 991-33-78 (#55).
 - A Russian mobile number shows the region its range belongs to next to the carrier. The regions come from the Russian numbering plan register and read in Russian (#55).

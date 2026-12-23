@@ -350,7 +350,8 @@ python scripts/merge_community_reports.py
 python scripts/train_spam_model.py --output data/spam_model_weights.json
 
 # 5. Evaluate the shipped model before committing (local quality gate)
-python scripts/evaluate_model.py            # exits non-zero if held-out F1 falls below the floor
+python scripts/evaluate_model.py            # exits non-zero if it flags too many clean numbers, or
+                                            # held-out F1 falls below the floor
 python scripts/test_ml_feature_contract.py  # once the fixture's case scores match the new
                                             # model, fails if Protection test's ML samples flip
 
@@ -398,11 +399,15 @@ published rows are within 30 days of expiring.
 `train_spam_model.py` prints the learned per-feature weights and writes a
 version-stamped `spam_model_weights.json` (GBT trees + a logistic-regression
 fallback) with `spam_model_holdout.json` beside it: hashes of the 20% of rows
-training held out. `evaluate_model.py` scores exactly those rows with the exact
-**on-device** inference the app runs (so it catches export/inference drift the
-trainer's sklearn-side metrics hide), and exits non-zero when that F1 drops
-below `--min-f1` (0.45), when the manifest belongs to another model, or when
-under 80% of a class can still be found. Rebuilding the split from the current
+training held out. `evaluate_model.py` checks two things. First, false alarms:
+it scores numbers the way the app does, with the area code taken out, and
+exits non-zero when over 0.5% of random valid numbers or 1% of the reviewed
+legitimate ones are flagged. Then it scores exactly the held-out rows with the
+exported trees alone (so it catches export drift the trainer's sklearn-side
+metrics hide), and exits non-zero when that F1 drops below `--min-f1` (0.45),
+when the manifest belongs to another model, or when under 80% of a class can
+still be found. `train_budgeted_model.py` and `evaluate_model.py --at-budget`
+train and compare candidates for the next model at that same budget. Rebuilding the split from the current
 database would mix in rows the model trained on. The pipeline suite runs it on
 every check; stratified k-fold cross-validation stays as an informational
 estimate (`--skip-cv` leaves it out). The negatives are synthetic: random
