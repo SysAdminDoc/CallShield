@@ -1,5 +1,6 @@
 package com.sysadmindoc.callshield.ui.screens.more
 
+import android.app.role.RoleManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -30,15 +31,20 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sysadmindoc.callshield.BuildConfig
 import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.AppUpdateStatus
 import com.sysadmindoc.callshield.data.FileShareIntent
+import com.sysadmindoc.callshield.permissions.CallShieldPermissions
 import com.sysadmindoc.callshield.service.CrashReporter
 import com.sysadmindoc.callshield.ui.MainViewModel
 import com.sysadmindoc.callshield.ui.SettingsPinGate
 import com.sysadmindoc.callshield.ui.rememberPredictiveBack
+import com.sysadmindoc.callshield.ui.screens.main.DashboardHeroMode
+import com.sysadmindoc.callshield.ui.screens.main.buildDashboardStatusModel
 import com.sysadmindoc.callshield.ui.screens.main.rememberNowTick
 import com.sysadmindoc.callshield.ui.screens.settings.SettingsScreen
 import com.sysadmindoc.callshield.ui.screens.settings.ThemePickerDialog
@@ -94,6 +100,24 @@ fun MoreScreen(
     }
 }
 
+/** Home's own answer, so the two can't disagree: protection is on, but the screening role or a permission it needs is missing. */
+private fun protectionNeedsSetup(
+    context: Context,
+    callsOn: Boolean,
+    textsOn: Boolean,
+): Boolean =
+    buildDashboardStatusModel(
+        blockCallsEnabled = callsOn,
+        blockSmsEnabled = textsOn,
+        callPermissionsReady = CallShieldPermissions.hasCallProtectionPermissions(context),
+        smsPermissionsReady = CallShieldPermissions.hasSmsProtectionPermissions(context),
+        permissionsReady = CallShieldPermissions.missingEnabledProtectionPermissions(context, callsOn, textsOn).isEmpty(),
+        spamDatabaseReady = true,
+        callScreenerReady = CallShieldPermissions.hasCallScreeningRole(context.getSystemService(RoleManager::class.java)),
+        overlayGranted = true,
+        notificationsGranted = true,
+    ).heroMode == DashboardHeroMode.SetupNeeded
+
 @Suppress("CyclomaticComplexMethod", "LongMethod")
 @Composable
 fun MoreHub(
@@ -125,8 +149,14 @@ fun MoreHub(
         remember(blockedToday) {
             NumberFormat.getIntegerInstance().format(blockedToday)
         }
+    // Back from Android's settings, a permission or the screening role may have changed.
+    var permissionTick by remember { mutableIntStateOf(0) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { permissionTick++ }
+    val setupNeeded =
+        remember(context, blockCallsEnabled, blockSmsEnabled, permissionTick) { protectionNeedsSetup(context, blockCallsEnabled, blockSmsEnabled) }
     val protectionLabel =
         when {
+            setupNeeded -> stringResource(R.string.dashboard_setup_needed)
             blockCallsEnabled && blockSmsEnabled -> stringResource(R.string.more_snapshot_calls_texts)
             blockCallsEnabled -> stringResource(R.string.more_snapshot_calls)
             blockSmsEnabled -> stringResource(R.string.more_snapshot_texts)
@@ -175,9 +205,9 @@ fun MoreHub(
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     Icon(
-                        imageVector = Icons.Default.VerifiedUser,
+                        imageVector = if (setupNeeded) Icons.Default.Security else Icons.Default.VerifiedUser,
                         contentDescription = null,
-                        tint = CatGreen,
+                        tint = if (setupNeeded) CatYellow else CatGreen,
                         modifier = Modifier.size(56.dp),
                     )
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -185,7 +215,7 @@ fun MoreHub(
                             protectionLabel,
                             style = MaterialTheme.typography.headlineMedium,
                             fontWeight = FontWeight.Bold,
-                            color = CatText,
+                            color = if (setupNeeded) CatYellow else CatText,
                         )
                         Text(syncLabel, style = MaterialTheme.typography.bodyMedium, color = CatSubtext)
                     }
