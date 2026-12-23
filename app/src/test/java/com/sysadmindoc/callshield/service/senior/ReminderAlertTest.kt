@@ -75,6 +75,19 @@ class ReminderAlertTest {
         assertEquals(1, finished)
     }
 
+    /** A caller let through at night gets the usual reminder, but the phone stays the way it was put to bed. */
+    @Test
+    fun `at night any other reminder leaves a phone on vibrate on vibrate too`() {
+        audio.ringerMode = AudioManager.RINGER_MODE_VIBRATE
+        val night = settings.copy(nightStartMinutes = 0, nightEndMinutes = 0)
+        ReminderAlert.play(context, calls, night, soft = false) { finished++ }
+        idleFor(10_000)
+        assertEquals(AudioManager.RINGER_MODE_VIBRATE, audio.ringerMode)
+
+        ReminderAlert.play(context, calls, settings.copy(softerAtNight = false), soft = false) { finished++ }
+        assertEquals("by day it rings", AudioManager.RINGER_MODE_NORMAL, audio.ringerMode)
+    }
+
     @Test
     fun `any other reminder keeps the volume it has, up to the floor`() {
         audio.setStreamVolume(AudioManager.STREAM_RING, 1, 0)

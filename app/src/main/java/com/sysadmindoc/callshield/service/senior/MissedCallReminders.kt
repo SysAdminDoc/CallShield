@@ -18,6 +18,7 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.sysadmindoc.callshield.R
+import com.sysadmindoc.callshield.data.NightHours
 import com.sysadmindoc.callshield.data.PhoneFormatter
 import com.sysadmindoc.callshield.data.PrivateText
 import com.sysadmindoc.callshield.data.SeniorCareSettings
@@ -335,14 +336,20 @@ internal object ReminderAlert {
             if (once.compareAndSet(false, true)) {
                 speaker?.release()
                 if (lowered) holdingDown = false
-                if (lowered && !SeniorCare.ringing) SeniorRingSession.restore(SystemRingAudio(context), PrefsVolumeMemory(context))
+                if (lowered && !SeniorCare.ringing) {
+                    SeniorRingSession.restore(SystemRingAudio(context), PrefsVolumeMemory(context))
+                    // The floor may have been turned off meanwhile, and waited for this.
+                    SeniorCare.releaseFloor(context)
+                }
                 finished()
             }
         }
         main.postDelayed(finish, GIVE_UP_MS)
         try {
             if (settings.keepRingerAudible) {
-                RingerFloor.apply(context, settings.ringerFloorPercent, settings.nightCapPercent.takeIf { soft }, unmute = !soft)
+                // At night a phone on vibrate or silent stays there, whoever called.
+                val night = settings.nightCapAt(NightHours.now()) != null
+                RingerFloor.apply(context, settings.ringerFloorPercent, settings.nightCapPercent.takeIf { soft }, unmute = !soft && !night)
             }
             if (settings.vibrateStrongly) StrongVibration(context, settings.vibrationPattern).pulse()
             val doNotDisturb = RingerFloor.doNotDisturbOn(context.getSystemService(NotificationManager::class.java))

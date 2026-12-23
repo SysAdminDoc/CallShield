@@ -98,8 +98,8 @@ internal object SeniorCare {
             if (settings.keepRingerAudible) {
                 val cap = settings.nightCapAt(NightHours.now())
                 RingerFloor.apply(app, settings.ringerFloorPercent, cap, unmute = cap == null)
-            } else if (session == null) {
-                // A ring in progress has the volume now; its end puts the floor's level back too.
+            } else if (session == null && !ReminderAlert.holdingDown) {
+                // A ring in progress or a soft reminder has the volume now; its end puts the floor's level back too.
                 releaseFloor(app)
             }
         }
@@ -324,7 +324,8 @@ internal object SeniorCare {
     /**
      * A ring begins. By day the ringer floor acts at once; at night (#53) it
      * waits for [settleNight], since it goes no higher than the cap for a call
-     * that has to stay soft.
+     * that has to stay soft. No night ring takes the phone off vibrate or
+     * silent: that wouldn't start this call's ringtone, only the next one's.
      */
     private fun startRing(
         app: Context,
@@ -334,8 +335,9 @@ internal object SeniorCare {
         // A level left by a ring whose process died, or held down by a reminder's
         // chime, goes back first: what this ring finds has to be the person's own.
         guarded("restore") { SeniorRingSession.restore(SystemRingAudio(app), PrefsVolumeMemory(app)) }
-        val ask = settings.nightCapAt(NightHours.now()) != null && NightRules.canAsk(app)
-        if (!ask && settings.keepRingerAudible) RingerFloor.apply(app, settings.ringerFloorPercent)
+        val night = settings.nightCapAt(NightHours.now()) != null
+        val ask = night && NightRules.canAsk(app)
+        if (!ask && settings.keepRingerAudible) RingerFloor.apply(app, settings.ringerFloorPercent, unmute = !night)
         nightAsked = false
         val started = startSession(app, settings, key, ask)
         if (ask) main.postDelayed({ guarded("night wait") { settleNight(app, settings, started, false) } }, NIGHT_WAIT_MS)
@@ -367,7 +369,7 @@ internal object SeniorCare {
     ) {
         if (session !== current || !current.askingNight) return
         if (settings.keepRingerAudible && !current.isSilenced) {
-            RingerFloor.apply(app, settings.ringerFloorPercent, settings.nightCapPercent.takeIf { soft }, unmute = !soft)
+            RingerFloor.apply(app, settings.ringerFloorPercent, settings.nightCapPercent.takeIf { soft }, unmute = false)
         }
         current.settleNight(soft)
     }
@@ -400,7 +402,7 @@ internal object SeniorCare {
     }
 
     /** Puts back what the ringer floor raised, unless the floor is on again by now. */
-    private fun releaseFloor(app: Context) {
+    fun releaseFloor(app: Context) {
         if (cached?.keepRingerAudible == false) RingerFloor.release(app)
     }
 

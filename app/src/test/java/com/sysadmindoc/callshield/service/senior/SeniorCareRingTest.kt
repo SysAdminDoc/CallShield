@@ -224,6 +224,58 @@ class SeniorCareRingTest {
         assertEquals(RingerFloor.floorIndex(max(), 60), audio.getStreamVolume(AudioManager.STREAM_RING))
     }
 
+    /** Normal would only change how the next call sounds, long after someone put the phone on vibrate for the night. */
+    @Test
+    fun `a night call whose number never comes leaves a phone on vibrate on vibrate`() {
+        shadowOf(application).grantPermissions(Manifest.permission.READ_CALL_LOG)
+        audio.ringerMode = AudioManager.RINGER_MODE_VIBRATE
+        softAllDay()
+
+        ring(hasNumber = false)
+        idleFor(6_000)
+
+        assertEquals(AudioManager.RINGER_MODE_VIBRATE, audio.ringerMode)
+    }
+
+    @Test
+    fun `at night without call log access a ring leaves a phone on vibrate on vibrate`() {
+        shadowOf(application).denyPermissions(Manifest.permission.READ_CALL_LOG)
+        audio.ringerMode = AudioManager.RINGER_MODE_VIBRATE
+        softAllDay()
+
+        ring()
+        idleFor(6_000)
+
+        assertEquals(AudioManager.RINGER_MODE_VIBRATE, audio.ringerMode)
+    }
+
+    @Test
+    fun `by day a ring still takes a phone off vibrate`() {
+        SeniorCare.onSettings(application, FLOOR)
+        idle()
+        audio.ringerMode = AudioManager.RINGER_MODE_VIBRATE
+
+        ring()
+        idle()
+
+        assertEquals(AudioManager.RINGER_MODE_NORMAL, audio.ringerMode)
+    }
+
+    /** The reminder's end put the raised level back, with the floor that raised it already gone. */
+    @Test
+    fun `a floor turned off during a soft reminder puts the volume back when the reminder ends`() {
+        SeniorCare.onSettings(application, FLOOR)
+        idle()
+        assertEquals(RingerFloor.floorIndex(max(), 60), audio.getStreamVolume(AudioManager.STREAM_RING))
+        ReminderAlert.play(application, listOf(MissedCall("+12125550123", "Daughter", 1L)), FLOOR.copy(softerAtNight = true), soft = true) {}
+        assertEquals("held down", RingerFloor.capIndex(max(), 40), audio.getStreamVolume(AudioManager.STREAM_RING))
+
+        SeniorCare.onSettings(application, FLOOR.copy(enabled = false))
+        idleFor(10_000)
+
+        assertEquals(QUIET, audio.getStreamVolume(AudioManager.STREAM_RING))
+    }
+
     /** The ringer floor's own check runs on every settings change and every 15 minutes, at night too. */
     @Test
     fun `at night the ringer floor leaves a phone on vibrate on vibrate`() {
