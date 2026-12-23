@@ -37,6 +37,10 @@ import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.OutputStream
 import java.time.Duration
+import java.util.concurrent.CyclicBarrier
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.concurrent.thread
 
 /** #53: the attention sound a ring gets, the Play button in Settings, and saving one as a ringtone. */
 @RunWith(RobolectricTestRunner::class)
@@ -155,6 +159,22 @@ class AttentionPlayerTest {
     }
 
     @Test
+    fun `a double tap on save leaves one ringtone`() {
+        val media = Robolectric.setupContentProvider(FakeMedia::class.java, MediaStore.AUTHORITY)
+        for (id in 1L..2L) shadowOf(context.contentResolver).registerOutputStream(media.uri(id), ByteArrayOutputStream())
+        // Both looking before either has added its row is what made two.
+        val bothLooking = CyclicBarrier(2)
+        media.onQuery = { runCatching { bothLooking.await(2, TimeUnit.SECONDS) } }
+
+        val saved = AtomicInteger()
+        val taps = List(2) { thread { if (RingtoneSaver.save(context, AttentionSound.HORN)) saved.incrementAndGet() } }
+        taps.forEach { it.join(20_000) }
+
+        assertEquals("both say it's saved", 2, saved.get())
+        assertEquals(1, media.rows.size)
+    }
+
+    @Test
     fun `a ringtone that couldn't be written doesn't stay half there`() {
         val media = Robolectric.setupContentProvider(FakeMedia::class.java, MediaStore.AUTHORITY)
         shadowOf(context.contentResolver).registerOutputStream(
@@ -179,6 +199,7 @@ class AttentionPlayerTest {
     /** The phone's media library, as far as one app's own ringtones go. */
     class FakeMedia : ContentProvider() {
         val rows = linkedMapOf<Long, ContentValues>()
+        var onQuery: () -> Unit = {}
         private var last = 0L
 
         fun uri(id: Long): Uri = ContentUris.withAppendedId(MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), id)
@@ -208,6 +229,7 @@ class AttentionPlayerTest {
                     it.getAsString(MediaStore.MediaColumns.DISPLAY_NAME) == name && it.getAsString(MediaStore.MediaColumns.RELATIVE_PATH) == folder
                 }.keys
                 .forEach { cursor.addRow(arrayOf<Any>(it)) }
+            onQuery()
             return cursor
         }
 

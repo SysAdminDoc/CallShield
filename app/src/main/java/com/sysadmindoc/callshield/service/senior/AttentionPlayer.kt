@@ -108,8 +108,9 @@ internal object RingtoneSaver {
     private const val FOLDER = "Ringtones/"
     private val collection: Uri get() = MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
 
-    /** Saves [sound], or finds the copy saved before. False when Android refused it. */
+    /** Saves [sound], or finds the copy saved before. False when Android refused it. A second tap waits for the first. */
     @WorkerThread
+    @Synchronized
     fun save(
         context: Context,
         sound: AttentionSound,
