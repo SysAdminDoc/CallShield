@@ -33,6 +33,9 @@ import java.util.zip.ZipInputStream
 internal object LanguageFileArchive {
     const val MAX_ENTRIES = 2_000
     const val MAX_UNPACKED_BYTES = 16 * 1024 * 1024
+
+    /** The zip itself: files stored without compression, plus room for the entries' names. */
+    const val MAX_ARCHIVE_BYTES = MAX_UNPACKED_BYTES + 1024 * 1024
     private const val BUFFER_BYTES = 16 * 1024
     private const val VALUES_PREFIX = "values-"
     private const val RESOURCE_PREFIX = "b+"

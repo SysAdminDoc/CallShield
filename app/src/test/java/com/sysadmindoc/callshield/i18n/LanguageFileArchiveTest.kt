@@ -2,9 +2,11 @@ package com.sysadmindoc.callshield.i18n
 
 import android.app.Application
 import android.content.res.Resources
+import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.i18n.LanguageFileException.Problem
+import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -15,10 +17,12 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.io.ByteArrayOutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
+import kotlin.random.Random
 
 /** #7: a .zip language file, holding a JSON file or a language's strings.xml and plurals.xml. */
 @RunWith(RobolectricTestRunner::class)
@@ -176,6 +180,33 @@ class LanguageFileArchiveTest {
         val manyEntries = zip(*Array(LanguageFileArchive.MAX_ENTRIES + 1) { "junk/$it.txt" to byteArrayOf(1) })
         assertEquals(Problem.ARCHIVE_SIZE, LanguageFiles.importBytes(app, manyEntries).problem)
         assertNull(LanguageFiles.info.value)
+    }
+
+    /** The size check for a plain file came before anything looked inside, so a zip of every language was "couldn't be read". */
+    @Test
+    fun `a picked zip larger than a plain language file still imports`() {
+        val filler = ByteArray(LanguageFileReader.MAX_FILE_BYTES + 1).also { Random(7).nextBytes(it) }
+        val big = zip("values-ru/strings.xml" to resourcesXml(string("settings_language", "Язык")), "screens.png" to filler)
+        assertTrue(big.size > LanguageFileReader.MAX_FILE_BYTES)
+
+        val report = importPicked(big)
+
+        assertNull(report.problem)
+        assertEquals(1, report.applied)
+    }
+
+    @Test
+    fun `a picked file over its cap is refused, and a zip says it's the archive`() {
+        val zipHeader = byteArrayOf(0x50, 0x4B, 3, 4)
+        assertEquals(Problem.ARCHIVE_SIZE, importPicked(zipHeader + ByteArray(LanguageFileArchive.MAX_ARCHIVE_BYTES)).problem)
+        assertEquals(Problem.READ, importPicked(ByteArray(LanguageFileReader.MAX_FILE_BYTES + 1) { ' '.code.toByte() }).problem)
+        assertNull(LanguageFiles.info.value)
+    }
+
+    private fun importPicked(bytes: ByteArray): ImportReport {
+        val uri = Uri.parse("content://com.example.files/language")
+        shadowOf(app.contentResolver).registerInputStream(uri, bytes.inputStream())
+        return runBlocking { LanguageFiles.import(app, uri) }
     }
 
     @Test

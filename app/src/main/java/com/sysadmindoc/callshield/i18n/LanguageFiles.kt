@@ -87,6 +87,7 @@ object LanguageFiles {
     private const val EXPORT_PREFIX = "callshield-language-"
     private const val TEMPLATE_SUFFIX = "-template.json"
     private const val READ_BUFFER_BYTES = 64 * 1024
+    private const val ZIP_HEADER_BYTES = 4
     private const val LOCKED_RETRY_MS = 5_000L
 
     /** How long a removal can be undone: as long as a restore's Undo, so a screen reader reaches it. */
@@ -444,16 +445,25 @@ object LanguageFiles {
     ): ByteArray {
         val stream = context.contentResolver.openInputStream(uri) ?: throw IOException("No stream for the document")
         val out = ByteArrayOutputStream()
+        // A zip can hold every language and more than its one file for this app,
+        // so it gets the archive's own cap. Its first bytes say what it is.
+        var archive: Boolean? = null
+        var limit = LanguageFileReader.MAX_FILE_BYTES
         stream.use { input ->
             val buffer = ByteArray(READ_BUFFER_BYTES)
             var count = input.read(buffer)
-            while (count >= 0 && out.size() <= LanguageFileReader.MAX_FILE_BYTES) {
+            while (count >= 0 && out.size() <= limit) {
                 out.write(buffer, 0, count)
+                if (archive == null && out.size() >= ZIP_HEADER_BYTES) {
+                    archive = LanguageFileArchive.isZip(out.toByteArray())
+                    if (archive == true) limit = LanguageFileArchive.MAX_ARCHIVE_BYTES
+                }
                 count = input.read(buffer)
             }
         }
-        if (out.size() > LanguageFileReader.MAX_FILE_BYTES) {
-            throw LanguageFileException(LanguageFileException.Problem.READ, "Larger than ${LanguageFileReader.MAX_FILE_BYTES} bytes")
+        if (out.size() > limit) {
+            val problem = if (archive == true) LanguageFileException.Problem.ARCHIVE_SIZE else LanguageFileException.Problem.READ
+            throw LanguageFileException(problem, "Larger than $limit bytes")
         }
         return out.toByteArray()
     }
