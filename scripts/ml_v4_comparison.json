@@ -1,0 +1,738 @@
+{
+  "database_version": 73,
+  "database_updated": "2026-12-19",
+  "database_rows": 51722,
+  "random_flag_budget": 0.005,
+  "legitimate_flag_budget": 0.01,
+  "results": [
+    {
+      "model": "spam_model_weights",
+      "version": 3,
+      "area_code_gate": true,
+      "threshold_rule": "as_shipped",
+      "threshold": 0.648465,
+      "test": {
+        "random_valid": {
+          "flagged": 99,
+          "n": 200000,
+          "share": 0.000495,
+          "interval_95": [
+            0.000407,
+            0.000603
+          ]
+        },
+        "random_toll_free": {
+          "flagged": 1,
+          "n": 3066,
+          "share": 0.000326,
+          "interval_95": [
+            5.8e-05,
+            0.001845
+          ]
+        },
+        "random_big_city": {
+          "flagged": 8,
+          "n": 7699,
+          "share": 0.001039,
+          "interval_95": [
+            0.000527,
+            0.002049
+          ]
+        },
+        "legitimate_held_out": {
+          "flagged": 0,
+          "n": 16,
+          "share": 0.0,
+          "interval_95": [
+            0.0,
+            0.193613
+          ]
+        },
+        "legitimate_all": {
+          "flagged": 0,
+          "n": 64,
+          "share": 0.0,
+          "interval_95": [
+            0.0,
+            0.056626
+          ]
+        },
+        "corroborated_spam": {
+          "flagged": 1,
+          "n": 140,
+          "share": 0.007143,
+          "interval_95": [
+            0.001262,
+            0.039349
+          ]
+        },
+        "corroborated_spam_not_toll_free": {
+          "flagged": 0,
+          "n": 54,
+          "share": 0.0,
+          "interval_95": [
+            0.0,
+            0.066416
+          ]
+        },
+        "other_database_rows": {
+          "flagged": 38,
+          "n": 15500,
+          "share": 0.002452,
+          "interval_95": [
+            0.001787,
+            0.003363
+          ]
+        }
+      }
+    },
+    {
+      "model": "spam_model_weights",
+      "version": 3,
+      "area_code_gate": true,
+      "threshold_rule": "budget",
+      "threshold": 0.475105,
+      "test": {
+        "random_valid": {
+          "flagged": 471,
+          "n": 200000,
+          "share": 0.002355,
+          "interval_95": [
+            0.002152,
+            0.002577
+          ]
+        },
+        "random_toll_free": {
+          "flagged": 12,
+          "n": 3066,
+          "share": 0.003914,
+          "interval_95": [
+            0.00224,
+            0.006829
+          ]
+        },
+        "random_big_city": {
+          "flagged": 24,
+          "n": 7699,
+          "share": 0.003117,
+          "interval_95": [
+            0.002096,
+            0.004634
+          ]
+        },
+        "legitimate_held_out": {
+          "flagged": 0,
+          "n": 16,
+          "share": 0.0,
+          "interval_95": [
+            0.0,
+            0.193613
+          ]
+        },
+        "legitimate_all": {
+          "flagged": 0,
+          "n": 64,
+          "share": 0.0,
+          "interval_95": [
+            0.0,
+            0.056626
+          ]
+        },
+        "corroborated_spam": {
+          "flagged": 1,
+          "n": 140,
+          "share": 0.007143,
+          "interval_95": [
+            0.001262,
+            0.039349
+          ]
+        },
+        "corroborated_spam_not_toll_free": {
+          "flagged": 0,
+          "n": 54,
+          "share": 0.0,
+          "interval_95": [
+            0.0,
+            0.066416
+          ]
+        },
+        "other_database_rows": {
+          "flagged": 90,
+          "n": 15500,
+          "share": 0.005806,
+          "interval_95": [
+            0.004727,
+            0.007131
+          ]
+        }
+      }
+    },
+    {
+      "model": "spam_model_weights",
+      "version": 3,
+      "area_code_gate": true,
+      "threshold_rule": "budget_and_toll_free_guard",
+      "threshold": 0.475105,
+      "test": {
+        "random_valid": {
+          "flagged": 471,
+          "n": 200000,
+          "share": 0.002355,
+          "interval_95": [
+            0.002152,
+            0.002577
+          ]
+        },
+        "random_toll_free": {
+          "flagged": 12,
+          "n": 3066,
+          "share": 0.003914,
+          "interval_95": [
+            0.00224,
+            0.006829
+          ]
+        },
+        "random_big_city": {
+          "flagged": 24,
+          "n": 7699,
+          "share": 0.003117,
+          "interval_95": [
+            0.002096,
+            0.004634
+          ]
+        },
+        "legitimate_held_out": {
+          "flagged": 0,
+          "n": 16,
+          "share": 0.0,
+          "interval_95": [
+            0.0,
+            0.193613
+          ]
+        },
+        "legitimate_all": {
+          "flagged": 0,
+          "n": 64,
+          "share": 0.0,
+          "interval_95": [
+            0.0,
+            0.056626
+          ]
+        },
+        "corroborated_spam": {
+          "flagged": 1,
+          "n": 140,
+          "share": 0.007143,
+          "interval_95": [
+            0.001262,
+            0.039349
+          ]
+        },
+        "corroborated_spam_not_toll_free": {
+          "flagged": 0,
+          "n": 54,
+          "share": 0.0,
+          "interval_95": [
+            0.0,
+            0.066416
+          ]
+        },
+        "other_database_rows": {
+          "flagged": 90,
+          "n": 15500,
+          "share": 0.005806,
+          "interval_95": [
+            0.004727,
+            0.007131
+          ]
+        }
+      }
+    },
+    {
+      "model": "no_gate-budget",
+      "version": 4,
+      "area_code_gate": false,
+      "threshold_rule": "budget",
+      "threshold": 0.935508,
+      "test": {
+        "random_valid": {
+          "flagged": 67,
+          "n": 200000,
+          "share": 0.000335,
+          "interval_95": [
+            0.000264,
+            0.000425
+          ]
+        },
+        "random_toll_free": {
+          "flagged": 67,
+          "n": 3066,
+          "share": 0.021853,
+          "interval_95": [
+            0.017245,
+            0.027657
+          ]
+        },
+        "random_big_city": {
+          "flagged": 0,
+          "n": 7699,
+          "share": 0.0,
+          "interval_95": [
+            0.0,
+            0.000499
+          ]
+        },
+        "legitimate_held_out": {
+          "flagged": 1,
+          "n": 16,
+          "share": 0.0625,
+          "interval_95": [
+            0.011119,
+            0.283293
+          ]
+        },
+        "legitimate_all": {
+          "flagged": 1,
+          "n": 64,
+          "share": 0.015625,
+          "interval_95": [
+            0.002763,
+            0.083343
+          ]
+        },
+        "corroborated_spam": {
+          "flagged": 0,
+          "n": 140,
+          "share": 0.0,
+          "interval_95": [
+            0.0,
+            0.026707
+          ]
+        },
+        "corroborated_spam_not_toll_free": {
+          "flagged": 0,
+          "n": 54,
+          "share": 0.0,
+          "interval_95": [
+            0.0,
+            0.066416
+          ]
+        },
+        "other_database_rows": {
+          "flagged": 46,
+          "n": 15500,
+          "share": 0.002968,
+          "interval_95": [
+            0.002226,
+            0.003956
+          ]
+        }
+      }
+    },
+    {
+      "model": "no_gate-budget_and_toll_free_guard",
+      "version": 4,
+      "area_code_gate": false,
+      "threshold_rule": "budget_and_toll_free_guard",
+      "threshold": 0.9696,
+      "test": {
+        "random_valid": {
+          "flagged": 8,
+          "n": 200000,
+          "share": 4e-05,
+          "interval_95": [
+            2e-05,
+            7.9e-05
+          ]
+        },
+        "random_toll_free": {
+          "flagged": 8,
+          "n": 3066,
+          "share": 0.002609,
+          "interval_95": [
+            0.001323,
+            0.005141
+          ]
+        },
+        "random_big_city": {
+          "flagged": 0,
+          "n": 7699,
+          "share": 0.0,
+          "interval_95": [
+            0.0,
+            0.000499
+          ]
+        },
+        "legitimate_held_out": {
+          "flagged": 0,
+          "n": 16,
+          "share": 0.0,
+          "interval_95": [
+            0.0,
+            0.193613
+          ]
+        },
+        "legitimate_all": {
+          "flagged": 0,
+          "n": 64,
+          "share": 0.0,
+          "interval_95": [
+            0.0,
+            0.056626
+          ]
+        },
+        "corroborated_spam": {
+          "flagged": 0,
+          "n": 140,
+          "share": 0.0,
+          "interval_95": [
+            0.0,
+            0.026707
+          ]
+        },
+        "corroborated_spam_not_toll_free": {
+          "flagged": 0,
+          "n": 54,
+          "share": 0.0,
+          "interval_95": [
+            0.0,
+            0.066416
+          ]
+        },
+        "other_database_rows": {
+          "flagged": 3,
+          "n": 15500,
+          "share": 0.000194,
+          "interval_95": [
+            6.6e-05,
+            0.000569
+          ]
+        }
+      }
+    },
+    {
+      "model": "gate-budget",
+      "version": 4,
+      "area_code_gate": true,
+      "threshold_rule": "budget",
+      "threshold": 0.560005,
+      "test": {
+        "random_valid": {
+          "flagged": 34,
+          "n": 200000,
+          "share": 0.00017,
+          "interval_95": [
+            0.000122,
+            0.000238
+          ]
+        },
+        "random_toll_free": {
+          "flagged": 3,
+          "n": 3066,
+          "share": 0.000978,
+          "interval_95": [
+            0.000333,
+            0.002873
+          ]
+        },
+        "random_big_city": {
+          "flagged": 0,
+          "n": 7699,
+          "share": 0.0,
+          "interval_95": [
+            0.0,
+            0.000499
+          ]
+        },
+        "legitimate_held_out": {
+          "flagged": 0,
+          "n": 16,
+          "share": 0.0,
+          "interval_95": [
+            0.0,
+            0.193613
+          ]
+        },
+        "legitimate_all": {
+          "flagged": 0,
+          "n": 64,
+          "share": 0.0,
+          "interval_95": [
+            0.0,
+            0.056626
+          ]
+        },
+        "corroborated_spam": {
+          "flagged": 0,
+          "n": 140,
+          "share": 0.0,
+          "interval_95": [
+            0.0,
+            0.026707
+          ]
+        },
+        "corroborated_spam_not_toll_free": {
+          "flagged": 0,
+          "n": 54,
+          "share": 0.0,
+          "interval_95": [
+            0.0,
+            0.066416
+          ]
+        },
+        "other_database_rows": {
+          "flagged": 6,
+          "n": 15500,
+          "share": 0.000387,
+          "interval_95": [
+            0.000177,
+            0.000844
+          ]
+        }
+      }
+    },
+    {
+      "model": "gate-budget_and_toll_free_guard",
+      "version": 4,
+      "area_code_gate": true,
+      "threshold_rule": "budget_and_toll_free_guard",
+      "threshold": 0.614295,
+      "test": {
+        "random_valid": {
+          "flagged": 32,
+          "n": 200000,
+          "share": 0.00016,
+          "interval_95": [
+            0.000113,
+            0.000226
+          ]
+        },
+        "random_toll_free": {
+          "flagged": 3,
+          "n": 3066,
+          "share": 0.000978,
+          "interval_95": [
+            0.000333,
+            0.002873
+          ]
+        },
+        "random_big_city": {
+          "flagged": 0,
+          "n": 7699,
+          "share": 0.0,
+          "interval_95": [
+            0.0,
+            0.000499
+          ]
+        },
+        "legitimate_held_out": {
+          "flagged": 0,
+          "n": 16,
+          "share": 0.0,
+          "interval_95": [
+            0.0,
+            0.193613
+          ]
+        },
+        "legitimate_all": {
+          "flagged": 0,
+          "n": 64,
+          "share": 0.0,
+          "interval_95": [
+            0.0,
+            0.056626
+          ]
+        },
+        "corroborated_spam": {
+          "flagged": 0,
+          "n": 140,
+          "share": 0.0,
+          "interval_95": [
+            0.0,
+            0.026707
+          ]
+        },
+        "corroborated_spam_not_toll_free": {
+          "flagged": 0,
+          "n": 54,
+          "share": 0.0,
+          "interval_95": [
+            0.0,
+            0.066416
+          ]
+        },
+        "other_database_rows": {
+          "flagged": 5,
+          "n": 15500,
+          "share": 0.000323,
+          "interval_95": [
+            0.000138,
+            0.000755
+          ]
+        }
+      }
+    },
+    {
+      "model": "area_blind-budget",
+      "version": 4,
+      "area_code_gate": false,
+      "threshold_rule": "budget",
+      "threshold": 0.797323,
+      "test": {
+        "random_valid": {
+          "flagged": 27,
+          "n": 200000,
+          "share": 0.000135,
+          "interval_95": [
+            9.3e-05,
+            0.000196
+          ]
+        },
+        "random_toll_free": {
+          "flagged": 1,
+          "n": 3066,
+          "share": 0.000326,
+          "interval_95": [
+            5.8e-05,
+            0.001845
+          ]
+        },
+        "random_big_city": {
+          "flagged": 5,
+          "n": 7699,
+          "share": 0.000649,
+          "interval_95": [
+            0.000277,
+            0.00152
+          ]
+        },
+        "legitimate_held_out": {
+          "flagged": 0,
+          "n": 16,
+          "share": 0.0,
+          "interval_95": [
+            0.0,
+            0.193613
+          ]
+        },
+        "legitimate_all": {
+          "flagged": 0,
+          "n": 64,
+          "share": 0.0,
+          "interval_95": [
+            0.0,
+            0.056626
+          ]
+        },
+        "corroborated_spam": {
+          "flagged": 0,
+          "n": 140,
+          "share": 0.0,
+          "interval_95": [
+            0.0,
+            0.026707
+          ]
+        },
+        "corroborated_spam_not_toll_free": {
+          "flagged": 0,
+          "n": 54,
+          "share": 0.0,
+          "interval_95": [
+            0.0,
+            0.066416
+          ]
+        },
+        "other_database_rows": {
+          "flagged": 14,
+          "n": 15500,
+          "share": 0.000903,
+          "interval_95": [
+            0.000538,
+            0.001516
+          ]
+        }
+      }
+    },
+    {
+      "model": "area_blind-budget_and_toll_free_guard",
+      "version": 4,
+      "area_code_gate": false,
+      "threshold_rule": "budget_and_toll_free_guard",
+      "threshold": 0.700249,
+      "test": {
+        "random_valid": {
+          "flagged": 29,
+          "n": 200000,
+          "share": 0.000145,
+          "interval_95": [
+            0.000101,
+            0.000208
+          ]
+        },
+        "random_toll_free": {
+          "flagged": 1,
+          "n": 3066,
+          "share": 0.000326,
+          "interval_95": [
+            5.8e-05,
+            0.001845
+          ]
+        },
+        "random_big_city": {
+          "flagged": 5,
+          "n": 7699,
+          "share": 0.000649,
+          "interval_95": [
+            0.000277,
+            0.00152
+          ]
+        },
+        "legitimate_held_out": {
+          "flagged": 0,
+          "n": 16,
+          "share": 0.0,
+          "interval_95": [
+            0.0,
+            0.193613
+          ]
+        },
+        "legitimate_all": {
+          "flagged": 0,
+          "n": 64,
+          "share": 0.0,
+          "interval_95": [
+            0.0,
+            0.056626
+          ]
+        },
+        "corroborated_spam": {
+          "flagged": 0,
+          "n": 140,
+          "share": 0.0,
+          "interval_95": [
+            0.0,
+            0.026707
+          ]
+        },
+        "corroborated_spam_not_toll_free": {
+          "flagged": 0,
+          "n": 54,
+          "share": 0.0,
+          "interval_95": [
+            0.0,
+            0.066416
+          ]
+        },
+        "other_database_rows": {
+          "flagged": 14,
+          "n": 15500,
+          "share": 0.000903,
+          "interval_95": [
+            0.000538,
+            0.001516
+          ]
+        }
+      }
+    }
+  ]
+}
