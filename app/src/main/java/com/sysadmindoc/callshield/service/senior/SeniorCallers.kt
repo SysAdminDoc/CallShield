@@ -142,7 +142,7 @@ internal object SeniorCallers {
         if (wanted.isEmpty()) return false
         val entries = SpamRepository.getInstance(context).getAllWhitelist().first()
         return entries.any { it.name.trim().equals(wanted, ignoreCase = true) } ||
-            numbersOf(context, wanted).any { trustedEntry(context, it) != null }
+            numbersOf(context, wanted).any { readTrustedEntry(context, it) != null }
     }
 
     private suspend fun numbersOf(
@@ -171,18 +171,23 @@ internal object SeniorCallers {
         number: String,
     ): WhitelistEntry? =
         try {
-            val repo = SpamRepository.getInstance(context)
-            val normalized = repo.normalizeNumber(number)
-            if (normalized.isBlank()) {
-                null
-            } else {
-                // Runs after the call is answered or left ringing, so opening the sealed name here is off the screening path.
-                repo.lookupForms(normalized).firstNotNullOfOrNull { repo.activeWhitelistEntry(it) }?.openedPrivateFields()
-            }
+            readTrustedEntry(context, number)
         } catch (e: CancellationException) {
             throw e
         } catch (e: RuntimeException) {
             Log.w(TAG, "Couldn't read the allow list", e)
             null
         }
+
+    /** [trustedEntry] for a caller that has to tell "not on the list" from a list it couldn't read, which throws here. */
+    suspend fun readTrustedEntry(
+        context: Context,
+        number: String,
+    ): WhitelistEntry? {
+        val repo = SpamRepository.getInstance(context)
+        val normalized = repo.normalizeNumber(number)
+        if (normalized.isBlank()) return null
+        // Runs after the call is answered or left ringing, so opening the sealed name here is off the screening path.
+        return repo.lookupForms(normalized).firstNotNullOfOrNull { repo.activeWhitelistEntry(it) }?.openedPrivateFields()
+    }
 }

@@ -36,7 +36,7 @@ internal object NightRules {
         number: String,
     ): Boolean =
         softens(context, settings) {
-            isEmergencyNumber(context, number) || (settings.nightTrustedExempt && SeniorCallers.trustedEntry(context, number) != null)
+            isEmergencyNumber(context, number) || (settings.nightTrustedExempt && SeniorCallers.readTrustedEntry(context, number) != null)
         }
 
     /** The same for a WhatsApp, Telegram or Signal call, which shows only a name. */

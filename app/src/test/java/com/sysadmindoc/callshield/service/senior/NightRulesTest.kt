@@ -129,6 +129,15 @@ class NightRulesTest {
         assertFalse(softens(STRANGER))
     }
 
+    @Test
+    fun `an allow list that can't be read leaves the ring alone`() {
+        fixture.damageTable("whitelist")
+
+        assertFalse(softens(FRIEND))
+        assertFalse(softensApp("Daughter"))
+        assertTrue("nothing to look up", softens(FRIEND, allDay.copy(nightTrustedExempt = false)))
+    }
+
     /** The outgoing calls [CallbackDetector.hasRecentEmergencyCall] asks for, each as its number and time. */
     class OutgoingCalls : ContentProvider() {
         var dialed: List<Pair<String, Long>> = emptyList()
