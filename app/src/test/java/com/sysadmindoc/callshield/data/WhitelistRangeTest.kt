@@ -130,6 +130,23 @@ class WhitelistRangeTest {
             assertEquals(listOf(0, 0, 0), listOf(entry(), temporary, shortCode).map { fixture.dao.findWhitelistEntryById(it.id)!!.rangeDigits })
         }
 
+    /** An exact entry hides the block it sits in, so the question stopped showing for that line. */
+    @Test
+    fun `a number added on its own takes the question, photo and ring of the block it was in`() =
+        runBlocking {
+            repository.addToWhitelist(OFFICE, "Dr. Lee", name = "Dr. Lee's office", reminder = "Which nurse?")
+            repository.setWhitelistRange(entry().id, 2)
+            fixture.dao.insertWhitelistEntry(entry().copy(photoFile = "lee.jpg", ringFile = "lee.ogg"))
+
+            repository.addToWhitelist(SIBLING_2, "billing")
+
+            val billing = requireNotNull(fixture.dao.findWhitelistEntry(SIBLING_2))
+            assertEquals(entry().reminder, billing.reminder)
+            assertTrue(billing.reminder.isNotBlank())
+            assertEquals(listOf("lee.jpg", "lee.ogg"), listOf(billing.photoFile, billing.ringFile))
+            assertEquals("the office's name isn't this line's", "", billing.name)
+        }
+
     @Test
     fun `allowing the number again keeps its block, and a restore can set one`() =
         runBlocking {

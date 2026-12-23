@@ -373,7 +373,9 @@ class BlocklistRepository(
                 } else {
                     temporaryBlockNumber(number, expiresAt, type, description)
                 }
-            if (changed) snapshot = before
+            // A permanent allow covers a temporary one, so nothing changed and there's nothing to undo.
+            val alreadyAllowed = allow && before.allowed.any { it.expiresAt == null }
+            if (changed && !alreadyAllowed) snapshot = before
         }
         return snapshot
     }
@@ -1056,13 +1058,24 @@ class BlocklistRepository(
                             equivalentForms(normalized).mapNotNull { dao.findWhitelistEntry(it) }.any { outlasts(it.expiresAt) }
                     )
             val permanentUserBlock = existingSpam.any { it.isUserBlocked && it.expiresAt == null }
-            if (!keptHere && !(expiresAt != null && permanentUserBlock)) {
+            // A temporary allow has nothing to add to a permanent one. Written over
+            // it, the number stopped being trusted when the time ran out, and its
+            // question, photo and ring sound went with it.
+            val permanentAllow =
+                expiresAt != null && equivalentForms(normalized).any { form -> dao.findWhitelistEntry(form)?.let { it.expiresAt == null } == true }
+            if (!keptHere && !permanentUserBlock && permanentAllow) {
+                whitelisted = true
+            } else if (!keptHere && !(expiresAt != null && permanentUserBlock)) {
                 clearBlocksForAllow(existingSpam, expiresAt)
                 val range = rangeDigits ?: dao.findWhitelistEntry(normalized)?.takeIf { it.expiresAt == null }?.rangeDigits ?: 0
                 // Re-allowing a number keeps what its entry already carries: the
                 // name and reminder unless new ones came, and its photo and ring
                 // sound, which only the entry's editor changes.
                 val existing = equivalentForms(normalized).firstNotNullOfOrNull { dao.findWhitelistEntry(it) }
+                // A number first added on its own hides the range entry it was
+                // covered by, so it takes that entry's question, photo and ring
+                // sound. The name can be the whole office's, so it doesn't.
+                val carried = existing ?: equivalentForms(normalized).firstNotNullOfOrNull { dao.findWhitelistRangeEntry(it) }
                 val entry =
                     WhitelistEntry(
                         number = normalized,
@@ -1070,9 +1083,9 @@ class BlocklistRepository(
                         isEmergency = isEmergency && expiresAt == null,
                         expiresAt = expiresAt,
                         name = storedName ?: existing?.name.orEmpty(),
-                        reminder = storedReminder ?: existing?.reminder.orEmpty(),
-                        photoFile = existing?.photoFile.orEmpty(),
-                        ringFile = existing?.ringFile.orEmpty(),
+                        reminder = storedReminder ?: carried?.reminder.orEmpty(),
+                        photoFile = carried?.photoFile.orEmpty(),
+                        ringFile = carried?.ringFile.orEmpty(),
                     )
                 dao.insertWhitelistEntry(entry.copy(rangeDigits = if (entry.canCover(range)) range else 0))
                 whitelisted = true

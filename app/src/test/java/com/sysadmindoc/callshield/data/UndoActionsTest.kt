@@ -97,6 +97,20 @@ class UndoActionsTest {
             assertNull(dao.findWhitelistEntry(NUMBER))
         }
 
+    /** The number stopped being trusted when the hour was up, and its question went with it. */
+    @Test
+    fun `a temporary allow leaves a permanent one as it is and offers nothing to undo`() =
+        runBlocking {
+            repo.addToWhitelist(NUMBER, "pharmacy", isEmergency = true, reminder = "What's the dog's name?")
+            val before = requireNotNull(dao.findWhitelistEntry(NUMBER))
+
+            assertNull(repo.temporaryDecisionUndoable(NUMBER, allow = true, expiresAt = later))
+            assertEquals(before, dao.findWhitelistEntry(NUMBER))
+
+            assertTrue("it counts as allowed", repo.addToWhitelist(NUMBER, "an hour", expiresAt = later))
+            assertEquals(before, dao.findWhitelistEntry(NUMBER))
+        }
+
     @Test
     fun `undoing a cleared log puts every row back`() =
         runBlocking {
