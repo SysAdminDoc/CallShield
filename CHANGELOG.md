@@ -67,12 +67,12 @@ All notable changes to CallShield will be documented in this file.
 - Strong vibration comes in three rhythms, long pulses, quick taps or SOS, with a button to try the one you picked (#53).
 - Missed call reminders can vary the wait between chimes (#53).
 - A slider sets how loud CallShield's own sounds are next to the ringtone, from 15 dB softer to 15 dB louder. They can also be shaped for clearer speech, to carry through walls, or with softer highs (#53).
-- Softer at night keeps rings and reminders under a volume you pick between two times, with nothing flashing. It never blocks a call, and numbers on your allow list can keep their usual ring (#53).
-- Turning off Senior care, or its Keep the ringer loud enough switch, puts the ring and notification volume back where they were. A volume you've picked since then stays (#53).
-- Block international calls is a new switch in Safety, off by default. Contacts, trusted numbers and people you just called still ring, and you can list countries that are allowed to call.
+- Softer at night keeps rings and reminders under a volume you pick between two times, with nothing flashing. It never blocks a call, and numbers on your allow list can keep their usual ring. A phone you've put on vibrate or silent stays that way overnight (#53).
+- Turning off Senior care, or its Keep the ringer loud enough switch, puts the ring and notification volume back where they were. A volume you've picked since then stays, and a phone on vibrate gets its old volume back once it's off vibrate (#53).
+- Block international calls is a new switch in Safety, off by default. Contacts, trusted numbers and people you just called still ring, and you can list countries that are allowed to call. With two SIMs, both countries count as home. It needs Contacts access to know who to let through, and says so when it's missing.
 - Meeting mode can count a busy calendar event as a meeting (off by default). It reads when the event starts and ends and whether you're busy, never what it's about.
-- On an Indian SIM, calls from the 140, 1600 and 1601 series ring past CallShield's automatic checks, as India's telecom regulator (TRAI) requires. Your own blocks still stop them, and so do quiet hours and meeting mode.
-- On an Indian SIM, Report spam shows how to report the number to your operator, in TRAI's DND app or on 1909. It sends nothing to the community list.
+- With an Indian SIM in either slot, calls from the 140, 1600 and 1601 series ring past CallShield's automatic checks, as India's telecom regulator (TRAI) requires. Your own blocks still stop them, and so do quiet hours and meeting mode.
+- With an Indian SIM, Report spam shows how to report the number to your operator, in TRAI's DND app or on 1909. It sends nothing to the community list.
 - A temporary allow no longer replaces a permanent one. The number stopped being trusted when the time ran out.
 - Turning on strict offline mode clears the new version and feed warning notices, since both ask for a download (#62).
 - More shows "Setup needed" when the call screening role or a permission is missing, the same as Home. It used to say calls and texts were protected.

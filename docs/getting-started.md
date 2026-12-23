@@ -136,7 +136,7 @@ All detection layers implement a shared `IChecker` interface and run in priority
 |  2250 | **Caller Name Rules** | Block | Carrier-presented names can match bounded, user-defined `*`/`?` patterns after every allow layer (requires the device to provide a name during screening) |
 |  2000 | **ML Spam Scorer** | Block | 20-feature on-device gradient-boosted tree model |
 |  1500 | **Meeting Mode** | Silence | Opt-in. While a meeting app you pick shows a call in progress, or a busy calendar event is running if you turned that on, calls from outside your contacts go quietly to voicemail |
-|  1400 | **Regulatory Allow** | Allow | Series that TRAI doesn't let call apps block on their own, so every automatic layer above skips them. India 140 on an Indian SIM, 1600 (banks, insurers and government offices) and 1601 (utilities, logistics and courier companies). The last two are on by default with an Indian SIM, and you can turn each one off. A failed caller ID check, your own rules, quiet hours, contacts-only mode and meeting mode still apply |
+|  1400 | **Regulatory Allow** | Allow | Series that TRAI doesn't let call apps block on their own, so every automatic layer above skips them. India 140 on an Indian SIM, 1600 (banks, insurers and government offices) and 1601 (utilities, logistics and courier companies). The last two are on by default with an Indian SIM, and you can turn each one off. Your own rules, quiet hours, contacts-only mode and meeting mode still apply |
 
 One check runs before the ladder for calls. A number you marked as never calling you (a bank's published line, say) is blocked right away, ahead of your contacts and your allow list, because a call showing it has to be spoofed. Emergency numbers can't be marked.
 
@@ -199,11 +199,11 @@ Shows whether Phone & messages, Call screening, the caller ID overlay, notificat
 | Warn before known-risk outgoing calls | `outgoing_risk_warning_enabled` | off |
 | Stop calls to flagged numbers | `outgoing_call_hold_enabled` | off (needs the call redirection role) |
 | Region & caller-name rules | `region_block_enabled`, `allowed_call_regions`, `cnap_trust_patterns`, `cnap_block_patterns` | off, all empty |
-| Block international calls | `block_international_calls` | off (needs a SIM or a mobile network) |
+| Block international calls | `block_international_calls` | off (needs a SIM or a mobile network, and Contacts access) |
 | Allow these countries | `international_allowed_countries` | none |
 | Tell me when a call is on 2G | `two_g_call_notice` | off |
 
-Allowed regions take two-letter US state and Canadian province codes (`NY`, `ON`), `TF` for toll-free, and `+` with a calling code for a country (`+39`). A Caribbean country that shares +1 goes in by each of its area codes, so the Dominican Republic is `+1809`, `+1829` and `+1849`. A bare `+1` isn't accepted. The countries allowed past Block international calls go in the same way, except that `+1` alone means the US and Canada there.
+Allowed regions take two-letter US state and Canadian province codes (`NY`, `ON`), `TF` for toll-free, and `+` with a calling code for a country (`+39`). A Caribbean country that shares +1 goes in by each of its area codes, so the Dominican Republic is `+1809`, `+1829` and `+1849`. A bare `+1` isn't accepted. The countries allowed past Block international calls go in the same way, except that `+1` alone means the US and Canada there. On a phone with two SIMs, both SIMs' countries are home.
 
 ### Caregiver
 
