@@ -27,7 +27,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
@@ -85,16 +84,33 @@ internal data class SettingsSearchEntry(
     @param:StringRes val card: Int,
     val keywords: List<Int> = emptyList(),
 ) {
-    /** The switch that shows this row, when it has one. While that's off the row isn't there, so the switch lights up instead. */
-    @get:StringRes
-    val shownBy: Int?
+    /**
+     * The switches this row waits for, nearest first. While one is off the row
+     * isn't there, so the nearest that is lights up instead.
+     */
+    val shownBy: List<Int>
         get() =
-            when {
-                id == "KEY_SENIOR_CARE" -> null
-                card == R.string.settings_senior_care -> R.string.settings_senior_care_toggle
-                id == "KEY_NOTIFICATION_SCREENING_PACKAGES" -> R.string.settings_rcs_filter
-                id == "KEY_PUSH_ALERT_DISABLED" -> R.string.settings_push_alert
-                else -> null
+            when (id) {
+                "KEY_SELECTED_CONTACT_GROUPS" -> listOf(R.string.settings_contact_whitelist)
+
+                "KEY_CALL_TIME_LIMIT_STRICT_UNKNOWN", "TRUSTED_PERSON" -> listOf(R.string.settings_call_time_limit)
+
+                "KEY_HARD_BLOCK_STYLE" -> listOf(R.string.settings_silent_voicemail)
+
+                "KEY_NOTIFICATION_SCREENING_PACKAGES" -> listOf(R.string.settings_rcs_filter)
+
+                "KEY_PUSH_ALERT_DISABLED" -> listOf(R.string.settings_push_alert)
+
+                "KEY_MEETING_MODE_APPS", "KEY_MEETING_MODE_CALENDAR" -> listOf(R.string.settings_meeting_mode_toggle)
+
+                "KEY_SENIOR_CARE" -> emptyList()
+
+                "KEY_SENIOR_VARY_REMINDERS", "KEY_SENIOR_SPOKEN_REMINDER" -> listOf(R.string.settings_senior_missed_call_reminders, R.string.settings_senior_care_toggle)
+
+                // Any sound turned on shows these; the spoken caller is the plainest one.
+                "KEY_SENIOR_SOUND_GAIN_DB", "KEY_SENIOR_SOUND_SHAPE" -> listOf(R.string.settings_senior_speak_caller, R.string.settings_senior_care_toggle)
+
+                else -> if (card == R.string.settings_senior_care) listOf(R.string.settings_senior_care_toggle) else emptyList()
             }
 }
 
@@ -475,12 +491,18 @@ internal object SettingsSearch {
     }
 }
 
-/** Where a picked result points: a row's title within its card's title, the switch that shows it, and which pick it was. */
+/** Where a picked result points: a row's title within its card's title, the switches it waits for (nearest first), and which pick it was. */
 internal data class SettingsSearchTarget(
     val title: String,
     val card: String,
-    val shownBy: String?,
+    val shownBy: List<String>,
     val id: Long,
+)
+
+/** A switch that's there for a pick whose row isn't, by its place in [SettingsSearchTarget.shownBy]. */
+internal data class SettingsSearchSwitch(
+    val pick: Long,
+    val place: Int,
 )
 
 /** The pick Settings is showing, shared with the rows and cards below it. */
@@ -492,14 +514,14 @@ internal class SettingsSearchFocus {
     /** The pick a row on screen matched, so its card leaves the scrolling to that row. */
     internal var rowFound by mutableLongStateOf(NOT_FOUND)
 
-    /** The pick whose row is hidden behind a switch that's there to light up. */
-    internal var switchFound by mutableLongStateOf(NOT_FOUND)
+    /** The nearest switch there is to light up for a pick whose row is hidden. */
+    internal var switchFound by mutableStateOf<SettingsSearchSwitch?>(null)
     private var picks = 0L
 
     fun show(
         title: String,
         card: String,
-        shownBy: String? = null,
+        shownBy: List<String> = emptyList(),
     ) {
         target = SettingsSearchTarget(title, card, shownBy, ++picks)
     }
@@ -541,17 +563,32 @@ internal fun Modifier.settingsSearchRow(title: String): Modifier {
     val card = LocalSettingsCardTitle.current
     val target = focus?.target?.takeIf { it.card == card }
     val matched = target != null && target.title == title
-    val shows = target != null && !matched && target.shownBy == title
+    val switch =
+        if (target == null || matched) {
+            null
+        } else {
+            target.shownBy
+                .indexOf(title)
+                .takeIf { it >= 0 }
+                ?.let { SettingsSearchSwitch(target.id, it) }
+        }
     if (matched) {
         DisposableEffect(target.id) {
             focus.rowFound = target.id
             onDispose { if (focus.rowFound == target.id) focus.rowFound = SettingsSearchFocus.NOT_FOUND }
         }
-    } else if (shows) {
-        SideEffect { focus.switchFound = target.id }
+    } else if (focus != null && switch != null) {
+        // Read here so this switch gets another turn when a nearer one goes away.
+        val found = focus.switchFound
+        DisposableEffect(switch, found) {
+            val now = focus.switchFound
+            if (now == null || now.pick != switch.pick || now.place > switch.place) focus.switchFound = switch
+            onDispose { }
+        }
+        DisposableEffect(switch) { onDispose { if (focus.switchFound == switch) focus.switchFound = null } }
     }
-    val mine = matched || (shows && focus.rowFound != target.id)
-    return searchSpot(if (mine) target?.id else null) { matched || focus?.rowFound != target?.id }
+    val lights = { matched || (switch != null && focus?.rowFound != switch.pick && focus?.switchFound == switch) }
+    return searchSpot(if (lights()) target?.id else null, lights)
 }
 
 /** A card's heading, lit when the picked result has no row of its own in the card (a field or a chooser). */
@@ -559,8 +596,8 @@ internal fun Modifier.settingsSearchRow(title: String): Modifier {
 internal fun Modifier.settingsSearchCard(title: String): Modifier {
     val focus = LocalSettingsSearchFocus.current
     val target = focus?.target
-    val mine = target != null && target.card == title && focus.rowFound != target.id && focus.switchFound != target.id
-    return searchSpot(if (mine) target.id else null) { focus?.rowFound != target?.id && focus?.switchFound != target?.id }
+    val mine = target != null && target.card == title && focus.rowFound != target.id && focus.switchFound?.pick != target.id
+    return searchSpot(if (mine) target.id else null) { focus?.rowFound != target?.id && focus?.switchFound?.pick != target?.id }
 }
 
 @OptIn(ExperimentalFoundationApi::class)

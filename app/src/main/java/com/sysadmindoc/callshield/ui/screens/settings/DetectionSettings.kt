@@ -447,7 +447,7 @@ internal fun MeetingModeSettings(
                 icon = Icons.Default.Tune,
                 color = CatMauve,
                 onClick = onChooseApps,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.settingsSearchRow(stringResource(R.string.settings_meeting_mode_apps)).fillMaxWidth(),
                 outlined = true,
             )
             if (!calendarOnly) {

@@ -195,6 +195,61 @@ class SettingsSearchTest {
         assertLightsUp(sources, "KEY_PUSH_ALERT_DISABLED", sources)
     }
 
+    @Test
+    fun `meeting apps found while meeting mode is off light its switch`() {
+        assertLightsUp(text(R.string.settings_meeting_mode_apps), "KEY_MEETING_MODE_APPS", text(R.string.settings_meeting_mode_toggle))
+    }
+
+    @Test
+    fun `meeting apps found while meeting mode is on light their own button`() {
+        assertLightsUp(text(R.string.settings_meeting_mode_apps), "KEY_MEETING_MODE_APPS", text(R.string.settings_meeting_mode_apps)) { setMeetingMode(true) }
+    }
+
+    @Test
+    fun `the calendar half of meeting mode lights the meeting mode switch while that's off`() {
+        assertLightsUp(text(R.string.settings_meeting_mode_calendar), "KEY_MEETING_MODE_CALENDAR", text(R.string.settings_meeting_mode_toggle))
+    }
+
+    @Test
+    fun `contact groups light Trust contacts while that's off`() {
+        val groups = SettingsSearchIndex.entries.single { it.id == "KEY_SELECTED_CONTACT_GROUPS" }
+        assertLightsUp(text(groups.title), groups.id, text(R.string.settings_contact_whitelist)) { setContactWhitelist(false) }
+    }
+
+    @Test
+    fun `the trusted person lights the call time limit while that's off`() {
+        val person = SettingsSearchIndex.entries.single { it.id == "TRUSTED_PERSON" }
+        assertLightsUp(text(person.title), person.id, text(R.string.settings_call_time_limit))
+    }
+
+    @Test
+    fun `the strict rule for unknown callers lights the call time limit while that's off`() {
+        val strict = SettingsSearchIndex.entries.single { it.id == "KEY_CALL_TIME_LIMIT_STRICT_UNKNOWN" }
+        assertLightsUp(text(strict.title), strict.id, text(R.string.settings_call_time_limit))
+    }
+
+    @Test
+    fun `how rejected calls show up lights silent voicemail while that's on`() {
+        assertLightsUp(text(R.string.settings_hard_block_style), "KEY_HARD_BLOCK_STYLE", text(R.string.settings_silent_voicemail)) { setSilentVoicemail(true) }
+    }
+
+    /** Two switches hide it, and the one to turn on next is the nearer. */
+    @Test
+    fun `varied reminders light the missed call switch while Senior care is on`() {
+        assertLightsUp(
+            text(R.string.settings_senior_vary_reminders),
+            "KEY_SENIOR_VARY_REMINDERS",
+            text(R.string.settings_senior_missed_call_reminders),
+        ) { updateSeniorCare { it.copy(enabled = true, missedCallReminders = false) } }
+    }
+
+    @Test
+    fun `varied reminders light the Senior care switch while that's off`() {
+        assertLightsUp(text(R.string.settings_senior_vary_reminders), "KEY_SENIOR_VARY_REMINDERS", text(R.string.settings_senior_care_toggle))
+    }
+
+    private fun text(id: Int) = context.getString(id)
+
     private fun assertLightsUp(
         query: String,
         id: String,
@@ -215,14 +270,14 @@ class SettingsSearchTest {
                 lit = true
                 composeRule.onNode(SemanticsMatcher.expectValue(SettingsSearchHighlighted, true)).assertIsDisplayed()
             }
-            // The heading may take the light for the frame before its row is found.
-            if (rowText != null && !rowLit) {
+            // The heading may take the light for the frame before its row is found, so the last lit frame counts.
+            if (rowText != null && highlighted() > 0) {
                 val row = SemanticsMatcher.expectValue(SettingsSearchHighlighted, true) and hasText(rowText)
                 rowLit = composeRule.onAllNodes(row).fetchSemanticsNodes().isNotEmpty()
             }
         }
         assertTrue("$id never lit up", lit)
-        if (rowText != null) assertTrue("the light was never on \"$rowText\"", rowLit)
+        if (rowText != null) assertTrue("the light didn't stay on \"$rowText\"", rowLit)
         composeRule.mainClock.autoAdvance = true
     }
 

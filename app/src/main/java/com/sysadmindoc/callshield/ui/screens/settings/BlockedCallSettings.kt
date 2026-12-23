@@ -144,7 +144,7 @@ private fun HardBlockStyleChooser(
     selected: HardBlockStyle,
     onSelect: (HardBlockStyle) -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+    Column(Modifier.settingsSearchRow(stringResource(R.string.settings_hard_block_style)).fillMaxWidth().padding(vertical = 6.dp)) {
         Text(stringResource(R.string.settings_hard_block_style), style = MaterialTheme.typography.bodyLarge)
         Spacer(Modifier.height(8.dp))
         Row(
