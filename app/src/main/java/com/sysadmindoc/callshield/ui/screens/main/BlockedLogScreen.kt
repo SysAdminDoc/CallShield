@@ -165,10 +165,14 @@ fun BlockedLogScreen(
         allow: Boolean,
         duration: TemporaryDecisionDuration,
     ) {
-        hapticConfirm(context)
-        scope.launch {
-            applyTemporaryDecision(viewModel, snackbarHost, resources, number, allow, duration, if (allow) allowReason else blockReason)
+        val apply = {
+            hapticConfirm(context)
+            scope.launch {
+                applyTemporaryDecision(viewModel, snackbarHost, resources, number, allow, duration, if (allow) allowReason else blockReason)
+            }
+            Unit
         }
+        if (allow) apply() else blockGuard(listOf(number), apply)
     }
 
     // No confirmation: the log clears at once and its rows wait in memory

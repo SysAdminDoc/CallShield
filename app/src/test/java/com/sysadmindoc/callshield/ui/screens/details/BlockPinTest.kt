@@ -1,13 +1,19 @@
 package com.sysadmindoc.callshield.ui.screens.details
 
+import android.Manifest
 import android.app.Application
-import android.app.NotificationManager
 import android.content.Context
+import android.content.Intent
 import android.os.Looper
+import android.provider.CallLog
 import android.telephony.TelephonyManager
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -18,24 +24,36 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.work.Configuration
 import androidx.work.testing.SynchronousExecutor
 import androidx.work.testing.WorkManagerTestInitHelper
+import com.sysadmindoc.callshield.CallShieldApp
 import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.CommunityContributor
 import com.sysadmindoc.callshield.data.CommunityContributor.ContributeOutcome
 import com.sysadmindoc.callshield.data.CommunityContributor.ContributeResult
 import com.sysadmindoc.callshield.data.IsolatedRepositoryFixture
 import com.sysadmindoc.callshield.data.SpamRepository
+import com.sysadmindoc.callshield.data.model.BlockedCall
 import com.sysadmindoc.callshield.data.repository.SpamRepositoryAdapter
 import com.sysadmindoc.callshield.domain.usecase.ExportLogsUseCase
 import com.sysadmindoc.callshield.domain.usecase.ManageBlocklistUseCase
 import com.sysadmindoc.callshield.domain.usecase.SyncDatabaseUseCase
+import com.sysadmindoc.callshield.service.NotificationHelper
 import com.sysadmindoc.callshield.service.SpamActionReceiver
 import com.sysadmindoc.callshield.ui.MainViewModel
 import com.sysadmindoc.callshield.ui.PIN_ENTRY_FIELD_TAG
 import com.sysadmindoc.callshield.ui.PIN_ENTRY_SUBMIT_TAG
+import com.sysadmindoc.callshield.ui.reviveAndroidUiDispatcher
+import com.sysadmindoc.callshield.ui.screens.main.BlockedLogScreen
+import com.sysadmindoc.callshield.ui.screens.main.BlocklistScreen
+import com.sysadmindoc.callshield.ui.screens.recent.RecentCall
+import com.sysadmindoc.callshield.ui.screens.recent.RecentCallsScreen
 import com.sysadmindoc.callshield.ui.theme.CallShieldTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.job
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -195,15 +213,127 @@ class BlockPinTest {
             repo.addToWhitelist(ROSA, "caregiver", reminder = "What's the dog's name?")
             repo.setSettingsPin("2468")
         }
-        assertNotNull(context.getSystemService(NotificationManager::class.java))
 
-        assertTrue(await { SpamActionReceiver.refusedForPin(context, ROSA) })
-        shadowOf(Looper.getMainLooper()).idle()
+        tapBlockOnNotification(ROSA)
+        assertFalse(isBlocked(ROSA))
+        assertNotNull(await { dao.findWhitelistEntry(ROSA) })
         assertEquals(context.getString(R.string.block_needs_settings_pin), ShadowToast.getTextOfLatestToast())
 
-        ShadowToast.reset()
-        assertFalse(await { SpamActionReceiver.refusedForPin(context, PLAIN) })
-        assertEquals(0, ShadowToast.shownToastCount())
+        tapBlockOnNotification(PLAIN)
+        assertTrue(isBlocked(PLAIN))
+    }
+
+    /** A blocklist file can name a trusted caller, and taking one in deletes their entry like Block does. */
+    @Test
+    @Config(qualifiers = "en-rUS-w411dp-h891dp")
+    fun `importing a blocklist asks for the PIN before the file picker opens`() {
+        await {
+            repo.addToWhitelist(ROSA, "caregiver", reminder = "What's the dog's name?")
+            repo.setSettingsPin("2468")
+        }
+        composeRule.setContent { CallShieldTheme { BlocklistScreen(viewModel) } }
+        tap(context.getString(R.string.blocklist_action_import))
+
+        waitUntil { count(PIN_ENTRY_FIELD_TAG) > 0 || filePickers() > 0 }
+        assertEquals("no file is picked before the PIN", 0, filePickers())
+
+        enterPin()
+        waitUntil { filePickers() == 1 }
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w411dp-h891dp")
+    fun `importing a blocklist asks nothing when no trusted caller has anything to lose`() {
+        await {
+            repo.addToWhitelist(PLAIN, "pharmacy")
+            repo.setSettingsPin("2468")
+        }
+        composeRule.setContent { CallShieldTheme { BlocklistScreen(viewModel) } }
+        tap(context.getString(R.string.blocklist_action_import))
+
+        waitUntil { filePickers() == 1 || count(PIN_ENTRY_FIELD_TAG) > 0 }
+        assertEquals(0, count(PIN_ENTRY_FIELD_TAG))
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w411dp-h891dp")
+    fun `blocking for a while from the log asks for the PIN`() {
+        reviveAndroidUiDispatcher()
+        await { dao.insertBlockedCall(BlockedCall(number = ROSA, timestamp = System.currentTimeMillis() - 60_000L)) }
+        assertTemporaryBlockAsks { BlockedLogScreen(viewModel) }
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w411dp-h891dp")
+    fun `blocking for a while from Recent asks for the PIN`() {
+        shadowOf(context as Application).grantPermissions(Manifest.permission.READ_CALL_LOG)
+        val call = RecentCall(number = ROSA, type = CallLog.Calls.INCOMING_TYPE, date = System.currentTimeMillis() - 60_000L, duration = 4)
+        assertTemporaryBlockAsks { RecentCallsScreen(viewModel, loadCalls = { listOf(call) }) }
+    }
+
+    /** A caller let through for a while keeps their question, and a block for a while deletes that entry too. */
+    private fun assertTemporaryBlockAsks(screen: @Composable () -> Unit) {
+        await {
+            repo.addToWhitelist(ROSA, "caregiver", expiresAt = System.currentTimeMillis() + 3_600_000L, reminder = "What's the dog's name?")
+            repo.setSettingsPin("2468")
+        }
+        composeRule.setContent { CallShieldTheme { screen() } }
+        val expand = hasContentDescription(context.getString(R.string.cd_expand))
+        waitUntil { composeRule.onAllNodes(expand).fetchSemanticsNodes().isNotEmpty() }
+        composeRule.onAllNodes(expand)[0].performClick()
+        tap(context.getString(R.string.temporary_decision_block))
+        // The menu's durations are drawn by a TextView, so they have no text here. An hour is the first.
+        val anHour = hasClickAction() and hasAnyAncestor(isPopup())
+        waitUntil { composeRule.onAllNodes(anHour).fetchSemanticsNodes().isNotEmpty() }
+        composeRule.onAllNodes(anHour)[0].performClick()
+
+        waitUntil { count(PIN_ENTRY_FIELD_TAG) > 0 || isBlocked(ROSA) }
+        assertFalse("nothing is blocked before the PIN", isBlocked(ROSA))
+        assertNotNull(await { dao.findWhitelistEntry(ROSA) })
+
+        enterPin()
+        waitUntil { isBlocked(ROSA) }
+        assertNull(await { dao.findWhitelistEntry(ROSA) })
+    }
+
+    private fun enterPin() {
+        composeRule.onNodeWithTag(PIN_ENTRY_FIELD_TAG).performTextInput("2468")
+        composeRule.onNodeWithTag(PIN_ENTRY_SUBMIT_TAG).performClick()
+    }
+
+    private fun tap(label: String) {
+        val button = hasText(label) and hasClickAction()
+        waitUntil { composeRule.onAllNodes(button).fetchSemanticsNodes().isNotEmpty() }
+        composeRule.onAllNodes(button)[0].performClick()
+    }
+
+    private var pickersOpened = 0
+
+    private fun filePickers(): Int {
+        val app = shadowOf(context as Application)
+        generateSequence { app.nextStartedActivity }.forEach { if (it.action == Intent.ACTION_OPEN_DOCUMENT) pickersOpened++ }
+        return pickersOpened
+    }
+
+    /** The receiver's work runs on the app's own scope, which only the real Application sets. */
+    private fun tapBlockOnNotification(number: String) {
+        val field = CallShieldApp::class.java.getDeclaredField("appScope").apply { isAccessible = true }
+        val before: Any? = field.get(null)
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        field.set(null, scope)
+        try {
+            val tap = Intent(NotificationHelper.ACTION_BLOCK).putExtra(NotificationHelper.EXTRA_NUMBER, number)
+            SpamActionReceiver().onReceive(context, tap)
+            await {
+                scope.coroutineContext.job.children
+                    .toList()
+                    .joinAll()
+            }
+            shadowOf(Looper.getMainLooper()).idle()
+        } finally {
+            scope.cancel()
+            field.set(null, before)
+        }
     }
 
     private fun tapBlock(number: String) {

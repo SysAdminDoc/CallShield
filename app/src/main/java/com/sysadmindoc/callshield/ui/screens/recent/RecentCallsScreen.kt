@@ -545,8 +545,10 @@ fun RecentCallsScreen(
                                         }
                                     },
                                     onTemporaryBlock = { duration ->
-                                        scope.launch {
-                                            applyTemporaryDecision(viewModel, snackbarHost, resources, call.number, allow = false, duration = duration, description = blockReason)
+                                        blockGuard(listOf(call.number)) {
+                                            scope.launch {
+                                                applyTemporaryDecision(viewModel, snackbarHost, resources, call.number, allow = false, duration = duration, description = blockReason)
+                                            }
                                         }
                                     },
                                     onSelect = { togglePicked(call.number) },
