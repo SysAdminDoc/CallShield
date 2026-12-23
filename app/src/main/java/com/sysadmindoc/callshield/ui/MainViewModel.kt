@@ -604,7 +604,7 @@ class MainViewModel
         suspend fun isSettingsPinSet(): Boolean = caregiverDelegate.isSettingsPinSet()
 
         /** See [SpamRepository.blockNeedsPin]. */
-        suspend fun blockNeedsPin(numbers: Collection<String>): Boolean = caregiverDelegate.blockNeedsPin(numbers)
+        suspend fun blockNeedsPin(numbers: Collection<String>?): Boolean = caregiverDelegate.blockNeedsPin(numbers)
 
         suspend fun checkSettingsPin(pin: String): SettingsPin.Check = caregiverDelegate.checkSettingsPin(pin)
 

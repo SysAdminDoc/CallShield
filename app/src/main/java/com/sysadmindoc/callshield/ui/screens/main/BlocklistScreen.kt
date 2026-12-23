@@ -358,7 +358,7 @@ fun BlocklistScreen(
                         // .json downloads as application/octet-stream, which made
                         // those files unselectable here but selectable there.
                         // The file can name a trusted caller, so it's guarded like any block of theirs.
-                        blockGuard(whitelistEntries.map { it.number }) {
+                        blockGuard(null) {
                             importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
                         }
                     },

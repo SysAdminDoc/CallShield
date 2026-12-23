@@ -117,7 +117,7 @@ internal class CaregiverViewModelDelegate(
             false
         }
 
-    suspend fun blockNeedsPin(numbers: Collection<String>): Boolean =
+    suspend fun blockNeedsPin(numbers: Collection<String>?): Boolean =
         try {
             repo.blockNeedsPin(numbers)
         } catch (e: CancellationException) {

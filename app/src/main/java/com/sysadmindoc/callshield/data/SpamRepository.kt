@@ -1151,9 +1151,9 @@ class SpamRepository(
     /**
      * Whether blocking [numbers] has to ask for the Settings PIN first: one is
      * set, and the block would delete a trusted caller's question, photo or
-     * ring sound (#53, #60).
+     * ring sound (#53, #60). Null means any number at all, as in a file to import.
      */
-    suspend fun blockNeedsPin(numbers: Collection<String>): Boolean = settingsPinSet.first() && blocklistRepository.blockRemovesGuardedEntry(numbers)
+    suspend fun blockNeedsPin(numbers: Collection<String>?): Boolean = settingsPinSet.first() && blocklistRepository.blockRemovesGuardedEntry(numbers)
 
     internal suspend fun blockNumbersChunk(entries: List<LocalBlocklistEntry>): Int = blocklistRepository.blockNumbersChunk(entries)
 

@@ -327,17 +327,26 @@ internal fun rememberSettingsPinGuard(viewModel: MainViewModel): (action: () -> 
 /**
  * Wraps a block. Blocking a trusted caller deletes their entry, and with it a
  * question, photo or ring sound the Settings PIN guards, so those ask for the
- * PIN first (see [MainViewModel.blockNeedsPin]). Any other block runs at once.
- * Runs in the view model's scope, so leaving the screen right after the tap
- * doesn't drop the block.
+ * PIN first (see [MainViewModel.blockNeedsPin]). Null numbers stand for a file
+ * still to be picked, which could name anyone.
+ *
+ * With no PIN set the action runs inside the tap, so a rotation right after it
+ * can't come between the two. With one, a block still goes through when the
+ * screen is left during the check, while a file picker doesn't: opened for a
+ * screen that's gone, it throws.
  */
 @Composable
-internal fun rememberBlockGuard(viewModel: MainViewModel): (numbers: Collection<String>, action: () -> Unit) -> Unit {
+internal fun rememberBlockGuard(viewModel: MainViewModel): (numbers: Collection<String>?, action: () -> Unit) -> Unit {
+    val scope = rememberCoroutineScope()
+    val pinSet by viewModel.settingsPinSet.collectAsStateWithLifecycle()
     val pinGuard = rememberSettingsPinGuard(viewModel)
-    return remember(viewModel, pinGuard) {
-        val guard: (Collection<String>, () -> Unit) -> Unit = { numbers, action ->
-            viewModel.viewModelScope.launch {
-                if (viewModel.blockNeedsPin(numbers)) pinGuard(action) else action()
+    return remember(viewModel, scope, pinGuard) {
+        val guard: (Collection<String>?, () -> Unit) -> Unit = { numbers, action ->
+            if (pinSet == false) {
+                action()
+            } else {
+                val checking = if (numbers == null) scope else viewModel.viewModelScope
+                checking.launch { if (viewModel.blockNeedsPin(numbers)) pinGuard(action) else action() }
             }
         }
         guard

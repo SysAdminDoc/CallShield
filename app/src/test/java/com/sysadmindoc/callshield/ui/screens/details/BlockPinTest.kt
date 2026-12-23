@@ -8,6 +8,9 @@ import android.os.Looper
 import android.provider.CallLog
 import android.telephony.TelephonyManager
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -41,6 +44,7 @@ import com.sysadmindoc.callshield.service.SpamActionReceiver
 import com.sysadmindoc.callshield.ui.MainViewModel
 import com.sysadmindoc.callshield.ui.PIN_ENTRY_FIELD_TAG
 import com.sysadmindoc.callshield.ui.PIN_ENTRY_SUBMIT_TAG
+import com.sysadmindoc.callshield.ui.rememberBlockGuard
 import com.sysadmindoc.callshield.ui.reviveAndroidUiDispatcher
 import com.sysadmindoc.callshield.ui.screens.main.BlockedLogScreen
 import com.sysadmindoc.callshield.ui.screens.main.BlocklistScreen
@@ -69,6 +73,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowToast
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
 
 /**
  * Blocking a trusted caller deletes their entry, and with it the family's
@@ -255,6 +262,89 @@ class BlockPinTest {
         assertEquals(0, count(PIN_ENTRY_FIELD_TAG))
     }
 
+    /** The question went to the screen's own list, which is empty until the database answers. */
+    @Test
+    @Config(qualifiers = "en-rUS-w411dp-h891dp")
+    fun `importing a blocklist before the trusted list has loaded still asks for the PIN`() {
+        await {
+            repo.addToWhitelist(ROSA, "caregiver", reminder = "What's the dog's name?")
+            repo.setSettingsPin("2468")
+        }
+        withDatabaseBusy {
+            composeRule.setContent { CallShieldTheme { BlocklistScreen(viewModel) } }
+            tap(context.getString(R.string.blocklist_action_import))
+            settle()
+        }
+
+        waitUntil { count(PIN_ENTRY_FIELD_TAG) > 0 || filePickers() > 0 }
+        assertEquals("no file is picked before the PIN", 0, filePickers())
+    }
+
+    /** Looking the number up first left a gap, and a rotation in it lost a report's result and its Undo. */
+    @Test
+    fun `with no PIN set a block runs inside the tap`() {
+        lateinit var guard: (Collection<String>, () -> Unit) -> Unit
+        composeRule.setContent { guard = rememberBlockGuard(viewModel) }
+        settle()
+
+        var ran = false
+        composeRule.runOnUiThread { guard(listOf(ROSA)) { ran = true } }
+        assertTrue(ran)
+    }
+
+    /** The check outlived the screen, and a file picker opened for a screen that's gone throws. */
+    @Test
+    @Config(qualifiers = "en-rUS-w411dp-h891dp")
+    fun `leaving the Blocklist right after Import opens nothing`() {
+        await {
+            repo.addToWhitelist(PLAIN, "pharmacy")
+            repo.setSettingsPin("2468")
+        }
+        var shown by mutableStateOf(true)
+        composeRule.setContent { CallShieldTheme { if (shown) BlocklistScreen(viewModel) } }
+        waitUntil { viewModel.whitelistEntries.value.isNotEmpty() }
+        settle()
+
+        val thrown = mutableListOf<Throwable>()
+        val thread = Thread.currentThread()
+        val handler = thread.uncaughtExceptionHandler
+        thread.setUncaughtExceptionHandler { _, e -> thrown += e }
+        try {
+            withDatabaseBusy {
+                tap(context.getString(R.string.blocklist_action_import))
+                shown = false
+                settle()
+            }
+            assertFalse(await { repo.blockNeedsPin(listOf(PLAIN)) })
+            settle()
+        } finally {
+            thread.setUncaughtExceptionHandler(handler)
+        }
+
+        assertEquals(emptyList<Throwable>(), thrown)
+        assertEquals(0, filePickers())
+    }
+
+    @Test
+    fun `leaving the screen right after Block still blocks`() {
+        await { repo.setSettingsPin("2468") }
+        lateinit var guard: (Collection<String>, () -> Unit) -> Unit
+        var shown by mutableStateOf(true)
+        composeRule.setContent { if (shown) guard = rememberBlockGuard(viewModel) }
+        composeRule.waitForIdle()
+
+        var ran = false
+        withDatabaseBusy {
+            composeRule.runOnUiThread { guard(listOf(PLAIN)) { ran = true } }
+            settle()
+            assertFalse("the check is still waiting", ran)
+            shown = false
+            composeRule.waitForIdle()
+        }
+
+        waitUntil { ran }
+    }
+
     @Test
     @Config(qualifiers = "en-rUS-w411dp-h891dp")
     fun `blocking for a while from the log asks for the PIN`() {
@@ -351,6 +441,33 @@ class BlockPinTest {
     private fun isBlocked(number: String): Boolean = await { dao.findByNumber(number)?.isUserBlocked == true }
 
     private fun count(tag: String): Int = composeRule.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().size
+
+    /** Runs [act] while another thread holds the database, so every query started in it waits. */
+    private fun withDatabaseBusy(act: () -> Unit) {
+        val held = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val holder =
+            thread {
+                fixture.sqlite.beginTransaction()
+                held.countDown()
+                release.await(TIMEOUT_MS, TimeUnit.MILLISECONDS)
+                fixture.sqlite.endTransaction()
+            }
+        assertTrue(held.await(TIMEOUT_MS, TimeUnit.MILLISECONDS))
+        try {
+            act()
+        } finally {
+            release.countDown()
+            holder.join()
+        }
+    }
+
+    private fun settle() =
+        repeat(20) {
+            shadowOf(Looper.getMainLooper()).idle()
+            composeRule.waitForIdle()
+            Thread.sleep(10)
+        }
 
     private fun waitUntil(condition: () -> Boolean) {
         val deadline = System.currentTimeMillis() + TIMEOUT_MS

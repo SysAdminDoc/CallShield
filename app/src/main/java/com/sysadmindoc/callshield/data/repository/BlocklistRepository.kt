@@ -330,10 +330,12 @@ class BlocklistRepository(
     /**
      * Whether blocking any of [numbers] would delete a trusted entry the
      * Settings PIN guards. A block deletes only entries for the number itself,
-     * never one that covers it as part of a range.
+     * never one that covers it as part of a range. Null [numbers] could be
+     * anyone's, so any guarded entry counts.
      */
-    suspend fun blockRemovesGuardedEntry(numbers: Collection<String>): Boolean {
+    suspend fun blockRemovesGuardedEntry(numbers: Collection<String>?): Boolean {
         val now = System.currentTimeMillis()
+        if (numbers == null) return dao.getAllWhitelist().first().any { it.pinGuarded && !it.isExpired(now) }
         return numbers.any { number ->
             equivalentForms(normalizeNumber(number)).any { form ->
                 dao.findWhitelistEntry(form)?.let { it.pinGuarded && !it.isExpired(now) } == true
