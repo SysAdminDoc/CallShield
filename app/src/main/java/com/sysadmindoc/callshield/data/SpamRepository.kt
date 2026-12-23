@@ -1550,6 +1550,9 @@ class SpamRepository(
     /** Deletes the files of [removed] trusted entries, once their Undo is over. */
     suspend fun forgetTrustedMediaOf(removed: List<WhitelistEntry>) = blocklistRepository.forgetTrustedMediaOf(removed)
 
+    /** Deletes a photo or ring sound file unless a trusted entry still names it. */
+    suspend fun forgetTrustedMediaFile(file: String) = blocklistRepository.forgetTrustedMediaFiles(listOf(file))
+
     /** The live trusted entry for [number], private text opened, or null. Not for screening. */
     suspend fun trustedEntryFor(number: String): WhitelistEntry? = blocklistRepository.trustedEntryFor(number)
 

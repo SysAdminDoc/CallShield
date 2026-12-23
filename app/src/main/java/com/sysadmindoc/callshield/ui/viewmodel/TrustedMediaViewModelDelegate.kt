@@ -67,10 +67,8 @@ internal class TrustedMediaViewModelDelegate(
                             if (ring) TrustedMedia.importRing(appContext, uri) else TrustedMedia.importPhoto(appContext, uri)
                         }
                     val previous = if (ring) repo.setWhitelistRing(id, name) else repo.setWhitelistPhoto(id, name)
-                    withContext(Dispatchers.IO) {
-                        // The entry went while the file copied: the new file goes too.
-                        TrustedMedia.delete(appContext, if (previous == null) name else previous)
-                    }
+                    // The entry went while the file copied: the new file goes too.
+                    repo.forgetTrustedMediaFile(previous ?: name)
                     when {
                         previous == null -> R.string.action_failed
                         ring -> R.string.trusted_ring_saved
@@ -101,7 +99,7 @@ internal class TrustedMediaViewModelDelegate(
     ) {
         scope.launch(actionFailed) {
             val previous = if (ring) repo.setWhitelistRing(id, "") else repo.setWhitelistPhoto(id, "")
-            withContext(Dispatchers.IO) { TrustedMedia.delete(appContext, previous) }
+            previous?.let { repo.forgetTrustedMediaFile(it) }
             toast(if (ring) R.string.trusted_ring_removed else R.string.trusted_photo_removed)
         }
     }

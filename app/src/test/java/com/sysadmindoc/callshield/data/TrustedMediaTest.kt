@@ -8,6 +8,9 @@ import android.media.ExifInterface
 import android.net.Uri
 import android.telephony.TelephonyManager
 import androidx.test.core.app.ApplicationProvider
+import com.sysadmindoc.callshield.ui.viewmodel.TrustedMediaViewModelDelegate
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -201,6 +204,33 @@ class TrustedMediaTest {
             assertNotNull(TrustedMedia.file(context, other))
         }
 
+    /** A number allowed for a while inside a trusted block takes the block's photo and ring with it. */
+    @Test
+    fun `changing one entry's photo or ring leaves the other entry that shares it its file`() =
+        runBlocking {
+            repository.addToWhitelist(CAREGIVER, rangeDigits = 2)
+            val photo = TrustedMedia.importRing(context, offer("content://test/shared-photo", byteArrayOf(3)))
+            val ring = TrustedMedia.importRing(context, offer("content://test/shared-ring", byteArrayOf(4)))
+            repository.setWhitelistPhoto(entry().id, photo)
+            repository.setWhitelistRing(entry().id, ring)
+            repository.temporaryAllowNumber(OTHER, System.currentTimeMillis() + 3_600_000L)
+            assertEquals("the two share both files", photo to ring, entry(OTHER).photoFile to entry(OTHER).ringFile)
+
+            media { removePhoto(entry(OTHER).id) }
+            media { setRing(entry(OTHER).id, offer("content://test/new-ring", byteArrayOf(6))) }
+
+            assertEquals("", entry(OTHER).photoFile)
+            assertNotNull(TrustedMedia.file(context, entry(OTHER).ringFile))
+            assertNotNull("the block still shows it", TrustedMedia.file(context, photo))
+            assertNotNull("the block still rings with it", TrustedMedia.file(context, ring))
+
+            // The last entry to name them lets them go.
+            media { removePhoto(entry().id) }
+            media { removeRing(entry().id) }
+            assertNull(TrustedMedia.file(context, photo))
+            assertNull(TrustedMedia.file(context, ring))
+        }
+
     /** #53: own attention sounds share the folder, and no trusted entry names them. */
     @Test
     fun `the sweep leaves the sounds added for Senior care alone until they're removed`() =
@@ -215,6 +245,13 @@ class TrustedMediaTest {
             repository.updateSeniorCare { it.copy(ownSounds = emptyList()) }
             assertEquals(1, repository.forgetUnusedTrustedMedia())
             assertNull(TrustedMedia.file(context, sound))
+        }
+
+    /** Runs [act] as the trusted list does, and waits for it. */
+    private suspend fun media(act: suspend TrustedMediaViewModelDelegate.() -> Unit) =
+        coroutineScope {
+            val failed = CoroutineExceptionHandler { _, _ -> }
+            TrustedMediaViewModelDelegate(context, repository, this, failed, failed).act()
         }
 
     private fun offer(

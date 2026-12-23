@@ -1216,14 +1216,16 @@ class BlocklistRepository(
      * entry names anymore. Only theirs: another entry's removal may still be
      * waiting on its own Undo.
      */
-    suspend fun forgetTrustedMediaOf(removed: List<WhitelistEntry>) {
+    suspend fun forgetTrustedMediaOf(removed: List<WhitelistEntry>) = forgetTrustedMediaFiles(removed.flatMap { listOf(it.photoFile, it.ringFile) })
+
+    /**
+     * Deletes [files] no entry names, after an entry's photo or ring sound was
+     * replaced or taken off. A number added inside a trusted block shares the
+     * block's files, so the one that changes must leave the other's in place.
+     */
+    suspend fun forgetTrustedMediaFiles(files: List<String>) {
         val named = dao.getTrustedMediaFiles().toSet()
-        withContext(Dispatchers.IO) {
-            removed
-                .flatMap { listOf(it.photoFile, it.ringFile) }
-                .filterNot(named::contains)
-                .forEach { TrustedMedia.delete(context, it) }
-        }
+        withContext(Dispatchers.IO) { files.filterNot(named::contains).forEach { TrustedMedia.delete(context, it) } }
     }
 
     /**
