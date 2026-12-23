@@ -25,11 +25,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -82,7 +84,19 @@ internal data class SettingsSearchEntry(
     val tab: SettingsTab,
     @param:StringRes val card: Int,
     val keywords: List<Int> = emptyList(),
-)
+) {
+    /** The switch that shows this row, when it has one. While that's off the row isn't there, so the switch lights up instead. */
+    @get:StringRes
+    val shownBy: Int?
+        get() =
+            when {
+                id == "KEY_SENIOR_CARE" -> null
+                card == R.string.settings_senior_care -> R.string.settings_senior_care_toggle
+                id == "KEY_NOTIFICATION_SCREENING_PACKAGES" -> R.string.settings_rcs_filter
+                id == "KEY_PUSH_ALERT_DISABLED" -> R.string.settings_push_alert
+                else -> null
+            }
+}
 
 internal object SettingsSearchIndex {
     private fun basic(
@@ -461,10 +475,11 @@ internal object SettingsSearch {
     }
 }
 
-/** Where a picked result points: a row's title within its card's title, and which pick it was. */
+/** Where a picked result points: a row's title within its card's title, the switch that shows it, and which pick it was. */
 internal data class SettingsSearchTarget(
     val title: String,
     val card: String,
+    val shownBy: String?,
     val id: Long,
 )
 
@@ -474,19 +489,27 @@ internal class SettingsSearchFocus {
     var target by mutableStateOf<SettingsSearchTarget?>(null)
         private set
 
-    /** The pick a row matched, so its card leaves the scrolling to that row. */
-    internal var rowFound: Long = -1L
+    /** The pick a row on screen matched, so its card leaves the scrolling to that row. */
+    internal var rowFound by mutableLongStateOf(NOT_FOUND)
+
+    /** The pick whose row is hidden behind a switch that's there to light up. */
+    internal var switchFound by mutableLongStateOf(NOT_FOUND)
     private var picks = 0L
 
     fun show(
         title: String,
         card: String,
+        shownBy: String? = null,
     ) {
-        target = SettingsSearchTarget(title, card, ++picks)
+        target = SettingsSearchTarget(title, card, shownBy, ++picks)
     }
 
     fun done(id: Long) {
         if (target?.id == id) target = null
+    }
+
+    internal companion object {
+        const val NOT_FOUND = -1L
     }
 }
 
@@ -506,17 +529,29 @@ private const val HIGHLIGHT_ALPHA = 0.22f
 /** How long a pick stays live; past it, a row composed again doesn't scroll to itself. */
 internal const val SETTINGS_SEARCH_TARGET_MS = 4_000L
 
-/** Scrolls a settings row titled [title] into view and lights it up when it's the picked result. */
+/**
+ * Scrolls a settings row titled [title] into view and lights it up when it's
+ * the picked result, or the switch that result is hidden behind. A saved
+ * setting arrives a moment after its screen, so a row can be there first and
+ * go when its switch turns out to be off: the light then moves to the switch.
+ */
 @Composable
 internal fun Modifier.settingsSearchRow(title: String): Modifier {
     val focus = LocalSettingsSearchFocus.current
     val card = LocalSettingsCardTitle.current
-    val target = focus?.target
-    val matched = target != null && target.title == title && target.card == card
+    val target = focus?.target?.takeIf { it.card == card }
+    val matched = target != null && target.title == title
+    val shows = target != null && !matched && target.shownBy == title
     if (matched) {
-        SideEffect { focus.rowFound = target.id }
+        DisposableEffect(target.id) {
+            focus.rowFound = target.id
+            onDispose { if (focus.rowFound == target.id) focus.rowFound = SettingsSearchFocus.NOT_FOUND }
+        }
+    } else if (shows) {
+        SideEffect { focus.switchFound = target.id }
     }
-    return searchSpot(if (matched) target.id else null) { true }
+    val mine = matched || (shows && focus.rowFound != target.id)
+    return searchSpot(if (mine) target?.id else null) { matched || focus?.rowFound != target?.id }
 }
 
 /** A card's heading, lit when the picked result has no row of its own in the card (a field or a chooser). */
@@ -524,8 +559,8 @@ internal fun Modifier.settingsSearchRow(title: String): Modifier {
 internal fun Modifier.settingsSearchCard(title: String): Modifier {
     val focus = LocalSettingsSearchFocus.current
     val target = focus?.target
-    val mine = target != null && target.card == title
-    return searchSpot(if (mine) target.id else null) { focus?.rowFound != target?.id }
+    val mine = target != null && target.card == title && focus.rowFound != target.id && focus.switchFound != target.id
+    return searchSpot(if (mine) target.id else null) { focus?.rowFound != target?.id && focus?.switchFound != target?.id }
 }
 
 @OptIn(ExperimentalFoundationApi::class)

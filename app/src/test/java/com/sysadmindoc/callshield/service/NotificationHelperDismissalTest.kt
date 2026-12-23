@@ -65,6 +65,21 @@ class NotificationHelperDismissalTest {
         assertFalse(offline.toString(), report in offline)
     }
 
+    /** #62: both notices ask for something the switch just stopped. */
+    @Test
+    fun `turning strict offline on takes down the update and feed notices and nothing else`() {
+        NotificationHelper.showExpectingCall(context, System.currentTimeMillis() + 60_000L)
+        val channel = NotificationHelper.CHANNEL_BLOCKED
+        listOf(NotificationHelper.APP_UPDATE_NOTIFICATION_ID, NotificationHelper.FEED_TRUST_NOTIFICATION_ID).forEach { id ->
+            nm.notify(id, Notification.Builder(context, channel).setSmallIcon(android.R.drawable.ic_dialog_info).build())
+        }
+        assertEquals(3, nm.activeNotifications.size)
+
+        NotificationHelper.cancelNetworkNotices(context)
+
+        assertEquals(listOf(NotificationHelper.EXPECTING_CALL_NOTIFICATION_ID), nm.activeNotifications.map { it.id })
+    }
+
     private fun actionTitles(): List<String> =
         nm.activeNotifications.flatMap { shown ->
             shown.notification.actions

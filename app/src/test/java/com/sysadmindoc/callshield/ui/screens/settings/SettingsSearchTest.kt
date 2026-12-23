@@ -17,12 +17,15 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.IsolatedRepositoryFixture
+import com.sysadmindoc.callshield.data.SpamRepository
 import com.sysadmindoc.callshield.data.repository.SpamRepositoryAdapter
 import com.sysadmindoc.callshield.domain.usecase.ExportLogsUseCase
 import com.sysadmindoc.callshield.domain.usecase.ManageBlocklistUseCase
 import com.sysadmindoc.callshield.domain.usecase.SyncDatabaseUseCase
 import com.sysadmindoc.callshield.ui.MainViewModel
 import com.sysadmindoc.callshield.ui.theme.CallShieldTheme
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -164,25 +167,62 @@ class SettingsSearchTest {
         assertLightsUp(context.getString(R.string.settings_run_setup_again), "RUN_SETUP_AGAIN")
     }
 
+    /** Its row is hidden while Senior care is off, so the pick used to end on the card's heading. */
+    @Test
+    fun `a Senior care setting found while it's off lights the switch that shows it`() {
+        assertLightsUp(context.getString(R.string.settings_senior_strong_vibration), "KEY_SENIOR_STRONG_VIBRATION", context.getString(R.string.settings_senior_care_toggle))
+    }
+
+    /** Message notification screening is on from the start, so its button is there to light. */
+    @Test
+    fun `the screened apps button found by search lights up itself`() {
+        val sources = context.getString(R.string.settings_notification_screening_sources)
+        assertLightsUp(sources, "KEY_NOTIFICATION_SCREENING_PACKAGES", sources)
+    }
+
+    @Test
+    fun `the screened apps button found by search lights its switch while that's off`() {
+        assertLightsUp(
+            context.getString(R.string.settings_notification_screening_sources),
+            "KEY_NOTIFICATION_SCREENING_PACKAGES",
+            context.getString(R.string.settings_rcs_filter),
+        ) { setRcsFilter(false) }
+    }
+
+    @Test
+    fun `the trusted sources button found by search lights up itself`() {
+        val sources = context.getString(R.string.settings_push_alert_sources)
+        assertLightsUp(sources, "KEY_PUSH_ALERT_DISABLED", sources)
+    }
+
     private fun assertLightsUp(
         query: String,
         id: String,
+        rowText: String? = null,
+        prepare: suspend SpamRepository.() -> Unit = {},
     ) {
-        show()
+        show(prepare)
         composeRule.onNodeWithTag(SETTINGS_SEARCH_FIELD_TAG).performTextInput(query)
         composeRule.waitForIdle()
         composeRule.mainClock.autoAdvance = false
 
         composeRule.onNodeWithTag(SETTINGS_SEARCH_RESULT_TAG_PREFIX + id).performClick()
         var lit = false
+        var rowLit = false
         repeat(STEPS) {
             composeRule.mainClock.advanceTimeBy(STEP_MS)
             if (highlighted() > 0 && !lit) {
                 lit = true
                 composeRule.onNode(SemanticsMatcher.expectValue(SettingsSearchHighlighted, true)).assertIsDisplayed()
             }
+            // The heading may take the light for the frame before its row is found.
+            if (rowText != null && !rowLit) {
+                val row = SemanticsMatcher.expectValue(SettingsSearchHighlighted, true) and hasText(rowText)
+                rowLit = composeRule.onAllNodes(row).fetchSemanticsNodes().isNotEmpty()
+            }
         }
         assertTrue("$id never lit up", lit)
+        if (rowText != null) assertTrue("the light was never on \"$rowText\"", rowLit)
         composeRule.mainClock.autoAdvance = true
     }
 
@@ -216,8 +256,9 @@ class SettingsSearchTest {
             .fetchSemanticsNodes()
             .size
 
-    private fun show() {
+    private fun show(prepare: suspend SpamRepository.() -> Unit = {}) {
         val isolated = IsolatedRepositoryFixture(context).also { fixture = it }
+        runBlocking(Dispatchers.IO) { isolated.repository.prepare() }
         val adapter = SpamRepositoryAdapter(isolated.repository)
         val viewModel =
             MainViewModel(

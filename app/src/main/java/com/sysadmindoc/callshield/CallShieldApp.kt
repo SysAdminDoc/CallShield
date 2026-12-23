@@ -200,7 +200,10 @@ class CallShieldApp :
 
             appScope.launch {
                 try {
-                    SpamRepository.getInstance(this@CallShieldApp).strictOfflineEnabled.collect { StrictOffline.set(it) }
+                    SpamRepository.getInstance(this@CallShieldApp).strictOfflineEnabled.collect { on ->
+                        StrictOffline.set(on)
+                        if (on) NotificationHelper.cancelNetworkNotices(this@CallShieldApp)
+                    }
                 } catch (e: Exception) {
                     // Back to unknown: the next request reads the stored switch again, and a failed read refuses it.
                     StrictOffline.forget()

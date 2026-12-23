@@ -296,7 +296,7 @@ fun SettingsScreen(viewModel: MainViewModel) {
                     showAdvanced = hit.entry.tab == SettingsTab.ADVANCED
                     searchQuery = ""
                     searchFocusManager.clearFocus()
-                    searchFocus.show(hit.title, searchResources.getString(hit.entry.card))
+                    searchFocus.show(hit.title, searchResources.getString(hit.entry.card), hit.entry.shownBy?.let(searchResources::getString))
                 }
             } else {
                 PremiumCard(modifier = Modifier.fillMaxWidth(), accentColor = CatGreen) {

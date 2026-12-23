@@ -231,7 +231,7 @@ internal fun DetectionSettings(viewModel: MainViewModel) {
                 icon = Icons.Default.Tune,
                 color = CatMauve,
                 onClick = { showNotificationScreeningSources = true },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.settingsSearchRow(stringResource(R.string.settings_notification_screening_sources)).fillMaxWidth(),
                 outlined = true,
             )
             // Counts only apps on this phone: a source that isn't installed
@@ -279,7 +279,7 @@ internal fun DetectionSettings(viewModel: MainViewModel) {
                 icon = Icons.Default.Tune,
                 color = CatMauve,
                 onClick = { showPushAlertSources = true },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.settingsSearchRow(stringResource(R.string.settings_push_alert_sources)).fillMaxWidth(),
                 outlined = true,
             )
             if (alertInstalled != null) {

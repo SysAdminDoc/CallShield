@@ -329,6 +329,17 @@ object NotificationHelper {
         return safeNotify(context, CALL_AGAIN_NOTIFICATION_ID, builder)
     }
 
+    /**
+     * Takes down the notices that came from a download, a new app version and a
+     * feed that failed its check. Strict offline mode stops both, and what they
+     * ask for needs the network it just turned off.
+     */
+    fun cancelNetworkNotices(context: Context) {
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        manager.cancel(APP_UPDATE_NOTIFICATION_ID)
+        manager.cancel(FEED_TRUST_NOTIFICATION_ID)
+    }
+
     /** An action tap leaves its notification up, so the next placed call takes it down. */
     fun cancelCallAgain(context: Context) {
         (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(CALL_AGAIN_NOTIFICATION_ID)
