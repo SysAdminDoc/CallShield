@@ -41,6 +41,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.InternationalCalls
 import com.sysadmindoc.callshield.data.PhoneIdentityCanonicalizer
+import com.sysadmindoc.callshield.ui.ContactsOnlyPausedNote
 import com.sysadmindoc.callshield.ui.MainViewModel
 import com.sysadmindoc.callshield.ui.theme.CatGreen
 import com.sysadmindoc.callshield.ui.theme.CatPeach
@@ -58,10 +59,15 @@ internal const val INTERNATIONAL_ALLOWED_TAG = "international_allowed_field"
  * The "Block international calls" switch and the countries that still ring.
  * What counts as international depends on the country the SIM or the network
  * reports, so the switch doesn't turn on while neither does: it would start
- * blocking later, when a SIM goes in, with nobody looking at it.
+ * blocking later, when a SIM goes in, with nobody looking at it. Without
+ * Contacts access it blocks nothing and says so.
  */
 @Composable
-internal fun InternationalCallsSettings(viewModel: MainViewModel) {
+internal fun InternationalCallsSettings(
+    viewModel: MainViewModel,
+    contactsPermissionGranted: Boolean,
+    allowContacts: () -> Unit,
+) {
     val context = LocalContext.current
     val enabled by viewModel.blockInternationalEnabled.collectAsStateWithLifecycle()
     val allowed by viewModel.internationalAllowed.collectAsStateWithLifecycle()
@@ -94,6 +100,13 @@ internal fun InternationalCallsSettings(viewModel: MainViewModel) {
                 Modifier
                     .padding(start = 44.dp, end = 4.dp, bottom = 4.dp)
                     .semantics { liveRegion = LiveRegionMode.Polite },
+        )
+    }
+    if (enabled && !contactsPermissionGranted) {
+        ContactsOnlyPausedNote(
+            onAllow = allowContacts,
+            modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
+            text = R.string.settings_block_international_paused,
         )
     }
     if (enabled) {

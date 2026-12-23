@@ -2334,6 +2334,7 @@
     <string name="settings_block_international_desc">Bloqueia chamadas de outros países. Seus contatos, os números confiáveis e as pessoas para quem você acabou de ligar continuam tocando.</string>
     <string name="settings_block_international_no_home">Este celular está sem chip e sem rede móvel agora, então o CallShield não consegue diferenciar o seu país dos outros. Até conseguir, esta opção não bloqueia nada.</string>
     <string name="settings_block_international_needs_home">Não foi ativado. O CallShield precisa de um chip ou de uma rede móvel para saber qual é o seu país.</string>
+    <string name="settings_block_international_paused">Pausado, porque o CallShield não consegue ler os seus contatos e bloquearia também os que estão no exterior. Até você permitir o acesso aos Contatos, chamadas de qualquer país podem tocar.</string>
     <string name="settings_international_allowed">Permitir estes países</string>
     <string name="settings_international_allowed_none">Nenhum</string>
     <string name="international_allowed_body">Chamadas destes países ainda podem tocar. As de qualquer outro país são bloqueadas.</string>

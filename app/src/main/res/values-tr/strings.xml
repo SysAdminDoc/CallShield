@@ -1850,6 +1850,7 @@
     <string name="settings_block_international_desc">Başka ülkelerden gelen aramaları engeller. Rehberinizdeki kişiler, güvenilir numaralar ve az önce aradığınız kişiler yine çalar.</string>
     <string name="settings_block_international_no_home">Bu telefonda şu anda SIM veya mobil şebeke yok, bu yüzden CallShield ülkenizi diğerlerinden ayıramıyor. Ayırabilene kadar bu ayar hiçbir şeyi engellemez.</string>
     <string name="settings_block_international_needs_home">Açılmadı. CallShield\'ın hangi ülkede olduğunuzu bilmesi için bir SIM veya mobil şebeke gerekir.</string>
+    <string name="settings_block_international_paused">Duraklatıldı, çünkü CallShield kişilerinizi okuyamıyor ve yurt dışındaki kişilerinizi de engellerdi. Kişilere izin verene kadar her ülkeden gelen arama çalabilir.</string>
     <string name="settings_international_allowed">Bu ülkelere izin ver</string>
     <string name="settings_international_allowed_none">Yok</string>
     <string name="international_allowed_body">Bu ülkelerden gelen aramalar çalabilir. Başka herhangi bir ülkeden gelenler engellenir.</string>

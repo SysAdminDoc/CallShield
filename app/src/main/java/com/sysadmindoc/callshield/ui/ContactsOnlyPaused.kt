@@ -1,6 +1,7 @@
 package com.sysadmindoc.callshield.ui
 
 import android.Manifest
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -39,12 +40,14 @@ fun rememberAllowContacts(onResult: () -> Unit = {}): () -> Unit {
 /**
  * Contacts only can't tell a contact from a stranger without Contacts access,
  * so it stays out of the decision and anyone can ring. Shown wherever the mode
- * is on, so a phone that looks locked down says it isn't.
+ * is on, so a phone that looks locked down says it isn't. [text] says the same
+ * for another switch that lets contacts through.
  */
 @Composable
 fun ContactsOnlyPausedNote(
     onAllow: () -> Unit,
     modifier: Modifier = Modifier,
+    @StringRes text: Int = R.string.contacts_only_paused,
 ) {
     Column(
         modifier =
@@ -56,7 +59,7 @@ fun ContactsOnlyPausedNote(
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
             Icon(Icons.Default.Contacts, contentDescription = null, tint = CatPeach, modifier = Modifier.padding(top = 2.dp).size(18.dp))
             Text(
-                stringResource(R.string.contacts_only_paused),
+                stringResource(text),
                 style = MaterialTheme.typography.bodySmall,
                 color = CatText,
                 modifier = Modifier.padding(end = 8.dp),

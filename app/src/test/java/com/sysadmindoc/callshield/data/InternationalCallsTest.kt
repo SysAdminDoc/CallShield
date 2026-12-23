@@ -1,5 +1,6 @@
 package com.sysadmindoc.callshield.data
 
+import android.Manifest
 import android.app.Application
 import android.content.ContentProvider
 import android.content.ContentValues
@@ -45,7 +46,10 @@ class InternationalCallsTest {
     private val kingston = "+18765551234"
 
     @Before
-    fun setUp() = setSim("us")
+    fun setUp() {
+        shadowOf(context as Application).grantPermissions(Manifest.permission.READ_CONTACTS)
+        setSim("us")
+    }
 
     @After
     fun tearDown() {
@@ -125,6 +129,13 @@ class InternationalCallsTest {
         start()
         assertFalse(screen(london).isSpam)
         runBlocking { fixture.repository.setContactWhitelist(false) }
+        assertFalse(screen(london).isSpam)
+    }
+
+    @Test
+    fun `without contacts access it blocks nothing, since it can't tell who to let through`() {
+        shadowOf(context as Application).denyPermissions(Manifest.permission.READ_CONTACTS)
+        start()
         assertFalse(screen(london).isSpam)
     }
 

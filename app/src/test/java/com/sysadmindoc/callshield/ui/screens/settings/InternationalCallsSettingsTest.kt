@@ -53,6 +53,7 @@ class InternationalCallsSettingsTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private lateinit var fixture: IsolatedRepositoryFixture
     private lateinit var viewModel: MainViewModel
+    private var asked = 0
 
     @Before
     fun setUp() {
@@ -92,6 +93,7 @@ class InternationalCallsSettingsTest {
         composeRule.onNodeWithTag(BLOCK_INTERNATIONAL_TAG).assertIsOn()
         composeRule.onNodeWithText(text(R.string.settings_international_allowed)).assertExists()
         assertEquals(0, count(text(R.string.settings_block_international_no_home)))
+        assertEquals(0, count(text(R.string.settings_block_international_paused)))
     }
 
     @Test
@@ -121,6 +123,21 @@ class InternationalCallsSettingsTest {
     }
 
     @Test
+    fun `on without contacts access it says it's paused and offers the permission`() {
+        await { fixture.repository.setBlockInternational(true) }
+        show(contacts = false)
+        waitFor { viewModel.blockInternationalEnabled.value }
+
+        composeRule.onNodeWithText(text(R.string.settings_block_international_paused)).assertExists()
+        composeRule.onNodeWithText(text(R.string.contacts_only_allow)).performClick()
+        assertEquals(1, asked)
+
+        composeRule.onNodeWithTag(BLOCK_INTERNATIONAL_TAG).performClick()
+        waitFor { !viewModel.blockInternationalEnabled.value }
+        assertEquals("nothing to pause while it's off", 0, count(text(R.string.settings_block_international_paused)))
+    }
+
+    @Test
     fun `picking countries names them and saves their codes`() {
         await { fixture.repository.setBlockInternational(true) }
         show()
@@ -141,8 +158,8 @@ class InternationalCallsSettingsTest {
         assertEquals(setOf("+52", "+1876"), preferences()[SpamRepository.KEY_INTERNATIONAL_ALLOWED])
     }
 
-    private fun show() {
-        composeRule.setContent { CallShieldTheme { Column { InternationalCallsSettings(viewModel) } } }
+    private fun show(contacts: Boolean = true) {
+        composeRule.setContent { CallShieldTheme { Column { InternationalCallsSettings(viewModel, contacts) { asked++ } } } }
     }
 
     private fun text(

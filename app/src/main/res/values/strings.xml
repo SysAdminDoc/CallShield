@@ -2430,6 +2430,7 @@
     <string name="settings_block_international_desc">Blocks calls from other countries. Your contacts, trusted numbers and people you just called still ring.</string>
     <string name="settings_block_international_no_home">This phone has no SIM or mobile network right now, so CallShield can\'t tell your country from others. Nothing is blocked by this switch until it can.</string>
     <string name="settings_block_international_needs_home">Not turned on. CallShield needs a SIM or a mobile network to know which country is yours.</string>
+    <string name="settings_block_international_paused">Paused, because CallShield can\'t read your contacts and would block the ones abroad too. Until you allow Contacts, calls from any country can ring.</string>
     <string name="settings_international_allowed">Allow these countries</string>
     <string name="settings_international_allowed_none">None</string>
     <string name="international_allowed_body">Calls from these countries can still ring. Calls from any other country are blocked.</string>

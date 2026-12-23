@@ -830,10 +830,14 @@ internal class CallerNameBlockChecker : IChecker {
  * Opt-in: blocks calls from other countries, except the ones the user allows
  * ([InternationalCalls]). It needs the country the SIM or the network reports,
  * and blocks nothing without one. The user's contacts always ring, also when
- * contacts aren't trusted for everything else.
+ * contacts aren't trusted for everything else, so without access to them it
+ * can't tell who to let through and blocks nothing either.
  */
 internal class InternationalCallChecker(
     private val homeCountry: (Context) -> String? = PhoneIdentityCanonicalizer::cachedCarrierRegion,
+    private val contactsReadable: (Context) -> Boolean = {
+        CallShieldPermissions.isPermissionGranted(it, Manifest.permission.READ_CONTACTS)
+    },
     private val isContact: (Context, String) -> Boolean,
 ) : IChecker {
     override val priority = CheckerPriority.INTERNATIONAL_BLOCK
@@ -844,7 +848,7 @@ internal class InternationalCallChecker(
     override suspend fun check(ctx: CheckContext): BlockResult? {
         val call = InternationalCalls.abroad(ctx.number, homeCountry(ctx.appContext)) ?: return null
         if (InternationalCalls.isAllowed(call, ctx.prefs[SpamRepository.KEY_INTERNATIONAL_ALLOWED].orEmpty())) return null
-        if (isContact(ctx.appContext, ctx.number)) return null
+        if (!contactsReadable(ctx.appContext) || isContact(ctx.appContext, ctx.number)) return null
         return BlockResult.block(matchSource = MATCH_SOURCE, type = MATCH_SOURCE, description = description(ctx.appContext, call))
     }
 

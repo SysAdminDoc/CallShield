@@ -1779,6 +1779,7 @@
     <string name="settings_block_international_desc">拦截来自其他国家的来电。你的联系人、信任的号码和刚拨打过的号码仍会响铃。</string>
     <string name="settings_block_international_no_home">这部手机目前没有 SIM 卡或移动网络，CallShield 无法区分你所在的国家和其他国家。在能够区分之前，此开关不会拦截任何来电。</string>
     <string name="settings_block_international_needs_home">未开启。CallShield 需要 SIM 卡或移动网络才能知道你所在的国家。</string>
+    <string name="settings_block_international_paused">已暂停，因为 CallShield 无法读取你的联系人，会把国外的联系人也一并拦截。在你允许访问联系人之前，任何国家的来电都会响铃。</string>
     <string name="settings_international_allowed">允许这些国家</string>
     <string name="settings_international_allowed_none">无</string>
     <string name="international_allowed_body">来自这些国家的来电仍可响铃。来自其他国家的来电会被拦截。</string>

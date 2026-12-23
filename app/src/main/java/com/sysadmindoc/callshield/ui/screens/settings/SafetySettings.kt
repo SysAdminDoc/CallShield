@@ -190,7 +190,7 @@ internal fun SafetySettings(
             onClick = { showRegionCnapRules = true },
         )
         GradientDivider()
-        InternationalCallsSettings(viewModel)
+        InternationalCallsSettings(viewModel, contactsPermissionGranted, allowContacts)
         GradientDivider()
         MobileNetworkRows(viewModel)
         GradientDivider()
