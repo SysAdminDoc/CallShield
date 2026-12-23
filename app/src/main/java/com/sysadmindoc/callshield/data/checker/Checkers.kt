@@ -361,6 +361,7 @@ internal class StirShakenTrustChecker(
 internal class StirShakenChecker : IChecker {
     override val priority = CheckerPriority.STIR_SHAKEN
     override val name = "stir_shaken_failed"
+    override val isAutomatic = true
 
     override suspend fun isEnabled(ctx: CheckContext): Boolean = (ctx.prefs[SpamRepository.KEY_STIR_SHAKEN] ?: true) && ctx.verificationStatus != null
 

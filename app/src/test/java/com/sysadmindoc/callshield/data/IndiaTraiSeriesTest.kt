@@ -3,6 +3,7 @@ package com.sysadmindoc.callshield.data
 import android.Manifest
 import android.app.Application
 import android.content.Context
+import android.telecom.Connection
 import android.telephony.TelephonyManager
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
@@ -16,6 +17,7 @@ import com.sysadmindoc.callshield.data.checker.IChecker
 import com.sysadmindoc.callshield.data.checker.PipelineTraceVerdict
 import com.sysadmindoc.callshield.data.checker.RegulatoryAllowChecker
 import com.sysadmindoc.callshield.data.model.SpamNumber
+import com.sysadmindoc.callshield.domain.model.CallerIdentity
 import com.sysadmindoc.callshield.domain.model.SpamCheckResult
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -65,6 +67,9 @@ class IndiaTraiSeriesTest {
     }
 
     private fun screen(number: String): SpamCheckResult = runBlocking { fixture.repository.isSpam(number) }
+
+    @Suppress("DEPRECATION")
+    private fun screenUnverified(number: String): SpamCheckResult = runBlocking { fixture.repository.isSpam(number, callerIdentity = CallerIdentity(verificationStatus = Connection.VERIFICATION_STATUS_FAILED)) }
 
     private fun listAsSpam(number: String) = runBlocking { fixture.dao.insertNumber(SpamNumber(number = number, type = "robocall", reports = 90, source = "github")) }
 
@@ -116,6 +121,12 @@ class IndiaTraiSeriesTest {
         }
         val ordinary = CheckContext(appContext = context, number = "+919812345678", realtimeCall = true, prefs = emptyPreferences(), homeRegionIso = "IN")
         assertEquals("ml_scorer", runBlocking { CheckerPipeline.runWithDiagnostics(chain, ordinary).result }?.matchSource)
+    }
+
+    @Test
+    fun `a failed caller ID check doesn't stop the series either`() {
+        for (number in series) assertEquals(number, "regulatory_allow", screenUnverified(number).matchSource)
+        assertEquals("stir_shaken_failed", screenUnverified("+919812345678").matchSource)
     }
 
     @Test
