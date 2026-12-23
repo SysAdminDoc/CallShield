@@ -63,6 +63,7 @@ All notable changes to CallShield will be documented in this file.
 - Voice Access and Switch Access can reach the Remove button on an outside blocklist by its name.
 - `MainViewModel` is split into one file per area, 897 lines down from about 2,300, with no change on screen.
 - The database import no longer drops numbers that both the FTC and the FCC reported when the FTC data is running behind. The FCC read now goes back as far as the FTC one, and if the FCC can't be reached, the same FTC days are read again next time.
+- On an unlocked phone the caller ID popup sits below the incoming call banner. The banner used to cover it, so a tap on Block could decline the call instead.
 - The caller ID popup, the call time limit card and the yellow frame show over the call screen on a locked phone. Android kept them hidden until it was unlocked (#53, #60).
 - Password managers leave the Settings PIN alone. They used to offer to save it, and then to fill it in for whoever had the phone (#53).
 - Senior care can play an attention sound while the phone rings, in turns with the spoken name. Five come with the app: a twin bell, a horn, a sonar ping, a caution chime and a two tone. You can add your own files too, and the sound can change with each call, every 7 days or every 14, so it doesn't fade into the background. A built-in one can also be saved as the phone's ringtone (#53).

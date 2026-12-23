@@ -1,5 +1,6 @@
 package com.sysadmindoc.callshield.service
 
+import android.app.KeyguardManager
 import android.app.Service
 import android.content.Context
 import android.content.Intent
@@ -13,6 +14,7 @@ import android.net.Uri
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.PowerManager
 import android.os.SystemClock
 import android.view.Gravity
 import android.view.WindowManager
@@ -62,6 +64,13 @@ private const val OVERLAY_DESIGN_DENSITY = 3f
 
 /** The overlay card's bottom corners, in dp, on the app's 0/4/6/8/10/12dp scale. */
 internal const val OVERLAY_CORNER_DP = 12f
+
+/**
+ * How far down the overlay starts on a phone in use, in dp: under the tallest
+ * banner Android gives an incoming call. The banner is drawn over the overlay
+ * and takes its taps, so one meant for Block declined the call.
+ */
+private const val OVERLAY_BELOW_BANNER_DP = 220f
 
 /** The band behind a question to ask, a step inside the card's corners. */
 private const val OVERLAY_QUESTION_CORNER_DP = 8f
@@ -809,16 +818,16 @@ class CallerIdOverlayService : Service() {
         val digits = filterAsciiDigits(number)
         val displayReason = localizedOverlayReason(reason)
         val sessionId = SystemClock.elapsedRealtimeNanos()
+        val belowBanner = !outgoingRiskWarning && ringsInBanner()
 
         overlayView =
             LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                // Rounded bottom corners with premium surface
+                // Rounded corners with premium surface
                 background =
                     GradientDrawable().apply {
                         setColor(palette.background)
-                        val r = context.overlayDpF(OVERLAY_CORNER_DP * OVERLAY_DESIGN_DENSITY)
-                        cornerRadii = floatArrayOf(0f, 0f, 0f, 0f, r, r, r, r) // bottom-left, bottom-right
+                        cornerRadii = cardCorners(atTop = !belowBanner)
                     }
                 setPadding(context.overlayDp(52f), context.overlayDp(40f), context.overlayDp(52f), context.overlayDp(32f))
 
@@ -1009,7 +1018,10 @@ class CallerIdOverlayService : Service() {
                         WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
                         SHOW_OVER_LOCKED_CALL,
                     PixelFormat.TRANSLUCENT,
-                ).apply { gravity = Gravity.TOP }
+                ).apply {
+                    gravity = Gravity.TOP
+                    if (belowBanner) y = overlayDp(OVERLAY_BELOW_BANNER_DP * OVERLAY_DESIGN_DENSITY)
+                }
 
         // Publish the session id BEFORE addView so any asynchronous work
         // triggered during view construction (lookup jobs posting back via
@@ -1038,6 +1050,32 @@ class CallerIdOverlayService : Service() {
         scheduleDismiss(sessionId, if (asksQuestion && canReadPhoneState()) QUESTION_LINGER_MS else AUTO_DISMISS_MS)
         registerCallStateWatcher(sessionId, number, outgoingRiskWarning, asksQuestion)
         return sessionId
+    }
+
+    /** In use, a phone rings in a banner. Locked or asleep, it opens the full call screen instead. */
+    private fun ringsInBanner(): Boolean =
+        getSystemService(PowerManager::class.java)?.isInteractive == true &&
+            getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == false
+
+    /** Only the bottom corners are round while the card hangs from the top edge. */
+    private fun cardCorners(atTop: Boolean): FloatArray {
+        val r = overlayDpF(OVERLAY_CORNER_DP * OVERLAY_DESIGN_DENSITY)
+        val top = if (atTop) 0f else r
+        return floatArrayOf(top, top, top, top, r, r, r, r)
+    }
+
+    /** Once the call is answered the banner is gone, and the call screen has its buttons lower down. */
+    private fun moveToTop() {
+        val view = overlayView ?: return
+        val params = view.layoutParams as? WindowManager.LayoutParams ?: return
+        if (params.y == 0) return
+        params.y = 0
+        (view.background as? GradientDrawable)?.cornerRadii = cardCorners(atTop = true)
+        try {
+            windowManager?.updateViewLayout(view, params)
+        } catch (_: Exception) {
+            // The window went while the call state came in.
+        }
     }
 
     /** The score line before any live lookup answers. */
@@ -1180,6 +1218,8 @@ class CallerIdOverlayService : Service() {
                 val onState: (Int) -> Unit = { state ->
                     val allIdle = shouldDismissOnIdle(line, state)
                     if (ringingLine == null && !outgoingRiskWarning && state == android.telephony.TelephonyManager.CALL_STATE_RINGING) ringingLine = line
+                    val answered = line == ringingLine && state == android.telephony.TelephonyManager.CALL_STATE_OFFHOOK
+                    if (answered && isCurrentSession(sessionId)) moveToTop()
                     if (allIdle || (line == ringingLine && state == android.telephony.TelephonyManager.CALL_STATE_IDLE)) {
                         dismiss(sessionId)
                     } else if (
@@ -1191,7 +1231,7 @@ class CallerIdOverlayService : Service() {
                         (ringingLine == null || line == ringingLine)
                     ) {
                         keepQuestionUp(sessionId, number, state, rang = line == ringingLine)
-                        ringOver = line == ringingLine && state == android.telephony.TelephonyManager.CALL_STATE_OFFHOOK
+                        ringOver = answered
                     }
                 }
                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {

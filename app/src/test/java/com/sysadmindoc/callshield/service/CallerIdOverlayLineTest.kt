@@ -2,7 +2,9 @@ package com.sysadmindoc.callshield.service
 
 import android.Manifest
 import android.app.Application
+import android.app.KeyguardManager
 import android.os.Looper
+import android.os.PowerManager
 import android.telecom.Call
 import android.telephony.SubscriptionManager
 import android.telephony.TelephonyManager
@@ -323,6 +325,47 @@ class CallerIdOverlayLineTest {
         assertTrue(overlayViews().isEmpty())
     }
 
+    /** The dialer's banner is drawn over the popup, so a tap meant for Block landed on Decline. */
+    @Test
+    fun `on a phone in use the popup starts under the incoming call banner until the answer`() {
+        activeSims(1)
+        shadowOf(phone).setCallState(TelephonyManager.CALL_STATE_RINGING)
+        openIncoming()
+        assertTrue("starts at ${popupTop()}", popupTop() >= MEASURED_BANNER_BOTTOM)
+
+        shadowOf(phone).setCallState(TelephonyManager.CALL_STATE_OFFHOOK)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(0, popupTop())
+    }
+
+    @Test
+    fun `over the full call screen the popup stays at the top`() {
+        activeSims(1)
+        shadowOf(phone).setCallState(TelephonyManager.CALL_STATE_RINGING)
+        val keyguard = shadowOf(application.getSystemService(KeyguardManager::class.java))
+        keyguard.setKeyguardLocked(true)
+        openIncoming()
+        assertEquals("locked", 0, popupTop())
+
+        keyguard.setKeyguardLocked(false)
+        shadowOf(application.getSystemService(PowerManager::class.java)).turnScreenOn(false)
+        openIncoming()
+        assertEquals("asleep with no lock", 0, popupTop())
+    }
+
+    /** A placed call has the call screen up and no banner. */
+    @Test
+    fun `a warning about a number being called stays at the top`() {
+        activeSims(1)
+        shadowOf(phone).setCallState(TelephonyManager.CALL_STATE_OFFHOOK)
+        val warning = CallerIdOverlayService.outgoingRiskIntent(application, OutgoingRiskWarning(CALLER, "invalid_format", 80))
+        controller.get().onStartCommand(warning, 0, ++startId)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(0, popupTop())
+    }
+
+    private fun popupTop(): Int = (overlayViews().single().layoutParams as WindowManager.LayoutParams).y
+
     private fun assertSecondSimCallKeepsOverlay() {
         activeSims(2)
         shadowOf(simOne).setCallState(TelephonyManager.CALL_STATE_IDLE)
@@ -390,5 +433,8 @@ class CallerIdOverlayLineTest {
 
     private companion object {
         const val CALLER = "+12025550142"
+
+        /** Google's dialer on Android 17 at the usual text size, in dp. The tests run at one pixel per dp. */
+        const val MEASURED_BANNER_BOTTOM = 160
     }
 }
