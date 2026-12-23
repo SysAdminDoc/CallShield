@@ -42,15 +42,15 @@ All notable changes to CallShield will be documented in this file.
 - A Russian mobile number shows the region its range belongs to next to the carrier. The regions come from the Russian numbering plan register and read in Russian (#55).
 - The number page, Recent and the after-call screen can start a call in MAX, WhatsApp or Telegram when the app is installed. Settings > Appearance has a switch for each one, and a number can remember which app to use. A contact with several numbers is only called on the one you picked (#57).
 - When CallShield hangs up a call nobody answered, a notification offers Call again. It opens the dialer with the number filled in, so each try is your own tap (#53).
-- A contact's number page has Keep private. It copies the name and numbers to your trusted list, encrypted on the phone, then opens the contact so you can delete it. CallShield never deletes one itself (#60).
-- Trusted numbers can carry a question to ask, a photo and a ring sound. The question shows in large type while the phone rings, so a cloned voice or a faked number has something to answer, and it stays up for a minute after you answer. Removing it, or swapping the photo or sound, asks for the Settings PIN. Senior care plays the sound in place of the spoken name. Photos and sounds stay on the phone and out of backups (#53, #60). Database v26 holds the three new fields.
+- A contact's number page has Keep private. It copies the name and numbers to your trusted list, encrypted on the phone, then opens the contact so you can delete it. If a number couldn't be saved, because you blocked it for example, it tells you to keep the contact. CallShield never deletes one itself (#60).
+- Trusted numbers can carry a question to ask, a photo and a ring sound. The question shows in large type while the phone rings, so a cloned voice or a faked number has something to answer, and it stays up for a minute after you answer. Removing it, swapping the photo or sound, or blocking that number asks for the Settings PIN. Senior care plays the sound in place of the spoken name. Photos and sounds stay on the phone and out of backups (#53, #60). Database v26 holds the three new fields.
 - Senior care can pulse a yellow frame around the screen along with the camera light. Touches go through it, so Answer and Decline work as usual (#53).
 - The Senior care and Caregiver cards have a guide to what each feature is for, when it helps and when it gets in the way (#53).
 - Ring time and voicemail, a new row in Senior care, opens the phone app with your carrier's code to ring for 30 seconds, stop voicemail and carrier assistants from answering, or turn them back on. It also says where a Pixel or a Galaxy can take the message by itself (#65).
 - Settings has a search field. It looks through titles, descriptions and cards in whatever language the app is in, then opens the right tab and lights up the row (#62).
 - A phone that's been offline from the first start now loads the spam list that ships with the app. Before, strict offline mode left it with no numbers at all (#62).
 - Strict offline mode hides the buttons that can't work without a connection, including Search on the caller ID popup and Report on a blocked call's alert. Update lists once runs a single download and stays offline after it, and the last setup step offers Stay offline (#62).
-- Safety explains what 2G costs and where to turn it off, and can tell you when a call is on 2G (off by default). It checks the SIM the call is on, and looks again a few seconds in, since a phone without VoLTE drops to 2G as the call connects (#68).
+- Safety explains what 2G costs and where to turn it off, and can tell you when a call is on 2G (off by default). It checks the SIM the call is on, and looks again a few seconds in, since a phone without VoLTE drops to 2G as the call connects. Android 10 and 11 don't say which SIM a call uses, so there it speaks up only when every SIM is on 2G (#68).
 - Safety also shows where Android lists the apps that can read your call log and texts (#62).
 - Italy's 0844 sales code can be blocked, and it starts on with an Italian SIM. The 0843 survey code has its own switch, which starts off (#61).
 - A language can be imported from a zip of Android strings files, as well as from the JSON language file (#7).
@@ -73,6 +73,9 @@ All notable changes to CallShield will be documented in this file.
 - Meeting mode can count a busy calendar event as a meeting (off by default). It reads when the event starts and ends and whether you're busy, never what it's about.
 - On an Indian SIM, calls from the 140, 1600 and 1601 series ring past CallShield's automatic checks, as India's telecom regulator (TRAI) requires. Your own blocks still stop them, and so do quiet hours and meeting mode.
 - On an Indian SIM, Report spam shows how to report the number to your operator, in TRAI's DND app or on 1909. It sends nothing to the community list.
+- A temporary allow no longer replaces a permanent one. The number stopped being trusted when the time ran out.
+- Turning on strict offline mode clears the new version and feed warning notices, since both ask for a download (#62).
+- More shows "Setup needed" when the call screening role or a permission is missing, the same as Home. It used to say calls and texts were protected.
 
 ## v1.16.0 (2026-12-12)
 
