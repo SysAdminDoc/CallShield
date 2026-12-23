@@ -24,7 +24,8 @@ import kotlin.math.floor
  * and a call that has to stay soft leaves a muted ringer muted.
  *
  * What the volume was before the first raise is written down, so turning the
- * floor off can put it back ([release]).
+ * floor off can put it back ([release]). Vibrate and Silent aren't put back:
+ * weeks later that would mute a phone whose owner has got used to hearing it.
  */
 internal object RingerFloor {
     private const val TAG = "RingerFloor"
@@ -139,12 +140,16 @@ internal object RingerFloor {
 
     /**
      * The floor is off: a stream still at the level it gave goes back to where
-     * it was. One the person has moved since stays where they put it.
+     * it was. One the person has moved since stays where they put it. A muted
+     * ringer hides the level and Do Not Disturb guards it, so then nothing is
+     * decided or forgotten until a later try.
      */
     fun release(
         audio: Audio,
         memory: Memory,
     ) {
+        if (STREAMS.all { memory.load(it) == null }) return
+        if (audio.doNotDisturb || audio.ringerMode != AudioManager.RINGER_MODE_NORMAL) return
         try {
             STREAMS.forEach { stream ->
                 val raise = memory.load(stream) ?: return@forEach

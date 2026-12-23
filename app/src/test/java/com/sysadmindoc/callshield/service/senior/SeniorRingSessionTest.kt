@@ -334,6 +334,20 @@ class SeniorRingSessionTest {
     }
 
     @Test
+    fun `a raised volume left on a phone that's muted now waits for the ringer to come back`() {
+        memory.saved = 4 to 15
+        // A muted ring reads 0, whatever its level is.
+        audio.volume = 0
+        SeniorRingSession.restore(audio, memory)
+        assertEquals("setting a volume would unmute it", emptyList<Int>(), audio.writes)
+
+        audio.volume = 15
+        SeniorRingSession.restore(audio, memory)
+        assertEquals(4, audio.volume)
+        assertNull(memory.saved)
+    }
+
+    @Test
     fun `a saved volume the user has since moved is only forgotten`() {
         memory.saved = 4 to 15
         audio.volume = 9

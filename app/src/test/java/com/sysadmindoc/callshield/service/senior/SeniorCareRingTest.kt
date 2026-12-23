@@ -224,6 +224,59 @@ class SeniorCareRingTest {
         assertEquals(RingerFloor.floorIndex(max(), 60), audio.getStreamVolume(AudioManager.STREAM_RING))
     }
 
+    /** The ringer floor's own check runs on every settings change and every 15 minutes, at night too. */
+    @Test
+    fun `at night the ringer floor leaves a phone on vibrate on vibrate`() {
+        audio.ringerMode = AudioManager.RINGER_MODE_VIBRATE
+        softAllDay()
+        assertEquals(AudioManager.RINGER_MODE_VIBRATE, audio.ringerMode)
+
+        SeniorCare.onSettings(application, FLOOR)
+        idle()
+        assertEquals("by day it goes back to ringing", AudioManager.RINGER_MODE_NORMAL, audio.ringerMode)
+    }
+
+    @Test
+    fun `a floor turned off on vibrate puts the volume back once the phone is off vibrate`() {
+        SeniorCare.onSettings(application, FLOOR)
+        idle()
+        val raised = audio.getStreamVolume(AudioManager.STREAM_RING)
+        audio.ringerMode = AudioManager.RINGER_MODE_VIBRATE
+        SeniorCare.onSettings(application, FLOOR.copy(enabled = false))
+        idle()
+        assertEquals("setting a volume would end vibrate", raised, audio.getStreamVolume(AudioManager.STREAM_RING))
+
+        audio.ringerMode = AudioManager.RINGER_MODE_NORMAL
+        SeniorCare.onPhoneState(application, TelephonyManager.EXTRA_STATE_IDLE, null, false) { null }
+        idle()
+        assertEquals(QUIET, audio.getStreamVolume(AudioManager.STREAM_RING))
+    }
+
+    @Test
+    fun `a ring left at the top by a process that died goes back before the floor looks at it`() {
+        PrefsVolumeMemory(application).save(QUIET, max())
+        audio.setStreamVolume(AudioManager.STREAM_RING, max(), 0)
+
+        SeniorCare.onSettings(application, FLOOR)
+        idle()
+        assertEquals(RingerFloor.floorIndex(max(), 60), audio.getStreamVolume(AudioManager.STREAM_RING))
+
+        SeniorCare.onSettings(application, FLOOR.copy(enabled = false))
+        idle()
+        assertEquals("the person's own level", QUIET, audio.getStreamVolume(AudioManager.STREAM_RING))
+    }
+
+    @Test
+    fun `a settings change while the ring is up leaves it up`() {
+        ring()
+        idleFor(8_000)
+
+        SeniorCare.onSettings(application, SeniorCareSettings(enabled = true, escalatingRing = true, escalateAfterSeconds = 10))
+        idle()
+
+        assertEquals(max(), audio.getStreamVolume(AudioManager.STREAM_RING))
+    }
+
     private fun softAllDay() {
         SeniorCare.onSettings(
             application,
@@ -288,5 +341,6 @@ class SeniorCareRingTest {
 
     private companion object {
         const val QUIET = 2
+        val FLOOR = SeniorCareSettings(enabled = true, ringerFloor = true, ringerFloorPercent = 60)
     }
 }

@@ -46,6 +46,25 @@ class ReminderAlertTest {
     }
 
     @Test
+    fun `the ringer check during a soft reminder leaves the volume held down`() {
+        val night = settings.copy(nightStartMinutes = 0, nightEndMinutes = 0)
+        audio.setStreamVolume(AudioManager.STREAM_RING, loud, 0)
+        play(soft = true)
+
+        SeniorCare.checkRinger(context, night)
+        assertEquals(RingerFloor.capIndex(audio.getStreamMaxVolume(AudioManager.STREAM_RING), 40), volume())
+
+        idleFor(3_000)
+        assertEquals(loud, volume())
+
+        // The next one a dead process left behind goes back again.
+        PrefsVolumeMemory(context).save(loud, 1)
+        audio.setStreamVolume(AudioManager.STREAM_RING, 1, 0)
+        SeniorCare.checkRinger(context, night)
+        assertEquals(loud, volume())
+    }
+
+    @Test
     fun `a soft reminder leaves a phone on vibrate on vibrate`() {
         audio.ringerMode = AudioManager.RINGER_MODE_VIBRATE
 

@@ -366,12 +366,17 @@ internal class SeniorRingSession(
             return true
         }
 
-        /** Puts a ring volume this aid raised or lowered back where it was, unless someone has moved it since. */
+        /**
+         * Puts a ring volume this aid raised or lowered back where it was, unless
+         * someone has moved it since. A muted ringer reads 0 whatever its level is,
+         * and setting one would unmute it, so that waits for a later try.
+         */
         fun restore(
             audio: RingAudio,
             memory: VolumeMemory,
         ) {
             val (from, to) = memory.load() ?: return
+            if (to > 0 && audio.ringVolume() <= 0) return
             memory.clear()
             if (audio.ringVolume() == to) audio.setRingVolume(from)
         }

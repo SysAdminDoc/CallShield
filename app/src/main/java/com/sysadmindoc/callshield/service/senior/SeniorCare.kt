@@ -74,18 +74,35 @@ internal object SeniorCare {
     ) {
         val app = context.applicationContext
         cached = settings
-        guarded("ringer floor") {
-            if (settings.keepRingerAudible) {
-                SeniorCareWorker.schedule(app)
-                RingerFloor.apply(app, settings.ringerFloorPercent, settings.nightCapAt(NightHours.now()))
-            } else {
-                SeniorCareWorker.cancel(app)
-                // A ring in progress has the volume now; its end puts the floor's level back too.
-                main.post { if (session == null) releaseFloor(app) }
-            }
-        }
+        guarded("ringer check") { if (settings.keepRingerAudible) SeniorCareWorker.schedule(app) else SeniorCareWorker.cancel(app) }
+        checkRinger(app, settings)
         guarded("reminders") { if (!settings.remindMissedCalls) MissedCallReminders.clear(app) }
         main.post { guarded("unlock watch") { watchUnlocks(app, settings.remindMissedCalls) } }
+    }
+
+    /**
+     * The ringer floor's own check, on a settings change and every 15 minutes. At
+     * night (#53) it stops at the cap and leaves a muted ringer muted, as that
+     * night's rings do. A level left by a ring or reminder whose process died goes
+     * back first, or the floor would take it for the person's own.
+     */
+    fun checkRinger(
+        context: Context,
+        settings: SeniorCareSettings,
+    ) {
+        val app = context.applicationContext
+        onMain {
+            if (session == null && !ReminderAlert.holdingDown) {
+                guarded("restore") { SeniorRingSession.restore(SystemRingAudio(app), PrefsVolumeMemory(app)) }
+            }
+            if (settings.keepRingerAudible) {
+                val cap = settings.nightCapAt(NightHours.now())
+                RingerFloor.apply(app, settings.ringerFloorPercent, cap, unmute = cap == null)
+            } else if (session == null) {
+                // A ring in progress has the volume now; its end puts the floor's level back too.
+                releaseFloor(app)
+            }
+        }
     }
 
     /**
@@ -400,9 +417,10 @@ internal object SeniorCare {
                 releaseFloor(app)
             }
 
-            // A ring volume moved by a process that died mid-ring.
+            // A ring volume moved by a process that died mid-ring, or a floor that couldn't be let go while the phone was muted.
             null -> {
                 guarded("restore") { SeniorRingSession.restore(SystemRingAudio(app), PrefsVolumeMemory(app)) }
+                releaseFloor(app)
             }
         }
     }
@@ -440,6 +458,11 @@ internal object SeniorCare {
             app.unregisterReceiver(current)
             userPresentReceiver = null
         }
+    }
+
+    /** Now when this is the main thread, which owns [session]; else as soon as it's free. */
+    private fun onMain(block: () -> Unit) {
+        if (Looper.myLooper() == Looper.getMainLooper()) block() else main.post(block)
     }
 
     private inline fun guarded(

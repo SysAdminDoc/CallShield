@@ -163,6 +163,29 @@ class RingerFloorTest {
     }
 
     @Test
+    fun `turned off while the phone is muted, the floor waits to put the volume back`() {
+        listOf<(FakeAudio, Boolean) -> Unit>(
+            { audio, on -> audio.ringerMode = if (on) AudioManager.RINGER_MODE_VIBRATE else AudioManager.RINGER_MODE_NORMAL },
+            { audio, on -> audio.ringerMode = if (on) AudioManager.RINGER_MODE_SILENT else AudioManager.RINGER_MODE_NORMAL },
+            { audio, on -> audio.doNotDisturb = on },
+        ).forEach { quiet ->
+            val audio = FakeAudio(ring = 6, notification = 3)
+            val memory = FakeMemory()
+            RingerFloor.apply(audio, 60, memory = memory)
+
+            quiet(audio, true)
+            RingerFloor.release(audio, memory)
+            assertEquals("still raised under the mute", 9, audio.levels[AudioManager.STREAM_RING])
+
+            quiet(audio, false)
+            RingerFloor.release(audio, memory)
+            assertEquals(6, audio.levels[AudioManager.STREAM_RING])
+            assertEquals(3, audio.levels[AudioManager.STREAM_NOTIFICATION])
+            assertEquals(emptyMap<Int, RingerFloor.Raise>(), memory.raises)
+        }
+    }
+
+    @Test
     fun `a phone with fixed volume is left alone`() {
         val audio = FakeAudio(volumeFixed = true, ring = 0)
 

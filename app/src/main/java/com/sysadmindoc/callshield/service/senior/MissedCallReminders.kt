@@ -310,6 +310,10 @@ internal object ReminderAlert {
     private const val CHIME_MS = 2_500L
     private const val GIVE_UP_MS = 9_000L
 
+    /** Whether a soft reminder holds the ring volume down now. Main thread. */
+    var holdingDown = false
+        private set
+
     /**
      * Plays the alert on the main thread and calls [finished] once, when it's
      * over or has taken too long. A [soft] one (#53) has no flash, and holds the
@@ -330,6 +334,7 @@ internal object ReminderAlert {
         val finish = {
             if (once.compareAndSet(false, true)) {
                 speaker?.release()
+                if (lowered) holdingDown = false
                 if (lowered && !SeniorCare.ringing) SeniorRingSession.restore(SystemRingAudio(context), PrefsVolumeMemory(context))
                 finished()
             }
@@ -347,7 +352,10 @@ internal object ReminderAlert {
                 finish()
                 return
             }
-            if (soft && !SeniorCare.ringing) lowered = holdDown(context, settings.nightCapPercent)
+            if (soft && !SeniorCare.ringing) {
+                lowered = holdDown(context, settings.nightCapPercent)
+                if (lowered) holdingDown = true
+            }
             chime(context, settings.soundTuning.chime)
             // The speech engine starts up during the chime, so the words follow it closely.
             val voice = if (settings.speakReminder) TtsSpeaker(context, settings.soundTuning).also { speaker = it } else null
