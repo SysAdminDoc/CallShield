@@ -1113,12 +1113,24 @@ class BlocklistRepository(
      * Undo [removeFromWhitelist] with the row as it was. Re-adding it through
      * [addToWhitelist] dropped its expiry, so a temporary allow came back for good.
      * A block made since the removal gives way as it would to [addToWhitelist],
-     * so the number is never left both allowed and blocked.
+     * so the number is never left both allowed and blocked. A photo or ring it
+     * shared can have been deleted from the other entry in the meantime, and the
+     * row comes back without it.
      */
     suspend fun restoreWhitelistEntry(entry: WhitelistEntry) {
+        val (photo, ring) =
+            withContext(Dispatchers.IO) {
+                listOf(entry.photoFile, entry.ringFile).map { file -> file.takeIf { TrustedMedia.file(context, it) != null }.orEmpty() }
+            }
         // The row comes back from a screen, opened; it goes back sealed.
         val stored =
-            entry.copy(name = storedName(entry.name), description = storedNote(entry.description), reminder = storedReminder(entry.reminder))
+            entry.copy(
+                name = storedName(entry.name),
+                description = storedNote(entry.description),
+                reminder = storedReminder(entry.reminder),
+                photoFile = photo,
+                ringFile = ring,
+            )
         runInTransaction {
             val existingSpam = equivalentForms(stored.number).mapNotNull { dao.findByNumber(it) }
             val permanentUserBlock = existingSpam.any { it.isUserBlocked && it.expiresAt == null }

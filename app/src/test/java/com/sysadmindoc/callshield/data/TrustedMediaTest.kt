@@ -231,6 +231,45 @@ class TrustedMediaTest {
             assertNull(TrustedMedia.file(context, ring))
         }
 
+    /** Undo brought the row back naming a photo the other entry had let go of in the meantime. */
+    @Test
+    fun `an Undo brings an entry back without a shared photo that went before it`() =
+        runBlocking {
+            repository.addToWhitelist(CAREGIVER, rangeDigits = 2)
+            val photo = TrustedMedia.importRing(context, offer("content://test/undo-photo", byteArrayOf(3)))
+            val ring = TrustedMedia.importRing(context, offer("content://test/undo-ring", byteArrayOf(4)))
+            repository.setWhitelistPhoto(entry().id, photo)
+            repository.setWhitelistRing(entry().id, ring)
+            repository.temporaryAllowNumber(OTHER, System.currentTimeMillis() + 3_600_000L)
+            val removed = entry(OTHER)
+            repository.removeFromWhitelist(removed)
+            media { removePhoto(entry().id) }
+            assertNull(TrustedMedia.file(context, photo))
+
+            repository.restoreWhitelistEntry(removed)
+
+            assertEquals("" to ring, entry(OTHER).photoFile to entry(OTHER).ringFile)
+        }
+
+    @Test
+    fun `a sound picked for an entry that's gone by then leaves no file behind`() =
+        runBlocking {
+            repository.addToWhitelist(CAREGIVER)
+            val gone = entry()
+            repository.removeFromWhitelist(gone)
+
+            media { setRing(gone.id, offer("content://test/late-ring", byteArrayOf(7))) }
+
+            assertEquals(
+                emptyList<String>(),
+                TrustedMedia
+                    .directory(context)
+                    .list()
+                    .orEmpty()
+                    .toList(),
+            )
+        }
+
     /** #53: own attention sounds share the folder, and no trusted entry names them. */
     @Test
     fun `the sweep leaves the sounds added for Senior care alone until they're removed`() =
