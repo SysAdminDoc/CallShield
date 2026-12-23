@@ -5,7 +5,7 @@ import json
 import re
 from pathlib import Path
 
-from evaluate_model import score_gbt, score_lr
+from evaluate_model import AREA_CODE_FEATURES, score_gbt, score_lr
 from train_spam_model import (
     FEATURE_NAMES,
     FEATURE_SCHEMA_VERSION,
@@ -33,6 +33,10 @@ def check_kotlin_prefix_table_parity() -> None:
     assert _extract_kotlin_string_set(source, "tollFreePrefixes") == TOLL_FREE_PREFIXES, "tollFreePrefixes drift"
     assert _extract_kotlin_string_set(source, "highSpamNpas") == HIGH_SPAM_NPAS, "highSpamNpas drift"
     assert _extract_kotlin_string_set(source, "highSpamVoipNpanxx") == HIGH_SPAM_VOIP_NPANXX, "highSpamVoipNpanxx drift"
+    # The features the app's second scoring pass holds at 0, which the evaluator repeats.
+    gated = re.search(r"areaCodeFeatureIndices\s*=\s*listOf\((.*?)\)", source, re.S)
+    assert gated is not None, "Could not locate areaCodeFeatureIndices in SpamMLScorer.kt"
+    assert set(re.findall(r'"(\w+)"', gated.group(1))) == set(AREA_CODE_FEATURES), "areaCodeFeatureIndices drift"
 
 
 def main() -> None:

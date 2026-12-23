@@ -354,11 +354,8 @@ LEGIT_NPAS = [
 
 def load_all_valid_nanp_npas() -> list[str]:
     """Return every in-service geographic and toll-free NANP area code from data/nanp-area-codes.csv."""
-    csv_path = DATA_DIR / "nanp-area-codes.csv"
-    if not csv_path.is_file():
-        return list(LEGIT_NPAS)
     npas: list[str] = []
-    with open(csv_path, encoding="utf-8", newline="") as f:
+    with open(DATA_DIR / "nanp-area-codes.csv", encoding="utf-8", newline="") as f:
         lines = (line for line in f if not line.startswith("#"))
         for row in csv.DictReader(lines):
             npa = (row.get("npa") or "").strip()
@@ -366,16 +363,16 @@ def load_all_valid_nanp_npas() -> list[str]:
             kind = (row.get("kind") or "").strip()
             if len(npa) == 3 and npa.isdigit() and status == "in_service" and (kind == "geographic" or npa in TOLL_FREE_PREFIXES):
                 npas.append(npa)
-    return sorted(set(npas)) or list(LEGIT_NPAS)
+    return sorted(set(npas))
 
 
-def build_dataset(broad_negatives: bool = False) -> tuple[list[list[float]], list[int], list[str], list[str]]:
+def build_dataset() -> tuple[list[list[float]], list[int], list[str], list[str]]:
     """Build the labeled (X, y) training set — spam positives from the database
     plus synthetic legitimate-format negatives.
 
-    When ``broad_negatives`` is True, negative samples are drawn uniformly across
-    all in-service geographic and toll-free NANP area codes (avoiding the 20-code
-    ``LEGIT_NPAS`` sampling bias).
+    The negatives come from the 20 area codes in ``LEGIT_NPAS``, which taught v3
+    the area code. This stays as it was so v3's held-out rows still resolve;
+    train_budgeted_model.py draws from every area code (see ml_dataset.py).
 
     Returns ``(X, y, spam_numbers, negative_numbers)`` with positives first,
     then negatives (unshuffled). Deterministic (``random.seed(42)``) so the
@@ -402,13 +399,12 @@ def build_dataset(broad_negatives: bool = False) -> tuple[list[list[float]], lis
         )
 
     random.seed(42)
-    negative_pool = load_all_valid_nanp_npas() if broad_negatives else LEGIT_NPAS
     negative_numbers: list[str] = []
     spam_set = set(spam_numbers)
     target_negatives = min(len(spam_numbers), POSITIVE_CAP)
 
     while len(negative_numbers) < target_negatives:
-        npa = random.choice(negative_pool)
+        npa = random.choice(LEGIT_NPAS)
         nxx = str(random.randint(200, 899))   # Valid NXX range
         sub = str(random.randint(1, 9998)).zfill(4)
         num = f"+1{npa}{nxx}{sub}"
@@ -450,17 +446,12 @@ def holdout_manifest(model_generated: str, rows: list[tuple[int, str]]) -> dict:
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", default=str(OUTPUT_FILE))
-    parser.add_argument(
-        "--broad-negatives",
-        action="store_true",
-        help="Sample synthetic negatives across all in-service NANP area codes instead of the legacy 20-NPA list.",
-    )
     args = parser.parse_args()
 
     print("=== CallShield Spam Model Trainer v3 (GBT + LR fallback, 20 features) ===\n")
 
     try:
-        X, y, spam_numbers, negative_numbers = build_dataset(broad_negatives=args.broad_negatives)
+        X, y, spam_numbers, negative_numbers = build_dataset()
     except FileNotFoundError as e:
         print(f"ERROR: {e}")
         return

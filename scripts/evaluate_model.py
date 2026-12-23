@@ -3,52 +3,95 @@
 CallShield On-Device Spam Scorer — Model Evaluator
 
 Reports precision / recall / F1 / accuracy for `data/spam_model_weights.json`
-as part of local verification (roadmap 2.6.3). Three views are produced:
+as part of local verification (roadmap 2.6.3). Four views are produced:
 
-  1. On-device held-out metrics — scores the SHIPPED weights with the exact
-     inference the Android app runs (`SpamMLScorer.scoreGbt`: sigmoid over
-     initial_score plus Σ leaf·learning_rate), at the model's own decision
+  0. False alarms on the phone: the score the app really acts on, which is the
+     trees' score with the area code taken out (`SpamMLScorer.areaNeutralScore`),
+     against the budget in ml_dataset.py. Random valid numbers from every area
+     code and the reviewed legitimate numbers both have to stay inside it.
+  1. Held-out metrics of the trees by themselves: scores the SHIPPED weights
+     the way `SpamMLScorer.scoreGbt` does (sigmoid over initial_score plus
+     Σ leaf·learning_rate), before the area-code gate, at the model's own
      threshold, on the 20% evaluation split training never saw. The trainer
      writes that split's numbers (hashed) to data/spam_model_holdout.json, and
      only those rows are scored: rebuilding the split from today's database
-     would mix in rows the model was trained on. This is the gate metric.
-  2. On-device full-set metrics — the same inference on every sample. Because
-     the shipped weights were trained on a subset of this data, the full-set
-     figures are in-sample and therefore optimistic.
+     would mix in rows the model was trained on. This catches damaged weights.
+     It isn't what a phone catches: the clean rows come from 20 area codes, so
+     most of this F1 is the area code, which the app no longer lets decide.
+  2. Full-set metrics of the trees by themselves, on every sample. The shipped
+     weights were trained on a subset of this data, so the full-set figures are
+     in-sample and therefore optimistic.
   3. Cross-validated metrics — stratified k-fold on the same GBT config, giving
      an unbiased generalization estimate at sklearn's 0.5 threshold (not the
      shipped threshold).
 
-Exits non-zero when the on-device held-out F1 falls below `--min-f1`, or when
-the manifest belongs to another model or no longer resolves.
+Exits non-zero when a clean set goes over the budget, when the trees' held-out
+F1 falls below `--min-f1`, or when the manifest belongs to another model or no
+longer resolves.
 
 The negatives are synthetic: random numbers in NANP area codes with little
 spam, generated from a fixed seed. No real call history labels them.
+
+`--at-budget` compares models instead of checking one. Each is judged once on
+the test split (see ml_dataset.py) at a threshold picked on the validation split
+at the same budget. train_budgeted_model.py makes the candidates.
 
 Usage:
     python evaluate_model.py
     python evaluate_model.py --model data/spam_model_weights.json --min-f1 0.45
     python evaluate_model.py --folds 5
+    python evaluate_model.py --at-budget data/spam_model_weights.json build/ml/*.json --record scripts/ml_v4_comparison.json
 """
 
 import argparse
 import json
 import math
+from collections.abc import Iterable, Sequence
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
 from sklearn.ensemble import GradientBoostingClassifier
 from sklearn.model_selection import StratifiedKFold
 
+from ml_dataset import (
+    LEGITIMATE_FLAG_BUDGET,
+    RANDOM_FLAG_BUDGET,
+    THRESHOLD_RULES,
+    SplitRows,
+    in_split,
+    is_toll_free,
+    load_database,
+    pick_threshold,
+    random_valid_numbers,
+    reviewed_legitimate,
+    share_interval,
+    split_rows,
+)
+from pipeline_io import atomic_write_json
 from train_spam_model import (
+    DB_FILE,
     FEATURE_NAMES,
     FEATURE_SCHEMA_VERSION,
+    HIGH_SPAM_NPAS,
     HOLDOUT_FILE_NAME,
     OUTPUT_FILE,
+    TOLL_FREE_PREFIXES,
     build_dataset,
     extract_features,
     holdout_digest,
+    is_scoreable,
 )
+
+# Features that only restate the area code. Mirrors areaCodeFeatureIndices in
+# SpamMLScorer.kt; test_ml_feature_contract.py keeps the two in step.
+AREA_CODE_FEATURES = ("toll_free", "high_spam_npa", "geographic_distance")
+
+# Random valid numbers behind the budget check. 50,000 puts a 0.5% share within
+# 0.06 points, and the check stays under a minute.
+BUDGET_CHECK_NUMBERS = 50_000
+# Random valid numbers per split in a comparison, about 3,000 of them toll-free.
+COMPARISON_NUMBERS = 200_000
 
 # Held-out rows the evaluator must still find in today's candidates. Spam rows
 # leave the database over time; below this the gate would measure too little.
@@ -112,7 +155,7 @@ def score_gbt(
     learning_rate: float,
     initial_score: float = 0.0,
 ) -> float:
-    """On-device GBT score — matches SpamMLScorer.scoreGbt exactly."""
+    """The trees' score, before the area-code gate. Matches SpamMLScorer.scoreGbt exactly."""
     raw = initial_score
     for tree in trees:
         raw += evaluate_tree(features, tree) * learning_rate
@@ -123,6 +166,173 @@ def score_lr(features: list[float], weights: dict, bias: float) -> float:
     """Logistic-regression fallback score — matches the Kotlin LR path."""
     z = bias + sum(weights.get(name, 0.0) * f for name, f in zip(FEATURE_NAMES, features))
     return sigmoid(z)
+
+
+_shared_vectors: dict[tuple[float, ...], tuple[float, ...]] = {}
+
+
+@lru_cache(maxsize=None)
+def feature_vector(number: str) -> tuple[float, ...]:
+    """[number]'s features, computed once however many models score it."""
+    vector = tuple(extract_features(number))
+    return _shared_vectors.setdefault(vector, vector)
+
+
+class NumberScorer:
+    """A model scoring numbers the way the app does (SpamMLScorer.scoreWith).
+
+    With [area_code_gate] each number is scored a second time with its
+    area-code features at 0 and the lower score stands. Most numbers share a
+    feature vector with thousands of others, so each vector is scored once.
+    """
+
+    def __init__(self, model: dict, area_code_gate: bool = True):
+        self.model = model
+        self.area_code_gate = area_code_gate
+        self._area_code = [FEATURE_NAMES.index(name) for name in AREA_CODE_FEATURES]
+        self._scores: dict[tuple[float, ...], float] = {}
+
+    def _trees(self, features: Sequence[float]) -> float:
+        return score_gbt(
+            features,
+            self.model["trees"],
+            float(self.model.get("learning_rate", 0.1)),
+            float(self.model.get("initial_score", 0.0)),
+        )
+
+    def score(self, number: str) -> float:
+        features = feature_vector(number)
+        if features not in self._scores:
+            score = self._trees(features)
+            if self.area_code_gate:
+                neutral = list(features)
+                for index in self._area_code:
+                    neutral[index] = 0.0
+                score = min(score, self._trees(neutral))
+            self._scores[features] = score
+        return self._scores[features]
+
+    def scores(self, numbers: Iterable[str]) -> list[float]:
+        return [self.score(number) for number in numbers]
+
+
+def flagged_share(scores: list[float], threshold: float) -> dict:
+    flagged = sum(1 for score in scores if score >= threshold)
+    low, high = share_interval(flagged, len(scores))
+    return {
+        "flagged": flagged,
+        "n": len(scores),
+        "share": round(flagged / len(scores), 6) if scores else None,
+        "interval_95": [round(low, 6), round(high, 6)],
+    }
+
+
+def describe_share(share: dict) -> str:
+    if not share["n"]:
+        return "none to score"
+    low, high = share["interval_95"]
+    return f"{share['share']:.3%} ({share['flagged']:,} of {share['n']:,}, 95% {low:.3%} to {high:.3%})"
+
+
+def check_budget(model: dict, threshold: float, database_numbers: set[str], count: int = BUDGET_CHECK_NUMBERS) -> bool:
+    """Print what the app would flag of the clean numbers; True when it's inside the budget."""
+    scorer = NumberScorer(model)
+    legitimate = reviewed_legitimate()
+    random_share = flagged_share(
+        scorer.scores(random_valid_numbers("test", count, database_numbers | set(legitimate))), threshold
+    )
+    flagged_legitimate = [number for number in legitimate if scorer.score(number) >= threshold]
+    print(f"[on the phone, area-code gate on, threshold {threshold}]")
+    print(f"  random valid numbers flagged: {describe_share(random_share)}, budget {RANDOM_FLAG_BUDGET:.1%}")
+    print(
+        f"  reviewed legitimate numbers flagged: {len(flagged_legitimate)} of {len(legitimate)}"
+        f"{' (' + ', '.join(flagged_legitimate) + ')' if flagged_legitimate else ''}, budget {LEGITIMATE_FLAG_BUDGET:.0%}\n"
+    )
+    return (
+        random_share["share"] <= RANDOM_FLAG_BUDGET
+        and len(flagged_legitimate) / len(legitimate) <= LEGITIMATE_FLAG_BUDGET
+    )
+
+
+def judge(scorer: NumberScorer, threshold: float, rows: SplitRows, other_database_rows: list[str]) -> dict:
+    """What [scorer] flags of the test rows at [threshold]."""
+    big_city = HIGH_SPAM_NPAS - TOLL_FREE_PREFIXES
+    groups = {
+        "random_valid": rows.random,
+        "random_toll_free": [number for number in rows.random if is_toll_free(number)],
+        "random_big_city": [number for number in rows.random if number[2:5] in big_city],
+        "legitimate_held_out": rows.legitimate,
+        "legitimate_all": list(reviewed_legitimate()),
+        "corroborated_spam": rows.spam,
+        "corroborated_spam_not_toll_free": [number for number in rows.spam if not is_toll_free(number)],
+        "other_database_rows": other_database_rows,
+    }
+    return {name: flagged_share(scorer.scores(numbers), threshold) for name, numbers in groups.items()}
+
+
+def compare_at_budget(model_paths: list[Path], record: Path | None, count: int = COMPARISON_NUMBERS) -> int:
+    """Judge each model once on the test split.
+
+    A model from train_budgeted_model.py carries the threshold it got on the
+    validation split and says whether it needs the app's area-code gate. An
+    older one is scored with the gate, as the app does: at its own threshold,
+    and again with a threshold picked at the same budget.
+    """
+    database = load_database(DB_FILE)
+    rows = database["numbers"]
+    print(f"Database version {database.get('version')} ({database.get('updated')}), {len(rows):,} rows")
+    test = split_rows(database, "test", count)
+    judged = set(test.spam) | set(reviewed_legitimate())
+    other_rows = in_split(
+        (row["number"] for row in rows if is_scoreable(row["number"]) and row["number"] not in judged), "test"
+    )
+    print(
+        f"Test split: {len(test.spam)} corroborated spam, {len(test.random):,} random valid, "
+        f"{len(test.legitimate)} reviewed legitimate, {len(other_rows):,} other database rows\n"
+    )
+
+    results = []
+    for path in model_paths:
+        model = json.loads(path.read_text(encoding="utf-8"))
+        scorer = NumberScorer(model, area_code_gate=model.get("area_code_gate", True))
+        rule = model.get("threshold_rule")
+        thresholds = {rule or "as_shipped": float(model["threshold"])}
+        if rule is None:
+            tuning = split_rows(database, "validation", count)
+            tuning_legitimate = [number for number in reviewed_legitimate() if number not in test.legitimate]
+            for budget_rule in THRESHOLD_RULES:
+                thresholds[budget_rule] = pick_threshold(scorer.score, tuning.random, tuning_legitimate, budget_rule)
+        for threshold_rule, threshold in thresholds.items():
+            shares = judge(scorer, threshold, test, other_rows)
+            results.append(
+                {
+                    "model": path.stem,
+                    "version": model.get("version"),
+                    "area_code_gate": scorer.area_code_gate,
+                    "threshold_rule": threshold_rule,
+                    "threshold": threshold,
+                    "test": shares,
+                }
+            )
+            gate = "on" if scorer.area_code_gate else "off"
+            print(f"{path.stem}, area-code gate {gate}, {threshold_rule}, threshold {threshold:.6f}")
+            for name, share in shares.items():
+                print(f"  {name:32s} {describe_share(share)}")
+            print()
+    if record:
+        atomic_write_json(
+            record,
+            {
+                "database_version": database.get("version"),
+                "database_updated": database.get("updated"),
+                "database_rows": len(rows),
+                "random_flag_budget": RANDOM_FLAG_BUDGET,
+                "legitimate_flag_budget": LEGITIMATE_FLAG_BUDGET,
+                "results": results,
+            },
+        )
+        print(f"Recorded in {record}")
+    return 0
 
 
 def metrics(y_true: list[int], y_pred: list[int]) -> dict:
@@ -190,7 +400,13 @@ def main() -> int:
                         help=f"Held-out manifest (default: {HOLDOUT_FILE_NAME} beside the model)")
     parser.add_argument("--skip-cv", action="store_true",
                         help="Skip the informational cross-validation (the pipeline suite does)")
+    parser.add_argument("--at-budget", nargs="+", type=Path, metavar="MODEL",
+                        help="Compare these models on the test split, each at the false-alarm budget")
+    parser.add_argument("--record", type=Path, default=None,
+                        help="With --at-budget: also write the measured numbers to this JSON file")
     args = parser.parse_args()
+    if args.at_budget:
+        return compare_at_budget(args.at_budget, args.record)
 
     model_path = Path(args.model)
     if not model_path.exists():
@@ -233,6 +449,8 @@ def main() -> int:
         )
         return 1
 
+    within_budget = check_budget(model, threshold, {row["number"] for row in load_database(DB_FILE)["numbers"]})
+
     print("Building labeled dataset (spam positives + synthetic legit negatives)...")
     X, y, spam_numbers, negative_numbers = build_dataset()
     print(f"  positives={len(spam_numbers):,}  negatives={len(negative_numbers):,}\n")
@@ -252,7 +470,7 @@ def main() -> int:
     y_eval = [label for _, label in held_out]
     X_all, y_all = X, y
 
-    # ── 1. On-device inference on the held-out evaluation split (GATE) ──
+    # ── 1. The trees alone on the held-out evaluation split (GATE) ──
     gate_f1 = 0.0
     if trees:
         eval_preds = [
@@ -260,31 +478,34 @@ def main() -> int:
             for f in X_eval
         ]
         eval_m = metrics(y_eval, eval_preds)
-        print_metrics(f"[on-device GBT @ threshold {threshold}] (held-out evaluation split)",
+        print_metrics(f"[trees without the area-code gate @ threshold {threshold}] (held-out evaluation split)",
                       eval_m)
         gate_f1 = eval_m["f1"]
     else:
         print("No GBT trees in model; skipping GBT on-device evaluation.")
 
     eval_lr_preds = [1 if score_lr(f, fallback_weights, fallback_bias) >= threshold else 0 for f in X_eval]
-    print_metrics(f"[on-device LR fallback @ threshold {threshold}] (held-out evaluation split)",
+    print_metrics(f"[LR fallback without the gate @ threshold {threshold}] (held-out evaluation split)",
                   metrics(y_eval, eval_lr_preds))
 
-    # ── 2. On-device inference on full set (in-sample, informational) ──
+    # ── 2. The trees alone on the full set (in-sample, informational) ──
     if trees:
         full_preds = [
             1 if score_gbt(f, trees, learning_rate, initial_score) >= threshold else 0
             for f in X_all
         ]
-        print_metrics(f"\n[on-device GBT @ threshold {threshold}] (full set — in-sample, informational)",
+        print_metrics(f"\n[trees without the area-code gate @ threshold {threshold}] (full set, in-sample, informational)",
                       metrics(y_all, full_preds))
     print()
 
+    if not within_budget:
+        print("FAIL: the app would flag more clean numbers than the budget allows (see the top of this report)")
+        return 1
     if gate_f1 < args.min_f1:
-        print(f"FAIL: held-out on-device F1 {gate_f1:.4f} < required {args.min_f1:.4f}")
+        print(f"FAIL: held-out F1 of the trees {gate_f1:.4f} < required {args.min_f1:.4f}")
         return 1
 
-    print(f"OK: held-out on-device F1 {gate_f1:.4f} >= required {args.min_f1:.4f}")
+    print(f"OK: inside the false-alarm budget, held-out F1 of the trees {gate_f1:.4f} >= required {args.min_f1:.4f}")
 
     # ── 3. Cross-validated GBT metrics (generalization of config, informational) ──
     if not args.skip_cv:
