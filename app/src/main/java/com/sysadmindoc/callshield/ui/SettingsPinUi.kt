@@ -55,6 +55,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
 import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.SettingsPin
 import com.sysadmindoc.callshield.ui.theme.CatGreen
@@ -317,6 +318,26 @@ internal fun rememberSettingsPinGuard(viewModel: MainViewModel): (action: () -> 
                 } else {
                     action()
                 }
+            }
+        }
+        guard
+    }
+}
+
+/**
+ * Wraps a block. Blocking a trusted caller deletes their entry, and with it a
+ * question, photo or ring sound the Settings PIN guards, so those ask for the
+ * PIN first (see [MainViewModel.blockNeedsPin]). Any other block runs at once.
+ * Runs in the view model's scope, so leaving the screen right after the tap
+ * doesn't drop the block.
+ */
+@Composable
+internal fun rememberBlockGuard(viewModel: MainViewModel): (numbers: Collection<String>, action: () -> Unit) -> Unit {
+    val pinGuard = rememberSettingsPinGuard(viewModel)
+    return remember(viewModel, pinGuard) {
+        val guard: (Collection<String>, () -> Unit) -> Unit = { numbers, action ->
+            viewModel.viewModelScope.launch {
+                if (viewModel.blockNeedsPin(numbers)) pinGuard(action) else action()
             }
         }
         guard

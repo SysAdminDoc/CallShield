@@ -75,6 +75,7 @@ import com.sysadmindoc.callshield.ui.firstPageFailed
 import com.sysadmindoc.callshield.ui.friendlyMatchReasonLabel
 import com.sysadmindoc.callshield.ui.isStaleFor
 import com.sysadmindoc.callshield.ui.rememberBlockButtons
+import com.sysadmindoc.callshield.ui.rememberBlockGuard
 import com.sysadmindoc.callshield.ui.rememberHomeRegion
 import com.sysadmindoc.callshield.ui.rememberNumberPlaceLine
 import com.sysadmindoc.callshield.ui.rememberReportsToOperator
@@ -112,6 +113,7 @@ fun BlockedLogScreen(
     val privateNames by viewModel.privateNames.collectAsStateWithLifecycle()
     val hidesBlockButtons by viewModel.hidesBlockButtons.collectAsStateWithLifecycle()
     val blockButtons = rememberBlockButtons(hidesBlockButtons)
+    val blockGuard = rememberBlockGuard(viewModel)
     val strictOffline by viewModel.strictOfflineEnabled.collectAsStateWithLifecycle()
     val availableReasonCodes by viewModel.logReasonCodes.collectAsStateWithLifecycle()
     var filterMode by rememberSaveable { mutableIntStateOf(0) }
@@ -146,9 +148,14 @@ fun BlockedLogScreen(
 
     fun applyToPicked(action: SelectionAction) {
         val numbers = selectedNumbers.toList()
-        selectedNumbers = emptySet()
-        hapticConfirm(context)
-        scope.launch { applySelectionAction(viewModel, snackbarHost, resources, action, numbers, blockedFromLog) }
+        val apply = {
+            selectedNumbers = emptySet()
+            hapticConfirm(context)
+            scope.launch { applySelectionAction(viewModel, snackbarHost, resources, action, numbers, blockedFromLog) }
+            Unit
+        }
+        // Report blocks too.
+        if (action == SelectionAction.NOT_SPAM) apply() else blockGuard(numbers, apply)
     }
 
     fun temporaryDecision(
@@ -509,7 +516,7 @@ fun BlockedLogScreen(
                                 count = group.occurrences,
                                 callerName = privateNames[call.number],
                                 onTap = { viewModel.openNumberDetail(call.number) },
-                                onBlock = { viewModel.blockNumber(call.number) },
+                                onBlock = { blockGuard(listOf(call.number)) { viewModel.blockNumber(call.number) } },
                                 onSelect = { togglePicked(call.number) },
                                 blockButtons = blockButtons,
                             )
@@ -567,7 +574,7 @@ fun BlockedLogScreen(
                                 }
                             }
 
-                            fun blockEntryWithUndo() {
+                            fun blockEntry() {
                                 scope.launch {
                                     val block = viewModel.blockNumberUndoable(call.number, "spam", blockedFromSwipeDescription)
                                     val undo = block.getOrNull()
@@ -589,6 +596,8 @@ fun BlockedLogScreen(
                                     }
                                 }
                             }
+
+                            fun blockEntryWithUndo() = blockGuard(listOf(call.number), ::blockEntry)
 
                             // With Senior care hiding Block, neither TalkBack nor a swipe offers it.
                             val swipeActions =

@@ -1147,6 +1147,13 @@ class SpamRepository(
         blockedAt: Long? = null,
     ) = blocklistRepository.blockNumber(number, type, description, cleanupExpired = cleanupExpired, keepLocal = keepLocal, blockedAt = blockedAt)
 
+    /**
+     * Whether blocking [numbers] has to ask for the Settings PIN first: one is
+     * set, and the block would delete a trusted caller's question, photo or
+     * ring sound (#53, #60).
+     */
+    suspend fun blockNeedsPin(numbers: Collection<String>): Boolean = settingsPinSet.first() && blocklistRepository.blockRemovesGuardedEntry(numbers)
+
     internal suspend fun blockNumbersChunk(entries: List<LocalBlocklistEntry>): Int = blocklistRepository.blockNumbersChunk(entries)
 
     suspend fun temporaryBlockNumber(

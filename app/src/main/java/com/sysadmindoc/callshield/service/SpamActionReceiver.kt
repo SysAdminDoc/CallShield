@@ -4,6 +4,8 @@ import android.app.NotificationManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import android.widget.Toast
 import com.sysadmindoc.callshield.CallShieldApp
@@ -52,10 +54,12 @@ class SpamActionReceiver : BroadcastReceiver() {
                         notificationManager.cancel(notifId)
                     }
                     suspend {
-                        if (repo.blockNumber(number, reportType, appContext.getString(R.string.desc_blocked_from_notification))) {
-                            BlockedCallEnder.afterBlock(appContext, number)
+                        if (!refusedForPin(appContext, number)) {
+                            if (repo.blockNumber(number, reportType, appContext.getString(R.string.desc_blocked_from_notification))) {
+                                BlockedCallEnder.afterBlock(appContext, number)
+                            }
+                            CommunityContributor.contribute(appContext, repo.normalizeNumber(number), reportType, smsIndicators)
                         }
-                        CommunityContributor.contribute(appContext, repo.normalizeNumber(number), reportType, smsIndicators)
                     }
                 }
 
@@ -177,13 +181,14 @@ class SpamActionReceiver : BroadcastReceiver() {
         private const val TAG = "SpamActionReceiver"
 
         /**
-         * The after-call "Spam" feedback: cancels the prompt and confirms at
-         * once, and returns the block plus the community report to run off
+         * The after-call "Spam" feedback: cancels the prompt at once, and
+         * returns the confirmation, block and community report to run off
          * the main thread. Shared with the post-call screen, which calls it
          * directly instead of broadcasting to this receiver: Android 17 QPR2
          * no longer lets a broadcast an app sends to itself raise the
          * sender's priority, and that screen finishes right after the tap.
-         * Call on the main thread, which the toast needs.
+         * The toast waits for [refusedForPin], so it never says "blocked"
+         * about a caller who isn't.
          */
         fun spamFeedback(
             appContext: Context,
@@ -191,18 +196,45 @@ class SpamActionReceiver : BroadcastReceiver() {
         ): suspend () -> Unit {
             val notificationManager = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             notificationManager.cancel(NotificationHelper.feedbackNotificationId(number))
-            if (OperatorReporting.appliesTo(appContext)) {
-                Toast.makeText(appContext, appContext.getString(R.string.feedback_blocked_operator), Toast.LENGTH_LONG).show()
-            } else {
-                Toast.makeText(appContext, appContext.getString(R.string.feedback_blocked), Toast.LENGTH_SHORT).show()
-            }
             val repo = SpamRepository.getInstance(appContext)
             return {
-                if (repo.blockNumber(number, "spam", appContext.getString(R.string.desc_blocked_from_after_call_feedback))) {
-                    BlockedCallEnder.afterBlock(appContext, number)
+                if (!refusedForPin(appContext, number)) {
+                    if (OperatorReporting.appliesTo(appContext)) {
+                        showToast(appContext, R.string.feedback_blocked_operator, Toast.LENGTH_LONG)
+                    } else {
+                        showToast(appContext, R.string.feedback_blocked, Toast.LENGTH_SHORT)
+                    }
+                    if (repo.blockNumber(number, "spam", appContext.getString(R.string.desc_blocked_from_after_call_feedback))) {
+                        BlockedCallEnder.afterBlock(appContext, number)
+                    }
+                    CommunityContributor.contribute(appContext, repo.normalizeNumber(number), "spam")
                 }
-                CommunityContributor.contribute(appContext, repo.normalizeNumber(number), "spam")
             }
+        }
+
+        /**
+         * True when blocking [number] needs the Settings PIN (see
+         * [SpamRepository.blockNeedsPin]). A notification, the call popup and
+         * the after-call screen can't ask for it, so this says where to go and
+         * the caller blocks and reports nothing.
+         */
+        suspend fun refusedForPin(
+            appContext: Context,
+            number: String,
+        ): Boolean {
+            if (!SpamRepository.getInstance(appContext).blockNeedsPin(listOf(number))) return false
+            showToast(appContext, R.string.block_needs_settings_pin, Toast.LENGTH_LONG)
+            return true
+        }
+
+        /** Shown at once on the main thread, otherwise posted and never waited for: a busy main thread must not hold up the block. */
+        private fun showToast(
+            appContext: Context,
+            message: Int,
+            length: Int,
+        ) {
+            val show = Runnable { Toast.makeText(appContext, appContext.getString(message), length).show() }
+            if (Looper.myLooper() == Looper.getMainLooper()) show.run() else Handler(Looper.getMainLooper()).post(show)
         }
 
         /**

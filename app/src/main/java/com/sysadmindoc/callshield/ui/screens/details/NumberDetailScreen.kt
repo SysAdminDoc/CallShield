@@ -55,6 +55,7 @@ import com.sysadmindoc.callshield.ui.areaCodeBlock
 import com.sysadmindoc.callshield.ui.blockAreaCodeWithUndo
 import com.sysadmindoc.callshield.ui.friendlyMatchReasonLabel
 import com.sysadmindoc.callshield.ui.rememberBlockButtons
+import com.sysadmindoc.callshield.ui.rememberBlockGuard
 import com.sysadmindoc.callshield.ui.rememberHomeRegion
 import com.sysadmindoc.callshield.ui.rememberMessengerCallOptions
 import com.sysadmindoc.callshield.ui.rememberNumberPlace
@@ -95,6 +96,7 @@ fun NumberDetailScreen(
     val userBlocked by viewModel.userBlockedNumbers.collectAsStateWithLifecycle()
     val hidesBlockButtons by viewModel.hidesBlockButtons.collectAsStateWithLifecycle()
     val blockButtons = rememberBlockButtons(hidesBlockButtons)
+    val blockGuard = rememberBlockGuard(viewModel)
     // Online-only actions (reports, the web lookup) are hidden in strict offline mode.
     val strictOffline by viewModel.strictOfflineEnabled.collectAsStateWithLifecycle()
     // Call buttons for the messengers installed and switched on (#57).
@@ -416,9 +418,11 @@ fun NumberDetailScreen(
                                     hapticTick(context)
                                     Toast.makeText(context, numberUnblockedMessage, Toast.LENGTH_SHORT).show()
                                 } else {
-                                    viewModel.blockNumber(number, "spam", blockedFromDetail)
-                                    hapticConfirm(context)
-                                    Toast.makeText(context, numberBlockedMessage, Toast.LENGTH_SHORT).show()
+                                    blockGuard(listOf(number)) {
+                                        viewModel.blockNumber(number, "spam", blockedFromDetail)
+                                        hapticConfirm(context)
+                                        Toast.makeText(context, numberBlockedMessage, Toast.LENGTH_SHORT).show()
+                                    }
                                 }
                             },
                             modifier = Modifier.fillMaxWidth(),
@@ -430,9 +434,13 @@ fun NumberDetailScreen(
                         note = reportNote,
                         onReport = {
                             hapticTick(context)
-                            viewModel.reportSpam(number, dbEntry?.type ?: liveResult?.type ?: "spam", blockHere = !isBlocked)?.let {
-                                reportRequestId = it
+                            val report = {
+                                viewModel.reportSpam(number, dbEntry?.type ?: liveResult?.type ?: "spam", blockHere = !isBlocked)?.let {
+                                    reportRequestId = it
+                                }
+                                Unit
                             }
+                            if (isBlocked) report() else blockGuard(listOf(number), report)
                         },
                         onCall = {
                             context.startActivitySafely(

@@ -1086,7 +1086,7 @@ class CallerIdOverlayService : Service() {
                     visibility = goneIf(outgoingRiskWarning || hideBlock)
                     setOnClickListener {
                         isEnabled = false
-                        blockFromOverlay(number, sessionId)
+                        blockFromOverlay(number, sessionId, onRefused = { isEnabled = true })
                     }
                 }
             addView(blockButton)
@@ -1525,19 +1525,25 @@ class CallerIdOverlayService : Service() {
      * appScope has no CoroutineExceptionHandler: an uncaught SQLiteException
      * (disk full, corruption — a failure class this app explicitly self-heals
      * elsewhere) would kill the whole process mid-call. Same guard pattern as
-     * SpamActionReceiver.
+     * SpamActionReceiver. A block that needs the Settings PIN blocks nothing:
+     * the popup stays as it was and [onRefused] runs on the main thread.
      */
     private fun blockFromOverlay(
         number: String,
         sessionId: Long,
+        onRefused: () -> Unit,
     ) {
-        // The strip outlives the call, so a caller who hangs up right after
-        // the tap doesn't take the Undo window with them.
-        unregisterCallStateWatcher()
         val description = getString(R.string.desc_blocked_from_overlay)
         val appContext = applicationContext
         CallShieldApp.appScope.launch {
             try {
+                if (SpamActionReceiver.refusedForPin(appContext, number)) {
+                    handler.post(onRefused)
+                    return@launch
+                }
+                // The strip outlives the call, so a caller who hangs up right
+                // after the tap doesn't take the Undo window with them.
+                withContext(Dispatchers.Main.immediate) { if (sessionId == activeSessionId) unregisterCallStateWatcher() }
                 val repository = SpamRepository.getInstance(appContext)
                 val undo = repository.blockNumberUndoable(number, "spam", description)
                 if (undo != null) BlockedCallEnder.afterBlock(appContext, number)

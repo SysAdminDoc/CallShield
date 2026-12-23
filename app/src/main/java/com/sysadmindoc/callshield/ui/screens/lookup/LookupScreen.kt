@@ -111,6 +111,7 @@ import com.sysadmindoc.callshield.ui.friendlyMatchReasonLabel
 import com.sysadmindoc.callshield.ui.friendlyPipelineCheckerLabel
 import com.sysadmindoc.callshield.ui.friendlySpamTypeLabel
 import com.sysadmindoc.callshield.ui.rememberBlockButtons
+import com.sysadmindoc.callshield.ui.rememberBlockGuard
 import com.sysadmindoc.callshield.ui.rememberCanonicalNumber
 import com.sysadmindoc.callshield.ui.rememberHomeRegion
 import com.sysadmindoc.callshield.ui.rememberNumberPlaceLine
@@ -172,6 +173,7 @@ fun LookupScreen(viewModel: MainViewModel) {
     // Report goes over the network, so strict offline mode hides it (#62).
     val strictOffline by viewModel.strictOfflineEnabled.collectAsStateWithLifecycle()
     val blockButtons = rememberBlockButtons(hidesBlockButtons)
+    val blockGuard = rememberBlockGuard(viewModel)
     val result = outcome?.result
     val trace = outcome?.trace
     val checkedNumber = outcome?.number
@@ -606,9 +608,11 @@ fun LookupScreen(viewModel: MainViewModel) {
                                             }
 
                                             else -> {
-                                                viewModel.blockNumber(resultNumber, lookupResult.type.ifEmpty { "spam" }, lookupBlockNote(lookupResult))
-                                                hapticConfirm(context)
-                                                scope.launch { snackbarHostState.showSnackbar(numberBlockedMessage) }
+                                                blockGuard(listOf(resultNumber)) {
+                                                    viewModel.blockNumber(resultNumber, lookupResult.type.ifEmpty { "spam" }, lookupBlockNote(lookupResult))
+                                                    hapticConfirm(context)
+                                                    scope.launch { snackbarHostState.showSnackbar(numberBlockedMessage) }
+                                                }
                                             }
                                         }
                                     },
@@ -663,27 +667,29 @@ fun LookupScreen(viewModel: MainViewModel) {
                                 color = CatRed,
                                 onClick = {
                                     val repo = SpamRepository.getInstance(context)
-                                    scope.launch {
-                                        val message =
-                                            try {
-                                                val blocked =
-                                                    withContext(Dispatchers.IO) {
-                                                        // The description becomes the block's note, which Lookup and
-                                                        // the block log show; see lookupBlockNote for what isn't one.
-                                                        repo
-                                                            .blockNumber(resultNumber, lookupResult.type.ifEmpty { "spam" }, lookupBlockNote(lookupResult))
-                                                            .also { if (it) BlockedCallEnder.afterBlock(context, resultNumber) }
+                                    blockGuard(listOf(resultNumber)) {
+                                        scope.launch {
+                                            val message =
+                                                try {
+                                                    val blocked =
+                                                        withContext(Dispatchers.IO) {
+                                                            // The description becomes the block's note, which Lookup and
+                                                            // the block log show; see lookupBlockNote for what isn't one.
+                                                            repo
+                                                                .blockNumber(resultNumber, lookupResult.type.ifEmpty { "spam" }, lookupBlockNote(lookupResult))
+                                                                .also { if (it) BlockedCallEnder.afterBlock(context, resultNumber) }
+                                                        }
+                                                    if (blocked) {
+                                                        hapticConfirm(context)
+                                                        numberBlockedMessage
+                                                    } else {
+                                                        resources.getString(R.string.emergency_number_block_refused)
                                                     }
-                                                if (blocked) {
-                                                    hapticConfirm(context)
-                                                    numberBlockedMessage
-                                                } else {
-                                                    resources.getString(R.string.emergency_number_block_refused)
+                                                } catch (_: Exception) {
+                                                    resources.getString(R.string.lookup_block_failed)
                                                 }
-                                            } catch (_: Exception) {
-                                                resources.getString(R.string.lookup_block_failed)
-                                            }
-                                        snackbarHostState.showSnackbar(message)
+                                            snackbarHostState.showSnackbar(message)
+                                        }
                                     }
                                 },
                                 modifier = Modifier.weight(1f),
@@ -700,9 +706,12 @@ fun LookupScreen(viewModel: MainViewModel) {
                                 onClick = {
                                     hapticTick(context)
                                     // A number the user's own rule blocks keeps that rule as it is.
-                                    viewModel
-                                        .reportSpam(resultNumber, lookupResult.type, blockHere = !(userRule && lookupResult.isSpam))
-                                        ?.let { reportRequestId = it }
+                                    val blockHere = !(userRule && lookupResult.isSpam)
+                                    val report = {
+                                        viewModel.reportSpam(resultNumber, lookupResult.type, blockHere = blockHere)?.let { reportRequestId = it }
+                                        Unit
+                                    }
+                                    if (blockHere) blockGuard(listOf(resultNumber), report) else report()
                                 },
                                 modifier = Modifier.weight(1f),
                                 outlined = true,

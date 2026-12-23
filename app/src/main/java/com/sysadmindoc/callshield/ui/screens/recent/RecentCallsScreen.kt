@@ -67,6 +67,7 @@ import com.sysadmindoc.callshield.ui.expandableStateSemantics
 import com.sysadmindoc.callshield.ui.friendlyMatchReasonLabel
 import com.sysadmindoc.callshield.ui.preferredFirst
 import com.sysadmindoc.callshield.ui.rememberBlockButtons
+import com.sysadmindoc.callshield.ui.rememberBlockGuard
 import com.sysadmindoc.callshield.ui.rememberHomeRegion
 import com.sysadmindoc.callshield.ui.rememberMessengerCallOptions
 import com.sysadmindoc.callshield.ui.rememberNumberPlaceLine
@@ -191,6 +192,7 @@ fun RecentCallsScreen(
     val snackbarHost = remember { SnackbarHostState() }
     val hidesBlockButtons by viewModel.hidesBlockButtons.collectAsStateWithLifecycle()
     val blockButtons = rememberBlockButtons(hidesBlockButtons)
+    val blockGuard = rememberBlockGuard(viewModel)
     val strictOffline by viewModel.strictOfflineEnabled.collectAsStateWithLifecycle()
     val messengersOff by viewModel.messengerCallsOff.collectAsStateWithLifecycle()
     val messengers = rememberMessengerCallOptions(messengersOff)
@@ -357,11 +359,16 @@ fun RecentCallsScreen(
     fun applyToPicked(action: SelectionAction) {
         // Read at the tap: the bar's buttons can keep a lambda from the first pick.
         val numbers = selectedNumbers.filter { it in currentShownNumbers }
-        selectedNumbers = emptySet()
-        hapticConfirm(context)
-        scope.launch {
-            applySelectionAction(viewModel, snackbarHost, resources, action, numbers, blockedFromRecent) { refreshRecentCalls(false) }
+        val apply = {
+            selectedNumbers = emptySet()
+            hapticConfirm(context)
+            scope.launch {
+                applySelectionAction(viewModel, snackbarHost, resources, action, numbers, blockedFromRecent) { refreshRecentCalls(false) }
+            }
+            Unit
         }
+        // Report blocks too.
+        if (action == SelectionAction.NOT_SPAM) apply() else blockGuard(numbers, apply)
     }
 
     Box(modifier = Modifier.fillMaxSize()) {

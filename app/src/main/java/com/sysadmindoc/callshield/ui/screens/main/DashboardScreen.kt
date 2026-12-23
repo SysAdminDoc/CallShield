@@ -95,6 +95,7 @@ import com.sysadmindoc.callshield.ui.exchangeBlock
 import com.sysadmindoc.callshield.ui.exchangeKey
 import com.sysadmindoc.callshield.ui.friendlyMatchReasonLabel
 import com.sysadmindoc.callshield.ui.rememberAllowContacts
+import com.sysadmindoc.callshield.ui.rememberBlockGuard
 import com.sysadmindoc.callshield.ui.rememberHomeRegion
 import com.sysadmindoc.callshield.ui.rememberPermissionRequest
 import com.sysadmindoc.callshield.ui.rememberRoleRequest
@@ -184,6 +185,7 @@ fun DashboardScreen(
     var profileApplying by remember { mutableStateOf(false) }
     // Turning protection down from Home asks for the caregiver's Settings PIN when one is set.
     val pinGuard = rememberSettingsPinGuard(viewModel)
+    val blockGuard = rememberBlockGuard(viewModel)
 
     fun applyProfileNow(profile: BlockingProfiles.Profile) {
         if (profileApplying) return
@@ -1047,7 +1049,7 @@ fun DashboardScreen(
                                     label = stringResource(R.string.dashboard_block),
                                     icon = Icons.Default.Block,
                                     color = CatRed,
-                                    onClick = { viewModel.blockNumber(spam.number, spam.type) },
+                                    onClick = { blockGuard(listOf(spam.number)) { viewModel.blockNumber(spam.number, spam.type) } },
                                 )
                             }
                         }
@@ -1129,7 +1131,7 @@ fun DashboardScreen(
                                     label = stringResource(R.string.dashboard_block),
                                     icon = Icons.Default.Block,
                                     color = CatRed,
-                                    onClick = { viewModel.blockNumber(sms.number, sms.type) },
+                                    onClick = { blockGuard(listOf(sms.number)) { viewModel.blockNumber(sms.number, sms.type) } },
                                 )
                             }
                         }

@@ -56,6 +56,14 @@ data class WhitelistEntry(
 ) {
     fun isExpired(now: Long = System.currentTimeMillis()): Boolean = expiresAt != null && expiresAt <= now
 
+    /**
+     * Whether removing this entry takes something the Settings PIN guards: the
+     * family's question, or the photo and ring sound the person knows the caller
+     * by. Reads sealed text too, since sealed text is only blank when it's empty.
+     */
+    val pinGuarded: Boolean
+        get() = reminder.isNotBlank() || photoFile.isNotBlank() || ringFile.isNotBlank()
+
     /** Whether this entry may cover a block of numbers: permanent, and long enough that a block isn't a whole exchange. */
     val canCoverRange: Boolean
         get() = expiresAt == null && number.count { it in '0'..'9' } >= MIN_RANGE_NUMBER_DIGITS

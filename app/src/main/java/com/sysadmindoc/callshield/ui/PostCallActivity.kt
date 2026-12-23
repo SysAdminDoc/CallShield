@@ -219,9 +219,10 @@ class PostCallActivity : AppCompatActivity() {
             if (!PostCallReportPolicy.canContribute(PostCallCallLogVerifier.hasRecentCall(app, number))) {
                 runCatching {
                     val blocked =
-                        SpamRepository
-                            .getInstance(app)
-                            .blockNumber(number, "spam", app.getString(R.string.desc_blocked_post_call_local))
+                        !SpamActionReceiver.refusedForPin(app, number) &&
+                            SpamRepository
+                                .getInstance(app)
+                                .blockNumber(number, "spam", app.getString(R.string.desc_blocked_post_call_local))
                     // A repeat call from the number may already be ringing.
                     if (blocked) BlockedCallEnder.afterBlock(app, number)
                 }.onFailure { Log.w(TAG, "Local post-call block failed", it) }
@@ -247,6 +248,10 @@ class PostCallActivity : AppCompatActivity() {
     ) {
         CallShieldApp.appScope.launch {
             SpamActionReceiver.runAction(app) {
+                if (SpamActionReceiver.refusedForPin(app, number)) {
+                    withContext(Dispatchers.Main) { finishAndRemoveTask() }
+                    return@runAction null
+                }
                 val undo =
                     SpamRepository
                         .getInstance(app)

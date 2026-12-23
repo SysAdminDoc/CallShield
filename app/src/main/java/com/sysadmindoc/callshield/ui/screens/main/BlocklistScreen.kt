@@ -67,6 +67,7 @@ import com.sysadmindoc.callshield.data.TrustedReminder
 import com.sysadmindoc.callshield.data.model.SpamNumber
 import com.sysadmindoc.callshield.domain.model.BlocklistSort
 import com.sysadmindoc.callshield.ui.MainViewModel
+import com.sysadmindoc.callshield.ui.rememberBlockGuard
 import com.sysadmindoc.callshield.ui.rememberSettingsPinGuard
 import com.sysadmindoc.callshield.ui.theme.CatBlue
 import com.sysadmindoc.callshield.ui.theme.CatGreen
@@ -204,6 +205,7 @@ fun BlocklistScreen(
     // trusted caller is real, so taking one away or changing it, the whole entry
     // included, asks the Settings PIN (#53).
     val pinGuard = rememberSettingsPinGuard(viewModel)
+    val blockGuard = rememberBlockGuard(viewModel)
 
     /**
      * Delete-with-undo for rules. Deleting a wildcard, range, keyword, or
@@ -335,7 +337,7 @@ fun BlocklistScreen(
                         settled = { viewModel.forgetTrustedMediaOf(rows) },
                     )
                 }
-                if (rows.any { it.reminder.isNotBlank() }) pinGuard(remove) else remove()
+                if (rows.any { it.pinGuarded }) pinGuard(remove) else remove()
             }
         }
     }
@@ -815,7 +817,7 @@ fun BlocklistScreen(
                                                         settled = { viewModel.forgetTrustedMediaOf(listOf(entry)) },
                                                     )
                                                 }
-                                                if (entry.reminder.isNotBlank()) pinGuard(remove) else remove()
+                                                if (entry.pinGuarded) pinGuard(remove) else remove()
                                             },
                                             onToggleEmergency = { viewModel.toggleWhitelistEmergency(entry.id, !entry.isEmergency) },
                                             onEdit = { renamingTrustedId = entry.id },
@@ -914,14 +916,17 @@ fun BlocklistScreen(
                 }
             },
         ) { number, description ->
-            viewModel.blockNumber(number, description = description)
+            // The dialog goes first: the PIN sheet would open behind it.
             showAddDialog = false
-            hapticConfirm(context)
-            scope.launch {
-                snackbarHost.showSnackbar(
-                    numberBlockedMessage,
-                    duration = SnackbarDuration.Short,
-                )
+            blockGuard(listOf(number)) {
+                viewModel.blockNumber(number, description = description)
+                hapticConfirm(context)
+                scope.launch {
+                    snackbarHost.showSnackbar(
+                        numberBlockedMessage,
+                        duration = SnackbarDuration.Short,
+                    )
+                }
             }
         }
     }

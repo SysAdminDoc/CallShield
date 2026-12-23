@@ -117,6 +117,16 @@ internal class CaregiverViewModelDelegate(
             false
         }
 
+    suspend fun blockNeedsPin(numbers: Collection<String>): Boolean =
+        try {
+            repo.blockNeedsPin(numbers)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(MAIN_VIEW_MODEL_TAG, "Couldn't check whether a block needs the Settings PIN", e)
+            false
+        }
+
     suspend fun checkSettingsPin(pin: String): SettingsPin.Check = repo.checkSettingsPin(pin)
 
     suspend fun settingsPinLockedUntil(): Long = repo.settingsPinLockedUntil()
