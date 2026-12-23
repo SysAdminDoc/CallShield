@@ -114,6 +114,8 @@ internal object LiveCalls {
         context: Context,
         line: Line,
     ) {
+        // A new call is going out, 911 included, so the last one's "Call again" is done with.
+        if (line.outgoing) NotificationHelper.cancelCallAgain(context)
         synchronized(lock) {
             lines += line
             if (line.outgoing) newestPlaced = line
@@ -218,8 +220,6 @@ internal object LiveCalls {
         app: Context,
         line: Line,
     ) {
-        // A new call is going out, 911 included, so the last one's "Call again" is done with.
-        NotificationHelper.cancelCallAgain(app)
         if (line.emergency) return
         val job =
             synchronized(lock) {

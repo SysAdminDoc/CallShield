@@ -17,6 +17,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -144,6 +145,21 @@ class LiveCallsTest {
 
         LiveCalls.added(context, FakeLine("911", state = Call.STATE_DIALING, outgoing = true, emergency = true))
 
+        assertNull(manager.getNotification(NotificationHelper.CALL_AGAIN_NOTIFICATION_ID))
+    }
+
+    /** The in-call service can bind after the other end picked up, and no ring timer starts then. */
+    @Test
+    fun `a placed call that's already answered takes Call again down too`() {
+        shadowOf(context as Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val manager = shadowOf(context.getSystemService(NotificationManager::class.java))
+        NotificationHelper.createChannels(context)
+        assertTrue(NotificationHelper.showCallAgain(context, "+12125550101", "Ana"))
+
+        LiveCalls.added(context, FakeLine("+12125550199", state = Call.STATE_ACTIVE))
+        assertNotNull("an incoming call leaves it", manager.getNotification(NotificationHelper.CALL_AGAIN_NOTIFICATION_ID))
+
+        LiveCalls.added(context, FakeLine("+12125550101", state = Call.STATE_ACTIVE, outgoing = true))
         assertNull(manager.getNotification(NotificationHelper.CALL_AGAIN_NOTIFICATION_ID))
     }
 
