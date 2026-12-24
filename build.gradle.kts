@@ -57,7 +57,8 @@ fun findSigningSecretFindings(
         Regex("""-----BEGIN\s+(?:RSA\s+|EC\s+|OPENSSH\s+)?PRIVATE KEY-----""", RegexOption.IGNORE_CASE)
     val quotedPasswordAssignment =
         Regex(
-            """\b(?:storePassword|keyPassword|keystorePassword)\s*=\s*["']([^"']+)["']""",
+            // No leading word boundary: releaseStorePassword is a password too.
+            """(?:storePassword|keyPassword|keystorePassword)\s*=\s*["']([^"']+)["']""",
             RegexOption.IGNORE_CASE,
         )
     val namedPasswordAssignment =
@@ -558,8 +559,8 @@ tasks.register("verifyReleaseMetadata") {
 tasks.register("verifySigningSecretGuardTests") {
     group = "verification"
     description = "Proves literal signing secrets fail without appearing in diagnostics."
-    val accrescentScript = layout.projectDirectory.file("scripts/build-accrescent-apks.ps1")
-    inputs.file(accrescentScript)
+    val appBuildFile = layout.projectDirectory.file("app/build.gradle.kts")
+    inputs.file(appBuildFile)
 
     doLast {
         val sentinel = "synthetic-secret-must-not-print"
@@ -603,13 +604,23 @@ tasks.register("verifySigningSecretGuardTests") {
             "Dollar signs and embedded lookup names must not bypass literal-secret detection."
         }
 
-        val accrescentText = accrescentScript.asFile.readText()
-        check(Regex("""(?i)\[securestring]\s*\${'$'}KeystorePassword""").containsMatchIn(accrescentText))
-        check(Regex("""(?i)\[securestring]\s*\${'$'}KeyPassword""").containsMatchIn(accrescentText))
-        check("SetAccessRuleProtection(${ '$' }true, ${ '$' }false)" in accrescentText)
-        check("ZeroFreeBSTR" in accrescentText)
-        check("New-TemporaryFile" !in accrescentText && "Set-Content -Path ${ '$' }ksPassFile" !in accrescentText) {
-            "Accrescent signing passwords must not use ordinary temporary files."
+        // The app's release signing block is where a password would get pasted in,
+        // so a literal in any of the places it reads one has to be caught.
+        val appBuildText = appBuildFile.asFile.readText()
+        check(findSigningSecretFindings("app/build.gradle.kts", appBuildText).isEmpty()) {
+            "app/build.gradle.kts must take its signing passwords from local.properties or the environment."
+        }
+        mapOf(
+            "signingProp(\"RELEASE_STORE_PASSWORD\")" to "\"$sentinel\"",
+            "signingProp(\"RELEASE_KEY_PASSWORD\")" to "\"$sentinel\"",
+            "storePassword = releaseStorePassword" to "store" + "Password = \"$sentinel\"",
+            "keyPassword = releaseKeyPassword" to "key" + "Password = \"$sentinel\"",
+        ).forEach { (lookup, literal) ->
+            check(lookup in appBuildText) { "app/build.gradle.kts no longer contains: $lookup" }
+            val seeded = appBuildText.replace(lookup, literal)
+            check(findSigningSecretFindings("app/build.gradle.kts", seeded).size == 1) {
+                "A literal password in place of $lookup in app/build.gradle.kts must be rejected."
+            }
         }
     }
 }

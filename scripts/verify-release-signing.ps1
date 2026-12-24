@@ -3,10 +3,9 @@
     Fails unless a release APK has exactly the pinned signer certificate.
 
 .DESCRIPTION
-    Unpinned or multi-certificate release APKs break signing-key continuity
-    (can't co-install with a real-key build), are rejected by Accrescent, and
-    fail Google Developer Verification's single-stable-key prerequisite. This
-    gate turns those silent distribution blockers into a build-time error.
+    Unpinned or multi-certificate release APKs break signing-key continuity:
+    a phone refuses them as an update over a build signed with the real key.
+    This gate turns that silent failure into a build-time error.
 
     It runs `apksigner verify --print-certs` and asserts:
       1. exactly one signer certificate is present, and
