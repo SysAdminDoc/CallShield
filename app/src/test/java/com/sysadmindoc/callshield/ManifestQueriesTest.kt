@@ -5,6 +5,7 @@ import com.sysadmindoc.callshield.data.MessengerCalls
 import com.sysadmindoc.callshield.data.NotificationScreeningSources
 import com.sysadmindoc.callshield.data.OperatorReporting
 import com.sysadmindoc.callshield.data.PushAlertRegistry
+import com.sysadmindoc.callshield.data.RemoteControlApps
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -26,6 +27,7 @@ class ManifestQueriesTest {
                 NotificationScreeningSources.catalog.map { it.packageName } +
                 MeetingModeRegistry.MEETING_APPS.keys +
                 MessengerCalls.packageNames +
+                RemoteControlApps.NAMES.keys +
                 OperatorReporting.TRAI_DND_PACKAGE
 
         assertEquals("catalog packages missing from <queries>", emptySet<String>(), expected - declared)

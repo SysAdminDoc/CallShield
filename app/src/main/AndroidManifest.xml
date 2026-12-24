@@ -84,6 +84,19 @@
         <package android:name="ru.oneme.app" />
         <!-- TRAI's DND app, which a spam report opens in India (OperatorReporting) -->
         <package android:name="trai.gov.in.dnd" />
+        <!-- Remote-control apps a warning names (RemoteControlApps.NAMES) -->
+        <package android:name="com.anydesk.adcontrol.ad1" />
+        <package android:name="com.anydesk.anydeskandroid" />
+        <package android:name="com.carriez.flutter_hbb" />
+        <package android:name="com.realvnc.server" />
+        <package android:name="com.sand.aircast" />
+        <package android:name="com.sand.airdroid" />
+        <package android:name="com.sand.airdroidbiz" />
+        <package android:name="com.splashtop.sos" />
+        <package android:name="com.splashtop.streamer.addon.knox" />
+        <package android:name="com.teamviewer.host.market" />
+        <package android:name="com.teamviewer.quicksupport.market" />
+        <package android:name="com.zoho.assist.agent" />
         <!-- Settings pages a help row opens (SettingsPages), looked up before its button shows -->
         <intent>
             <action android:name="android.settings.NETWORK_OPERATOR_SETTINGS" />

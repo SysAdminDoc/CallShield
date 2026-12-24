@@ -10,6 +10,7 @@ import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.service.notification.StatusBarNotification
 import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
@@ -22,6 +23,7 @@ import com.sysadmindoc.callshield.data.OperatorReporting
 import com.sysadmindoc.callshield.data.OutgoingCallGuard
 import com.sysadmindoc.callshield.data.PhoneFormatter
 import com.sysadmindoc.callshield.data.PhoneIdentityCanonicalizer
+import com.sysadmindoc.callshield.data.RemoteControlApps
 import com.sysadmindoc.callshield.data.SmsContentAnalyzer
 import com.sysadmindoc.callshield.data.SpamHeuristics
 import com.sysadmindoc.callshield.data.model.ExternalBlocklistSubscription
@@ -111,6 +113,8 @@ object NotificationHelper {
     private const val CODE_DURING_CALL_OPEN_SALT = 91
     private const val CALL_FORWARDING_ID_SALT = 92
     private const val CALL_FORWARDING_OPEN_SALT = 93
+    private const val REMOTE_CONTROL_APP_ID_SALT = 94
+    private const val REMOTE_CONTROL_APP_OPEN_SALT = 95
     private const val PROGRESS_TOTAL = 100
     private const val CALL_TIME_LIMIT_WARNING_GRACE_MS = 15_000L
     private const val CALL_AGAIN_TIMEOUT_MS = 10 * 60_000L
@@ -452,7 +456,7 @@ object NotificationHelper {
                 description = context.getString(R.string.notif_channel_outgoing_hold_desc)
             },
         )
-        // High importance: the caller may be asking for the code right now.
+        // High importance: the caller may be asking for the code, or for the app to be opened, right now.
         nm.createNotificationChannel(
             NotificationChannel(
                 CHANNEL_CODE_DURING_CALL,
@@ -1297,12 +1301,7 @@ object NotificationHelper {
         context: Context,
         caller: String,
     ): Boolean {
-        val shown =
-            if (caller.isEmpty()) {
-                context.getString(R.string.notif_code_during_call_hidden_caller)
-            } else {
-                PhoneFormatter.formatIsolated(caller)
-            }
+        val shown = shownUnknownCaller(context, caller)
         val openIntent =
             PendingIntent.getActivity(
                 context,
@@ -1369,6 +1368,54 @@ object NotificationHelper {
 
     fun cancelCodeHidden(context: Context) {
         NotificationManagerCompat.from(context).cancel(CODE_HIDDEN_NOTIFICATION_ID)
+    }
+
+    private fun shownUnknownCaller(
+        context: Context,
+        caller: String,
+    ): String =
+        if (caller.isEmpty()) {
+            context.getString(R.string.notif_code_during_call_hidden_caller)
+        } else {
+            PhoneFormatter.formatIsolated(caller)
+        }
+
+    /**
+     * [packageName], an app that lets someone else control the phone, was
+     * installed during or just after a call from [caller], who isn't a contact
+     * ("" when hidden). A tap opens the app's own page in the phone's settings,
+     * where Uninstall is.
+     */
+    fun notifyRemoteControlApp(
+        context: Context,
+        packageName: String,
+        caller: String,
+    ): Boolean {
+        val app = RemoteControlApps.NAMES[packageName] ?: packageName
+        val shown = shownUnknownCaller(context, caller)
+        val openIntent =
+            PendingIntent.getActivity(
+                context,
+                stableId(packageName, REMOTE_CONTROL_APP_OPEN_SALT),
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+        val builder =
+            NotificationCompat
+                .Builder(context, CHANNEL_CODE_DURING_CALL)
+                .setSmallIcon(R.drawable.ic_launcher_monochrome)
+                .setContentTitle(context.getString(R.string.notif_remote_control_app_title, app))
+                .setContentText(context.getString(R.string.notif_remote_control_app_text, shown))
+                .setStyle(
+                    NotificationCompat
+                        .BigTextStyle()
+                        .bigText(context.getString(R.string.notif_remote_control_app_big_text, app, shown)),
+                ).setContentIntent(openIntent)
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setAutoCancel(true)
+
+        return safeNotify(context, stableId(packageName, REMOTE_CONTROL_APP_ID_SALT), builder)
     }
 
     /**

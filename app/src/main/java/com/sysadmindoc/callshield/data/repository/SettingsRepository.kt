@@ -179,6 +179,8 @@ class SettingsRepository(
         dataStore.data.map { it[SpamRepository.KEY_OUTGOING_RISK_WARNING] ?: false }
     val outgoingCallHoldEnabled: Flow<Boolean> =
         dataStore.data.map { it[SpamRepository.KEY_OUTGOING_CALL_HOLD] ?: false }
+    val remoteControlAppWarningEnabled: Flow<Boolean> =
+        dataStore.data.map { it[SpamRepository.KEY_REMOTE_CONTROL_APP_WARNING] ?: true }
     val regionBlockEnabled: Flow<Boolean> =
         dataStore.data.map { it[SpamRepository.KEY_REGION_BLOCK] ?: false }
     val enabledRegulatoryPrefixes: Flow<Set<RegulatoryPrefix>> =
@@ -803,6 +805,11 @@ class SettingsRepository(
     suspend fun setOutgoingCallHold(enabled: Boolean) =
         dataStore.edit {
             it[SpamRepository.KEY_OUTGOING_CALL_HOLD] = enabled
+        }
+
+    suspend fun setRemoteControlAppWarning(enabled: Boolean) =
+        dataStore.edit {
+            it[SpamRepository.KEY_REMOTE_CONTROL_APP_WARNING] = enabled
         }
 
     suspend fun setRegionBlock(enabled: Boolean) = dataStore.edit { it[SpamRepository.KEY_REGION_BLOCK] = enabled }

@@ -296,8 +296,8 @@
     <string name="notif_app_update_open">Sürümü aç</string>
     <string name="notif_channel_outgoing_hold">Durdurulan giden aramalar</string>
     <string name="notif_channel_outgoing_hold_desc">CallShield\'in başlattığınız bir aramayı neden durdurduğu ve yine de arama seçeneği</string>
-    <string name="notif_channel_code_during_call">Bilinmeyen aramalar sırasında kodlar</string>
-    <string name="notif_channel_code_during_call_desc">Rehberinizde olmayan birinden gelen arama sırasında veya hemen sonrasında tek kullanımlık kod ulaştığında uyarır</string>
+    <string name="notif_channel_code_during_call">Bilinmeyen aramalar sırasında uyarılar</string>
+    <string name="notif_channel_code_during_call_desc">Rehberinizde olmayan birinden gelen arama sırasında veya hemen sonrasında tek kullanımlık kod ulaştığında ya da bir uzaktan kontrol uygulaması yüklendiğinde uyarır</string>
     <string name="notif_code_during_call_title">Bu kodu sesli okumayın</string>
     <string name="notif_code_during_call_text">%1$s ile yaptığınız arama sırasında bir kod ulaştı</string>
     <string name="notif_code_during_call_big_text">Rehberinizde olmayan %1$s ile yaptığınız arama sırasında veya hemen sonrasında tek kullanımlık bir kod ulaştı. Bankanız ve gerçek şirketler sizden asla kodu sesli okumanızı istemez. Arayan sizden kod istediyse telefonu kapatın ve şirketi güvendiğiniz bir numaradan geri arayın.</string>
@@ -305,6 +305,9 @@
     <string name="notif_code_hidden_title">Telefonu kapatana kadar bir kod gizlendi</string>
     <string name="notif_code_hidden_text">Arayan kişiye asla kod okumayın.</string>
     <string name="notif_code_hidden_show">Şimdi göster</string>
+    <string name="notif_remote_control_app_title">Telefonu kapatın ve %1$s uygulamasını kaldırın</string>
+    <string name="notif_remote_control_app_text">%1$s ile yaptığınız arama sırasında veya hemen sonrasında yüklendi</string>
+    <string name="notif_remote_control_app_big_text">%1$s, başka birinin bu telefonu görmesine ve kontrol etmesine izin verir. Rehberinizde olmayan %2$s ile yaptığınız arama sırasında veya hemen sonrasında yüklendi. Bankanız sizden asla bunu yüklemenizi istemez. Telefonu kapatın, sonra buraya dokunup Kaldır\'ı seçin.</string>
     <string name="notif_channel_call_forwarding">Arama yönlendirme kodları</string>
     <string name="notif_channel_call_forwarding_desc">Bir mesaj veya sohbet, aramalarınızı başka bir telefona yönlendirecek bir kod çevirmenizi istediğinde uyarır</string>
     <string name="notif_channel_senior_missed_call">Cevapsız arama hatırlatıcıları</string>
@@ -1704,6 +1707,8 @@
     <string name="settings_hide_codes_needs_access">Bir kodun geldiğini görmek için bildirim erişimi gerekir.</string>
     <string name="settings_hide_codes_needs_notifications">CallShield bir kodu yalnızca size haber verebildiğinde gizler.</string>
     <string name="settings_hide_codes_needs_phone">Telefon izni olmadan bu yalnızca WhatsApp gibi uygulamalardaki aramalarda çalışır.</string>
+    <string name="settings_remote_control_app_warning">Aramalarda uzaktan kontrol uygulamaları için uyar</string>
+    <string name="settings_remote_control_app_warning_desc">Dolandırıcılar insanları AnyDesk veya TeamViewer gibi bir uygulama yüklemeye ikna eder. Rehberinizde olmayan biriyle yaptığınız arama sırasında veya sonraki 10 dakika içinde böyle bir uygulama yüklenirse CallShield telefonu kapatmanızı ve uygulamayı kaldırmanızı söyler.</string>
     <string name="settings_db_prefix_expansion">Veritabanı ön ek genişletmesi</string>
     <string name="settings_db_prefix_expansion_desc">Bilinen bir spam ön ekini paylaşan kampanya numaralarını engelle</string>
     <string name="settings_db_prefix_min_matches">Gereken spam numarası</string>

@@ -5,6 +5,7 @@ package com.sysadmindoc.callshield.ui.screens.settings
 import android.Manifest
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ScreenShare
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -46,6 +47,7 @@ internal fun SafetySettings(
     val contactGroupsLoading by viewModel.contactGroupsLoading.collectAsStateWithLifecycle()
     val outgoingRiskWarning by viewModel.outgoingRiskWarningEnabled.collectAsStateWithLifecycle()
     val outgoingCallHold by viewModel.outgoingCallHoldEnabled.collectAsStateWithLifecycle()
+    val remoteControlAppWarning by viewModel.remoteControlAppWarningEnabled.collectAsStateWithLifecycle()
     val regionBlockEnabled by viewModel.regionBlockEnabled.collectAsStateWithLifecycle()
     val allowedRegions by viewModel.allowedRegions.collectAsStateWithLifecycle()
     val cnapTrustPatterns by viewModel.cnapTrustPatterns.collectAsStateWithLifecycle()
@@ -180,6 +182,13 @@ internal fun SafetySettings(
         }
         GradientDivider()
         HideCodesRow(viewModel, notificationAccessGranted, notificationsGranted, onEnableNotifications)
+        SettingsToggle(
+            stringResource(R.string.settings_remote_control_app_warning),
+            stringResource(R.string.settings_remote_control_app_warning_desc),
+            Icons.AutoMirrored.Filled.ScreenShare,
+            remoteControlAppWarning,
+            onCheckedChange = viewModel::setRemoteControlAppWarning,
+        )
         GradientDivider()
         SettingsLinkRow(
             title = stringResource(R.string.settings_region_cnap_rules),

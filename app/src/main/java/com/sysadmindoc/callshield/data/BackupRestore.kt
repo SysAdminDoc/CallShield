@@ -280,6 +280,7 @@ object BackupRestore {
         val twoGCallNoticeEnabled: Boolean? = null,
         /** "Hide codes during calls", or null in a backup from before it existed. */
         val hideCodesDuringCallsEnabled: Boolean? = null,
+        val remoteControlAppWarningEnabled: Boolean? = null,
     )
 
     /** The call time limit and its trusted person; a blank number means nobody is set. */

@@ -686,6 +686,7 @@ class MainViewModel
         val selectedContactGroups get() = settingsDelegate.selectedContactGroups
         val outgoingRiskWarningEnabled get() = settingsDelegate.outgoingRiskWarningEnabled
         val outgoingCallHoldEnabled get() = settingsDelegate.outgoingCallHoldEnabled
+        val remoteControlAppWarningEnabled get() = settingsDelegate.remoteControlAppWarningEnabled
         val contactGroups: StateFlow<List<ContactGroup>> get() = settingsDelegate.contactGroups
         val contactGroupsLoading: StateFlow<Boolean> get() = settingsDelegate.contactGroupsLoading
         val regionBlockEnabled get() = settingsDelegate.regionBlockEnabled
@@ -783,6 +784,8 @@ class MainViewModel
         fun setOutgoingRiskWarning(enabled: Boolean) = settingsDelegate.setOutgoingRiskWarning(enabled)
 
         fun setOutgoingCallHold(enabled: Boolean) = settingsDelegate.setOutgoingCallHold(enabled)
+
+        fun setRemoteControlAppWarning(enabled: Boolean) = settingsDelegate.setRemoteControlAppWarning(enabled)
 
         fun setRegulatoryPrefix(
             prefix: RegulatoryPrefix,

@@ -40,14 +40,20 @@ internal object CodeDuringCallWarning {
         matchSource: String,
         window: UnknownCallWindow = UnknownCallWindow.shared,
         isTrusted: suspend (String) -> Boolean = { allowListed({ SpamRepository.getInstance(context) }, it) },
-        onEnded: suspend () -> Unit = { ProtectionHold.callEnded(context, window) },
+        onStarted: (UnknownCallWindow.Span?) -> Unit = { RemoteControlAppWarning.callStarted(context, window, it) },
+        onEnded: suspend () -> Unit = {
+            ProtectionHold.callEnded(context, window)
+            RemoteControlAppWarning.callEnded(context, window)
+        },
     ) {
         if (!UnknownCallWindow.countsAsUnknown(matchSource)) return
         val callState = callStateReader(context)
         scope.launch {
             if (matchSource == UNSCREENED && number.isNotEmpty() && isTrusted(number)) return@launch
+            val replaced = lastCall(context, window)
             val token = window.callStarted(number)
             save(context, window)
+            onStarted(replaced)
             window.watchUntilEnded(token, callState)
             save(context, window)
             onEnded()
@@ -125,6 +131,15 @@ internal object CodeDuringCallWarning {
     ): UnknownCallWindow.Open? {
         restore(context, window)
         return window.openCall()
+    }
+
+    /** The last call from someone the user doesn't know, saved by an earlier process or not, even when it no longer counts. */
+    fun lastCall(
+        context: Context,
+        window: UnknownCallWindow = UnknownCallWindow.shared,
+    ): UnknownCallWindow.Span? {
+        restore(context, window)
+        return window.lastCall()
     }
 
     /** Whether [number] is on the allow list. When that can't be read, the call is watched. */

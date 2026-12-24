@@ -39,11 +39,13 @@ class CodeDuringCallWarningTest {
         shadowOf(context.applicationContext as Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         NotificationHelper.createChannels(context)
         notificationManager.cancelAll()
+        RemoteControlAppWarning.readEnabled = { false }
     }
 
     @After
     fun tearDown() {
         notificationManager.cancelAll()
+        runBlocking { RemoteControlAppWarning.resetForTests(context) }
     }
 
     @Test

@@ -100,6 +100,8 @@ class CallShieldScreeningServiceRobolectricTest {
         UnknownCallWindow.shared.clear()
         // Every call here has the same creation time, so an answer kept from the last test would be reused.
         CallShieldScreeningService.repeats = RepeatedScreening()
+        // It reads its switch from the app's own repository, not the fixture.
+        RemoteControlAppWarning.readEnabled = { false }
         fixture =
             IsolatedRepositoryFixture(
                 context,
@@ -154,6 +156,7 @@ class CallShieldScreeningServiceRobolectricTest {
         UnknownCallWindow.shared.clear()
         CalendarMeetings.shared.forget()
         scope.cancel()
+        runBlocking { RemoteControlAppWarning.resetForTests(context) }
         fixture.close()
     }
 

@@ -1056,6 +1056,8 @@
     <string name="settings_hide_codes_needs_access">Needs notification access to see a code arrive.</string>
     <string name="settings_hide_codes_needs_notifications">CallShield hides a code only when it can tell you about it.</string>
     <string name="settings_hide_codes_needs_phone">Without the Phone permission this only works during calls in apps like WhatsApp.</string>
+    <string name="settings_remote_control_app_warning">Warn about remote-control apps during calls</string>
+    <string name="settings_remote_control_app_warning_desc">Scammers talk people into installing an app like AnyDesk or TeamViewer. If one arrives during a call with someone who isn\'t in your contacts, or in the 10 minutes after it, CallShield tells you to hang up and remove it.</string>
     <string name="settings_db_prefix_expansion">Database prefix expansion</string>
     <string name="settings_db_prefix_expansion_desc">Block campaign numbers sharing a known spam prefix</string>
     <string name="settings_db_prefix_min_matches">Spam numbers needed</string>
@@ -2136,8 +2138,8 @@
     <string name="notif_app_update_open">Open release</string>
     <string name="notif_channel_outgoing_hold">Stopped outgoing calls</string>
     <string name="notif_channel_outgoing_hold_desc">Why CallShield stopped a call you started, with a way to call anyway</string>
-    <string name="notif_channel_code_during_call">Codes during unknown calls</string>
-    <string name="notif_channel_code_during_call_desc">Warns when a one-time code arrives during or just after a call from someone who isn\'t in your contacts</string>
+    <string name="notif_channel_code_during_call">Warnings during unknown calls</string>
+    <string name="notif_channel_code_during_call_desc">Warns when a one-time code arrives, or a remote-control app is installed, during or just after a call from someone who isn\'t in your contacts</string>
     <string name="notif_code_during_call_title">Don\'t read out this code</string>
     <string name="notif_code_during_call_text">A code arrived during your call with %1$s</string>
     <string name="notif_code_during_call_big_text">A one-time code arrived during or just after your call with %1$s, who isn\'t in your contacts. Your bank and real companies never ask you to read one out. If the caller asked for it, hang up and call the company back on a number you trust.</string>
@@ -2145,6 +2147,9 @@
     <string name="notif_code_hidden_title">A code is hidden until you hang up</string>
     <string name="notif_code_hidden_text">Never read a code to a caller.</string>
     <string name="notif_code_hidden_show">Show it now</string>
+    <string name="notif_remote_control_app_title">Hang up and remove %1$s</string>
+    <string name="notif_remote_control_app_text">It was installed during or just after your call with %1$s</string>
+    <string name="notif_remote_control_app_big_text">%1$s lets someone else see and control this phone. It was installed during or just after your call with %2$s, who isn\'t in your contacts. Your bank will never ask you to install it. Hang up, then tap here and choose Uninstall.</string>
     <string name="notif_channel_call_forwarding">Call forwarding codes</string>
     <string name="notif_channel_call_forwarding_desc">Warns when a text or chat asks you to dial a code that would forward your calls to another phone</string>
     <string name="notif_channel_senior_missed_call">Missed call reminders</string>

@@ -1020,6 +1020,8 @@
     <string name="settings_hide_codes_needs_access">Precisa de acesso às notificações para ver quando um código chega.</string>
     <string name="settings_hide_codes_needs_notifications">O CallShield só oculta um código quando pode avisar você.</string>
     <string name="settings_hide_codes_needs_phone">Sem a permissão de Telefone, isto só funciona durante chamadas em apps como o WhatsApp.</string>
+    <string name="settings_remote_control_app_warning">Avisar sobre apps de controle remoto durante chamadas</string>
+    <string name="settings_remote_control_app_warning_desc">Golpistas convencem as pessoas a instalar um app como AnyDesk ou TeamViewer. Se um deles chegar durante uma chamada com alguém que não está nos seus contatos, ou nos 10 minutos seguintes, o CallShield avisa para você desligar e remover o app.</string>
     <string name="settings_db_prefix_expansion">Expansão de prefixos do banco de dados</string>
     <string name="settings_db_prefix_expansion_desc">Bloquear números de campanhas que compartilham um prefixo de spam conhecido</string>
     <string name="settings_db_prefix_min_matches">Números de spam necessários</string>
@@ -2055,8 +2057,8 @@
     <string name="notif_app_update_open">Abrir versão</string>
     <string name="notif_channel_outgoing_hold">Chamadas feitas barradas</string>
     <string name="notif_channel_outgoing_hold_desc">Por que o CallShield barrou uma chamada que você iniciou, com a opção de ligar mesmo assim</string>
-    <string name="notif_channel_code_during_call">Códigos durante chamadas desconhecidas</string>
-    <string name="notif_channel_code_during_call_desc">Avisa quando um código de uso único chega durante ou logo depois de uma chamada de alguém que não está nos seus contatos</string>
+    <string name="notif_channel_code_during_call">Avisos durante chamadas desconhecidas</string>
+    <string name="notif_channel_code_during_call_desc">Avisa quando um código de uso único chega ou um app de controle remoto é instalado durante ou logo depois de uma chamada de alguém que não está nos seus contatos</string>
     <string name="notif_code_during_call_title">Não diga este código em voz alta</string>
     <string name="notif_code_during_call_text">Um código chegou durante sua chamada com %1$s</string>
     <string name="notif_code_during_call_big_text">Um código de uso único chegou durante ou logo depois da sua chamada com %1$s, que não está nos seus contatos. Seu banco e empresas de verdade nunca pedem que você leia um código em voz alta. Se quem ligou pediu, desligue e ligue de volta para a empresa por um número em que você confie.</string>
@@ -2064,6 +2066,9 @@
     <string name="notif_code_hidden_title">Um código está oculto até você desligar</string>
     <string name="notif_code_hidden_text">Nunca diga um código para quem ligou.</string>
     <string name="notif_code_hidden_show">Mostrar agora</string>
+    <string name="notif_remote_control_app_title">Desligue e remova %1$s</string>
+    <string name="notif_remote_control_app_text">Foi instalado durante ou logo depois da sua chamada com %1$s</string>
+    <string name="notif_remote_control_app_big_text">%1$s permite que outra pessoa veja e controle este telefone. Foi instalado durante ou logo depois da sua chamada com %2$s, que não está nos seus contatos. Seu banco nunca vai pedir que você instale esse app. Desligue, depois toque aqui e escolha Desinstalar.</string>
     <string name="notif_channel_call_forwarding">Códigos de desvio de chamadas</string>
     <string name="notif_channel_call_forwarding_desc">Avisa quando um SMS ou chat pede para você discar um código que desviaria suas chamadas para outro telefone</string>
     <string name="notif_channel_senior_missed_call">Lembretes de chamadas perdidas</string>

@@ -66,6 +66,7 @@ internal class SettingsViewModelDelegate(
     val selectedContactGroups = repo.selectedContactGroups.screenState(scope, emptySet())
     val outgoingRiskWarningEnabled = repo.outgoingRiskWarningEnabled.screenState(scope, false)
     val outgoingCallHoldEnabled = repo.outgoingCallHoldEnabled.screenState(scope, false)
+    val remoteControlAppWarningEnabled = repo.remoteControlAppWarningEnabled.screenState(scope, true)
 
     private val _contactGroups = MutableStateFlow<List<ContactGroup>>(emptyList())
     val contactGroups: StateFlow<List<ContactGroup>> = _contactGroups
@@ -201,6 +202,8 @@ internal class SettingsViewModelDelegate(
     fun setOutgoingRiskWarning(enabled: Boolean) = scope.launch(actionFailed) { repo.setOutgoingRiskWarning(enabled) }
 
     fun setOutgoingCallHold(enabled: Boolean) = scope.launch(actionFailed) { repo.setOutgoingCallHold(enabled) }
+
+    fun setRemoteControlAppWarning(enabled: Boolean) = scope.launch(actionFailed) { repo.setRemoteControlAppWarning(enabled) }
 
     fun setRegulatoryPrefix(
         prefix: RegulatoryPrefix,

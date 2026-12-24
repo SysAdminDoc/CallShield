@@ -120,6 +120,24 @@ class UnknownCallWindow(
             call?.takeIf(::isOpen)?.let { Open(it.caller, it.endedAt?.plus(AFTER_CALL_MS)) }
         }
 
+    /** The last call, whether it still counts or not, or null when there's none. */
+    fun lastCall(): Span? =
+        synchronized(lock) {
+            call?.let { Span(it.caller, it.startedAt, it.endedAt != null, closesAt(it), closesAt(it) - clock()) }
+        }
+
+    /**
+     * A call and the time it covers. [closesAt] is the last moment that counts;
+     * [closesIn] is how far off that is, negative once it has passed.
+     */
+    data class Span(
+        val caller: String,
+        val startedAt: Long,
+        val ended: Boolean,
+        val closesAt: Long,
+        val closesIn: Long,
+    )
+
     /** A call that still counts. [closesAt] is null while it's going. */
     data class Open(
         val caller: String,
@@ -130,12 +148,9 @@ class UnknownCallWindow(
         synchronized(lock) { call = null }
     }
 
-    private fun isOpen(call: Call): Boolean {
-        val now = clock()
-        val ended = call.endedAt
-        val unended = if (call.restored) RESTORED_OPEN_MS else MAX_CALL_MS
-        return if (ended == null) now - call.startedAt <= unended else now - ended <= AFTER_CALL_MS
-    }
+    private fun isOpen(call: Call): Boolean = clock() <= closesAt(call)
+
+    private fun closesAt(call: Call): Long = call.endedAt?.plus(AFTER_CALL_MS) ?: (call.startedAt + if (call.restored) RESTORED_OPEN_MS else MAX_CALL_MS)
 
     data class Saved(
         val caller: String,

@@ -83,6 +83,7 @@ class SettingsRenderCoverageTest {
             "KEY_CONTACTS_ONLY" to Control(Tab.BASIC, R.string.settings_contacts_only),
             "KEY_OUTGOING_RISK_WARNING" to Control(Tab.BASIC, R.string.settings_outgoing_risk_warning),
             "KEY_OUTGOING_CALL_HOLD" to Control(Tab.BASIC, R.string.settings_outgoing_call_hold),
+            "KEY_REMOTE_CONTROL_APP_WARNING" to Control(Tab.BASIC, R.string.settings_remote_control_app_warning),
             "KEY_REGION_BLOCK" to Control(Tab.BASIC, R.string.settings_region_cnap_rules),
             "KEY_ALLOWED_REGIONS" to Control(Tab.BASIC, R.string.settings_region_cnap_rules),
             "KEY_CNAP_TRUST_PATTERNS" to Control(Tab.BASIC, R.string.settings_region_cnap_rules),

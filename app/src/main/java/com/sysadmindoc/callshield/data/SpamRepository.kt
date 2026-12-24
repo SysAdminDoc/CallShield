@@ -197,6 +197,9 @@ class SpamRepository(
         val KEY_SELECTED_CONTACT_GROUPS = stringSetPreferencesKey("selected_contact_group_keys")
         val KEY_OUTGOING_RISK_WARNING = booleanPreferencesKey("outgoing_risk_warning_enabled")
         val KEY_OUTGOING_CALL_HOLD = booleanPreferencesKey("outgoing_call_hold_enabled")
+
+        // "Warn about remote-control apps during calls" (#75): on unless turned off.
+        val KEY_REMOTE_CONTROL_APP_WARNING = booleanPreferencesKey("remote_control_app_warning_enabled")
         val KEY_REGION_BLOCK = booleanPreferencesKey("region_block_enabled")
         val KEY_ALLOWED_REGIONS = stringSetPreferencesKey("allowed_call_regions")
 
@@ -539,6 +542,7 @@ class SpamRepository(
     val selectedContactGroups: Flow<Set<String>> = settingsRepository.selectedContactGroups
     val outgoingRiskWarningEnabled: Flow<Boolean> = settingsRepository.outgoingRiskWarningEnabled
     val outgoingCallHoldEnabled: Flow<Boolean> = settingsRepository.outgoingCallHoldEnabled
+    val remoteControlAppWarningEnabled: Flow<Boolean> = settingsRepository.remoteControlAppWarningEnabled
     val regionBlockEnabled: Flow<Boolean> = settingsRepository.regionBlockEnabled
     val enabledRegulatoryPrefixes: Flow<Set<RegulatoryPrefix>> = settingsRepository.enabledRegulatoryPrefixes
     val meetingModeEnabled: Flow<Boolean> = settingsRepository.meetingModeEnabled
@@ -822,6 +826,8 @@ class SpamRepository(
     suspend fun setOutgoingRiskWarning(enabled: Boolean) = settingsRepository.setOutgoingRiskWarning(enabled)
 
     suspend fun setOutgoingCallHold(enabled: Boolean) = settingsRepository.setOutgoingCallHold(enabled)
+
+    suspend fun setRemoteControlAppWarning(enabled: Boolean) = settingsRepository.setRemoteControlAppWarning(enabled)
 
     suspend fun setRegionBlock(enabled: Boolean) = settingsRepository.setRegionBlock(enabled)
 
