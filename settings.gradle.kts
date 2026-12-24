@@ -22,7 +22,8 @@ dependencyResolutionManagement {
 // Build tooling (AGP, lint, KSP, the test runners) pulls these in transitively at
 // versions with published advisories. None of them ships in the APK. A lower request
 // is raised to the first fixed release and newer ones are left alone, on every project
-// configuration and build-script classpath. The BouncyCastle modules move together.
+// configuration and build-script classpath. The BouncyCastle modules move together,
+// and so do the Logback ones.
 val securityFloors =
     mapOf(
         "com.google.guava:guava" to "33.8.0", // GHSA-xxph-c9ww-hj94, GHSA-v5x9-67m3-7m56
@@ -31,6 +32,10 @@ val securityFloors =
         "org.bouncycastle:bcutil-jdk18on" to "1.87",
         "org.jsoup:jsoup" to "1.24.1", // GHSA-65r4-943x-97jj
         "com.google.protobuf:protobuf-javalite" to "3.25.5", // GHSA-735f-pc8j-v9w8
+        "org.apache.commons:commons-lang3" to "3.18.0", // GHSA-j288-q9x7-2f5v
+        "org.apache.httpcomponents:httpclient" to "4.5.13", // GHSA-7r82-7xv7-xcpj
+        "ch.qos.logback:logback-core" to "1.5.34", // GHSA-jhq6-gfmj-v8fx, GHSA-p47f-322f-whfh, GHSA-qqpg-mvqg-649v
+        "ch.qos.logback:logback-classic" to "1.5.34",
     )
 
 fun numericVersion(version: String): List<Int>? = version.substringBefore('-').split('.').map { it.toIntOrNull() ?: return null }

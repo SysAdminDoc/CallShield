@@ -39,7 +39,7 @@ class ReleaseDriftTest(unittest.TestCase):
         self.assertEqual("1.16.0", report["version_name"])
         self.assertEqual(76, report["version_code"])
         self.assertEqual(9, report["sources"]["source_count"])
-        self.assertEqual(8, len(report["advisories"]))
+        self.assertEqual(9, len(report["advisories"]))
 
     def test_release_runs_the_library_versions_the_tests_run(self) -> None:
         """The released app carried kotlinx-serialization 1.7.3 while every test ran on 1.13.0.
@@ -377,13 +377,13 @@ class ReleaseDriftTest(unittest.TestCase):
             shutil.copy(ROOT / "gradle/libs.versions.toml", root / "gradle/libs.versions.toml")
             (root / "gradle/wrapper/gradle-wrapper.properties").write_text("fixture", encoding="utf-8")
             report, issues = verify_release_drift.advisory_audit(
-                root, {"versions": {"kotlin": "2.4.21"}, "wrapper": "9.8.2"}
+                root, {"versions": {"kotlin": "2.4.21", "ktlintCli": "1.8.0"}, "wrapper": "9.8.2"}
             )
             failing = sorted(entry for entry in ("GHSA-3cfg-jpcr-gfp3", "GHSA-gqrr-4j89-5267", "GHSA-pcp8-98xm-c6pr")
                              if f"Advisory {entry} is below fixed version 9.9.1 but is marked resolved." in issues)
             self.assertEqual(["GHSA-3cfg-jpcr-gfp3", "GHSA-gqrr-4j89-5267", "GHSA-pcp8-98xm-c6pr"], failing, issues)
             self.assertEqual(5, len(issues), issues)
-            self.assertEqual(8, len(report))
+            self.assertEqual(9, len(report))
 
     def test_wrapper_below_the_december_advisories_fails_the_release(self) -> None:
         # Gradle's 2026-12-10 advisories cover 9.0.0 through 9.9.3 (fixed in
@@ -396,13 +396,13 @@ class ReleaseDriftTest(unittest.TestCase):
             shutil.copy(ROOT / "gradle/libs.versions.toml", root / "gradle/libs.versions.toml")
             (root / "gradle/wrapper/gradle-wrapper.properties").write_text("fixture", encoding="utf-8")
             report, issues = verify_release_drift.advisory_audit(
-                root, {"versions": {"kotlin": "2.4.21"}, "wrapper": "9.9.3"}
+                root, {"versions": {"kotlin": "2.4.21", "ktlintCli": "1.8.0"}, "wrapper": "9.9.3"}
             )
             failing = sorted(entry for entry in ("GHSA-586q-8676-p43g", "GHSA-882j-w269-vr32")
                              if f"Advisory {entry} is below fixed version 9.9.4 but is marked resolved." in issues)
             self.assertEqual(["GHSA-586q-8676-p43g", "GHSA-882j-w269-vr32"], failing, issues)
             self.assertEqual(2, len(issues), issues)
-            self.assertEqual(8, len(report))
+            self.assertEqual(9, len(report))
 
 
 if __name__ == "__main__":
