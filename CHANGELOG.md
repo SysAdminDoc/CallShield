@@ -99,6 +99,7 @@ All notable changes to CallShield will be documented in this file.
 - CallShield can hide codes while a stranger is on the line (off by default). The code comes back when you hang up, or right away with Show it now (#75).
 - Screens that show the Settings PIN, a private name you gave a trusted number or the question you ask them come out blank in screenshots, recordings and screen sharing, so a caller watching your screen can't read them. The caller ID popup does the same. Every other screen can still be captured (#75).
 - CallShield warns you when a remote-control app such as AnyDesk, TeamViewer or RustDesk is installed during a call from someone who isn't in your contacts, or in the 10 minutes after it. The warning names the app, and a tap opens the page where you can uninstall it. It's on by default, with a switch under Safety. The notification channel for one-time code warnings is now called "Warnings during unknown calls" (#75).
+- The inbox scan on Home hides the digits of codes in the texts it lists, so a caller watching your screen can't read one (#75).
 
 ## v1.16.0 (2026-12-12)
 

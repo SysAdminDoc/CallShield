@@ -16,6 +16,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -56,6 +57,30 @@ class SmsInboxScannerTest {
             asked,
         )
         assertEquals(listOf("Unverified"), result.spamMessages.map { it.number })
+    }
+
+    /** Home lists the flagged texts, and a caller watching a shared screen could read a code there (#75). */
+    @Test
+    fun `a flagged text reaches the screen with its code hidden`() {
+        shadowOf(context.applicationContext as Application).grantPermissions(Manifest.permission.READ_SMS)
+        val inbox = Robolectric.setupContentProvider(FakeSmsInbox::class.java, "sms")
+        val padding = "x".repeat(95)
+        inbox.rows =
+            listOf(
+                InboxRow("Unverified", "Your bank code is 482913. Never share it. https://bank.example", date = 2L, subscriptionId = 1),
+                // The list shows the first 100 characters, and the cut falls inside this code.
+                InboxRow("Unverified2", "$padding 7731 05", date = 1L, subscriptionId = 1),
+            )
+
+        val result =
+            runBlocking {
+                SmsInboxScanner.scan(context, limit = 10) { _, _, _ -> SpamCheckResult(isSpam = true, matchSource = "keyword") }
+            }
+
+        val shown = result.spamMessages.map { it.body }
+        assertEquals("Your bank code is ••••••. Never share it. https://bank.example", shown[0])
+        assertEquals(100, shown[1].length)
+        assertFalse(shown[1], shown[1].any { it.isDigit() })
     }
 
     /** The per-message catch skipped the cancel too, so a scan whose screen had gone kept checking every text. */

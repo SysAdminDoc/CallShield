@@ -1,5 +1,6 @@
 package com.sysadmindoc.callshield.data
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -22,6 +23,13 @@ class SmsBodyRedactorTest {
         assertFalse(preview.contains("Alice"))
         assertFalse(preview.contains("445566"))
         assertFalse(preview.contains("token=abc123"))
+    }
+
+    @Test
+    fun `maskCodes hides each digit of a code and keeps the words around it`() {
+        assertEquals("G-•••••• is your Google code", SmsBodyRedactor.maskCodes("G-482913 is your Google code"))
+        assertEquals("Code: ••• ••• expires soon", SmsBodyRedactor.maskCodes("Code: 482 913 expires soon"))
+        assertEquals("Meet at 6 by gate 12", SmsBodyRedactor.maskCodes("Meet at 6 by gate 12"))
     }
 
     @Test

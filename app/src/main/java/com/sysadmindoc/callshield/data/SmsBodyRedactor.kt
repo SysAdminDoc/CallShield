@@ -8,6 +8,7 @@ package com.sysadmindoc.callshield.data
  */
 object SmsBodyRedactor {
     private const val MAX_DOMAINS_IN_SUMMARY = 3
+    private const val CODE_MASK = '•'
 
     private val otpLikePattern = Regex("""\b(?:\d[\s-]?){4,8}\b""")
     private val phoneLikePattern = Regex("""(?<!\d)\+?\d[\d\s().-]{6,}\d(?!\d)""")
@@ -45,6 +46,17 @@ object SmsBodyRedactor {
     }
 
     fun redactForCsv(body: String?): String = redactForPreview(body).orEmpty()
+
+    /**
+     * Replaces each digit of a code-like run with a dot and leaves the rest of
+     * the text readable, for lists that show a message's own words. The digits
+     * are gone from the string itself, so a shared or recorded screen can't
+     * bring them back (#75).
+     */
+    fun maskCodes(body: String): String =
+        otpLikePattern.replace(body) { match ->
+            match.value.map { if (it.isDigit()) CODE_MASK else it }.joinToString("")
+        }
 
     private fun buildDomainSummary(domains: List<String>): String {
         val visible = domains.take(MAX_DOMAINS_IN_SUMMARY).joinToString(", ")

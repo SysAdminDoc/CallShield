@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import android.provider.Telephony
 import com.sysadmindoc.callshield.R
+import com.sysadmindoc.callshield.data.SmsBodyRedactor
 import com.sysadmindoc.callshield.data.SpamRepository
 import com.sysadmindoc.callshield.data.repository.SpamRepositoryAdapter
 import com.sysadmindoc.callshield.domain.model.SpamCheckResult
@@ -103,7 +104,8 @@ object SmsInboxScanner {
                                 spamList.add(
                                     ScannedSms(
                                         number = address,
-                                        body = body.take(100),
+                                        // Masked before the cut, so the cut can't leave part of a code showing.
+                                        body = SmsBodyRedactor.maskCodes(body).take(100),
                                         date = date,
                                         matchReason = result.matchSource,
                                         type = result.type,
