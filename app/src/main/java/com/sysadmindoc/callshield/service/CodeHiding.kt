@@ -57,12 +57,17 @@ internal object CodeHiding {
      * call is on it's hidden with [snooze], and CallShield's own notice says so
      * once. Returns whether it was hidden. It's left alone when that notice
      * can't be shown: a code that disappears without a word helps nobody.
+     *
+     * [hiddenWithIt] are the keys Android snoozes along with [key]: a group
+     * summary's chats. They're renewed and brought back with it, or they'd come
+     * back on their own in the middle of the call and bring the summary with them.
      */
     suspend fun onCodePosted(
         context: Context,
         key: String,
         scope: CoroutineScope = CallShieldApp.appScope,
         isTrusted: suspend (String) -> Boolean = { savedOrAllowed(context, it) },
+        hiddenWithIt: Collection<String> = emptyList(),
         snooze: (key: String, forMillis: Long) -> Unit,
     ): Boolean {
         val calls = riskyCallsNow(context, isTrusted)
@@ -75,7 +80,9 @@ internal object CodeHiding {
             }
             snoozer = snooze
             during = during + calls
-            if (hiddenKeys.add(key)) CodeDuringCallWarning.replaceWarning(context) { NotificationHelper.notifyCodeHidden(context) }
+            val firstTime = hiddenKeys.add(key)
+            hiddenKeys.addAll(hiddenWithIt)
+            if (firstTime) CodeDuringCallWarning.replaceWarning(context) { NotificationHelper.notifyCodeHidden(context) }
             watch(context, scope)
         }
         return true

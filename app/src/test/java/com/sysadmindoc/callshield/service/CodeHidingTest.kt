@@ -258,6 +258,41 @@ class CodeHidingTest {
     }
 
     @Test
+    fun `the chats Android hides with a summary come back with it`() {
+        val call = messengerCall()
+        listener.onNotificationPosted(call)
+        val promo = groupChat("Holiday sale ends tonight", id = 1)
+        val codeChat = groupChat("Your code is 615208", id = 2)
+        val elsewhere = chat("Running late", id = 9)
+        val summary = groupSummary("22396  Your code is 615208", "22501  Holiday sale ends tonight")
+        listOf(promo, codeChat, elsewhere, summary).forEach { shadowOf(listener).addActiveNotification(it) }
+
+        postUntil(summary) { notice() != null }
+        settle()
+        listener.onNotificationRemoved(call)
+
+        val broughtBack = { snoozes.filter { it.second == CodeHiding.BRING_BACK_MS }.map { it.first }.toSet() }
+        waitFor("all three back") { broughtBack().size == 3 }
+        assertEquals(setOf(summary.key, promo.key, codeChat.key), broughtBack())
+    }
+
+    @Test
+    fun `what Android hid with a summary is renewed with it`() =
+        runTest {
+            startMessengerCall("call")
+            val hidden = CodeHiding.onCodePosted(context, "summary", backgroundScope, { false }, listOf("promo", "code")) { key, ms -> snoozes += key to ms }
+            assertTrue(hidden)
+            assertEquals(listOf("summary" to CodeHiding.HIDE_MS), snoozes.toList())
+
+            advanceTimeBy(CodeHiding.RENEW_MS + 1)
+            assertEquals(listOf("summary", "promo", "code").map { it to CodeHiding.HIDE_MS }, snoozes.drop(1))
+
+            MeetingModeRegistry.clear()
+            advanceTimeBy(3 * CodeHiding.CHECK_MS)
+            assertEquals(listOf("summary", "promo", "code").map { it to CodeHiding.BRING_BACK_MS }, snoozes.takeLast(3))
+        }
+
+    @Test
     fun `a sender's number in a group summary is not read as a code`() {
         // Each line starts with the sender, so a short code's digits beside "code" looked like one.
         assertFalse(RcsNotificationListener.showsCode(groupSummary("22395  Use promo code SAVE20").notification))
@@ -453,6 +488,23 @@ class CodeHidingTest {
             .setOnlyAlertOnce(true)
             .build(),
         tag = "$MESSAGES:sms",
+    )
+
+    /** One chat under that summary: Google Messages posts each with id 0 and the chat's number in the tag. */
+    private fun groupChat(
+        body: String,
+        id: Int,
+    ) = posted(
+        MESSAGES,
+        0,
+        Notification
+            .Builder(context, "chats")
+            .setSmallIcon(android.R.drawable.sym_def_app_icon)
+            .setContentTitle("2250$id")
+            .setContentText(body)
+            .setGroup("$MESSAGES:sms")
+            .build(),
+        tag = "$MESSAGES:sms:$id",
     )
 
     /** WhatsApp Business in a call: not in meeting mode's picker, but a messenger all the same. */

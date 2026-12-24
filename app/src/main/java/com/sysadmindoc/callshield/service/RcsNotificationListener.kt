@@ -223,7 +223,9 @@ class RcsNotificationListener : NotificationListenerService() {
         val prefs = repo.readPrefsSnapshot()
         // First, so the code is on screen as briefly as possible. It has its own switch, off by default.
         if (prefs[SpamRepository.KEY_HIDE_CODES_DURING_CALLS] == true && showsCode(sbn.notification)) {
-            CodeHiding.onCodePosted(applicationContext, sbn.key) { key, forMillis -> snoozer(this, key, forMillis) }
+            // Android snoozes a summary's chats along with it, so they're read before it goes.
+            val chats = if (isSummary) chatsUnder(sbn, runCatching { activeNotifications }.getOrNull()) else emptyList()
+            CodeHiding.onCodePosted(applicationContext, sbn.key, hiddenWithIt = chats) { key, forMillis -> snoozer(this, key, forMillis) }
         }
         // A summary only restates its children, so it's never screened, logged or counted.
         if (isSummary) return
@@ -510,6 +512,12 @@ class RcsNotificationListener : NotificationListenerService() {
                 UnknownCallWindow.looksLikeOneTimeCode(it) || isHiddenCodePlaceholder(it, Build.VERSION.SDK_INT, placeholder)
             }
         }
+
+        /** The keys of the other notifications on screen in [summary]'s group: the chats it sums up. */
+        internal fun chatsUnder(
+            summary: StatusBarNotification,
+            active: Array<StatusBarNotification>?,
+        ): List<String> = active.orEmpty().filter { it.groupKey == summary.groupKey && it.key != summary.key }.map { it.key }
 
         /**
          * A group summary's line without the number it starts with. Google
