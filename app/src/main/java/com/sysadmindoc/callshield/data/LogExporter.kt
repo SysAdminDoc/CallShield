@@ -218,7 +218,7 @@ object LogExporter {
     }
 
     private fun writeCsvHeader(output: Appendable) {
-        output.appendLine("Number,Date,Type,IsCall,ReasonCode,RuleId,Confidence,PipelineDiagnostic,SMSBody")
+        output.appendLine("Number,Date,Type,IsCall,ReasonCode,RuleId,Confidence,PipelineDiagnostic,SMSBody,Sim")
     }
 
     private fun appendCsvRow(
@@ -244,6 +244,7 @@ object LogExporter {
                 call.confidence.toString(),
                 csvEscape(call.pipelineDiagnostic.orEmpty()),
                 csvEscape(body),
+                csvEscape(call.simLabel.orEmpty()),
             ).joinToString(","),
         )
     }

@@ -13,7 +13,7 @@ import com.sysadmindoc.callshield.data.PhoneIdentityCanonicalizer
 import com.sysadmindoc.callshield.data.model.*
 
 /** Single source of truth for the Room database version. */
-const val DB_VERSION = 26
+const val DB_VERSION = 27
 private const val DB_VERSION_9 = 9
 private const val DB_VERSION_10 = 10
 private const val DB_VERSION_11 = 11
@@ -31,6 +31,7 @@ private const val DB_VERSION_22 = 22
 private const val DB_VERSION_23 = 23
 private const val DB_VERSION_24 = 24
 private const val DB_VERSION_25 = 25
+private const val DB_VERSION_26 = 26
 
 /**
  * v5 → v6: Add `isEmergency INTEGER NOT NULL DEFAULT 0` to the whitelist
@@ -370,11 +371,20 @@ val MIGRATION_24_25 =
  * the rows already there.
  */
 val MIGRATION_25_26 =
-    object : Migration(DB_VERSION_25, DB_VERSION) {
+    object : Migration(DB_VERSION_25, DB_VERSION_26) {
         override fun migrate(db: SupportSQLiteDatabase) {
             db.execSQL("ALTER TABLE whitelist ADD COLUMN reminder TEXT NOT NULL DEFAULT ''")
             db.execSQL("ALTER TABLE whitelist ADD COLUMN photoFile TEXT NOT NULL DEFAULT ''")
             db.execSQL("ALTER TABLE whitelist ADD COLUMN ringFile TEXT NOT NULL DEFAULT ''")
+        }
+    }
+
+/** v26 -> v27: remember which SIM a logged call came in on. */
+val MIGRATION_26_27 =
+    object : Migration(DB_VERSION_26, DB_VERSION) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE call_log ADD COLUMN simLabel TEXT")
+            db.execSQL("ALTER TABLE pending_blocked_call_logs ADD COLUMN simLabel TEXT")
         }
     }
 
@@ -496,6 +506,7 @@ abstract class AppDatabase : RoomDatabase() {
                     MIGRATION_23_24,
                     MIGRATION_24_25,
                     MIGRATION_25_26,
+                    MIGRATION_26_27,
                 )
 
         /** SQLite corruption messages that a rebuild can recover from. */

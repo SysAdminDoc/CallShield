@@ -1,10 +1,14 @@
 package com.sysadmindoc.callshield.data
 
 import android.annotation.SuppressLint
+import android.content.ComponentName
 import android.content.Context
 import android.os.Build
+import android.telecom.PhoneAccountHandle
+import android.telecom.TelecomManager
 import android.telephony.SubscriptionInfo
 import android.telephony.SubscriptionManager
+import android.telephony.TelephonyManager
 import com.sysadmindoc.callshield.util.filterAsciiDigitsLast
 
 /** Compact display summary for one active SIM on multi-SIM devices. */
@@ -102,6 +106,41 @@ object PhoneSubscriptionHelper {
                             accountId.startsWith(icc, ignoreCase = true)
                     )
             }?.badgeLabel
+    }
+
+    /**
+     * [badgeForPhoneAccountId] that works on Android 10 and 11 as well. There
+     * [accountId] is the SIM's serial number, which apps can't read, so the phone
+     * is asked which SIM the account is for. Android 10 only tells its name.
+     */
+    @SuppressLint("MissingPermission")
+    fun badgeForPhoneAccount(
+        context: Context,
+        component: ComponentName?,
+        accountId: String?,
+        activeSims: List<SimSubscriptionSummary>,
+    ): String? {
+        badgeForPhoneAccountId(accountId, activeSims)?.let { return it }
+        if (activeSims.size < 2 || component == null || accountId.isNullOrBlank()) return null
+        val account = PhoneAccountHandle(component, accountId)
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                val subscriptionId = context.getSystemService(TelephonyManager::class.java)?.getSubscriptionId(account)
+                activeSims.firstOrNull { it.subscriptionId == subscriptionId }?.badgeLabel
+            } else {
+                val name =
+                    context
+                        .getSystemService(TelecomManager::class.java)
+                        ?.getPhoneAccount(account)
+                        ?.label
+                        ?.toString()
+                        ?.trim()
+                // Two SIMs can share a name, and then it doesn't tell which one.
+                activeSims.singleOrNull { it.carrierLabel == name }?.badgeLabel
+            }
+        } catch (_: SecurityException) {
+            null
+        }
     }
 
     internal fun extractLast4(rawNumber: String?): String? {

@@ -70,6 +70,8 @@ import java.util.UUID
  *   list's link goes in `labelListUrl`, not `url`, and one imported from a
  *   file carries its `id` and its `labels` instead. An older reader skips a
  *   list without a `url`, so it never takes a label list for a blocklist.
+ *   A log entry may also carry `simLabel`, the SIM a call came in on; an
+ *   older reader ignores it.
  *   The reader accepts v1-v9; the writer emits v9.
  *   Older backups that don't carry schedule fields are restored with
  *   all-zeros — the Kotlin defaults on [WildcardRule] and
@@ -82,12 +84,14 @@ object BackupRestore {
 
     /** Length cap for a non-numeric log sender identity kept verbatim on restore. */
     private const val MAX_LOG_IDENTITY_LEN = 64
+    private const val MAX_SIM_LABEL_LEN = 80
     private const val CURRENT_BACKUP_VERSION = 9
     private const val OLDEST_SUPPORTED_VERSION = 1
     internal const val MAX_BACKUP_RESTORE_ROWS = MAX_IMPORT_ROWS
 
     private val moshi = JsonMoshi.shared
     private val backupSettingsAdapter = moshi.adapter(BackupSettings::class.java)
+    private val whitespaceRun = Regex("[\\s\\p{Cntrl}]+")
 
     enum class BackupSection {
         BLOCKED_NUMBERS,
@@ -449,6 +453,7 @@ object BackupRestore {
         val ruleId: Long? = null,
         val pipelineDiagnostic: String? = null,
         val origid: String? = null,
+        val simLabel: String? = null,
     )
 
     enum class RestoreMode { MERGE, REPLACE }
@@ -1184,6 +1189,7 @@ object BackupRestore {
                                 ruleId = log.ruleId,
                                 pipelineDiagnostic = log.pipelineDiagnostic,
                                 origid = sanitizeOrigid(log.origid),
+                                simLabel = sanitizeSimLabel(log.simLabel),
                             ),
                         )
                         logsRestored++
@@ -1475,6 +1481,7 @@ object BackupRestore {
                                     ?.take(512)
                                     ?.ifBlank { null },
                             origid = sanitizeOrigid(log.origid),
+                            simLabel = sanitizeSimLabel(log.simLabel),
                         )
                     }
                 } else {
@@ -1619,6 +1626,15 @@ object BackupRestore {
 
     private val BlockedCall.conflictKey: String
         get() = logKey?.takeIf { it.isNotBlank() } ?: "$number|$timestamp|$isCall"
+
+    /** A SIM's name as one short line, or null. A backup file can hold anything. */
+    private fun sanitizeSimLabel(value: String?): String? =
+        value
+            ?.replace(whitespaceRun, " ")
+            ?.trim()
+            ?.take(MAX_SIM_LABEL_LEN)
+            ?.trim()
+            ?.ifEmpty { null }
 
     internal fun sanitizeOrigid(value: String?): String? {
         val trimmed = value?.trim() ?: return null

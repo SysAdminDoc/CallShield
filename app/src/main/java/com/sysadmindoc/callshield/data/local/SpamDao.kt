@@ -304,10 +304,30 @@ interface SpamDao {
                     reasonCode = log.reasonCode,
                     pipelineDiagnostic = log.pipelineDiagnostic,
                     origid = log.origid,
+                    simLabel = log.simLabel,
                 ),
             )
         deletePendingBlockedCallLog(log.idempotencyKey)
         return inserted
+    }
+
+    /** The newest calls logged since [since] that don't say which SIM they came in on. */
+    @Query("SELECT * FROM call_log WHERE isCall = 1 AND simLabel IS NULL AND timestamp >= :since ORDER BY timestamp DESC LIMIT :limit")
+    suspend fun callsWithoutSim(
+        since: Long,
+        limit: Int,
+    ): List<BlockedCall>
+
+    @Query("UPDATE call_log SET simLabel = :simLabel WHERE id = :id AND simLabel IS NULL")
+    suspend fun setCallSim(
+        id: Long,
+        simLabel: String,
+    )
+
+    /** One change for all of [simLabels], so an open Blocked log reloads once. */
+    @Transaction
+    suspend fun setCallSims(simLabels: Map<Long, String>) {
+        simLabels.forEach { (id, simLabel) -> setCallSim(id, simLabel) }
     }
 
     @Query("SELECT * FROM call_log ORDER BY timestamp DESC")

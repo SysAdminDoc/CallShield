@@ -205,6 +205,9 @@ class SpamRepository(
         internal val KEY_CNAP_SCREENED_WITH = intPreferencesKey("cnap_screened_with_name")
         internal val KEY_CNAP_SCREENED_WITHOUT = intPreferencesKey("cnap_screened_without_name")
         internal const val CNAP_OBSERVATION_THRESHOLD = 20
+
+        /** The phone's own call log keeps about this much on a busy line. */
+        private const val SIM_LOOK_BACK_MS = 30L * 24L * 60L * 60L * 1000L
         val KEY_CATEGORY_CALL_ACTIONS = stringSetPreferencesKey("category_call_actions")
         val KEY_DB_PREFIX_EXPANSION = booleanPreferencesKey("db_prefix_expansion_enabled")
         val KEY_DB_PREFIX_MIN_MATCHES = intPreferencesKey("db_prefix_expansion_min_matches")
@@ -1239,6 +1242,7 @@ class SpamRepository(
         ruleId: Long? = null,
         pipelineDiagnostic: String? = null,
         origid: String? = null,
+        simLabel: String? = null,
     ) = blocklistRepository.logBlockedCall(
         number = number,
         isCall = isCall,
@@ -1250,6 +1254,7 @@ class SpamRepository(
         ruleId = ruleId,
         pipelineDiagnostic = pipelineDiagnostic,
         origid = origid,
+        simLabel = simLabel,
     )
 
     /** Keeps the numbers [smsBody] asks the reader to call, for a flagged text that gets no log row. */
@@ -1321,6 +1326,7 @@ class SpamRepository(
         ruleId: Long? = null,
         pipelineDiagnostic: String? = null,
         origid: String? = null,
+        simLabel: String? = null,
     ) = blocklistRepository.enqueuePendingBlockedCallLog(
         idempotencyKey = idempotencyKey,
         number = number,
@@ -1332,9 +1338,13 @@ class SpamRepository(
         ruleId = ruleId,
         pipelineDiagnostic = pipelineDiagnostic,
         origid = origid,
+        simLabel = simLabel,
     )
 
     suspend fun flushPendingBlockedCallLogs(): Int = blocklistRepository.flushPendingBlockedCallLogs()
+
+    /** Fills in which SIM logged calls came in on ([BlocklistRepository.fillCallSims]); a month back unless [since] says. */
+    suspend fun fillCallSims(since: Long = System.currentTimeMillis() - SIM_LOOK_BACK_MS): Int = blocklistRepository.fillCallSims(since)
 
     suspend fun getPendingBlockedCallLogCount(): Int = blocklistRepository.getPendingBlockedCallLogCount()
 

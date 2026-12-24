@@ -83,6 +83,8 @@ data class BlockedCall(
     val pipelineDiagnostic: String? = null,
     /** PASSporT origid only; raw identity tokens and URLs are never persisted. */
     val origid: String? = null,
+    /** The SIM a call came in on, as its badge reads. Null when the phone has one SIM or didn't say. */
+    val simLabel: String? = null,
 )
 
 @Entity(
@@ -112,6 +114,8 @@ data class PendingBlockedCallLog(
     val pipelineDiagnostic: String? = null,
     /** PASSporT origid only; raw identity tokens and URLs are never persisted. */
     val origid: String? = null,
+    /** Goes to [BlockedCall.simLabel]. */
+    val simLabel: String? = null,
 )
 
 @JsonClass(generateAdapter = true)

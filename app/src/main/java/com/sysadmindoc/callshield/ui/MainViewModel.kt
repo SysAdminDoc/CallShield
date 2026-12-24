@@ -415,6 +415,8 @@ class MainViewModel
 
         fun undoBlock(undo: BlocklistRepository.BlockUndo) = rulesDelegate.undoBlock(undo)
 
+        fun fillCallSims() = logAndLookupDelegate.fillCallSims()
+
         fun deleteLogEntry(call: BlockedCall) = rulesDelegate.deleteLogEntry(call)
 
         fun restoreLogEntry(call: BlockedCall) = rulesDelegate.restoreLogEntry(call)

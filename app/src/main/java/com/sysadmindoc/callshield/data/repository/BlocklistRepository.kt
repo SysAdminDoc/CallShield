@@ -2,12 +2,14 @@ package com.sysadmindoc.callshield.data.repository
 
 import android.content.Context
 import androidx.paging.PagingSource
+import com.sysadmindoc.callshield.data.CallLogSims
 import com.sysadmindoc.callshield.data.CallerDisplayName
 import com.sysadmindoc.callshield.data.EmergencyNumberFloor
 import com.sysadmindoc.callshield.data.IMPORT_TRANSACTION_CHUNK
 import com.sysadmindoc.callshield.data.KeywordPreset
 import com.sysadmindoc.callshield.data.LocalBlocklistEntry
 import com.sysadmindoc.callshield.data.PhoneIdentityCanonicalizer
+import com.sysadmindoc.callshield.data.PhoneSubscriptionHelper
 import com.sysadmindoc.callshield.data.PrivateText
 import com.sysadmindoc.callshield.data.SmsContentAnalyzer
 import com.sysadmindoc.callshield.data.SpamNumberWhitelistResolution
@@ -112,6 +114,9 @@ class BlocklistRepository(
         const val MIN_SEARCH_DIGITS = 4
         const val FLAGGED_TEXT_NUMBER_TTL_MS = 30L * MILLIS_PER_DAY
         const val MAX_FLAGGED_TEXT_NUMBERS = 500
+
+        /** The newest calls whose SIM is looked up at once. */
+        const val SIM_FILL_LIMIT = 500
 
         // One SQL variable each, and older Android allows 999; the published hot
         // list stops at 500.
@@ -557,6 +562,7 @@ class BlocklistRepository(
         ruleId: Long? = null,
         pipelineDiagnostic: String? = null,
         origid: String? = null,
+        simLabel: String? = null,
     ) {
         val normalizedNumber = normalizeLogIdentity(number)
         val inserted =
@@ -573,6 +579,7 @@ class BlocklistRepository(
                     reasonCode = BlockReasonCode.fromMatchSource(matchReason),
                     pipelineDiagnostic = pipelineDiagnostic,
                     origid = origid,
+                    simLabel = simLabel,
                 ),
             )
         if (inserted == -1L) return
@@ -798,6 +805,7 @@ class BlocklistRepository(
         ruleId: Long? = null,
         pipelineDiagnostic: String? = null,
         origid: String? = null,
+        simLabel: String? = null,
     ) {
         dao.insertPendingBlockedCallLog(
             PendingBlockedCallLog(
@@ -812,6 +820,7 @@ class BlocklistRepository(
                 reasonCode = BlockReasonCode.fromMatchSource(matchReason),
                 pipelineDiagnostic = pipelineDiagnostic,
                 origid = origid,
+                simLabel = simLabel,
             ),
         )
     }
@@ -851,6 +860,25 @@ class BlocklistRepository(
 
     suspend fun getPendingBlockedCallLogCount(): Int = dao.getPendingBlockedCallLogCount()
 
+    /**
+     * Writes the SIM onto the calls logged since [since] that don't have one yet,
+     * and returns how many still don't. Android tells a screening app nothing about
+     * the SIM, so it's read from the phone's own call log, which has the call only
+     * once it's over. Always 0 on a phone with one SIM, or without the permissions.
+     */
+    suspend fun fillCallSims(since: Long): Int =
+        withContext(Dispatchers.IO) {
+            val sims = PhoneSubscriptionHelper.multiSimBadges(context)
+            val calls = if (sims.isEmpty()) emptyList() else dao.callsWithoutSim(since, SIM_FILL_LIMIT)
+            if (calls.isEmpty()) return@withContext 0
+            val phoneLog =
+                CallLogSims.read(context, sims, from = calls.last().timestamp, to = calls.first().timestamp, normalize = normalizeLogIdentity)
+                    ?: return@withContext 0
+            val found = calls.mapNotNull { call -> CallLogSims.simOf(call, phoneLog)?.let { call.id to it } }.toMap()
+            if (found.isNotEmpty()) dao.setCallSims(found)
+            calls.size - found.size
+        }
+
     suspend fun insertBlockedCall(call: BlockedCall) =
         dao.insertBlockedCall(
             BlockedCall(
@@ -868,6 +896,7 @@ class BlocklistRepository(
                 reasonCode = call.reasonCode,
                 pipelineDiagnostic = call.pipelineDiagnostic,
                 origid = call.origid,
+                simLabel = call.simLabel,
             ),
         )
 

@@ -36,6 +36,7 @@ internal object BackupLogReader {
                         ruleId = call.ruleId,
                         pipelineDiagnostic = call.pipelineDiagnostic,
                         origid = BackupRestore.sanitizeOrigid(call.origid),
+                        simLabel = call.simLabel,
                     )
             }
 

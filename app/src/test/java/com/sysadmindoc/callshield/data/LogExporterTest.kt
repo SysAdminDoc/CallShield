@@ -142,7 +142,7 @@ class LogExporterTest {
         assertFalse(csv.contains("Your reset code"))
         assertFalse(csv.contains("987654"))
         assertFalse(csv.contains("token=secret"))
-        assertTrue(csv.startsWith("Number,Date,Type,IsCall,ReasonCode,RuleId,Confidence,PipelineDiagnostic,SMSBody\n"))
+        assertTrue(csv.startsWith("Number,Date,Type,IsCall,ReasonCode,RuleId,Confidence,PipelineDiagnostic,SMSBody,Sim\n"))
         assertTrue(csv.contains("sms_content"))
     }
 
@@ -163,6 +163,22 @@ class LogExporterTest {
 
         assertTrue(csv.contains("PipelineDiagnostic"))
         assertTrue(csv.contains("budget_exhausted|cutoff=ml_scorer"))
+    }
+
+    @Test
+    fun `exportToCsv names the SIM in the last column`() {
+        val rows =
+            LogExporter
+                .exportToCsv(
+                    listOf(
+                        BlockedCall(number = "+15551234567", timestamp = 0L, matchReason = "database", simLabel = "Verizon, work · 9034"),
+                        BlockedCall(number = "+15551234567", timestamp = 0L, matchReason = "database"),
+                    ),
+                ).lines()
+
+        assertTrue(rows[1], rows[1].endsWith(",\"Verizon, work · 9034\""))
+        assertTrue(rows[2], rows[2].endsWith(",\"\""))
+        assertEquals("Date,Time,CallingNumber,ReasonCode,RuleId", LogExporter.exportRedressToCsv(emptyList()).lines().first())
     }
 
     // ── csvEscape: spreadsheet formula-injection neutralization ──────────

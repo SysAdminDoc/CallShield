@@ -2,6 +2,7 @@
 
 package com.sysadmindoc.callshield.ui.viewmodel
 
+import android.util.Log
 import androidx.lifecycle.SavedStateHandle
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
@@ -26,6 +27,7 @@ import com.sysadmindoc.callshield.ui.MainViewModel
 import com.sysadmindoc.callshield.ui.SLOW_CAMPAIGN_WINDOW_MS
 import com.sysadmindoc.callshield.ui.buildDashboardTimeWindows
 import com.sysadmindoc.callshield.ui.pagedWith
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -39,6 +41,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -48,6 +51,7 @@ internal class LogAndLookupViewModelDelegate(
     private val scope: CoroutineScope,
 ) {
     private companion object {
+        const val TAG = "LogAndLookup"
         const val KEY_DATABASE_TYPE = "database_type_filter"
         const val KEY_DATABASE_SOURCE = "database_source_filter"
         const val DATABASE_PAGE_SIZE = 50
@@ -182,6 +186,19 @@ internal class LogAndLookupViewModelDelegate(
         since: Long,
     ) {
         _logDrillDown.value = LogDrillDown(++drillDownRequests, group, since)
+    }
+
+    /** Fills in the SIM of logged calls that don't have one yet, each time the Blocked log opens. */
+    fun fillCallSims() {
+        scope.launch {
+            try {
+                repo.fillCallSims()
+            } catch (failure: CancellationException) {
+                throw failure
+            } catch (failure: Exception) {
+                Log.w(TAG, "Couldn't read which SIM logged calls came in on", failure)
+            }
+        }
     }
 
     fun consumeLogDrillDown(request: LogDrillDown) {

@@ -177,6 +177,27 @@ class ExportedSchemaMigrationTest {
         }
     }
 
+    @Test
+    fun `v26 keeps logged calls and gives them no SIM`() {
+        val before = CALL_SIM_VERSION - 1
+        context.deleteDatabase(TEST_DB)
+        createFromSchema(before, exportedSchemas().getValue(before))
+        val database =
+            AppDatabase
+                .builder(context, TEST_DB)
+                .setJournalMode(RoomDatabase.JournalMode.TRUNCATE)
+                .build()
+        try {
+            val sqlite = database.openHelper.writableDatabase
+            listOf("call_log", "pending_blocked_call_logs").forEach { table ->
+                assertEquals(table, "3", sqlite.single("SELECT COUNT(*) FROM $table WHERE simLabel IS NULL"))
+            }
+            assertEquals("seed", sqlite.single("SELECT origid FROM call_log WHERE id = 1"))
+        } finally {
+            database.close()
+        }
+    }
+
     private fun migrateFrom(
         version: Int,
         schema: JsonObject,
@@ -431,6 +452,9 @@ class ExportedSchemaMigrationTest {
 
         /** MIGRATION_25_26 adds a trusted entry's reminder, photo file and ring sound file. */
         const val TRUSTED_MEDIA_VERSION = 26
+
+        /** MIGRATION_26_27 adds the SIM to logged and queued calls. */
+        const val CALL_SIM_VERSION = 27
         const val LABEL_SOURCE_A = "subscription:0123456789abcdef"
         const val LABEL_SOURCE_B = "subscription:fedcba9876543210"
 

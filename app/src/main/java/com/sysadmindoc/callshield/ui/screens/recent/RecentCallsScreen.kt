@@ -59,6 +59,7 @@ import com.sysadmindoc.callshield.ui.MessengerCallOption
 import com.sysadmindoc.callshield.ui.NumberSelectionBar
 import com.sysadmindoc.callshield.ui.SelectableRow
 import com.sysadmindoc.callshield.ui.SelectionAction
+import com.sysadmindoc.callshield.ui.SimBadge
 import com.sysadmindoc.callshield.ui.TemporaryDecisionDuration
 import com.sysadmindoc.callshield.ui.TemporaryDecisionMenu
 import com.sysadmindoc.callshield.ui.applySelectionAction
@@ -736,19 +737,7 @@ internal fun RecentCallItem(
                         }
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(dateFormat.format(Date(call.date)), style = MaterialTheme.typography.bodySmall, color = CatSubtext)
-                            if (call.simBadge != null) {
-                                Surface(
-                                    shape = RoundedCornerShape(4.dp),
-                                    color = CatBlue.copy(alpha = 0.14f),
-                                ) {
-                                    Text(
-                                        text = call.simBadge,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = CatBlue,
-                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
-                                    )
-                                }
-                            }
+                            if (call.simBadge != null) SimBadge(call.simBadge)
                             for (time in callTimes) {
                                 Text(
                                     time.shown,

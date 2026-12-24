@@ -356,7 +356,7 @@ During calendar events counts a busy event as a meeting. It reads an event's tim
 
 ### Export
 
-Three CSV exports of the blocked log: the everyday log, blocked calls laid out for a regulator or carrier complaint, and a separate file with the original text of blocked messages, which warns you first since it holds message text.
+Three CSV exports of the blocked log: the everyday log, blocked calls laid out for a regulator or carrier complaint, and a separate file with the original text of blocked messages, which warns you first since it holds message text. On a phone with more than one SIM the everyday log says which SIM each call came in on, like the Blocked log does.
 
 ### Backup & restore
 

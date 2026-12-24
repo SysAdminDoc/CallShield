@@ -26,7 +26,7 @@ class PendingBlockedCallLogWorker
     ) : CoroutineWorker(context, params) {
         override suspend fun doWork(): Result =
             try {
-                repo.flushPendingBlockedCallLogs()
+                if (repo.flushPendingBlockedCallLogs() > 0) repo.fillCallSims()
                 if (repo.getPendingBlockedCallLogCount() == 0) {
                     Result.success()
                 } else {

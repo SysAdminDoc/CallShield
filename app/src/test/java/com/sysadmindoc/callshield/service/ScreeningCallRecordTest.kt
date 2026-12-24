@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.test.core.app.ApplicationProvider
 import com.sysadmindoc.callshield.data.CampaignDetector
 import com.sysadmindoc.callshield.data.IsolatedRepositoryFixture
+import com.sysadmindoc.callshield.data.PhoneCallLogWithSims
 import com.sysadmindoc.callshield.data.SpamHeuristics
 import com.sysadmindoc.callshield.data.SpamMLScorer
 import com.sysadmindoc.callshield.data.checker.CheckerDependencies
@@ -41,7 +42,7 @@ import org.robolectric.shadows.ShadowUserManager
 import org.robolectric.util.ReflectionHelpers
 import java.util.concurrent.atomic.AtomicInteger
 
-/** What screening a call leaves behind: one campaign count and one log row for each call, however often Android asks. */
+/** What screening a call leaves behind: one campaign count and one log row for each call, however often Android asks, with its SIM. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class ScreeningCallRecordTest {
@@ -150,10 +151,23 @@ class ScreeningCallRecordTest {
         assertEquals(2, rows().size)
     }
 
+    @Test
+    fun `a blocked call is logged with the SIM it came in on`() {
+        val phone = PhoneCallLogWithSims.install(context)
+
+        // Android logs the call a moment after the answer.
+        answer(ask(simLookupWaits = listOf(300L, 10_000L)))
+        phone.rows = listOf(PhoneCallLogWithSims.Row(NUMBER, System.currentTimeMillis(), "2"))
+        awaitScopeIdle()
+
+        assertEquals(listOf(PhoneCallLogWithSims.SECOND_SIM), rows().map { it.simLabel })
+    }
+
     /** Asks a new service about a call, as Android does when it binds the app again. */
     private fun ask(
         createdAt: Long = CREATED_AT,
         checker: CheckSpamUseCase = CheckSpamUseCase(SpamRepositoryAdapter(fixture.repository)),
+        simLookupWaits: List<Long> = emptyList(),
     ): ShadowCallScreeningService {
         val service =
             Robolectric.setupService(CallShieldScreeningService::class.java).also {
@@ -163,6 +177,7 @@ class ScreeningCallRecordTest {
                 it.applicationScope = scope
                 it.incomingOverlayLauncher = { _, _, _, _, _, _, _ -> }
                 it.incomingOverlayWithdrawer = { _, _ -> }
+                it.simLookupWaits = simLookupWaits
             }
         service.onScreenCall(
             ReflectionHelpers.callConstructor(Call.Details::class.java).also { details ->

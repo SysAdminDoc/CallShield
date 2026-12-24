@@ -51,6 +51,7 @@ import androidx.paging.compose.itemKey
 import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.CallerCountry
 import com.sysadmindoc.callshield.data.PhoneFormatter
+import com.sysadmindoc.callshield.data.PhoneSubscriptionHelper
 import com.sysadmindoc.callshield.data.SmsBodyRedactor
 import com.sysadmindoc.callshield.data.abroadFromEvery
 import com.sysadmindoc.callshield.data.model.BlockedCall
@@ -64,6 +65,7 @@ import com.sysadmindoc.callshield.ui.NumberSelectionBar
 import com.sysadmindoc.callshield.ui.SelectableRow
 import com.sysadmindoc.callshield.ui.SelectionAction
 import com.sysadmindoc.callshield.ui.ShowBlockButtonsIcon
+import com.sysadmindoc.callshield.ui.SimBadge
 import com.sysadmindoc.callshield.ui.TemporaryDecisionDuration
 import com.sysadmindoc.callshield.ui.TemporaryDecisionMenu
 import com.sysadmindoc.callshield.ui.accessibleSwipeActions
@@ -88,7 +90,9 @@ import com.sysadmindoc.callshield.util.copyToClipboard
 import com.sysadmindoc.callshield.util.filterAsciiDigits
 import com.sysadmindoc.callshield.util.launchViewUrlSafely
 import com.sysadmindoc.callshield.util.localizedDateTimeFormat
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.*
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
@@ -104,10 +108,14 @@ fun BlockedLogScreen(
             LifecycleEventObserver { _, event ->
                 if (event == Lifecycle.Event.ON_RESUME) {
                     NotificationHelper.cancelAllBlockedNotifications(context.applicationContext)
+                    viewModel.fillCallSims()
                 }
             }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    val showSims by produceState(false, context) {
+        value = withContext(Dispatchers.IO) { PhoneSubscriptionHelper.multiSimBadges(context).isNotEmpty() }
     }
     val resources = LocalResources.current
     val dateFormat = remember(context) { localizedDateTimeFormat(context) }
@@ -449,6 +457,7 @@ fun BlockedLogScreen(
                         selectedNumbers = selectedNumbers,
                         onSelect = ::togglePicked,
                         blockButtons = blockButtons,
+                        showSims = showSims,
                     )
                 }
             } else if (firstPageFailed(activeRefreshState, stale, activeItemCount)) {
@@ -703,6 +712,7 @@ fun BlockedLogScreen(
                                         onSelect = { togglePicked(call.number) },
                                         blockButtons = blockButtons,
                                         online = !strictOffline,
+                                        showSim = showSims,
                                     )
                                 }
                             }
@@ -752,6 +762,8 @@ fun BlockedCallItem(
     blockButtons: BlockButtons = BlockButtons.Shown,
     // False in strict offline mode, which hides the web search (#62).
     online: Boolean = true,
+    // Only a phone with more than one SIM needs to say which one rang.
+    showSim: Boolean = false,
 ) {
     val context = LocalContext.current
     val dateFormat = remember(context) { localizedDateTimeFormat(context, withSeconds = true) }
@@ -810,8 +822,9 @@ fun BlockedCallItem(
                 Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     CallerNameAndNumber(callerName, call.number)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(dateFormat.format(Date(call.timestamp)), style = MaterialTheme.typography.bodySmall, color = CatSubtext)
+                        if (showSim && call.simLabel != null) SimBadge(call.simLabel)
                         if (location != null) Text(location, style = MaterialTheme.typography.labelSmall, color = CatOverlay)
                     }
                     if (call.reasonCode != BlockReasonCode.UNKNOWN) {
@@ -1094,6 +1107,7 @@ private fun LogSearchResultsList(
     selectedNumbers: Set<String>,
     onSelect: (number: String) -> Unit,
     blockButtons: BlockButtons,
+    showSims: Boolean,
 ) {
     val privateNames by viewModel.privateNames.collectAsStateWithLifecycle()
     val strictOffline by viewModel.strictOfflineEnabled.collectAsStateWithLifecycle()
@@ -1118,6 +1132,7 @@ private fun LogSearchResultsList(
                     onSelect = { onSelect(call.number) },
                     blockButtons = blockButtons,
                     online = !strictOffline,
+                    showSim = showSims,
                 )
             }
         }
