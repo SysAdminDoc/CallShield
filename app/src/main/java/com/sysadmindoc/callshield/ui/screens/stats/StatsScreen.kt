@@ -192,7 +192,11 @@ fun StatsScreen(viewModel: MainViewModel) {
             MiniStat(Modifier.weight(1f), stringResource(R.string.stats_db_size), numberFormatter.format(spamCount), CatGreen)
         }
 
-        if (logCount == 0) {
+        if (logCount == null) {
+            Box(modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(color = CatBlue)
+            }
+        } else if (logCount == 0) {
             PremiumStateCard(
                 icon = Icons.Default.BarChart,
                 title = stringResource(R.string.stats_no_data),
@@ -487,7 +491,7 @@ fun StatsScreen(viewModel: MainViewModel) {
             }
 
             // Time-of-day heatmap
-            if (logCount >= 5) {
+            if ((logCount ?: 0) >= 5) {
                 val maxHour = hourCounts.max().coerceAtLeast(1)
                 PremiumCard {
                     Column(modifier = Modifier.padding(16.dp)) {

@@ -276,7 +276,7 @@ fun BlockedLogScreen(
                 FilterChip(
                     selected = filterMode == 0,
                     onClick = { filterMode = 0 },
-                    label = { Text(stringResource(R.string.blocked_log_filter_all, logCount)) },
+                    label = { Text(stringResource(R.string.blocked_log_filter_all, logCount ?: 0)) },
                     modifier = Modifier.singleChoiceChip(),
                     shape = RoundedCornerShape(8.dp),
                     colors =
@@ -326,7 +326,7 @@ fun BlockedLogScreen(
                         tint = if (grouped) CatYellow else CatOverlay,
                     )
                 }
-                if (logCount > 0) {
+                if ((logCount ?: 0) > 0) {
                     IconButton(onClick = ::clearLog) {
                         Icon(Icons.Default.DeleteSweep, stringResource(R.string.cd_clear_log), tint = CatRed)
                     }
@@ -465,7 +465,7 @@ fun BlockedLogScreen(
                         if (grouped) groupedCalls.retry() else pagedCalls.retry()
                     },
                 )
-            } else if (stale || (activeRefreshState is LoadState.Loading && activeItemCount == 0)) {
+            } else if (stale || ((activeRefreshState is LoadState.Loading || logCount == null) && activeItemCount == 0)) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(color = CatGreen)
                 }

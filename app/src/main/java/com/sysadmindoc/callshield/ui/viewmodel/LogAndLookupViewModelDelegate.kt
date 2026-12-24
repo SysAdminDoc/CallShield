@@ -64,7 +64,9 @@ internal class LogAndLookupViewModelDelegate(
 
     val totalBlocked: StateFlow<Int> = repo.getTotalBlockedCount().screenState(scope, 0)
     val recentBlockedCalls: StateFlow<List<BlockedCall>> = repo.observeRecentLog(DASHBOARD_RECENT_LOG_LIMIT).screenState(scope, emptyList())
-    val logCount: StateFlow<Int> = repo.observeLogCount().screenState(scope, 0)
+
+    /** Null until the log has been counted, which isn't the same as an empty log. */
+    val logCount: StateFlow<Int?> = repo.observeLogCount().screenState(scope, null)
     val logCallCount: StateFlow<Int> = repo.observeLogCallCount().screenState(scope, 0)
     val logSmsCount: StateFlow<Int> = repo.observeLogSmsCount().screenState(scope, 0)
     val logReasonCodes: StateFlow<List<BlockReasonCode>> =

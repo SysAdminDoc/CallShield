@@ -166,7 +166,7 @@ class MainViewModel
 
         val totalBlocked: StateFlow<Int> get() = logAndLookupDelegate.totalBlocked
         val recentBlockedCalls: StateFlow<List<BlockedCall>> get() = logAndLookupDelegate.recentBlockedCalls
-        val logCount: StateFlow<Int> get() = logAndLookupDelegate.logCount
+        val logCount: StateFlow<Int?> get() = logAndLookupDelegate.logCount
         val logCallCount: StateFlow<Int> get() = logAndLookupDelegate.logCallCount
         val logSmsCount: StateFlow<Int> get() = logAndLookupDelegate.logSmsCount
         val logReasonCodes: StateFlow<List<BlockReasonCode>> get() = logAndLookupDelegate.logReasonCodes
