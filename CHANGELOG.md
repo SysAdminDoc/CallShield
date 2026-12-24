@@ -104,6 +104,7 @@ All notable changes to CallShield will be documented in this file.
 - A number's online lookup note, like "SkipCalls: Flagged as robocall", now shows in the app's language. It used to be English in every language.
 - A regex that isn't valid and a Home scan that fails now say what happened and what to try, in the app's language. They no longer quote the error's English text, which goes to the log instead.
 - What's new says its release notes are in English when the app is in another language. In English nothing changes.
+- Login codes from a bank's or app's short code no longer count as a text flood, the same as named senders like HSBC. Asking twice for a new code used to flag the third code as spam. Three texts from one phone number in 30 minutes still count.
 
 ## v1.16.0 (2026-12-12)
 

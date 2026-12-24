@@ -105,7 +105,8 @@ class SmsContextChecker
         ): Boolean = hasSentMessageTo(context, number)
 
         /**
-         * Detect short-window SMS floods from unknown senders.
+         * Detect short-window SMS floods from unknown senders. Short codes and
+         * named senders are never counted.
          *
          * The current incoming message may not be visible in Telephony yet,
          * especially on newer Android releases that can delay OTP-related SMS
@@ -176,7 +177,9 @@ class SmsContextChecker
             countCurrentMessage: Boolean = true,
         ): SmsBurstSignal? {
             val normalizedSender = normalize(sender)
-            if (normalizedSender.isEmpty()) return null
+            // Named senders strip to no digits and short codes keep only a few:
+            // neither is a phone number a flood can come from.
+            if (normalizedSender.length <= SMS_BURST_SHORT_CODE_MAX_DIGITS) return null
 
             val safeWindowMinutes = config.windowMinutes.coerceAtLeast(1)
             val cutoff = nowMillis - safeWindowMinutes * MILLIS_PER_MINUTE
@@ -283,6 +286,10 @@ class SmsContextChecker
             private const val MAX_SMS_BURST_ROWS = 500
             private const val SMS_BURST_PHONE_DIGITS = 10
             private const val SMS_BURST_PREFIX_DIGITS = 6
+
+            // A short code is a vetted business sender: asking a bank for a new login code twice isn't a flood.
+            private const val SMS_BURST_SHORT_CODE_MAX_DIGITS = 6
+
             private const val MIN_FIRST_CONTACT_DIGITS = 8
             private const val FIRST_CONTACT_GRACE_MS = 2 * MILLIS_PER_MINUTE
 

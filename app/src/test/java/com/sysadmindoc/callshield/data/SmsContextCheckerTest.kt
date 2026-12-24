@@ -25,10 +25,10 @@ class SmsContextCheckerTest {
             SmsContextChecker.evaluateSmsBurst(
                 observations =
                     listOf(
-                        SmsBurstObservation("55555", timestamp = 1_700_000L),
-                        SmsBurstObservation("55555", timestamp = 1_200_000L),
+                        SmsBurstObservation("2125550199", timestamp = 1_700_000L),
+                        SmsBurstObservation("2125550199", timestamp = 1_200_000L),
                     ),
-                sender = "55555",
+                sender = "2125550199",
                 nowMillis = 1_800_000L,
                 config =
                     SmsBurstConfig(
@@ -46,10 +46,10 @@ class SmsContextCheckerTest {
             SmsContextChecker.evaluateSmsBurst(
                 observations =
                     listOf(
-                        SmsBurstObservation("55555", timestamp = 1_798_000L),
-                        SmsBurstObservation("55555", timestamp = 1_200_000L),
+                        SmsBurstObservation("2125550199", timestamp = 1_798_000L),
+                        SmsBurstObservation("2125550199", timestamp = 1_200_000L),
                     ),
-                sender = "55555",
+                sender = "2125550199",
                 nowMillis = 1_800_000L,
                 config =
                     SmsBurstConfig(
@@ -69,10 +69,10 @@ class SmsContextCheckerTest {
             SmsContextChecker.evaluateSmsBurst(
                 observations =
                     listOf(
-                        SmsBurstObservation("55555", timestamp = 1_700_000L),
-                        SmsBurstObservation("55555", timestamp = 1_200_000L),
+                        SmsBurstObservation("2125550199", timestamp = 1_700_000L),
+                        SmsBurstObservation("2125550199", timestamp = 1_200_000L),
                     ),
-                sender = "55555",
+                sender = "2125550199",
                 nowMillis = 1_800_000L,
                 config =
                     SmsBurstConfig(
@@ -114,10 +114,10 @@ class SmsContextCheckerTest {
             SmsContextChecker.evaluateSmsBurst(
                 observations =
                     listOf(
-                        SmsBurstObservation("55555", timestamp = 1L),
-                        SmsBurstObservation("55555", timestamp = 2L),
+                        SmsBurstObservation("2125550199", timestamp = 1L),
+                        SmsBurstObservation("2125550199", timestamp = 2L),
                     ),
-                sender = "55555",
+                sender = "2125550199",
                 nowMillis = 1_800_000L,
                 config =
                     SmsBurstConfig(
@@ -126,5 +126,62 @@ class SmsContextCheckerTest {
             )
 
         assertNull(signal)
+    }
+
+    @Test
+    fun `three login codes from a short code give no burst`() {
+        // A bank or app sends a new code each time the person asks for one.
+        assertNull(burstFrom("22395"))
+    }
+
+    @Test
+    fun `an inbox scan of three texts from a short code gives no burst`() {
+        assertNull(burstFrom("22395", earlierTexts = 3, countCurrentMessage = false))
+    }
+
+    @Test
+    fun `a six digit short code gives no burst`() {
+        assertNull(burstFrom("123456"))
+    }
+
+    @Test
+    fun `a named sender with a few digits gives no burst`() {
+        assertNull(burstFrom("BANK24"))
+    }
+
+    @Test
+    fun `a named sender gives no burst`() {
+        assertNull(burstFrom("HSBC"))
+    }
+
+    @Test
+    fun `three texts from a seven digit local number still give a sender burst`() {
+        assertEquals(SmsBurstKind.SENDER, burstFrom("5550123")?.kind)
+    }
+
+    @Test
+    fun `three texts from a ten digit number still give a sender burst`() {
+        val signal = burstFrom("+1 212-555-0199")
+
+        assertEquals(SmsBurstKind.SENDER, signal?.kind)
+        assertEquals(3, signal?.count)
+    }
+
+    /** [earlierTexts] texts from [sender] in the last few minutes, plus the arriving one when [countCurrentMessage]. */
+    private fun burstFrom(
+        sender: String,
+        earlierTexts: Int = 2,
+        countCurrentMessage: Boolean = true,
+    ): SmsBurstSignal? =
+        SmsContextChecker.evaluateSmsBurst(
+            observations = List(earlierTexts) { index -> SmsBurstObservation(sender, timestamp = NOW - (index + 1) * MINUTE) },
+            sender = sender,
+            nowMillis = NOW,
+            countCurrentMessage = countCurrentMessage,
+        )
+
+    private companion object {
+        const val NOW = 1_800_000L
+        const val MINUTE = 60_000L
     }
 }
