@@ -90,8 +90,19 @@ class CallShieldScreeningService : CallScreeningService() {
         { context, number -> CallerIdOverlayService.withdrawIncoming(context, number) }
 
     override fun onScreenCall(callDetails: Call.Details) {
+        // Android can ask about one call more than once. A repeat gets the first ask's
+        // answer and stops here, so the call is counted, logged and warned about once.
+        val call = repeatKey(callDetails)
+        if (repeats.joins(call) { response -> respondToCall(callDetails, response) }) return
+
         val responseGate =
-            ScreeningResponseGate<CallResponse> { response -> respondToCall(callDetails, response) }
+            ScreeningResponseGate<CallResponse> { response ->
+                try {
+                    respondToCall(callDetails, response)
+                } finally {
+                    repeats.answered(call, response)
+                }
+            }
 
         // Before any early return: a second call of any kind reaching screening
         // while a spam call is answered and waiting out its hang-up delay has to
@@ -862,6 +873,9 @@ class CallShieldScreeningService : CallScreeningService() {
     companion object {
         private const val TAG = "CallShieldScreening"
 
+        /** Shared by every instance, since a second ask can arrive on a new binding. Tests start with a fresh one. */
+        internal var repeats = RepeatedScreening<CallScreeningService.CallResponse>()
+
         /** Allows that come from the user's trusted list, whose result carries the private name. */
         private val TRUSTED_MATCH_SOURCES = setOf("manual_whitelist", "emergency_contact")
 
@@ -1009,6 +1023,16 @@ class CallShieldScreeningService : CallScreeningService() {
 
         private val NO_FEEDBACK_MATCH_SOURCES = setOf("emergency_callback", "manual_whitelist", "emergency_contact", "temporary_allow")
     }
+
+    /**
+     * Names one call across repeated asks: when it was created and who's calling.
+     * Null for an outgoing call, which never gets a response, and for a call
+     * without a creation time, which can't be told apart from the next one.
+     */
+    private fun repeatKey(callDetails: Call.Details): String? =
+        callDetails.creationTimeMillis
+            .takeIf { it > 0 && callDetails.callDirection != Call.Details.DIRECTION_OUTGOING }
+            ?.let { "$it|${callDetails.handle}" }
 
     private fun blockedCallLogKey(
         callDetails: Call.Details,

@@ -98,6 +98,8 @@ class CallShieldScreeningServiceRobolectricTest {
         // test cannot divert this class into the device-encrypted mirror.
         Shadow.extract<ShadowUserManager>(context.getSystemService(UserManager::class.java)).setUserUnlocked(true)
         UnknownCallWindow.shared.clear()
+        // Every call here has the same creation time, so an answer kept from the last test would be reused.
+        CallShieldScreeningService.repeats = RepeatedScreening()
         fixture =
             IsolatedRepositoryFixture(
                 context,

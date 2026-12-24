@@ -22,6 +22,7 @@ import com.sysadmindoc.callshield.data.remote.UrlThreatVerdict
 import com.sysadmindoc.callshield.data.repository.SpamRepositoryAdapter
 import com.sysadmindoc.callshield.domain.usecase.CheckSpamUseCase
 import com.sysadmindoc.callshield.service.CallShieldScreeningService
+import com.sysadmindoc.callshield.service.RepeatedScreening
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -165,6 +166,7 @@ class CallShieldAppMemoryTrimTest {
             assertEquals(0, geodata.cachedChunkCountForTests())
             assertTrue(repo.hasWarmScreeningCachesForTests())
 
+            CallShieldScreeningService.repeats = RepeatedScreening()
             val service = Robolectric.setupService(CallShieldScreeningService::class.java)
             service.repo = repo
             service.checkSpam = CheckSpamUseCase(SpamRepositoryAdapter(repo))
