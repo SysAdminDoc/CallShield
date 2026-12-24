@@ -68,7 +68,7 @@ class RussianMobileRegions internal constructor(
     private fun read(stream: InputStream): Table {
         val input = DataInputStream(stream.buffered())
         val magic = ByteArray(MAGIC.size).also(input::readFully)
-        if (!magic.contentEquals(MAGIC) || input.readUnsignedByte() != FORMAT_VERSION) throw IOException("Not a Russian mobile region file")
+        if (!magic.contentEquals(MAGIC) || input.readUnsignedByte() != FORMAT_VERSION) corrupt("Not a Russian mobile region file")
         // Where the data came from: project, commit and register date.
         input.readFully(ByteArray(input.readUnsignedByte()))
         val reader = Reader(InflaterInputStream(input).use { it.readBytes() })
@@ -82,14 +82,14 @@ class RussianMobileRegions internal constructor(
             val first = previous + 1 + reader.varint()
             val last = first + reader.varint()
             val region = reader.varint()
-            if (last > LAST_OFFSET) throw IOException("Russian mobile range out of range")
-            if (region >= names.size) throw IOException("Russian mobile region out of range")
+            if (last > LAST_OFFSET) corrupt("Russian mobile range out of range")
+            if (region >= names.size) corrupt("Russian mobile region out of range")
             firsts[at] = first.toInt()
             lasts[at] = last.toInt()
             regions[at] = region
             previous = last
         }
-        if (!reader.atEnd()) throw IOException("Russian mobile region file has trailing bytes")
+        if (!reader.atEnd()) corrupt("Russian mobile region file has trailing bytes")
         return Table(names, firsts, lasts, regions)
     }
 
@@ -104,22 +104,22 @@ class RussianMobileRegions internal constructor(
             var value = 0L
             var shift = 0
             while (true) {
-                if (position >= data.size) throw IOException("Russian mobile region file ends early")
+                if (position >= data.size) corrupt("Russian mobile region file ends early")
                 val byte = data[position++].toInt() and BYTE_MASK
                 value = value or ((byte and VARINT_PAYLOAD).toLong() shl shift)
                 if (byte < VARINT_CONTINUES) break
                 shift += VARINT_SHIFT
-                if (shift > MAX_VARINT_SHIFT) throw IOException("Russian mobile region varint too long")
+                if (shift > MAX_VARINT_SHIFT) corrupt("Russian mobile region varint too long")
             }
-            if (value > Int.MAX_VALUE) throw IOException("Russian mobile region value out of range")
+            if (value > Int.MAX_VALUE) corrupt("Russian mobile region value out of range")
             return value.toInt()
         }
 
         // Every name and range takes at least a byte, so a larger count is damage, not a big table.
-        fun count(): Int = varint().also { if (it > data.size) throw IOException("Russian mobile region count too large") }
+        fun count(): Int = varint().also { if (it > data.size) corrupt("Russian mobile region count too large") }
 
         fun utf8(length: Int): String {
-            if (length > data.size - position) throw IOException("Russian mobile region file ends early")
+            if (length > data.size - position) corrupt("Russian mobile region file ends early")
             return String(data, position, length, Charsets.UTF_8).also { position += length }
         }
     }
@@ -138,6 +138,8 @@ class RussianMobileRegions internal constructor(
         private const val VARINT_SHIFT = 7
         private const val MAX_VARINT_SHIFT = 28
         private val MAGIC = "CSRM".toByteArray(Charsets.US_ASCII)
+
+        private fun corrupt(message: String): Nothing = throw IOException(message)
 
         @Volatile private var shared: Pair<Context, RussianMobileRegions>? = null
 

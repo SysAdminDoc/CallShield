@@ -189,32 +189,12 @@ fun NumberDetailScreen(
             withContext(Dispatchers.IO) {
                 CallerDisplayName.contactName(context.applicationContext, number)
             }
-        privateName =
-            try {
-                withContext(Dispatchers.IO) { SpamRepository.getInstance(context).privateNameFor(number) }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                null
-            }
+        privateName = lookupIoOrNull { SpamRepository.getInstance(context).privateNameFor(number) }
         // The trusted entry's question to ask (#53) and photo (#60).
-        trustedExtras =
-            try {
-                withContext(Dispatchers.IO) { SpamRepository.getInstance(context).trustedEntryFor(number) }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                null
-            }
+        trustedExtras = lookupIoOrNull { SpamRepository.getInstance(context).trustedEntryFor(number) }
         callerLabel =
-            try {
-                withContext(Dispatchers.IO) {
-                    CallerLabelText.line(context.applicationContext, SpamRepository.getInstance(context).callerLabelFor(number))
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                null
+            lookupIoOrNull {
+                CallerLabelText.line(context.applicationContext, SpamRepository.getInstance(context).callerLabelFor(number))
             }
     }
 
@@ -1133,3 +1113,12 @@ fun TimelineRow(
         Text(value, style = MaterialTheme.typography.bodySmall, color = CatText)
     }
 }
+
+private suspend inline fun <T> lookupIoOrNull(crossinline block: suspend () -> T): T? =
+    try {
+        withContext(Dispatchers.IO) { block() }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
+    }

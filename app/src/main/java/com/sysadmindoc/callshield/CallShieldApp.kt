@@ -249,66 +249,7 @@ class CallShieldApp :
                 }
             }
 
-            appScope.launch {
-                try {
-                    SpamRepository.getInstance(this@CallShieldApp).cleanupOldLogs()
-                } catch (e: Exception) {
-                    Log.w("CallShieldApp", "Failed to clean up old logs", e)
-                }
-            }
-
-            appScope.launch {
-                try {
-                    SpamRepository.getInstance(this@CallShieldApp).purgeLegacyAbstractApiKey()
-                } catch (e: Exception) {
-                    Log.w("CallShieldApp", "Failed to purge legacy API key", e)
-                }
-            }
-
-            appScope.launch {
-                try {
-                    SpamRepository.getInstance(this@CallShieldApp).applyLatestEvidenceExpiryRule()
-                } catch (e: Exception) {
-                    Log.w("CallShieldApp", "Failed to update stored evidence expiry", e)
-                }
-            }
-
-            // Trusted names and notes saved before they were kept encrypted get sealed once.
-            appScope.launch {
-                try {
-                    SpamRepository.getInstance(this@CallShieldApp).encryptTrustedNames()
-                } catch (e: Exception) {
-                    Log.w("CallShieldApp", "Failed to encrypt saved trusted names", e)
-                }
-            }
-
-            // A trusted number's photo or ring sound whose entry went (removed, replaced
-            // by a restore, or the app closed during an Undo) is deleted here.
-            appScope.launch {
-                try {
-                    SpamRepository.getInstance(this@CallShieldApp).forgetUnusedTrustedMedia()
-                } catch (e: Exception) {
-                    Log.w("CallShieldApp", "Failed to clear unused trusted media", e)
-                }
-            }
-
-            appScope.launch {
-                try {
-                    SpamRepository.getInstance(this@CallShieldApp).clearEndedExpectingCall(System.currentTimeMillis())
-                } catch (e: Exception) {
-                    Log.w("CallShieldApp", "Failed to clear an ended expecting-a-call window", e)
-                }
-            }
-            appScope.launch {
-                try {
-                    DirectBootScreeningStore.observeAndMirror(
-                        context = this@CallShieldApp,
-                        repository = SpamRepository.getInstance(this@CallShieldApp),
-                    )
-                } catch (e: Exception) {
-                    Log.w("CallShieldApp", "Failed to refresh direct-boot screening mirror", e)
-                }
-            }
+            launchStartupMaintenance()
             unlockedInitializationComplete = true
             startupTimings =
                 StartupTimings(
@@ -318,6 +259,70 @@ class CallShieldApp :
                     lookedForRestore = lookedForRestore,
                     restoreProofLeft = restoreProofLeft,
                 ).also { Log.i("CallShieldApp", "Startup held the main thread ${it.initMillis}ms (restore check ${it.restoreCheckMillis}ms)") }
+        }
+    }
+
+    private fun launchStartupMaintenance() {
+        appScope.launch {
+            try {
+                SpamRepository.getInstance(this@CallShieldApp).cleanupOldLogs()
+            } catch (e: Exception) {
+                Log.w("CallShieldApp", "Failed to clean up old logs", e)
+            }
+        }
+
+        appScope.launch {
+            try {
+                SpamRepository.getInstance(this@CallShieldApp).purgeLegacyAbstractApiKey()
+            } catch (e: Exception) {
+                Log.w("CallShieldApp", "Failed to purge legacy API key", e)
+            }
+        }
+
+        appScope.launch {
+            try {
+                SpamRepository.getInstance(this@CallShieldApp).applyLatestEvidenceExpiryRule()
+            } catch (e: Exception) {
+                Log.w("CallShieldApp", "Failed to update stored evidence expiry", e)
+            }
+        }
+
+        // Trusted names and notes saved before they were kept encrypted get sealed once.
+        appScope.launch {
+            try {
+                SpamRepository.getInstance(this@CallShieldApp).encryptTrustedNames()
+            } catch (e: Exception) {
+                Log.w("CallShieldApp", "Failed to encrypt saved trusted names", e)
+            }
+        }
+
+        // A trusted number's photo or ring sound whose entry went (removed, replaced
+        // by a restore, or the app closed during an Undo) is deleted here.
+        appScope.launch {
+            try {
+                SpamRepository.getInstance(this@CallShieldApp).forgetUnusedTrustedMedia()
+            } catch (e: Exception) {
+                Log.w("CallShieldApp", "Failed to clear unused trusted media", e)
+            }
+        }
+
+        appScope.launch {
+            try {
+                SpamRepository.getInstance(this@CallShieldApp).clearEndedExpectingCall(System.currentTimeMillis())
+            } catch (e: Exception) {
+                Log.w("CallShieldApp", "Failed to clear an ended expecting-a-call window", e)
+            }
+        }
+
+        appScope.launch {
+            try {
+                DirectBootScreeningStore.observeAndMirror(
+                    context = this@CallShieldApp,
+                    repository = SpamRepository.getInstance(this@CallShieldApp),
+                )
+            } catch (e: Exception) {
+                Log.w("CallShieldApp", "Failed to refresh direct-boot screening mirror", e)
+            }
         }
     }
 

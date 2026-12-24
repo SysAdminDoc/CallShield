@@ -362,6 +362,13 @@ private fun BackupCallTimeLimit.sanitized(): BackupCallTimeLimit {
     )
 }
 
+private fun MutablePreferences.putOrRemoveStringSet(
+    key: androidx.datastore.preferences.core.Preferences.Key<Set<String>>,
+    values: Collection<String>,
+) {
+    if (values.isEmpty()) remove(key) else this[key] = values.toSet()
+}
+
 @Suppress("LongMethod")
 internal fun BackupSettings.writeTo(preferences: MutablePreferences) {
     preferences[SpamRepository.KEY_BLOCK_CALLS] = blockCallsEnabled
@@ -403,16 +410,8 @@ internal fun BackupSettings.writeTo(preferences: MutablePreferences) {
     preferences[SpamRepository.KEY_HANG_UP_DELAY_SECONDS] = hangUpDelaySeconds
     preferences[SpamRepository.KEY_HARD_BLOCK_STYLE] = hardBlockStyle
     preferences[SpamRepository.KEY_PUSH_ALERT] = pushAlertEnabled
-    if (pushAlertDisabledPackages.isEmpty()) {
-        preferences.remove(SpamRepository.KEY_PUSH_ALERT_DISABLED)
-    } else {
-        preferences[SpamRepository.KEY_PUSH_ALERT_DISABLED] = pushAlertDisabledPackages.toSet()
-    }
-    if (allowedRegions.isEmpty()) {
-        preferences.remove(SpamRepository.KEY_ALLOWED_REGIONS)
-    } else {
-        preferences[SpamRepository.KEY_ALLOWED_REGIONS] = allowedRegions.toSet()
-    }
+    preferences.putOrRemoveStringSet(SpamRepository.KEY_PUSH_ALERT_DISABLED, pushAlertDisabledPackages)
+    preferences.putOrRemoveStringSet(SpamRepository.KEY_ALLOWED_REGIONS, allowedRegions)
     preferences[SpamRepository.KEY_REGION_BLOCK] = regionBlockEnabled && allowedRegions.isNotEmpty()
     RegulatoryPrefix.entries.forEach {
         when {
@@ -423,31 +422,11 @@ internal fun BackupSettings.writeTo(preferences: MutablePreferences) {
     }
     preferences[SpamRepository.KEY_MEETING_MODE] = meetingModeEnabled
     meetingModeCalendarEnabled?.let { preferences[SpamRepository.KEY_MEETING_MODE_CALENDAR] = it }
-    if (meetingModeApps.isEmpty()) {
-        preferences.remove(SpamRepository.KEY_MEETING_MODE_APPS)
-    } else {
-        preferences[SpamRepository.KEY_MEETING_MODE_APPS] = meetingModeApps.toSet()
-    }
-    if (cnapTrustPatterns.isEmpty()) {
-        preferences.remove(SpamRepository.KEY_CNAP_TRUST_PATTERNS)
-    } else {
-        preferences[SpamRepository.KEY_CNAP_TRUST_PATTERNS] = cnapTrustPatterns.toSet()
-    }
-    if (cnapBlockPatterns.isEmpty()) {
-        preferences.remove(SpamRepository.KEY_CNAP_BLOCK_PATTERNS)
-    } else {
-        preferences[SpamRepository.KEY_CNAP_BLOCK_PATTERNS] = cnapBlockPatterns.toSet()
-    }
-    if (categoryCallActions.isEmpty()) {
-        preferences.remove(SpamRepository.KEY_CATEGORY_CALL_ACTIONS)
-    } else {
-        preferences[SpamRepository.KEY_CATEGORY_CALL_ACTIONS] = categoryCallActions.toSet()
-    }
-    if (selectedContactGroups.isEmpty()) {
-        preferences.remove(SpamRepository.KEY_SELECTED_CONTACT_GROUPS)
-    } else {
-        preferences[SpamRepository.KEY_SELECTED_CONTACT_GROUPS] = selectedContactGroups.toSet()
-    }
+    preferences.putOrRemoveStringSet(SpamRepository.KEY_MEETING_MODE_APPS, meetingModeApps)
+    preferences.putOrRemoveStringSet(SpamRepository.KEY_CNAP_TRUST_PATTERNS, cnapTrustPatterns)
+    preferences.putOrRemoveStringSet(SpamRepository.KEY_CNAP_BLOCK_PATTERNS, cnapBlockPatterns)
+    preferences.putOrRemoveStringSet(SpamRepository.KEY_CATEGORY_CALL_ACTIONS, categoryCallActions)
+    preferences.putOrRemoveStringSet(SpamRepository.KEY_SELECTED_CONTACT_GROUPS, selectedContactGroups)
     if (activeProfileName == null) {
         preferences.remove(SpamRepository.KEY_ACTIVE_PROFILE)
     } else {
@@ -455,13 +434,7 @@ internal fun BackupSettings.writeTo(preferences: MutablePreferences) {
     }
     outgoingCallHoldEnabled?.let { preferences[SpamRepository.KEY_OUTGOING_CALL_HOLD] = it }
     blockInternationalEnabled?.let { preferences[SpamRepository.KEY_BLOCK_INTERNATIONAL] = it }
-    internationalAllowed?.let {
-        if (it.isEmpty()) {
-            preferences.remove(SpamRepository.KEY_INTERNATIONAL_ALLOWED)
-        } else {
-            preferences[SpamRepository.KEY_INTERNATIONAL_ALLOWED] = it.toSet()
-        }
-    }
+    internationalAllowed?.let { preferences.putOrRemoveStringSet(SpamRepository.KEY_INTERNATIONAL_ALLOWED, it) }
     appTheme?.let { preferences[SpamRepository.KEY_APP_THEME] = it }
     strictOfflineEnabled?.let { preferences[SpamRepository.KEY_STRICT_OFFLINE] = it }
     when (appUpdateChecksEnabled) {
@@ -501,13 +474,7 @@ internal fun BackupSettings.writeTo(preferences: MutablePreferences) {
     }
     // The user's own attention sounds aren't in the file, so the ones on this phone stay.
     seniorCare?.toSettings()?.copy(ownSounds = SeniorCareSettings.from(preferences).ownSounds)?.writeTo(preferences)
-    messengerCallsOff?.let { off ->
-        if (off.isEmpty()) {
-            preferences.remove(SpamRepository.KEY_MESSENGER_CALLS_OFF)
-        } else {
-            preferences[SpamRepository.KEY_MESSENGER_CALLS_OFF] = off.toSet()
-        }
-    }
+    messengerCallsOff?.let { preferences.putOrRemoveStringSet(SpamRepository.KEY_MESSENGER_CALLS_OFF, it) }
     messengerCallDefaults?.let { lines ->
         if (lines.isEmpty()) {
             preferences.remove(SpamRepository.KEY_MESSENGER_CALL_DEFAULTS)

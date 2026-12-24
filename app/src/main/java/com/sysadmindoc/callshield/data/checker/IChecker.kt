@@ -451,50 +451,41 @@ object CheckerPipeline {
         sortedCheckers: List<IChecker>,
         ctx: CheckContext,
     ): PipelineTrace {
-        val entries = mutableListOf<PipelineTraceEntry>()
-        for (checker in sortedCheckers) {
-            val enabled =
-                try {
-                    checker.isEnabled(ctx)
-                } catch (failure: CancellationException) {
-                    throw failure
-                } catch (failure: Exception) {
-                    Log.w("CheckerPipeline", "Checker ${checker.name} enablement failed during trace", failure)
-                    entries.add(PipelineTraceEntry(checker.name, checker.priority, PipelineTraceVerdict.ERROR))
-                    continue
-                }
-            if (!enabled) {
-                entries.add(PipelineTraceEntry(checker.name, checker.priority, PipelineTraceVerdict.DISABLED))
-                continue
-            }
-            if (checker.isAutomatic && ctx.ringsPastAutomatic) {
-                entries.add(PipelineTraceEntry(checker.name, checker.priority, PipelineTraceVerdict.PASS))
-                continue
-            }
-            var failed = false
-            val result =
-                try {
-                    checker.check(ctx)
-                } catch (failure: CancellationException) {
-                    throw failure
-                } catch (failure: Exception) {
-                    Log.w("CheckerPipeline", "Checker ${checker.name} failed during trace", failure)
-                    entries.add(PipelineTraceEntry(checker.name, checker.priority, PipelineTraceVerdict.ERROR))
-                    failed = true
-                    null
-                }
-            if (failed) continue
-            if (result == null) {
-                entries.add(PipelineTraceEntry(checker.name, checker.priority, PipelineTraceVerdict.PASS))
-            } else if (result.shouldBlock) {
-                entries.add(PipelineTraceEntry(checker.name, checker.priority, PipelineTraceVerdict.BLOCK, result))
-            } else {
-                entries.add(PipelineTraceEntry(checker.name, checker.priority, PipelineTraceVerdict.ALLOW, result))
-            }
-        }
+        val entries = sortedCheckers.map { traceSingle(it, ctx) }
         val blocks = entries.filter { it.verdict == PipelineTraceVerdict.BLOCK }
         val allows = entries.filter { it.verdict == PipelineTraceVerdict.ALLOW }
         return PipelineTrace(entries, hasConflict = blocks.isNotEmpty() && allows.isNotEmpty())
+    }
+
+    private suspend fun traceSingle(
+        checker: IChecker,
+        ctx: CheckContext,
+    ): PipelineTraceEntry {
+        val enabled =
+            try {
+                checker.isEnabled(ctx)
+            } catch (failure: CancellationException) {
+                throw failure
+            } catch (failure: Exception) {
+                Log.w("CheckerPipeline", "Checker ${checker.name} enablement failed during trace", failure)
+                return PipelineTraceEntry(checker.name, checker.priority, PipelineTraceVerdict.ERROR)
+            }
+        if (!enabled) return PipelineTraceEntry(checker.name, checker.priority, PipelineTraceVerdict.DISABLED)
+        if (checker.isAutomatic && ctx.ringsPastAutomatic) return PipelineTraceEntry(checker.name, checker.priority, PipelineTraceVerdict.PASS)
+        val result =
+            try {
+                checker.check(ctx)
+            } catch (failure: CancellationException) {
+                throw failure
+            } catch (failure: Exception) {
+                Log.w("CheckerPipeline", "Checker ${checker.name} failed during trace", failure)
+                return PipelineTraceEntry(checker.name, checker.priority, PipelineTraceVerdict.ERROR)
+            }
+        return when {
+            result == null -> PipelineTraceEntry(checker.name, checker.priority, PipelineTraceVerdict.PASS)
+            result.shouldBlock -> PipelineTraceEntry(checker.name, checker.priority, PipelineTraceVerdict.BLOCK, result)
+            else -> PipelineTraceEntry(checker.name, checker.priority, PipelineTraceVerdict.ALLOW, result)
+        }
     }
 }
 

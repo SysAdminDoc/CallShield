@@ -72,51 +72,77 @@ internal object LanguageFileArchive {
         val resources: LinkedHashMap<String, MutableList<ByteArray>> = LinkedHashMap(),
     )
 
-    private fun read(data: ByteArray): Contents {
-        val contents = Contents()
-        val buffer = ByteArray(BUFFER_BYTES)
+    private class ReadCounters {
         var entries = 0
         var unpacked = 0L
         var keptBytes = 0L
+    }
+
+    private fun read(data: ByteArray): Contents {
+        val contents = Contents()
+        val buffer = ByteArray(BUFFER_BYTES)
+        val counters = ReadCounters()
         try {
             ZipInputStream(ByteArrayInputStream(data)).use { zip ->
-                while (true) {
-                    val entry = zip.nextEntry ?: break
-                    if (++entries > MAX_ENTRIES) refuse(Problem.ARCHIVE_SIZE, "More than $MAX_ENTRIES entries")
-                    val name = entry.name
-                    if (isUnsafe(name)) refuse(Problem.ARCHIVE_PATH, "Entry path leaves the archive")
-                    val language = if (entry.isDirectory) null else resourceLanguage(name)
-                    val kept = !entry.isDirectory && (language != null || isJson(name))
-                    val out = if (kept) ByteArrayOutputStream() else null
-                    while (true) {
-                        val count = zip.read(buffer)
-                        if (count < 0) break
-                        unpacked += count
-                        if (unpacked > MAX_UNPACKED_BYTES) refuse(Problem.ARCHIVE_SIZE, "Unpacks to more than $MAX_UNPACKED_BYTES bytes")
-                        if (out != null) {
-                            keptBytes += count
-                            if (keptBytes > LanguageFileReader.MAX_FILE_BYTES) refuse(Problem.ARCHIVE_SIZE, "Its language files are larger than ${LanguageFileReader.MAX_FILE_BYTES} bytes")
-                            out.write(buffer, 0, count)
-                        }
-                    }
-                    when {
-                        out == null -> Unit
-                        language != null -> contents.resources.getOrPut(language) { mutableListOf() } += out.toByteArray()
-                        else -> contents.json += out.toByteArray()
-                    }
+                var entry = zip.nextEntry
+                while (entry != null) {
+                    readZipEntry(zip, entry, buffer, counters, contents)
+                    entry = zip.nextEntry
                 }
             }
         } catch (e: ZipException) {
             // Android 14 and later refuse a path that leaves the archive before the app sees the entry.
             val problem = if (e.message.orEmpty().startsWith(INVALID_PATH_MESSAGE)) Problem.ARCHIVE_PATH else Problem.ARCHIVE
-            throw LanguageFileException(problem, "Not a zip that can be read", e)
+            refuse(problem, "Not a zip that can be read", e)
         } catch (e: IOException) {
-            throw LanguageFileException(Problem.ARCHIVE, "Not a zip that can be read", e)
+            refuse(Problem.ARCHIVE, "Not a zip that can be read", e)
         } catch (e: IllegalArgumentException) {
             // An entry name that isn't valid in the archive's encoding.
-            throw LanguageFileException(Problem.ARCHIVE, "Not a zip that can be read", e)
+            refuse(Problem.ARCHIVE, "Not a zip that can be read", e)
         }
         return contents
+    }
+
+    private fun readZipEntry(
+        zip: ZipInputStream,
+        entry: java.util.zip.ZipEntry,
+        buffer: ByteArray,
+        counters: ReadCounters,
+        contents: Contents,
+    ) {
+        if (++counters.entries > MAX_ENTRIES) refuse(Problem.ARCHIVE_SIZE, "More than $MAX_ENTRIES entries")
+        val name = entry.name
+        if (isUnsafe(name)) refuse(Problem.ARCHIVE_PATH, "Entry path leaves the archive")
+        val language = if (entry.isDirectory) null else resourceLanguage(name)
+        val kept = !entry.isDirectory && (language != null || isJson(name))
+        val out = if (kept) ByteArrayOutputStream() else null
+        copyEntryBytes(zip, buffer, counters, out)
+        when {
+            out == null -> Unit
+            language != null -> contents.resources.getOrPut(language) { mutableListOf() } += out.toByteArray()
+            else -> contents.json += out.toByteArray()
+        }
+    }
+
+    private fun copyEntryBytes(
+        zip: ZipInputStream,
+        buffer: ByteArray,
+        counters: ReadCounters,
+        out: ByteArrayOutputStream?,
+    ) {
+        while (true) {
+            val count = zip.read(buffer)
+            if (count < 0) break
+            counters.unpacked += count
+            if (counters.unpacked > MAX_UNPACKED_BYTES) refuse(Problem.ARCHIVE_SIZE, "Unpacks to more than $MAX_UNPACKED_BYTES bytes")
+            if (out != null) {
+                counters.keptBytes += count
+                if (counters.keptBytes > LanguageFileReader.MAX_FILE_BYTES) {
+                    refuse(Problem.ARCHIVE_SIZE, "Its language files are larger than ${LanguageFileReader.MAX_FILE_BYTES} bytes")
+                }
+                out.write(buffer, 0, count)
+            }
+        }
     }
 
     // Absolute, drive-letter and parent-directory paths, whichever separator they use.
@@ -196,19 +222,26 @@ internal object LanguageFileArchive {
             if (event != XmlPullParser.START_TAG || parser.name != "resources") return
             while (event != XmlPullParser.END_DOCUMENT) {
                 if (event == XmlPullParser.START_TAG && parser.depth == 2) {
-                    val name = parser.getAttributeValue(null, "name")
-                    when {
-                        name == null -> Unit
-                        parser.name == "string" -> readText(parser)?.let { strings.putIfAbsent(name, it) }
-                        parser.name == "plurals" -> readForms(parser).takeIf { it.isNotEmpty() }?.let { plurals.putIfAbsent(name, it) }
-                    }
+                    readResourceElement(parser, strings, plurals)
                 }
                 event = parser.next()
             }
         } catch (e: XmlPullParserException) {
-            throw LanguageFileException(Problem.ARCHIVE_XML, "Not well-formed XML", e)
+            refuse(Problem.ARCHIVE_XML, "Not well-formed XML", e)
         } catch (e: IOException) {
-            throw LanguageFileException(Problem.ARCHIVE_XML, "Not well-formed XML", e)
+            refuse(Problem.ARCHIVE_XML, "Not well-formed XML", e)
+        }
+    }
+
+    private fun readResourceElement(
+        parser: XmlPullParser,
+        strings: MutableMap<String, String>,
+        plurals: MutableMap<String, Map<String, String>>,
+    ) {
+        val name = parser.getAttributeValue(null, "name") ?: return
+        when (parser.name) {
+            "string" -> readText(parser)?.let { strings.putIfAbsent(name, it) }
+            "plurals" -> readForms(parser).takeIf { it.isNotEmpty() }?.let { plurals.putIfAbsent(name, it) }
         }
     }
 
@@ -257,7 +290,8 @@ internal object LanguageFileArchive {
     private fun refuse(
         problem: Problem,
         message: String,
-    ): Nothing = throw LanguageFileException(problem, message)
+        cause: Throwable? = null,
+    ): Nothing = throw LanguageFileException(problem, message, cause)
 }
 
 /**

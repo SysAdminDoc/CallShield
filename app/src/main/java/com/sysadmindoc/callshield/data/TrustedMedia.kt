@@ -94,11 +94,11 @@ object TrustedMedia {
         val resolver = context.contentResolver
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         open(context, uri).use { BitmapFactory.decodeStream(it, null, bounds) }
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) throw ImportException(Failure.UNREADABLE)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) failImport(Failure.UNREADABLE)
         val options = BitmapFactory.Options().apply { inSampleSize = sampleSize(bounds.outWidth, bounds.outHeight) }
         val decoded =
             open(context, uri).use { BitmapFactory.decodeStream(it, null, options) }
-                ?: throw ImportException(Failure.UNREADABLE)
+                ?: failImport(Failure.UNREADABLE)
         val orientation =
             try {
                 resolver.openInputStream(uri)?.use { ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL) }
@@ -109,7 +109,7 @@ object TrustedMedia {
         val upright = scaledUpright(decoded, orientation)
         val name = PHOTO_PREFIX + UUID.randomUUID() + ".jpg"
         write(context, name) { out ->
-            if (!upright.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out)) throw ImportException(Failure.UNREADABLE)
+            if (!upright.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out)) failImport(Failure.UNREADABLE)
         }
         if (upright !== decoded) upright.recycle()
         decoded.recycle()
@@ -125,7 +125,7 @@ object TrustedMedia {
         uri: Uri,
     ): String {
         val (displayName, size) = describe(context, uri)
-        if (size != null && size > MAX_RING_BYTES) throw ImportException(Failure.TOO_BIG)
+        if (size != null && size > MAX_RING_BYTES) failImport(Failure.TOO_BIG)
         val name = RING_PREFIX + UUID.randomUUID() + "." + ringExtensionFor(context, uri, displayName)
         open(context, uri).use { input ->
             write(context, name) { out ->
@@ -136,10 +136,10 @@ object TrustedMedia {
                     if (read < 0) break
                     copied += read
                     // A provider that didn't say the size, or said it wrong, is held to the cap here.
-                    if (copied > MAX_RING_BYTES) throw ImportException(Failure.TOO_BIG)
+                    if (copied > MAX_RING_BYTES) failImport(Failure.TOO_BIG)
                     out.write(buffer, 0, read)
                 }
-                if (copied == 0L) throw ImportException(Failure.UNREADABLE)
+                if (copied == 0L) failImport(Failure.UNREADABLE)
             }
         }
         return name
@@ -229,19 +229,25 @@ object TrustedMedia {
         }
     }
 
+    private fun failImport(
+        failure: Failure,
+        cause: Throwable? = null,
+    ): Nothing = throw ImportException(failure, cause)
+
     private fun open(
         context: Context,
         uri: Uri,
     ): InputStream =
         try {
-            context.contentResolver.openInputStream(uri) ?: throw ImportException(Failure.UNREADABLE)
+            context.contentResolver.openInputStream(uri) ?: failImport(Failure.UNREADABLE)
+        } catch (e: ImportException) {
+            throw e
         } catch (e: IOException) {
-            if (e is ImportException) throw e
-            throw ImportException(Failure.UNREADABLE, e)
+            failImport(Failure.UNREADABLE, e)
         } catch (e: SecurityException) {
-            throw ImportException(Failure.UNREADABLE, e)
+            failImport(Failure.UNREADABLE, e)
         } catch (e: IllegalArgumentException) {
-            throw ImportException(Failure.UNREADABLE, e)
+            failImport(Failure.UNREADABLE, e)
         }
 
     /** Writes [name] through a part file, so a failed or cut-off import leaves no file an entry could name. */
@@ -251,17 +257,17 @@ object TrustedMedia {
         body: (java.io.OutputStream) -> Unit,
     ) {
         val dir = directory(context)
-        if (!dir.mkdirs() && !dir.isDirectory) throw ImportException(Failure.UNREADABLE)
+        if (!dir.mkdirs() && !dir.isDirectory) failImport(Failure.UNREADABLE)
         val part = File(dir, name + PART_SUFFIX)
         try {
             part.outputStream().use(body)
-            if (!part.renameTo(File(dir, name))) throw ImportException(Failure.UNREADABLE)
+            if (!part.renameTo(File(dir, name))) failImport(Failure.UNREADABLE)
         } catch (e: ImportException) {
             part.delete()
             throw e
         } catch (e: IOException) {
             part.delete()
-            throw ImportException(Failure.UNREADABLE, e)
+            failImport(Failure.UNREADABLE, e)
         }
     }
 

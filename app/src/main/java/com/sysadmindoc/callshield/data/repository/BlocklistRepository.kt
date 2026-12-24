@@ -82,7 +82,7 @@ internal fun sameFlaggedText(
 /** The notification listener logs its sightings under an rcs_ reason. */
 private fun fromListener(matchReason: String) = matchReason.startsWith("rcs_")
 
-@Suppress("TooManyFunctions", "LongParameterList")
+@Suppress("LargeClass", "TooManyFunctions", "LongParameterList")
 class BlocklistRepository(
     private val context: Context,
     private val dao: SpamDao,

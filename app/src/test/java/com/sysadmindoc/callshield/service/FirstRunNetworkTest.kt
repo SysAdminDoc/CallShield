@@ -47,7 +47,7 @@ class FirstRunNetworkTest {
             arrayOf(HotFeedDataSource::class.java),
         ) { _, _, _ ->
             feedCalls.incrementAndGet()
-            throw IllegalStateException("feeds unreachable")
+            error("feeds unreachable")
         } as HotFeedDataSource
 
     @After

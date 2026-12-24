@@ -431,7 +431,7 @@ private fun Context.currentOverlayPalette(): CallerIdOverlayPalette {
  * launch an overlay. This service does not alter Telecom call state or audio;
  * the optional SIT-tone control is available only on the non-RTT surface.
  */
-@Suppress("DEPRECATION")
+@Suppress("DEPRECATION", "LargeClass")
 class CallerIdOverlayService : Service() {
     private val languageFileResources = LanguageFileResourcesSlot()
 
@@ -788,6 +788,162 @@ class CallerIdOverlayService : Service() {
         }
     }
 
+    private fun LinearLayout.addCallerIdentitySection(
+        formatted: String,
+        identity: CallerOverlayIdentity,
+        outgoingRiskWarning: Boolean,
+        palette: CallerIdOverlayPalette,
+        sessionId: Long,
+    ) {
+        // The trusted caller's private photo (#60) beside the name and
+        // number. It's read off the main thread once the popup is up.
+        val photoView =
+            if (overlayShowsPhoto(identity, outgoingRiskWarning)) {
+                android.widget.ImageView(context).apply {
+                    layoutParams =
+                        LinearLayout.LayoutParams(context.overlayDp(OVERLAY_PHOTO_PX), context.overlayDp(OVERLAY_PHOTO_PX)).apply {
+                            marginEnd = context.overlayDp(36f)
+                            gravity = Gravity.CENTER_VERTICAL
+                        }
+                    scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
+                    clipToOutline = true
+                    outlineProvider =
+                        object : android.view.ViewOutlineProvider() {
+                            override fun getOutline(
+                                view: android.view.View,
+                                outline: android.graphics.Outline,
+                            ) {
+                                outline.setOval(0, 0, view.width, view.height)
+                            }
+                        }
+                    importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                    visibility = android.view.View.GONE
+                }
+            } else {
+                null
+            }
+        val whoColumn =
+            LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                // The private name the user gave a trusted caller, above its number.
+                if (identity.name.isNotBlank() && !outgoingRiskWarning) {
+                    addView(
+                        TextView(context).apply {
+                            text = identity.name
+                            setTextColor(palette.primary)
+                            textSize = OVERLAY_NAME_SP
+                            typeface = Typeface.DEFAULT_BOLD
+                            setPadding(0, context.overlayDp(8f), 0, 0)
+                        },
+                    )
+                }
+
+                // Number + location
+                addView(
+                    TextView(context).apply {
+                        text = formatted
+                        setTextColor(palette.text)
+                        textSize = 24f
+                        typeface = Typeface.DEFAULT_BOLD
+                        letterSpacing = -0.02f
+                        setPadding(0, context.overlayDp(8f), 0, context.overlayDp(2f))
+                    },
+                )
+            }
+        addView(
+            LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                photoView?.let(::addView)
+                addView(whoColumn)
+            },
+        )
+        photoView?.let { showTrustedPhoto(it, identity.photo, sessionId) }
+
+        // The question the user wants asked before trusting the
+        // voice (#53): large, on a contrasting band, under the name.
+        overlayReminderLine(context, identity, outgoingRiskWarning)?.let { line ->
+            addView(
+                TextView(context).apply {
+                    text = line
+                    setTextColor(palette.background)
+                    textSize = OVERLAY_NAME_SP
+                    typeface = Typeface.DEFAULT_BOLD
+                    background =
+                        GradientDrawable().apply {
+                            setColor(palette.text)
+                            cornerRadius = context.overlayDpF(OVERLAY_QUESTION_CORNER_DP * OVERLAY_DESIGN_DENSITY)
+                        }
+                    setPadding(context.overlayDp(36f), context.overlayDp(24f), context.overlayDp(36f), context.overlayDp(24f))
+                    layoutParams =
+                        LinearLayout
+                            .LayoutParams(
+                                LinearLayout.LayoutParams.MATCH_PARENT,
+                                LinearLayout.LayoutParams.WRAP_CONTENT,
+                            ).apply { topMargin = context.overlayDp(24f) }
+                },
+            )
+        }
+        // What an imported label list calls the number. It's someone
+        // else's description, so it reads as a label from that list.
+        if (identity.label.isNotBlank() && !outgoingRiskWarning) {
+            addView(
+                TextView(context).apply {
+                    text = context.getString(R.string.caller_label_line, identity.label, identity.listName)
+                    setTextColor(palette.subtext)
+                    textSize = OVERLAY_TEXT_SP
+                },
+            )
+        }
+    }
+
+    private fun LinearLayout.addOverlayStatusViews(
+        confidence: Int,
+        displayReason: String,
+        outgoingRiskWarning: Boolean,
+        liveEnrichmentEnabled: Boolean,
+        palette: CallerIdOverlayPalette,
+    ) {
+        // Score — updates live
+        scoreText =
+            TextView(context).apply {
+                text = initialScoreText(confidence, displayReason, outgoingRiskWarning, liveEnrichmentEnabled)
+                setTextColor(palette.peach)
+                textSize = OVERLAY_TEXT_SP
+                typeface = Typeface.DEFAULT_BOLD
+                setPadding(0, context.overlayDp(10f), 0, 0)
+                accessibilityLiveRegion = android.view.View.ACCESSIBILITY_LIVE_REGION_POLITE
+            }
+        addView(scoreText)
+
+        // Loading indicator
+        progressBar =
+            ProgressBar(context, null, android.R.attr.progressBarStyleSmall).apply {
+                setPadding(0, context.overlayDp(10f), 0, 0)
+                visibility = goneIf(outgoingRiskWarning || !liveEnrichmentEnabled)
+            }
+        addView(progressBar)
+
+        // Sources container — results appear here as they come in
+        sourcesContainer =
+            LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(0, context.overlayDp(6f), 0, 0)
+            }
+        addView(sourcesContainer)
+
+        // Status text
+        statusText =
+            TextView(context).apply {
+                text = context.getString(overlayInitialStatusRes(outgoingRiskWarning, liveEnrichmentEnabled))
+                setTextColor(palette.overlay)
+                textSize = OVERLAY_TEXT_SP
+                letterSpacing = 0.02f
+                setPadding(0, context.overlayDp(6f), 0, 0)
+            }
+        addView(statusText)
+    }
+
     private fun showOverlay(
         number: String,
         confidence: Int,
@@ -856,146 +1012,9 @@ class CallerIdOverlayService : Service() {
                     }
                 addView(headerText)
 
-                // The trusted caller's private photo (#60) beside the name and
-                // number. It's read off the main thread once the popup is up.
-                val photoView =
-                    if (overlayShowsPhoto(identity, outgoingRiskWarning)) {
-                        android.widget.ImageView(context).apply {
-                            layoutParams =
-                                LinearLayout.LayoutParams(context.overlayDp(OVERLAY_PHOTO_PX), context.overlayDp(OVERLAY_PHOTO_PX)).apply {
-                                    marginEnd = context.overlayDp(36f)
-                                    gravity = Gravity.CENTER_VERTICAL
-                                }
-                            scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
-                            clipToOutline = true
-                            outlineProvider =
-                                object : android.view.ViewOutlineProvider() {
-                                    override fun getOutline(
-                                        view: android.view.View,
-                                        outline: android.graphics.Outline,
-                                    ) {
-                                        outline.setOval(0, 0, view.width, view.height)
-                                    }
-                                }
-                            importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                            visibility = android.view.View.GONE
-                        }
-                    } else {
-                        null
-                    }
-                val whoColumn =
-                    LinearLayout(context).apply {
-                        orientation = LinearLayout.VERTICAL
-                        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-                        // The private name the user gave a trusted caller, above its number.
-                        if (identity.name.isNotBlank() && !outgoingRiskWarning) {
-                            addView(
-                                TextView(context).apply {
-                                    text = identity.name
-                                    setTextColor(palette.primary)
-                                    textSize = OVERLAY_NAME_SP
-                                    typeface = Typeface.DEFAULT_BOLD
-                                    setPadding(0, context.overlayDp(8f), 0, 0)
-                                },
-                            )
-                        }
-
-                        // Number + location
-                        addView(
-                            TextView(context).apply {
-                                text = formatted
-                                setTextColor(palette.text)
-                                textSize = 24f
-                                typeface = Typeface.DEFAULT_BOLD
-                                letterSpacing = -0.02f
-                                setPadding(0, context.overlayDp(8f), 0, context.overlayDp(2f))
-                            },
-                        )
-                    }
-                addView(
-                    LinearLayout(context).apply {
-                        orientation = LinearLayout.HORIZONTAL
-                        photoView?.let(::addView)
-                        addView(whoColumn)
-                    },
-                )
-                photoView?.let { showTrustedPhoto(it, identity.photo, sessionId) }
-
-                // The question the user wants asked before trusting the
-                // voice (#53): large, on a contrasting band, under the name.
-                overlayReminderLine(context, identity, outgoingRiskWarning)?.let { line ->
-                    addView(
-                        TextView(context).apply {
-                            text = line
-                            setTextColor(palette.background)
-                            textSize = OVERLAY_NAME_SP
-                            typeface = Typeface.DEFAULT_BOLD
-                            background =
-                                GradientDrawable().apply {
-                                    setColor(palette.text)
-                                    cornerRadius = context.overlayDpF(OVERLAY_QUESTION_CORNER_DP * OVERLAY_DESIGN_DENSITY)
-                                }
-                            setPadding(context.overlayDp(36f), context.overlayDp(24f), context.overlayDp(36f), context.overlayDp(24f))
-                            layoutParams =
-                                LinearLayout
-                                    .LayoutParams(
-                                        LinearLayout.LayoutParams.MATCH_PARENT,
-                                        LinearLayout.LayoutParams.WRAP_CONTENT,
-                                    ).apply { topMargin = context.overlayDp(24f) }
-                        },
-                    )
-                }
-                // What an imported label list calls the number. It's someone
-                // else's description, so it reads as a label from that list.
-                if (identity.label.isNotBlank() && !outgoingRiskWarning) {
-                    addView(
-                        TextView(context).apply {
-                            text = context.getString(R.string.caller_label_line, identity.label, identity.listName)
-                            setTextColor(palette.subtext)
-                            textSize = OVERLAY_TEXT_SP
-                        },
-                    )
-                }
+                addCallerIdentitySection(formatted, identity, outgoingRiskWarning, palette, sessionId)
                 addCallerLabels(number, confidence, displayReason, outgoingRiskWarning, palette, sessionId)
-
-                // Score — updates live
-                scoreText =
-                    TextView(context).apply {
-                        text = initialScoreText(confidence, displayReason, outgoingRiskWarning, liveEnrichmentEnabled)
-                        setTextColor(palette.peach)
-                        textSize = OVERLAY_TEXT_SP
-                        typeface = Typeface.DEFAULT_BOLD
-                        setPadding(0, context.overlayDp(10f), 0, 0)
-                        accessibilityLiveRegion = android.view.View.ACCESSIBILITY_LIVE_REGION_POLITE
-                    }
-                addView(scoreText)
-
-                // Loading indicator
-                progressBar =
-                    ProgressBar(context, null, android.R.attr.progressBarStyleSmall).apply {
-                        setPadding(0, context.overlayDp(10f), 0, 0)
-                        visibility = goneIf(outgoingRiskWarning || !liveEnrichmentEnabled)
-                    }
-                addView(progressBar)
-
-                // Sources container — results appear here as they come in
-                sourcesContainer =
-                    LinearLayout(context).apply {
-                        orientation = LinearLayout.VERTICAL
-                        setPadding(0, context.overlayDp(6f), 0, 0)
-                    }
-                addView(sourcesContainer)
-
-                // Status text
-                statusText =
-                    TextView(context).apply {
-                        text = context.getString(overlayInitialStatusRes(outgoingRiskWarning, liveEnrichmentEnabled))
-                        setTextColor(palette.overlay)
-                        textSize = OVERLAY_TEXT_SP
-                        letterSpacing = 0.02f
-                        setPadding(0, context.overlayDp(6f), 0, 0)
-                    }
-                addView(statusText)
+                addOverlayStatusViews(confidence, displayReason, outgoingRiskWarning, liveEnrichmentEnabled, palette)
 
                 // Buttons — row 1
                 addView(actionRowView(context, palette, number, digits, outgoingRiskWarning, hideBlock, sessionId))
