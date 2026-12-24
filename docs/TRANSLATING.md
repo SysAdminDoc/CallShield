@@ -30,7 +30,6 @@ Locale directory names use Android's qualifier form, not BCP-47:
 | Language | Directory |
 |---|---|
 | Simplified Chinese | `values-zh-rCN` |
-| German | `values-de` |
 | Brazilian Portuguese | `values-pt-rBR` |
 | Spanish | `values-es` |
 | Turkish | `values-tr` |
