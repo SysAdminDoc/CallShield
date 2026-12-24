@@ -40,6 +40,7 @@
     <string name="dashboard_overlay_needed_short">浮动来电识别提醒。</string>
     <string name="dashboard_notifications_needed_short">拦截提醒与备忘。</string>
     <string name="dashboard_notification_access_needed_short">RCS 过滤、推送提醒来电信任和会议模式需要读取通知。</string>
+    <string name="dashboard_notification_access_needed_codes">Android 17 及更高版本会将含验证码的短信延迟数小时，通话中的验证码提醒可能会漏掉它们。开启通知访问权限即可解决。</string>
     <string name="dashboard_enable_overlay">开启悬浮窗</string>
     <string name="dashboard_enable_notifications">开启通知</string>
     <string name="dashboard_enable_notification_access">允许访问</string>
@@ -1391,6 +1392,7 @@
     <string name="permission_contract_answer_calls_not_needed">在开启“接听并挂断被拦截的来电”或通话时长限制之前不需要此权限。开启其中任一项时都会请求它。</string>
     <string name="permission_contract_degraded_overlay">在允许悬浮窗权限前，浮动来电识别与实时增强卡片保持隐藏。</string>
     <string name="permission_contract_degraded_notification_access">在启用监听器权限前，RCS 过滤与推送提醒主叫信任无法读取可信消息通知。</string>
+    <string name="permission_contract_degraded_notification_access_codes">Android 17 及更高版本会将含验证码的短信扣留最多三小时，通话中的验证码提醒可能会漏掉它们。开启通知访问权限即可解决。RCS 过滤与推送提醒主叫信任也需要此权限。</string>
     <string name="permission_contract_post_notifications_name">通知权限</string>
     <string name="permission_contract_post_notifications_denied">已拒绝 — 告警与核查操作可能隐藏</string>
     <string name="permission_contract_degraded_post_notifications">在授予通知权限前，已拦截通话和已标记短信的告警、核查操作与每日摘要可能被抑制。</string>

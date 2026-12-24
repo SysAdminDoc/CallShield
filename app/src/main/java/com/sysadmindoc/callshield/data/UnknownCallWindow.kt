@@ -77,6 +77,16 @@ class UnknownCallWindow(
         callEnded(token)
     }
 
+    /**
+     * Whether a text sent at [sentAt] is too old to belong to the call. Android
+     * 17 hands over some code texts three hours late, and a code from before
+     * the call is no sign of a scam. The limit is [AFTER_CALL_MS], how long a
+     * code already counts as part of a call, which leaves room for a slow
+     * network. A text with no time (0) or one ahead of this phone's clock counts
+     * as new.
+     */
+    fun isLate(sentAt: Long): Boolean = sentAt > 0L && clock() - sentAt > AFTER_CALL_MS
+
     /** The current call as [restore] takes it, or null when there's none. */
     fun snapshot(): Saved? = synchronized(lock) { call?.let { Saved(it.caller, it.startedAt, it.endedAt, it.warned) } }
 

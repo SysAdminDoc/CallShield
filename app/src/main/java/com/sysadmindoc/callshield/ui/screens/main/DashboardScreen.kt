@@ -783,7 +783,9 @@ fun DashboardScreen(
                     // Calendar events alone don't need it.
                     meetingMode = meetingMode && (meetingApps.isNotEmpty() || !meetingCalendar),
                     notificationAccessGranted = notificationAccessGranted,
+                    codeTextsHeld = CallShieldPermissions.codeTextsHeld(),
                 ),
+            notificationAccessDetail = notificationAccessNeededDetail(rcsFilter, CallShieldPermissions.codeTextsHeld()),
             onReviewPermissions = openPermissions,
             onSyncDatabase = {
                 hapticTick(context)

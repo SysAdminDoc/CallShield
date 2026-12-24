@@ -71,6 +71,8 @@ data class PermissionReadinessSnapshot(
     val answerHangUpEnabled: Boolean = false,
     /** The call time limit ends calls with ANSWER_PHONE_CALLS too. */
     val callTimeLimitEnabled: Boolean = false,
+    /** This phone holds code texts back from apps, see [CallShieldPermissions.codeTextsHeld]. */
+    val codeTextsHeld: Boolean = false,
 )
 
 data class PermissionCapabilityState(
@@ -87,6 +89,9 @@ data class PermissionCapabilityState(
 object CallShieldPermissions {
     /** Android 16 limits ordered-broadcast priority to receivers in one process. */
     const val SMS_BROADCAST_ORDERING_ADVISORY_API = 36
+
+    /** Android 17 hands texts in a code format to other apps three hours late, whatever they target. */
+    const val CODE_TEXTS_HELD_API = 37
 
     val callProtectionPermissions =
         listOf(
@@ -318,6 +323,17 @@ object CallShieldPermissions {
             .getEnabledListenerPackages(context)
             .contains(context.packageName)
 
+    /** Whether Android holds code texts back here, so only notification access shows them in time. */
+    fun codeTextsHeld(apiLevel: Int = Build.VERSION.SDK_INT): Boolean = apiLevel >= CODE_TEXTS_HELD_API
+
+    /** What missing notification access stops: also the code warning where code texts are held back. */
+    fun notificationAccessModeRes(textsHeld: Boolean = codeTextsHeld()): Int =
+        if (textsHeld) {
+            R.string.permission_contract_degraded_notification_access_codes
+        } else {
+            R.string.permission_contract_degraded_notification_access
+        }
+
     /** CallShield's own notification access toggle where Android has one (API 30+), else the list of listeners. */
     fun notificationAccessIntent(context: Context): Intent =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -350,6 +366,7 @@ object CallShieldPermissions {
                 notificationAccessGranted = hasNotificationListenerAccess(context),
                 postNotificationsRuntimeRequired = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU,
                 smsInterceptionAdvisory = Build.VERSION.SDK_INT >= SMS_BROADCAST_ORDERING_ADVISORY_API,
+                codeTextsHeld = codeTextsHeld(),
             ),
         )
 
@@ -393,10 +410,18 @@ object CallShieldPermissions {
                         detailRes = contract.degradedDetailRes,
                         recoveryHintRes = contract.recoveryHintRes,
                         modeRes =
-                            if (contract.id == PermissionCapabilityId.AnswerPhoneCalls && !snapshot.answerHangUpEnabled) {
-                                R.string.permission_contract_degraded_call_time_limit
-                            } else {
-                                contract.degradedModeRes
+                            when {
+                                contract.id == PermissionCapabilityId.AnswerPhoneCalls && !snapshot.answerHangUpEnabled -> {
+                                    R.string.permission_contract_degraded_call_time_limit
+                                }
+
+                                contract.id == PermissionCapabilityId.NotificationAccess -> {
+                                    notificationAccessModeRes(snapshot.codeTextsHeld)
+                                }
+
+                                else -> {
+                                    contract.degradedModeRes
+                                }
                             },
                     )
                 }

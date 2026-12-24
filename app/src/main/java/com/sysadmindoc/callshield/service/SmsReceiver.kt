@@ -134,7 +134,7 @@ class SmsReceiver : BroadcastReceiver() {
                 }
                 body = reassembleBody(messages.map { it.messageBody })
                 // A warning, not a verdict, so it runs whether or not texts are screened.
-                CodeDuringCallWarning.onMessage(appContext, body)
+                CodeDuringCallWarning.onMessage(appContext, body, sentAt = latestMessageTimestamp)
                 CallForwardingCode.inMessage(body)?.let { NotificationHelper.notifyCallForwardingCode(appContext, sender, it) }
 
                 // Spam classification + block logging is gated behind the

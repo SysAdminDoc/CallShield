@@ -36,6 +36,9 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.util.ReflectionHelpers
 import java.nio.charset.StandardCharsets
+import java.time.Instant
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
 import java.util.concurrent.atomic.AtomicReference
 
 @RunWith(RobolectricTestRunner::class)
@@ -119,6 +122,33 @@ class SmsReceiverRobolectricTest {
 
         val warning = awaitNotification(context.getString(com.sysadmindoc.callshield.R.string.notif_code_during_call_title))
         assertEquals(NotificationHelper.CHANNEL_CODE_DURING_CALL, warning.channelId)
+    }
+
+    @Test
+    fun `a code texted three hours before Android 17 hands it over doesn't warn`() {
+        val receiver = receiver()
+        UnknownCallWindow.shared.callStarted("+12025550143")
+        // The forwarding code in the same text still warns, so its alert says the text was read.
+        val intent =
+            Intent(Telephony.Sms.Intents.SMS_RECEIVED_ACTION).apply {
+                putExtra("format", "3gpp")
+                putExtra(
+                    "pdus",
+                    arrayOf(
+                        buildDeliverPdu(
+                            "15551234567",
+                            "Your code is 482913. Dial *21*+12125550143#",
+                            sentAt = System.currentTimeMillis() - 3 * 60 * 60 * 1000L,
+                        ),
+                    ),
+                )
+            }
+
+        receiver.onReceive(context, intent)
+
+        awaitNotification(context.getString(com.sysadmindoc.callshield.R.string.notif_call_forwarding_title))
+        assertTrue(shadowOf(notificationManager).allNotifications.none { it.channelId == NotificationHelper.CHANNEL_CODE_DURING_CALL })
+        assertEquals("the call's warning is still there for a fresh code", "+12025550143", UnknownCallWindow.shared.openCaller())
     }
 
     @Test
@@ -225,10 +255,11 @@ class SmsReceiverRobolectricTest {
             }
         }
 
-    /** Build a minimal 3GPP SMS-DELIVER PDU with a UCS-2 message body. */
+    /** Build a minimal 3GPP SMS-DELIVER PDU with a UCS-2 message body, stamped with [sentAt] as the network's clock would. */
     private fun buildDeliverPdu(
         sender: String,
         body: String,
+        sentAt: Long = System.currentTimeMillis(),
     ): ByteArray {
         val addressDigits = if (sender.length % 2 == 0) sender else sender + "F"
         val semiOctets =
@@ -236,6 +267,14 @@ class SmsReceiverRobolectricTest {
                 .chunked(2)
                 .map { pair -> pair.reversed().toInt(16).toByte() }
         val userData = body.toByteArray(StandardCharsets.UTF_16BE)
+        // Two digits a byte, swapped, then the time zone: UTC.
+        val timestamp =
+            DateTimeFormatter
+                .ofPattern("yyMMddHHmmss")
+                .withZone(ZoneOffset.UTC)
+                .format(Instant.ofEpochMilli(sentAt))
+                .chunked(2)
+                .map { pair -> pair.reversed().toInt(16).toByte() } + 0x00.toByte()
         return buildList {
             add(0x00.toByte()) // No SMSC address.
             add(0x04.toByte()) // SMS-DELIVER.
@@ -244,7 +283,7 @@ class SmsReceiverRobolectricTest {
             addAll(semiOctets)
             add(0x00.toByte()) // PID.
             add(0x08.toByte()) // UCS-2 DCS.
-            addAll(byteArrayOf(0x62, 0x70, 0x12, 0x21, 0x43, 0x65, 0x00).toList())
+            addAll(timestamp)
             add(userData.size.toByte())
             addAll(userData.toList())
         }.toByteArray()

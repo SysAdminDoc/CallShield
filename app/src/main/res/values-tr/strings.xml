@@ -48,6 +48,7 @@
     <string name="dashboard_overlay_needed_short">Yüzen arayan kimliği uyarıları.</string>
     <string name="dashboard_notifications_needed_short">Engelleme uyarıları ve hatırlatıcılar.</string>
     <string name="dashboard_notification_access_needed_short">RCS filtreleme, anlık uyarı arayan güvenilirliği ve toplantı modu bildirimleri okur.</string>
+    <string name="dashboard_notification_access_needed_codes">Android 17 ve sonrası, kod içeren mesajları saatlerce geciktirir, bu yüzden arama sırasında gelen kod uyarısı bunları kaçırabilir. Bildirim erişimi bunu çözer.</string>
     <string name="dashboard_enable_overlay">Katmanı aç</string>
     <string name="dashboard_enable_notifications">Bildirimleri aç</string>
     <string name="dashboard_enable_notification_access">Erişime izin ver</string>
@@ -895,6 +896,7 @@
     <string name="permission_contract_answer_calls_not_needed">Engellenen aramaları cevapla ve kapat veya arama süresi sınırı açılana kadar gerekli değildir. Her biri, açtığınızda bu izni ister.</string>
     <string name="permission_contract_degraded_overlay">Yüzen arayan kimliği ve canlı zenginleştirme kartları, katman erişimi verilene kadar gizli kalır.</string>
     <string name="permission_contract_degraded_notification_access">RCS filtreleme ve push uyarısı arayan güveni, dinleyici erişimi etkinleştirilene kadar güvenilir mesaj bildirimlerini okuyamaz.</string>
+    <string name="permission_contract_degraded_notification_access_codes">Android 17 ve sonrası, kod içeren mesajları üç saate kadar bekletir, bu yüzden arama sırasında gelen kod uyarısı bunları kaçırabilir. Bildirim erişimi bunu çözer. RCS filtreleme ve push uyarısı arayan güveni için de bu erişim gerekir.</string>
     <string name="permission_contract_post_notifications_name">Bildirim izni</string>
     <string name="permission_contract_post_notifications_denied">Reddedildi; bu nedenle uyarılar ve inceleme işlemleri gizlenebilir</string>
     <string name="permission_contract_degraded_post_notifications">Engellenen arama ve işaretlenen SMS uyarıları, inceleme işlemleri ve günlük özetler, bildirim izni verilene kadar bastırılabilir.</string>

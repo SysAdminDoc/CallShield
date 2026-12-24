@@ -51,7 +51,11 @@ internal object CodeDuringCallWarning {
         }
     }
 
-    /** Returns whether a warning was posted for [body]. [isCode] when Android hid it as a one-time code. */
+    /**
+     * Returns whether a warning was posted for [body]. [isCode] when Android hid
+     * it as a one-time code. [sentAt] is the text's own time, 0 when it's as new
+     * as the notification it was read from.
+     */
     fun onMessage(
         context: Context,
         body: String,
@@ -59,7 +63,9 @@ internal object CodeDuringCallWarning {
         isContact: (String) -> Boolean = { SpamHeuristics.isInContacts(context, it) },
         notify: (Context, String) -> Boolean = NotificationHelper::notifyCodeDuringCall,
         isCode: Boolean = false,
+        sentAt: Long = 0L,
     ): Boolean {
+        if (window.isLate(sentAt)) return false
         // The text may have started this process after the call's ended.
         restore(context, window)
         val caller = window.openCaller() ?: return false

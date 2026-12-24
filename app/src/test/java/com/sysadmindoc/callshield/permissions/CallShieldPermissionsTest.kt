@@ -229,6 +229,34 @@ class CallShieldPermissionsTest {
     }
 
     @Test
+    fun `on Android 17 missing notification access says the code warning can miss codes`() {
+        fun notificationAccess(
+            apiLevel: Int,
+            granted: Boolean,
+        ): PermissionCapabilityState =
+            CallShieldPermissions
+                .evaluatePermissionContract(
+                    PermissionReadinessSnapshot(
+                        notificationAccessGranted = granted,
+                        codeTextsHeld = CallShieldPermissions.codeTextsHeld(apiLevel),
+                    ),
+                ).first { state -> state.contract.id == PermissionCapabilityId.NotificationAccess }
+
+        val missing = notificationAccess(apiLevel = 37, granted = false)
+        assertEquals(PermissionCapabilityStatus.Degraded, missing.status)
+        assertEquals(R.string.permission_contract_degraded_notification_access_codes, missing.modeRes)
+        // The setup review shows the same text.
+        assertEquals(missing.modeRes, CallShieldPermissions.notificationAccessModeRes(CallShieldPermissions.codeTextsHeld(37)))
+
+        assertTrue(notificationAccess(apiLevel = 37, granted = true).passed)
+
+        assertEquals(
+            R.string.permission_contract_degraded_notification_access,
+            notificationAccess(apiLevel = 36, granted = false).modeRes,
+        )
+    }
+
+    @Test
     fun `fully granted snapshot marks every contract ready`() {
         val grantedPermissions =
             CallShieldPermissions.permissionCapabilityContracts

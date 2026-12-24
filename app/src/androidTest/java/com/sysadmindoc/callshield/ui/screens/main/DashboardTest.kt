@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.permissions.BackgroundExecutionRisk
 import com.sysadmindoc.callshield.ui.SyncState
 import com.sysadmindoc.callshield.ui.runStrictAccessibilityChecks
@@ -171,6 +172,7 @@ class DashboardTest {
                 overlayGranted = true,
                 notificationsGranted = true,
                 notificationAccessNeeded = false,
+                notificationAccessDetail = R.string.dashboard_notification_access_needed_short,
                 onReviewPermissions = {},
                 onSyncDatabase = {},
                 onEnableCallScreener = {},
@@ -219,6 +221,7 @@ class DashboardTest {
                 overlayGranted = true,
                 notificationsGranted = true,
                 notificationAccessNeeded = false,
+                notificationAccessDetail = R.string.dashboard_notification_access_needed_short,
                 onReviewPermissions = {},
                 onSyncDatabase = {},
                 // The phone can't be asked for the role, so the row can only say what's missing.
@@ -267,6 +270,7 @@ class DashboardTest {
                 overlayGranted = true,
                 notificationsGranted = true,
                 notificationAccessNeeded = false,
+                notificationAccessDetail = R.string.dashboard_notification_access_needed_short,
                 onReviewPermissions = {},
                 onSyncDatabase = {},
                 onEnableCallScreener = { screenerRequests++ },

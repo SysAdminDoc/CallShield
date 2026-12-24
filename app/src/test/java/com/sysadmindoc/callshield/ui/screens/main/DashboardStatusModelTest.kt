@@ -1,5 +1,6 @@
 package com.sysadmindoc.callshield.ui.screens.main
 
+import com.sysadmindoc.callshield.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -149,5 +150,23 @@ class DashboardStatusModelTest {
         assertTrue(notificationAccessNeeded(rcsFilter = false, blockSmsEnabled = false, pushAlert = false, meetingMode = true, notificationAccessGranted = false))
         assertFalse(notificationAccessNeeded(rcsFilter = true, blockSmsEnabled = false, pushAlert = false, meetingMode = false, notificationAccessGranted = false))
         assertFalse(notificationAccessNeeded(rcsFilter = true, blockSmsEnabled = true, pushAlert = true, meetingMode = true, notificationAccessGranted = true))
+    }
+
+    @Test
+    fun `where Android holds code texts back Home asks for notification access and says why`() {
+        fun needed(
+            rcsFilter: Boolean = true,
+            granted: Boolean = false,
+        ) = notificationAccessNeeded(rcsFilter, blockSmsEnabled = false, pushAlert = false, meetingMode = false, granted, codeTextsHeld = true)
+
+        // Text blocking is off, but reading notifications is still what sees the code in time.
+        assertTrue(needed())
+        assertFalse(needed(granted = true))
+        // With message filtering off no notification is read, so access wouldn't help.
+        assertFalse(needed(rcsFilter = false))
+
+        assertEquals(R.string.dashboard_notification_access_needed_codes, notificationAccessNeededDetail(rcsFilter = true, codeTextsHeld = true))
+        assertEquals(R.string.dashboard_notification_access_needed_short, notificationAccessNeededDetail(rcsFilter = false, codeTextsHeld = true))
+        assertEquals(R.string.dashboard_notification_access_needed_short, notificationAccessNeededDetail(rcsFilter = true, codeTextsHeld = false))
     }
 }

@@ -29,7 +29,7 @@ import org.robolectric.annotation.Config
 class CodeDuringCallWarningTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-    private var now = 1_000_000L
+    private var now = 100_000_000L
     private val window = UnknownCallWindow { now }
     private val caller = "+12025550143"
     private val code = "Your Chase verification code is 482913. Don't share it."
@@ -81,6 +81,25 @@ class CodeDuringCallWarningTest {
         window.callStarted(caller)
         assertFalse(warn("Running late, be there at 5"))
         assertTrue(shadowOf(notificationManager).allNotifications.isEmpty())
+    }
+
+    @Test
+    fun `a text that reaches the phone late doesn't warn, a slow one does`() {
+        window.callStarted(caller)
+
+        // Android 17 holds a code text back from other apps for three hours.
+        assertFalse(CodeDuringCallWarning.onMessage(context, code, window, { false }, sentAt = now - 3 * 60 * MINUTE))
+        assertFalse(CodeDuringCallWarning.onMessage(context, code, window, { false }, sentAt = now - UnknownCallWindow.AFTER_CALL_MS - 1))
+        assertTrue(shadowOf(notificationManager).allNotifications.isEmpty())
+
+        assertTrue(CodeDuringCallWarning.onMessage(context, code, window, { false }, sentAt = now - UnknownCallWindow.AFTER_CALL_MS))
+    }
+
+    @Test
+    fun `a text stamped by a clock ahead of the phone's still warns`() {
+        window.callStarted(caller)
+
+        assertTrue(CodeDuringCallWarning.onMessage(context, code, window, { false }, sentAt = now + 5 * MINUTE))
     }
 
     @Test

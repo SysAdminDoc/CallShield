@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import android.text.format.DateFormat
+import androidx.annotation.StringRes
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.tween
@@ -526,6 +527,7 @@ internal fun DashboardSetupChecklistCard(
     overlayGranted: Boolean,
     notificationsGranted: Boolean,
     notificationAccessNeeded: Boolean,
+    @StringRes notificationAccessDetail: Int,
     onReviewPermissions: () -> Unit,
     onSyncDatabase: () -> Unit,
     onEnableCallScreener: (() -> Unit)?,
@@ -641,7 +643,7 @@ internal fun DashboardSetupChecklistCard(
                 SetupChecklistRow(
                     icon = Icons.Default.Notifications,
                     title = stringResource(R.string.dashboard_setup_notification_access_title),
-                    detail = stringResource(R.string.dashboard_notification_access_needed_short),
+                    detail = stringResource(notificationAccessDetail),
                     ready = false,
                     accentColor = CatMauve,
                     actionLabel = stringResource(R.string.dashboard_enable_notification_access),

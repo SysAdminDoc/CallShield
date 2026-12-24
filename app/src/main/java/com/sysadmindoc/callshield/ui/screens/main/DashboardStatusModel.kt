@@ -1,5 +1,7 @@
 package com.sysadmindoc.callshield.ui.screens.main
 
+import androidx.annotation.StringRes
+import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.util.CallerVerification
 
 internal enum class DashboardHeroMode {
@@ -102,7 +104,9 @@ internal fun runnableEngineCount(
 /**
  * RCS filtering, push-alert caller trust and meeting mode all read
  * notifications, and two of them are on by default, so Home asks for access
- * whenever one of them is on without it.
+ * whenever one of them is on without it. Where Android holds code texts back
+ * ([codeTextsHeld]), message filtering is also what sees a code in time, with
+ * text blocking on or off.
  */
 internal fun notificationAccessNeeded(
     rcsFilter: Boolean,
@@ -110,7 +114,20 @@ internal fun notificationAccessNeeded(
     pushAlert: Boolean,
     meetingMode: Boolean,
     notificationAccessGranted: Boolean,
-): Boolean = !notificationAccessGranted && ((rcsFilter && blockSmsEnabled) || pushAlert || meetingMode)
+    codeTextsHeld: Boolean = false,
+): Boolean = !notificationAccessGranted && ((rcsFilter && (blockSmsEnabled || codeTextsHeld)) || pushAlert || meetingMode)
+
+/** Why Home asks for notification access. The missed codes come first: they're what a scam call is after. */
+@StringRes
+internal fun notificationAccessNeededDetail(
+    rcsFilter: Boolean,
+    codeTextsHeld: Boolean,
+): Int =
+    if (rcsFilter && codeTextsHeld) {
+        R.string.dashboard_notification_access_needed_codes
+    } else {
+        R.string.dashboard_notification_access_needed_short
+    }
 
 internal fun buildDashboardStatusModel(
     blockCallsEnabled: Boolean,

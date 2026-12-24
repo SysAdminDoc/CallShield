@@ -60,6 +60,7 @@
     <string name="dashboard_overlay_needed_short">Floating caller ID alerts.</string>
     <string name="dashboard_notifications_needed_short">Blocking alerts and reminders.</string>
     <string name="dashboard_notification_access_needed_short">RCS filtering, push-alert caller trust and meeting mode read notifications.</string>
+    <string name="dashboard_notification_access_needed_codes">Android 17 and later delay texts with codes for hours, so the warning about a code during a call can miss them. Notification access fixes that.</string>
     <string name="dashboard_enable_overlay">Enable overlay</string>
     <string name="dashboard_enable_notifications">Enable notifications</string>
     <string name="dashboard_enable_notification_access">Allow access</string>
@@ -1729,6 +1730,7 @@
     <string name="permission_contract_answer_calls_not_needed">Not needed until Answer &amp; hang up blocked calls or the call time limit is on. Each asks for it when you turn it on.</string>
     <string name="permission_contract_degraded_overlay">Floating caller ID and live enrichment cards stay hidden until overlay access is allowed.</string>
     <string name="permission_contract_degraded_notification_access">RCS filtering and push-alert caller trust cannot read trusted message notifications until listener access is enabled.</string>
+    <string name="permission_contract_degraded_notification_access_codes">Android 17 and later hold back texts with codes for up to three hours, so the warning about a code during a call can miss them. Notification access fixes that. RCS filtering and push-alert caller trust need it too.</string>
     <string name="permission_contract_post_notifications_name">Notification permission</string>
     <string name="permission_contract_post_notifications_denied">Denied, so alerts and review actions may be hidden</string>
     <string name="permission_contract_degraded_post_notifications">Blocked-call and flagged-text alerts, review actions and daily summaries may be suppressed until notification permission is granted.</string>

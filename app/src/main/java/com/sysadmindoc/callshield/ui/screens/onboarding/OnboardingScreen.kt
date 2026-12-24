@@ -1046,7 +1046,7 @@ private fun OnboardingReview(setupState: OnboardingSetupState) {
         stringResource(R.string.onboarding_notification_access_title),
         setupState.notificationAccessGranted,
         optional = OnboardingSetupStep.NotificationAccess in optionalSetupSteps,
-        degradedModeRes = R.string.permission_contract_degraded_notification_access,
+        degradedModeRes = CallShieldPermissions.notificationAccessModeRes(),
     )
 }
 
