@@ -493,17 +493,36 @@ class RcsNotificationListener : NotificationListenerService() {
         internal fun showsCode(notification: Notification?): Boolean {
             val extras = notification?.extras ?: return false
             val messages = extras.getParcelableArray(Notification.EXTRA_MESSAGES).orEmpty()
+            val isSummary = notification.flags and Notification.FLAG_GROUP_SUMMARY != 0
+            val lines =
+                extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES).orEmpty().map { line ->
+                    if (isSummary && line != null) withoutNumberSender(line.toString()) else line
+                }
             val texts =
                 buildList<CharSequence?> {
                     add(extras.getCharSequence(Notification.EXTRA_TEXT))
                     add(extras.getCharSequence(Notification.EXTRA_BIG_TEXT))
-                    addAll(extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES).orEmpty())
+                    addAll(lines)
                     messages.forEach { add((it as? Bundle)?.getCharSequence("text")) }
                 }.mapNotNull { it?.toString() }
             val placeholder = systemHiddenCodePlaceholder()
             return texts.any {
                 UnknownCallWindow.looksLikeOneTimeCode(it) || isHiddenCodePlaceholder(it, Build.VERSION.SDK_INT, placeholder)
             }
+        }
+
+        /**
+         * A group summary's line without the number it starts with. Google
+         * Messages writes each line as the sender, two spaces, then the text
+         * ("22395  Use promo code SAVE20"), and a short code's digits next to
+         * a word like "code" read as a code. A name stays: it adds no digits.
+         */
+        internal fun withoutNumberSender(line: String): String {
+            val gap = line.indexOf(SUMMARY_SENDER_GAP)
+            if (gap !in 1..MAX_SUMMARY_SENDER_LENGTH) return line
+            val sender = line.substring(0, gap)
+            val isNumber = sender.any(Char::isDigit) && sender.all { it.isDigit() || it in SENDER_NUMBER_PUNCTUATION }
+            return if (isNumber) line.substring(gap + SUMMARY_SENDER_GAP.length) else line
         }
 
         /**
@@ -644,6 +663,11 @@ class RcsNotificationListener : NotificationListenerService() {
         /** Longest body still treated as a possible encryption placeholder. */
         private const val TAG = "RcsNotificationListener"
         private const val MAX_PLACEHOLDER_LEN = 48
+        private const val SUMMARY_SENDER_GAP = "  "
+
+        /** Longest "+1 (555) 010-4477"-style sender a summary line starts with. */
+        private const val MAX_SUMMARY_SENDER_LENGTH = 24
+        private const val SENDER_NUMBER_PUNCTUATION = "+()-. "
         private const val AGGRESSIVE_CONTENT_THRESHOLD = 25
         private const val DEFAULT_CONTENT_THRESHOLD = 50
 

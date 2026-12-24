@@ -258,6 +258,24 @@ class CodeHidingTest {
     }
 
     @Test
+    fun `a sender's number in a group summary is not read as a code`() {
+        // Each line starts with the sender, so a short code's digits beside "code" looked like one.
+        assertFalse(RcsNotificationListener.showsCode(groupSummary("22395  Use promo code SAVE20").notification))
+        assertFalse(RcsNotificationListener.showsCode(groupSummary("+1 (555) 010-4477  Promo code inside").notification))
+        assertTrue(RcsNotificationListener.showsCode(groupSummary("22396  Your code is 615208").notification))
+        assertTrue(RcsNotificationListener.showsCode(groupSummary("Bank  Your code is 4826").notification))
+    }
+
+    @Test
+    fun `only a number before the gap counts as the sender`() {
+        assertEquals("Use promo code SAVE20", RcsNotificationListener.withoutNumberSender("22395  Use promo code SAVE20"))
+        assertEquals("Hi  code 4826", RcsNotificationListener.withoutNumberSender("+44 20 7946 0958  Hi  code 4826"))
+        assertEquals("Mom  Code 4826", RcsNotificationListener.withoutNumberSender("Mom  Code 4826"))
+        assertEquals("Code 4826", RcsNotificationListener.withoutNumberSender("Code 4826"))
+        assertEquals("  4826 code", RcsNotificationListener.withoutNumberSender("  4826 code"))
+    }
+
+    @Test
     fun `a code higher up in a chat still counts as shown`() {
         val me = Person.Builder().setName("Me").build()
         val bank = Person.Builder().setName("Bank").build()
