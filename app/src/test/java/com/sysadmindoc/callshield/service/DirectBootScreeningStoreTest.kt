@@ -14,10 +14,10 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-@RunWith(RobolectricTestRunner::class)
 // This store test must not start CallShieldApp: its application-scope mirror
 // observer can legitimately rewrite the same device-protected preferences
 // while a test is asserting the uninitialized/fail-open state.
+@RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [34])
 class DirectBootScreeningStoreTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
