@@ -82,6 +82,7 @@ All notable changes to CallShield will be documented in this file.
 - The daily data run is one command. `scripts/run_daily_pipeline.py` imports the FTC and FCC complaints (and Saracroche every ten days), rebuilds the hot list and the domain feed, merges the report queue, signs the feeds, checks the signatures and pushes, with the database size in the README kept in step. It publishes nothing when the flood check lists numbers, a step fails or a key is missing, and the next run carries on from where that one stopped. `scripts/register-daily-pipeline.ps1` has Windows Task Scheduler run it every day (#54).
 - The report Worker's packages are locked in a tracked `package-lock.json`, with undici 8.14.1 and ws 8.23.4 past their December advisories, and its setup uses `npm ci`.
 - The signing-secret check catches a password typed straight into the release signing settings in `app/build.gradle.kts`. The unused store packaging script is gone.
+- One Gradle task, `:app:staticChecks`, runs ktlint, detekt and Android lint together, and the GitHub checks call the same task.
 
 ## v1.16.0 (2026-12-12)
 

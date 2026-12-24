@@ -285,6 +285,14 @@ tasks.withType<Detekt>().configureEach {
     }
 }
 
+// CI runs this task by name. Running ktlintCheck alone says nothing about detekt
+// or lint, so their findings used to surface only after the push.
+tasks.register("staticChecks") {
+    group = "verification"
+    description = "Runs the static checks CI runs: ktlint, detekt and Android lint."
+    dependsOn("ktlintCheck", "detekt", "lintDebug")
+}
+
 tasks.named("check") {
     dependsOn(rootProject.tasks.named("verifyDebugApkPrivacy"))
     dependsOn(rootProject.tasks.named("verifyBackupPrivacyRules"))

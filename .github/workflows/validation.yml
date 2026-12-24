@@ -74,4 +74,4 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew --no-daemon --stacktrace -PbenchHeadroom=3 \
-            :app:ktlintCheck :app:detekt :app:lintDebug :app:testDebugUnitTest :app:koverVerifyDebug
+            :app:staticChecks :app:testDebugUnitTest :app:koverVerifyDebug
