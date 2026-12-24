@@ -57,6 +57,7 @@ internal fun KeepPrivateRow(
         contact = withContext(Dispatchers.IO) { KeepPrivate.contactFor(context.applicationContext, number) }
     }
     val found = contact ?: return
+    val savedMessage = stringResource(R.string.keep_private_saved)
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         PremiumActionButton(
             label = stringResource(R.string.keep_private),
@@ -72,7 +73,7 @@ internal fun KeepPrivateRow(
                     if (copied.saved > 0) onKept()
                     if (copied.all) {
                         hapticConfirm(context)
-                        Toast.makeText(context, context.getString(R.string.keep_private_saved), Toast.LENGTH_LONG).show()
+                        Toast.makeText(context, savedMessage, Toast.LENGTH_LONG).show()
                         context.startActivitySafely(KeepPrivate.openIntent(found))
                     }
                 }

@@ -315,8 +315,9 @@ internal fun TrustedRingSection(
                         if (!playing) Toast.makeText(context, R.string.trusted_ring_unreadable, Toast.LENGTH_LONG).show()
                     }
                 }
+                val copyFileName = stringResource(R.string.trusted_ring_copy_name, TrustedMedia.ringExtension(ring))
                 MediaButton(Icons.Default.Save, stringResource(R.string.trusted_ring_save_copy)) {
-                    saver.launch(context.getString(R.string.trusted_ring_copy_name, TrustedMedia.ringExtension(ring)))
+                    saver.launch(copyFileName)
                 }
                 MediaButton(Icons.Default.Delete, stringResource(R.string.trusted_ring_remove), CatRed) {
                     preview.stop()
