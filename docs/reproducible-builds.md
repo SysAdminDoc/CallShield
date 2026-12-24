@@ -164,10 +164,20 @@ javadoc jars, which an IDE fetches on its own, are trusted without a checksum.
 After a dependency or plugin change, update the file with the tasks CI runs
 plus a release build. One test class is enough, since the run is for the
 downloads, and `koverXmlReportDebug` needs the same Kover tools as
-`koverVerifyDebug` without the coverage floor:
+`koverVerifyDebug` without the coverage floor.
+
+Run it with an empty Gradle user home, as a CI runner has. Gradle records the
+files it reads, and a cache that other builds filled hands it some BOM and
+parent POM files in a different form than a fresh download (a `.pom` where
+CI fetches the `.module`) or not at all. A run on the usual cache then
+passes locally and CI stops with `Dependency verification failed for
+configuration 'classpath'`:
 
 ```powershell
+$env:GRADLE_USER_HOME = "$env:TEMP\gradle-verify"
 .\gradlew.bat --no-daemon --write-verification-metadata sha256 -Pkotlin.daemon.jvmargs=-Xmx2g help :app:staticChecks :app:testDebugUnitTest --tests "*PhoneDigitsTest" :app:koverXmlReportDebug :app:assembleRelease
+Remove-Item Env:GRADLE_USER_HOME
+Remove-Item -Recurse "$env:TEMP\gradle-verify"
 ```
 
 A new file with no entry fails the build too, so a `--write-locks` run for a
