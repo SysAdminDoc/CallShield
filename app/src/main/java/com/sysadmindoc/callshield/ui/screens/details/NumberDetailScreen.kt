@@ -43,6 +43,7 @@ import com.sysadmindoc.callshield.data.model.InboundOnlyNumber
 import com.sysadmindoc.callshield.data.model.SpamNumber
 import com.sysadmindoc.callshield.data.remote.ExternalLookup
 import com.sysadmindoc.callshield.data.remote.RemoteLookupStatus
+import com.sysadmindoc.callshield.data.remote.SpamLookupCategory
 import com.sysadmindoc.callshield.domain.model.BlockReasonCode
 import com.sysadmindoc.callshield.domain.model.SpamCheckResult
 import com.sysadmindoc.callshield.service.NotificationHelper
@@ -767,12 +768,7 @@ fun NumberDetailScreen(
                                     )
                                 }
                             }
-                            if (wr.communityNotes.isNotEmpty()) {
-                                Spacer(Modifier.height(4.dp))
-                                wr.communityNotes.take(3).forEach { note ->
-                                    Text(note, style = MaterialTheme.typography.labelSmall, color = CatOverlay, maxLines = 1)
-                                }
-                            }
+                            WebLookupNotes(wr)
                         }
                     }
                 }
@@ -1031,6 +1027,30 @@ internal fun NumberReportActions(
         }
     }
 }
+
+/** A line for each source that flagged the number with a category, such as "SkipCalls: Flagged as scam". */
+@Composable
+internal fun WebLookupNotes(result: ExternalLookup.MultiLookupResult) {
+    val flagged = result.sources.mapNotNull { src -> src.category?.let { category -> src.source to category } }
+    if (flagged.isEmpty()) return
+    Spacer(Modifier.height(4.dp))
+    flagged.take(3).forEach { (source, category) ->
+        Text(
+            stringResource(webLookupNoteRes(category), source),
+            style = MaterialTheme.typography.labelSmall,
+            color = CatOverlay,
+            maxLines = 1,
+        )
+    }
+}
+
+private fun webLookupNoteRes(category: SpamLookupCategory): Int =
+    when (category) {
+        SpamLookupCategory.SCAM -> R.string.detail_web_note_scam
+        SpamLookupCategory.ROBOCALL -> R.string.detail_web_note_robocall
+        SpamLookupCategory.TELEMARKETER -> R.string.detail_web_note_telemarketer
+        SpamLookupCategory.FRAUD -> R.string.detail_web_note_fraud
+    }
 
 @Composable
 private fun remoteLookupStatusLabel(source: ExternalLookup.SourceResult): String = stringResource(remoteLookupStatusStringRes(source.status))

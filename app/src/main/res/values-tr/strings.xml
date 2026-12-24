@@ -1280,6 +1280,10 @@
     </plurals>
     <string name="detail_flagged">İşaretlendi</string>
     <string name="detail_flagged_by_sources">%1$s tarafından spam olarak işaretlendi</string>
+    <string name="detail_web_note_scam">%1$s: dolandırıcılık olarak işaretlendi</string>
+    <string name="detail_web_note_robocall">%1$s: otomatik arama olarak işaretlendi</string>
+    <string name="detail_web_note_telemarketer">%1$s: telefonla pazarlama olarak işaretlendi</string>
+    <string name="detail_web_note_fraud">%1$s: sahtekârlık olarak işaretlendi</string>
     <string name="detail_block">Engelle</string>
     <string name="detail_number_blocked">Numara engellendi</string>
     <string name="detail_unblock">Engeli kaldır</string>

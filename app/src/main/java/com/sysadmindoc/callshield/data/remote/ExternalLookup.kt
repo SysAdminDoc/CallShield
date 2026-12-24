@@ -27,14 +27,14 @@ object ExternalLookup {
         val isSpam: Boolean = false,
         val totalReports: Int = 0,
         val sources: List<SourceResult> = emptyList(),
-        val communityNotes: List<String> = emptyList(),
     )
 
     data class SourceResult(
         val source: String,
         val isSpam: Boolean,
         val reports: Int = 0,
-        val detail: String = "",
+        /** What the source flagged the number as, when it gave a category. */
+        val category: SpamLookupCategory? = null,
         val status: RemoteLookupStatus = RemoteLookupStatus.CLEAN,
     )
 
@@ -54,28 +54,23 @@ object ExternalLookup {
             val digits = filterAsciiDigits(number)
             if (digits.length < 7) return@coroutineScope MultiLookupResult()
 
-            val spamResults =
+            combine(
                 spamLookupSources()
                     .map { source -> async { lookupSpamSource(number, source) } }
                     .awaitAll()
-                    .filterNotNull()
-            val totalReports = spamResults.sumOf { result -> result.reports }
-            val isSpam = spamResults.any { result -> result.isSpam } || totalReports >= 3
-
-            MultiLookupResult(
-                isSpam = isSpam,
-                totalReports = totalReports,
-                sources = spamResults,
-                communityNotes =
-                    spamResults.flatMap { result ->
-                        if (result.detail.isNotEmpty()) {
-                            listOf("${result.source}: ${result.detail}")
-                        } else {
-                            emptyList()
-                        }
-                    },
+                    .filterNotNull(),
             )
         }
+
+    internal fun combine(spamResults: List<SourceResult>): MultiLookupResult {
+        val totalReports = spamResults.sumOf { result -> result.reports }
+        val isSpam = spamResults.any { result -> result.isSpam } || totalReports >= 3
+        return MultiLookupResult(
+            isSpam = isSpam,
+            totalReports = totalReports,
+            sources = spamResults,
+        )
+    }
 
     suspend fun lookupSpamSource(
         numberOrDigits: String,

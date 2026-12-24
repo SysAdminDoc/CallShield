@@ -101,6 +101,7 @@ All notable changes to CallShield will be documented in this file.
 - CallShield warns you when a remote-control app such as AnyDesk, TeamViewer or RustDesk is installed during a call from someone who isn't in your contacts, or in the 10 minutes after it. The warning names the app, and a tap opens the page where you can uninstall it. It's on by default, with a switch under Safety. The notification channel for one-time code warnings is now called "Warnings during unknown calls" (#75).
 - The inbox scan on Home hides the digits of codes in the texts it lists, so a caller watching your screen can't read one (#75).
 - Recent calls on phones with two SIMs running Android 10 or 11 now show which SIM each call used. Those versions log the SIM by the card's serial number, which apps can't read, so CallShield asks the phone which SIM it is, once per SIM, the same way the Blocked log does.
+- A number's online lookup note, like "SkipCalls: Flagged as robocall", now shows in the app's language. It used to be English in every language.
 
 ## v1.16.0 (2026-12-12)
 

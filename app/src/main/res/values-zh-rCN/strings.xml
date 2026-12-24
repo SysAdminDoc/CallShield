@@ -1526,6 +1526,10 @@
     <string name="detail_lookup_privacy_note">来源状态会显示，但不保存被查询的号码。</string>
     <string name="detail_flagged">已标记</string>
     <string name="detail_flagged_by_sources">被 %1$s标记为骚扰</string>
+    <string name="detail_web_note_scam">%1$s：标记为诈骗</string>
+    <string name="detail_web_note_robocall">%1$s：标记为机器人电话</string>
+    <string name="detail_web_note_telemarketer">%1$s：标记为电话推销</string>
+    <string name="detail_web_note_fraud">%1$s：标记为欺诈</string>
     <string name="detail_block">拦截</string>
     <string name="detail_number_blocked">号码已拦截</string>
     <string name="detail_unblock">取消拦截</string>

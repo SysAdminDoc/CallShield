@@ -1874,6 +1874,10 @@
     </plurals>
     <string name="detail_flagged">Sinalizado</string>
     <string name="detail_flagged_by_sources">Sinalizado como spam por %1$s</string>
+    <string name="detail_web_note_scam">%1$s: sinalizado como golpe</string>
+    <string name="detail_web_note_robocall">%1$s: sinalizado como chamada automática</string>
+    <string name="detail_web_note_telemarketer">%1$s: sinalizado como telemarketing</string>
+    <string name="detail_web_note_fraud">%1$s: sinalizado como fraude</string>
     <string name="detail_block">Bloquear</string>
     <string name="detail_number_blocked">Número bloqueado</string>
     <string name="detail_unblock">Desbloquear</string>

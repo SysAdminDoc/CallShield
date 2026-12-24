@@ -1938,6 +1938,11 @@
     </plurals>
     <string name="detail_flagged">Flagged</string>
     <string name="detail_flagged_by_sources">Flagged as spam by %1$s</string>
+    <!-- %1$s is the lookup service's name, SkipCalls. -->
+    <string name="detail_web_note_scam">%1$s: Flagged as scam</string>
+    <string name="detail_web_note_robocall">%1$s: Flagged as robocall</string>
+    <string name="detail_web_note_telemarketer">%1$s: Flagged as telemarketer</string>
+    <string name="detail_web_note_fraud">%1$s: Flagged as fraud</string>
     <string name="detail_block">Block</string>
     <string name="detail_number_blocked">Number blocked</string>
     <string name="detail_unblock">Unblock</string>

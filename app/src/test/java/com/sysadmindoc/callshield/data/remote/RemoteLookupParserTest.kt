@@ -2,6 +2,7 @@ package com.sysadmindoc.callshield.data.remote
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -15,7 +16,7 @@ class RemoteLookupParserTest {
             )
 
         assertTrue(result.isSpam)
-        assertEquals("Flagged as scam", result.detail)
+        assertEquals(SpamLookupCategory.SCAM, result.category)
         assertEquals(RemoteLookupStatus.FOUND, result.status)
         // A verdict, not a count: the answer carries no number of reports.
         assertEquals(0, result.reports)
@@ -32,7 +33,7 @@ class RemoteLookupParserTest {
         assertEquals(RemoteLookupStatus.UNCATEGORIZED, result.status)
         assertFalse(result.status.isFallback)
         assertEquals(0, result.reports)
-        assertEquals("", result.detail)
+        assertNull(result.category)
     }
 
     @Test
@@ -61,6 +62,7 @@ class RemoteLookupParserTest {
             val result = parseSkipCallsBody("""{"is_spam":true,"status_description":"$category"}""")
             assertTrue("$category should be flagged", result.isSpam)
             assertEquals(RemoteLookupStatus.FOUND, result.status)
+            assertEquals(SpamLookupCategory.valueOf(category.uppercase()), result.category)
         }
     }
 

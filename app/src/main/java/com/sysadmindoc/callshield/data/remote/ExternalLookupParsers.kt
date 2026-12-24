@@ -30,18 +30,29 @@ internal fun parseSkipCallsBody(body: String): ExternalLookup.SourceResult {
             ?.trim()
             ?.lowercase()
     // SkipCalls also sets is_spam for "unknown" on legitimate support numbers.
-    if (description !in setOf("scam", "robocall", "telemarketer", "fraud")) {
-        return ExternalLookup.SourceResult("SkipCalls", isSpam = false, status = RemoteLookupStatus.UNCATEGORIZED)
-    }
+    val category =
+        SpamLookupCategory.entries.firstOrNull { it.name.lowercase() == description }
+            ?: return ExternalLookup.SourceResult("SkipCalls", isSpam = false, status = RemoteLookupStatus.UNCATEGORIZED)
     // SkipCalls gives a verdict and a category, never a count. Reporting one
     // report would put a made-up "1 report" on the overlay and detail page.
     return ExternalLookup.SourceResult(
         source = "SkipCalls",
         isSpam = true,
         reports = 0,
-        detail = "Flagged as $description",
+        category = category,
         status = RemoteLookupStatus.FOUND,
     )
+}
+
+/**
+ * The SkipCalls categories that flag a number. The screen words each one in
+ * the app's language, so the parser keeps the category and no English text.
+ */
+enum class SpamLookupCategory {
+    SCAM,
+    ROBOCALL,
+    TELEMARKETER,
+    FRAUD,
 }
 
 internal fun String.isMalformedJsonObject(): Boolean {
