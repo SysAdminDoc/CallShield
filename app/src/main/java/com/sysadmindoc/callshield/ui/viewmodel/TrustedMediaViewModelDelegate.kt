@@ -8,12 +8,15 @@ import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.SpamRepository
 import com.sysadmindoc.callshield.data.TrustedMedia
 import com.sysadmindoc.callshield.data.model.WhitelistEntry
+import com.sysadmindoc.callshield.ui.UndoableRemoval
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** Photos and ring sounds of trusted entries (#60). */
@@ -24,6 +27,15 @@ internal class TrustedMediaViewModelDelegate(
     private val actionFailed: CoroutineExceptionHandler,
     private val startupFailed: CoroutineExceptionHandler,
 ) {
+    /**
+     * The files an Undo can still bring back, once for each Undo: two entries
+     * can share a file, and removals of both can be waiting.
+     */
+    private val held = mutableListOf<String>()
+
+    /** One change at a time, so a file isn't deleted while a removal is just taking hold of it. */
+    private val changes = Mutex()
+
     fun setPhoto(
         id: Long,
         uri: Uri,
@@ -35,9 +47,15 @@ internal class TrustedMediaViewModelDelegate(
         uri: Uri,
     ) = importFile(id, uri, ring = true)
 
-    fun removePhoto(id: Long) = clearFile(id, ring = false)
+    fun removePhoto(
+        id: Long,
+        onRemoved: (UndoableRemoval) -> Unit,
+    ) = clearFile(id, ring = false, onRemoved = onRemoved)
 
-    fun removeRing(id: Long) = clearFile(id, ring = true)
+    fun removeRing(
+        id: Long,
+        onRemoved: (UndoableRemoval) -> Unit,
+    ) = clearFile(id, ring = true, onRemoved = onRemoved)
 
     fun saveRingCopy(
         name: String,
@@ -50,7 +68,7 @@ internal class TrustedMediaViewModelDelegate(
     }
 
     fun forgetRemoved(removed: List<WhitelistEntry>) {
-        scope.launch(startupFailed) { repo.forgetTrustedMediaOf(removed) }
+        scope.launch(startupFailed) { changes.withLock { repo.forgetTrustedMediaOf(removed, held.toSet()) } }
     }
 
     private fun importFile(
@@ -66,9 +84,8 @@ internal class TrustedMediaViewModelDelegate(
                         withContext(Dispatchers.IO) {
                             if (ring) TrustedMedia.importRing(appContext, uri) else TrustedMedia.importPhoto(appContext, uri)
                         }
-                    val previous = if (ring) repo.setWhitelistRing(id, name) else repo.setWhitelistPhoto(id, name)
-                    // The entry went while the file copied: the new file goes too.
-                    repo.forgetTrustedMediaFile(previous ?: name)
+                    // When the entry went while the file copied, the new file goes too.
+                    val previous = changes.withLock { setFile(id, ring, name).also { forget(it ?: name) } }
                     when {
                         previous == null -> R.string.action_failed
                         ring -> R.string.trusted_ring_saved
@@ -93,16 +110,54 @@ internal class TrustedMediaViewModelDelegate(
         }
     }
 
+    /** Takes the file off the entry at once. [onRemoved] gets its Undo, and the file goes once that has passed. */
     private fun clearFile(
         id: Long,
         ring: Boolean,
+        onRemoved: (UndoableRemoval) -> Unit,
     ) {
         scope.launch(actionFailed) {
-            val previous = if (ring) repo.setWhitelistRing(id, "") else repo.setWhitelistPhoto(id, "")
-            previous?.let { repo.forgetTrustedMediaFile(it) }
-            toast(if (ring) R.string.trusted_ring_removed else R.string.trusted_photo_removed)
+            val removed =
+                changes.withLock {
+                    setFile(id, ring, "").orEmpty().also { if (it.isNotEmpty()) held += it }
+                }
+            // Gone already: the first of two taps has the Undo.
+            if (removed.isEmpty()) return@launch
+            onRemoved(UndoableRemoval(undo = { putBack(id, ring, removed) }, settle = { letGo(removed) }))
         }
     }
+
+    private fun putBack(
+        id: Long,
+        ring: Boolean,
+        file: String,
+    ) {
+        scope.launch(actionFailed) {
+            changes.withLock {
+                held -= file
+                // One picked since the removal goes now, and [file] itself when the entry is gone.
+                forget(setFile(id, ring, file) ?: file)
+            }
+        }
+    }
+
+    private fun letGo(file: String) {
+        scope.launch(startupFailed) {
+            changes.withLock {
+                held -= file
+                forget(file)
+            }
+        }
+    }
+
+    /** Points the entry at [file] ("" for none); what it named before, or null when it's gone. */
+    private suspend fun setFile(
+        id: Long,
+        ring: Boolean,
+        file: String,
+    ): String? = if (ring) repo.setWhitelistRing(id, file) else repo.setWhitelistPhoto(id, file)
+
+    private suspend fun forget(file: String) = repo.forgetTrustedMediaFile(file, held.toSet())
 
     private fun toast(message: Int) = Toast.makeText(appContext, appContext.getString(message), Toast.LENGTH_SHORT).show()
 }

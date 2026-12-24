@@ -64,6 +64,8 @@ import com.sysadmindoc.callshield.data.FileShareIntent
 import com.sysadmindoc.callshield.data.TrustedMedia
 import com.sysadmindoc.callshield.data.TrustedReminder
 import com.sysadmindoc.callshield.data.model.WhitelistEntry
+import com.sysadmindoc.callshield.ui.CardUndo
+import com.sysadmindoc.callshield.ui.UndoableRemoval
 import com.sysadmindoc.callshield.ui.theme.CatBlue
 import com.sysadmindoc.callshield.ui.theme.CatGreen
 import com.sysadmindoc.callshield.ui.theme.CatRed
@@ -81,13 +83,14 @@ internal const val TRUSTED_RECORD_HINT_TAG = "trusted_ring_record_hint"
 
 /**
  * What the editor's photo and ring sound buttons do (#60). Each one acts at
- * once, apart from Save, and says how it went in a toast.
+ * once, apart from Save, and says how it went in a toast. A removal hands
+ * back its Undo instead, which the editor shows.
  */
 internal class TrustedMediaActions(
     val setPhoto: (id: Long, uri: Uri, cleanup: () -> Unit) -> Unit = { _, _, cleanup -> cleanup() },
-    val removePhoto: (id: Long) -> Unit = {},
+    val removePhoto: (id: Long, onRemoved: (UndoableRemoval) -> Unit) -> Unit = { _, _ -> },
     val setRing: (id: Long, uri: Uri) -> Unit = { _, _ -> },
-    val removeRing: (id: Long) -> Unit = {},
+    val removeRing: (id: Long, onRemoved: (UndoableRemoval) -> Unit) -> Unit = { _, _ -> },
     val saveRingCopy: (name: String, target: Uri) -> Unit = { _, _ -> },
     /** Runs an action that replaces or removes what the entry has; it may ask for the Settings PIN first. */
     val guard: (action: () -> Unit) -> Unit = { it() },
@@ -170,8 +173,10 @@ internal fun TrustedPhotoAvatar(
 internal fun TrustedPhotoSection(
     entry: WhitelistEntry,
     actions: TrustedMediaActions,
+    undo: CardUndo,
 ) {
     val context = LocalContext.current
+    val removed = stringResource(R.string.trusted_photo_removed)
     val picker =
         rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
             if (uri != null) actions.setPhoto(entry.id, uri) {}
@@ -215,7 +220,9 @@ internal fun TrustedPhotoSection(
                     }
                 }
                 if (entry.photoFile.isNotBlank()) {
-                    MediaButton(Icons.Default.Delete, stringResource(R.string.trusted_photo_remove), CatRed) { change { actions.removePhoto(entry.id) } }
+                    MediaButton(Icons.Default.Delete, stringResource(R.string.trusted_photo_remove), CatRed) {
+                        change { actions.removePhoto(entry.id) { undo.offer(removed, it) } }
+                    }
                 }
             }
         }
@@ -255,8 +262,10 @@ internal fun TrustedRingSection(
     entry: WhitelistEntry,
     actions: TrustedMediaActions,
     recorderAvailable: Boolean,
+    undo: CardUndo,
 ) {
     val context = LocalContext.current
+    val removed = stringResource(R.string.trusted_ring_removed)
     val picker =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             if (uri != null) actions.setRing(entry.id, uri)
@@ -322,7 +331,7 @@ internal fun TrustedRingSection(
                 MediaButton(Icons.Default.Delete, stringResource(R.string.trusted_ring_remove), CatRed) {
                     preview.stop()
                     playing = false
-                    change { actions.removeRing(entry.id) }
+                    change { actions.removeRing(entry.id) { undo.offer(removed, it) } }
                 }
             }
         }

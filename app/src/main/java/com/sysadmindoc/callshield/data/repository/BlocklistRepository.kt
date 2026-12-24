@@ -1255,19 +1255,17 @@ class BlocklistRepository(
     }
 
     /**
-     * Deletes the photos and ring sounds of [removed] trusted entries that no
-     * entry names anymore. Only theirs: another entry's removal may still be
-     * waiting on its own Undo.
+     * Deletes [files] no entry names, after an entry was removed or its photo or
+     * ring sound was replaced or taken off. Only these: another removal may
+     * still be waiting on its own Undo. A number added inside a trusted block
+     * shares the block's files, so the one that changes must leave the other's
+     * in place. [alsoNamed] are files something else still uses.
      */
-    suspend fun forgetTrustedMediaOf(removed: List<WhitelistEntry>) = forgetTrustedMediaFiles(removed.flatMap { listOf(it.photoFile, it.ringFile) })
-
-    /**
-     * Deletes [files] no entry names, after an entry's photo or ring sound was
-     * replaced or taken off. A number added inside a trusted block shares the
-     * block's files, so the one that changes must leave the other's in place.
-     */
-    suspend fun forgetTrustedMediaFiles(files: List<String>) {
-        val named = dao.getTrustedMediaFiles().toSet()
+    suspend fun forgetTrustedMediaFiles(
+        files: List<String>,
+        alsoNamed: Set<String>,
+    ) {
+        val named = dao.getTrustedMediaFiles().toSet() + alsoNamed
         withContext(Dispatchers.IO) { files.filterNot(named::contains).forEach { TrustedMedia.delete(context, it) } }
     }
 

@@ -92,6 +92,7 @@ All notable changes to CallShield will be documented in this file.
 - On phones with two SIMs, the Blocked log shows which SIM a call came in on. It's read from the phone's call log after the call, so it can take up to a minute to appear. Backups keep it and the CSV export has a new last column for it.
 - Database v27 adds the SIM to logged calls. Existing rows are kept, and calls from the last 30 days get their SIM when the Blocked log is opened.
 - Subscribed JSON lists that count their reports now show those counts, and you can pick how many a number needs before it's used: 1, 2, 3 or 5. The list says how many numbers it left out. Recommended lists can say how they're checked and suggest a floor.
+- Removing your own attention sound, a trusted number's photo or its ring sound offers Undo, which puts back exactly what was there. The file is deleted only once the Undo has passed, and never while something else still uses it.
 
 ## v1.16.0 (2026-12-12)
 

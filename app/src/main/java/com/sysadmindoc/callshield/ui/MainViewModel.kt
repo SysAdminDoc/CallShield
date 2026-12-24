@@ -516,9 +516,17 @@ class MainViewModel
             uri: Uri,
         ) = trustedMediaDelegate.setRing(id, uri)
 
-        fun removeTrustedPhoto(id: Long) = trustedMediaDelegate.removePhoto(id)
+        /** Takes entry [id]'s photo off; [onRemoved] gets its Undo, and the file goes once that has passed. */
+        fun removeTrustedPhoto(
+            id: Long,
+            onRemoved: (UndoableRemoval) -> Unit,
+        ) = trustedMediaDelegate.removePhoto(id, onRemoved)
 
-        fun removeTrustedRing(id: Long) = trustedMediaDelegate.removeRing(id)
+        /** [removeTrustedPhoto] for the entry's ring sound. */
+        fun removeTrustedRing(
+            id: Long,
+            onRemoved: (UndoableRemoval) -> Unit,
+        ) = trustedMediaDelegate.removeRing(id, onRemoved)
 
         /** Writes a copy of the ring sound [name] to [target], a document the user picked. */
         fun saveTrustedRingCopy(
@@ -583,7 +591,11 @@ class MainViewModel
         /** Copies the sound at [uri] into the app as one more attention sound (#53). */
         fun addAttentionSound(uri: Uri) = attentionSoundDelegate.add(uri)
 
-        fun removeAttentionSound(file: String) = attentionSoundDelegate.remove(file)
+        /** Takes an own attention sound off the list; [onRemoved] gets its Undo, and the file goes once that has passed. */
+        fun removeAttentionSound(
+            file: String,
+            onRemoved: (UndoableRemoval) -> Unit,
+        ) = attentionSoundDelegate.remove(file, onRemoved)
 
         fun saveAttentionRingtone(
             sound: AttentionSound,

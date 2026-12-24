@@ -70,7 +70,9 @@ import com.sysadmindoc.callshield.data.model.HashWildcardRule
 import com.sysadmindoc.callshield.data.model.SpamNumber
 import com.sysadmindoc.callshield.data.model.WhitelistEntry
 import com.sysadmindoc.callshield.data.model.WildcardRule
+import com.sysadmindoc.callshield.ui.CardSnackbarHost
 import com.sysadmindoc.callshield.ui.rememberCanonicalNumber
+import com.sysadmindoc.callshield.ui.rememberCardUndo
 import com.sysadmindoc.callshield.ui.theme.CatGreen
 import com.sysadmindoc.callshield.ui.theme.CatMauve
 import com.sysadmindoc.callshield.ui.theme.CatPeach
@@ -515,8 +517,8 @@ private fun TrustedNameField(
 /**
  * Edits a trusted entry's private name, note and the question to ask (#53);
  * those save with Save, and the snackbar offers Undo. The photo and ring
- * sound (#60) change at once through [media], each with its own toast, and
- * stay on this phone only.
+ * sound (#60) change at once through [media], each with its own toast, or
+ * an Undo in here for a removal, and stay on this phone only.
  */
 @Composable
 internal fun EditTrustedNameDialog(
@@ -530,6 +532,8 @@ internal fun EditTrustedNameDialog(
     var note by rememberSaveable(entry.id) { mutableStateOf(entry.description) }
     var reminder by rememberSaveable(entry.id) { mutableStateOf(entry.reminder) }
     val save = { onSave(name.trim(), note.trim(), TrustedReminder.sanitize(reminder)) }
+    // Closing the editor ends an Undo that's still up.
+    val undo = rememberCardUndo()
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = com.sysadmindoc.callshield.ui.theme.SurfaceBright,
@@ -558,9 +562,13 @@ internal fun EditTrustedNameDialog(
                 )
                 TrustedReminderField(reminder) { reminder = it }
                 GradientDivider(color = CatGreen)
-                TrustedPhotoSection(entry, media)
-                TrustedRingSection(entry, media, recorderAvailable)
-                Text(stringResource(R.string.trusted_media_local_only), style = MaterialTheme.typography.labelSmall, color = CatSubtext)
+                TrustedPhotoSection(entry, media, undo)
+                TrustedRingSection(entry, media, recorderAvailable, undo)
+                // Together, so the snackbar's place adds no gap while it's empty.
+                Column {
+                    Text(stringResource(R.string.trusted_media_local_only), style = MaterialTheme.typography.labelSmall, color = CatSubtext)
+                    CardSnackbarHost(undo.host)
+                }
             }
         },
         confirmButton = {

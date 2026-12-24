@@ -51,7 +51,9 @@ import com.sysadmindoc.callshield.data.AttentionSound
 import com.sysadmindoc.callshield.data.OwnSound
 import com.sysadmindoc.callshield.data.SoundTuning
 import com.sysadmindoc.callshield.service.senior.AttentionPreview
+import com.sysadmindoc.callshield.ui.CardSnackbarHost
 import com.sysadmindoc.callshield.ui.MainViewModel
+import com.sysadmindoc.callshield.ui.rememberCardUndo
 import com.sysadmindoc.callshield.ui.theme.CatBlue
 import com.sysadmindoc.callshield.ui.theme.CatGreen
 import com.sysadmindoc.callshield.ui.theme.CatPeach
@@ -83,6 +85,8 @@ internal fun AttentionSoundControls(
     if (!aids.attentionSound) return
     val context = LocalContext.current
     val preview = rememberSoundPreview()
+    val undo = rememberCardUndo()
+    val removed = stringResource(R.string.settings_senior_attention_own_removed)
     val openSounds: () -> Unit = { context.startActivitySafely(Intent(Settings.ACTION_SOUND_SETTINGS)) }
     AttentionNote(stringResource(R.string.settings_senior_attention_pick_note))
     AttentionSound.entries.forEach { sound ->
@@ -109,10 +113,11 @@ internal fun AttentionSoundControls(
         ) {
             SoundButton(Icons.Default.Delete, stringResource(R.string.settings_senior_attention_own_remove, own.name), CatRed) {
                 preview.stop()
-                viewModel.removeAttentionSound(own.file)
+                viewModel.removeAttentionSound(own.file) { undo.offer(removed, it) }
             }
         }
     }
+    CardSnackbarHost(undo.host)
     OwnSoundPicker(aids.ownSounds.size < OwnSound.MAX_SOUNDS, viewModel)
     if (aids.ownSounds.isNotEmpty()) AttentionNote(stringResource(R.string.settings_senior_attention_own_local))
     if (aids.attentionPicks.isEmpty()) {

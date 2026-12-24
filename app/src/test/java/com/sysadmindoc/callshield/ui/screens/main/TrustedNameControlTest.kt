@@ -7,16 +7,20 @@ import android.content.pm.ActivityInfo
 import android.content.pm.ResolveInfo
 import android.net.Uri
 import androidx.activity.result.ActivityResult
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
 import com.sysadmindoc.callshield.data.PhoneFormatter
 import com.sysadmindoc.callshield.data.TrustedReminder
 import com.sysadmindoc.callshield.data.model.WhitelistEntry
+import com.sysadmindoc.callshield.ui.UndoableRemoval
 import com.sysadmindoc.callshield.ui.theme.CallShieldTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -131,6 +135,65 @@ class TrustedNameControlTest {
     }
 
     @Test
+    fun `a removed photo offers Undo in the editor, and the tap on it settles nothing`() {
+        val steps = mutableListOf<String>()
+        showMedia(steps)
+
+        composeRule.onNodeWithText(REMOVE_PHOTO).performScrollTo().performClick()
+
+        composeRule.onNodeWithText("Photo removed").assertIsDisplayed()
+        assertEquals(listOf("removed"), steps)
+        composeRule.onNodeWithText("Undo").assertIsDisplayed().performClick()
+        composeRule.waitForIdle()
+        composeRule.mainClock.advanceTimeBy(UNDO_OVER_MS)
+        assertEquals(listOf("removed", "undone"), steps)
+    }
+
+    @Test
+    fun `a removed ring sound is let go once its Undo has passed, and not before`() {
+        val steps = mutableListOf<String>()
+        showMedia(steps)
+
+        composeRule.onNodeWithText(REMOVE_RING).performScrollTo().performClick()
+
+        composeRule.onNodeWithText("Ring sound removed").assertIsDisplayed()
+        composeRule.mainClock.advanceTimeBy(UNDO_STILL_UP_MS)
+        assertEquals(listOf("removed"), steps)
+        composeRule.mainClock.advanceTimeBy(UNDO_OVER_MS)
+        composeRule.waitForIdle()
+        assertEquals(listOf("removed", "settled"), steps)
+        composeRule.onNodeWithText("Undo").assertDoesNotExist()
+    }
+
+    @Test
+    fun `closing the editor ends the Undo and lets the file go`() {
+        val steps = mutableListOf<String>()
+        val open = showMedia(steps)
+        composeRule.onNodeWithText(REMOVE_PHOTO).performScrollTo().performClick()
+        composeRule.onNodeWithText("Undo").assertIsDisplayed()
+
+        open.value = false
+        composeRule.waitForIdle()
+
+        assertEquals(listOf("removed", "settled"), steps)
+    }
+
+    /** The editor on an entry with a photo and a ring sound; [steps] gets what its Remove buttons and their Undo do. */
+    private fun showMedia(steps: MutableList<String>): MutableState<Boolean> {
+        val removal = { onRemoved: (UndoableRemoval) -> Unit ->
+            steps += "removed"
+            onRemoved(UndoableRemoval(undo = { steps += "undone" }, settle = { steps += "settled" }))
+        }
+        val media = TrustedMediaActions(removePhoto = { _, onRemoved -> removal(onRemoved) }, removeRing = { _, onRemoved -> removal(onRemoved) })
+        val entry = WhitelistEntry(id = 1, number = NUMBER, photoFile = "photo-gone.jpg", ringFile = "ring-gone.mp3")
+        val open = mutableStateOf(true)
+        composeRule.setContent {
+            CallShieldTheme { if (open.value) EditTrustedNameDialog(entry, onDismiss = {}, media = media, onSave = { _, _, _ -> }) }
+        }
+        return open
+    }
+
+    @Test
     fun `a trusted entry with a question shows it on its row`() {
         val entry = WhitelistEntry(id = 1, number = NUMBER, name = "Rosa", reminder = "Dog's name?")
         composeRule.setContent {
@@ -142,5 +205,13 @@ class TrustedNameControlTest {
 
     private companion object {
         const val NUMBER = "+15552345678"
+
+        // The label comes after the button's icon, with a space between.
+        const val REMOVE_PHOTO = " Remove photo"
+        const val REMOVE_RING = " Remove"
+
+        // A snackbar with an action stays 10 seconds.
+        const val UNDO_STILL_UP_MS = 8_000L
+        const val UNDO_OVER_MS = 15_000L
     }
 }

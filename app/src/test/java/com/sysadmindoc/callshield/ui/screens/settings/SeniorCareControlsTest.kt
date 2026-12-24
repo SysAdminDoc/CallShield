@@ -53,6 +53,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Rule
@@ -104,6 +105,7 @@ class SeniorCareControlsTest {
         ViewModelStore().apply { put("viewModel", viewModel) }.clear()
         shadowOf(Looper.getMainLooper()).idle()
         fixture.close()
+        TrustedMedia.directory(context).deleteRecursively()
     }
 
     @Test
@@ -204,22 +206,42 @@ class SeniorCareControlsTest {
     }
 
     @Test
-    fun `an own attention sound can be removed, and its file goes too`() {
-        val sound = Uri.parse("content://test/bell")
-        shadowOf(context.contentResolver).registerInputStreamSupplier(sound) { ByteArrayInputStream(byteArrayOf(1, 2, 3)) }
-        val file = TrustedMedia.importRing(context, sound)
+    fun `an own attention sound can be removed, and its file goes once the Undo has passed`() {
+        val file = TrustedMedia.importRing(context, sound("bell"))
         await { fixture.repository.updateSeniorCare { it.copy(attentionSound = true, ownSounds = listOf(OwnSound(file, "Doorbell"))) } }
         show()
 
-        composeRule
-            .onNode(hasContentDescription(context.getString(R.string.settings_senior_attention_own_remove, "Doorbell")))
-            .performScrollTo()
-            .performClick()
+        removeOwnSound("Doorbell")
 
         awaitSettings { it.ownSounds.isEmpty() }
-        val deadline = System.currentTimeMillis() + TIMEOUT_MS
-        while (TrustedMedia.file(context, file) != null && System.currentTimeMillis() < deadline) composeRule.waitForIdle()
-        assertNull(TrustedMedia.file(context, file))
+        waitFor(R.string.settings_senior_attention_own_removed)
+        composeRule.onNode(hasText(UNDO)).assertIsDisplayed()
+        composeRule.mainClock.advanceTimeBy(UNDO_STILL_UP_MS)
+        assertNotNull("Undo still needs it", TrustedMedia.file(context, file))
+        composeRule.mainClock.advanceTimeBy(UNDO_OVER_MS)
+        awaitGone(file)
+        assertEquals(emptyList<OwnSound>(), settings().ownSounds)
+    }
+
+    @Test
+    fun `Undo puts an own attention sound back where it was, ticked or not`() {
+        val own =
+            listOf("one", "two", "three").map { name ->
+                OwnSound(TrustedMedia.importRing(context, sound(name)), name, picked = name != "two")
+            }
+        await { fixture.repository.updateSeniorCare { it.copy(attentionSound = true, ownSounds = own) } }
+        show()
+
+        removeOwnSound("two")
+        awaitSettings { it.ownSounds.size == 2 }
+        waitFor(R.string.settings_senior_attention_own_removed)
+        composeRule.onNode(hasText(UNDO)).assertIsDisplayed().performClick()
+
+        awaitSettings { it.ownSounds.size == 3 }
+        assertEquals(own, settings().ownSounds)
+        composeRule.mainClock.advanceTimeBy(UNDO_OVER_MS)
+        composeRule.waitForIdle()
+        assertNotNull(TrustedMedia.file(context, own[1].file))
     }
 
     @Test
@@ -303,6 +325,23 @@ class SeniorCareControlsTest {
         assertEquals("07:00", nightTimeLabel(7 * 60, use24Hour = true, Locale.US))
     }
 
+    private fun sound(name: String): Uri =
+        Uri.parse("content://test/$name").also { uri ->
+            shadowOf(context.contentResolver).registerInputStreamSupplier(uri) { ByteArrayInputStream(byteArrayOf(1, 2, 3)) }
+        }
+
+    private fun removeOwnSound(name: String) =
+        composeRule
+            .onNode(hasContentDescription(context.getString(R.string.settings_senior_attention_own_remove, name)))
+            .performScrollTo()
+            .performClick()
+
+    private fun awaitGone(file: String) {
+        val deadline = System.currentTimeMillis() + TIMEOUT_MS
+        while (TrustedMedia.file(context, file) != null && System.currentTimeMillis() < deadline) composeRule.waitForIdle()
+        assertNull(TrustedMedia.file(context, file))
+    }
+
     private fun toggle(label: Int) =
         composeRule
             .onNode(hasText(context.getString(label)) and isToggleable())
@@ -379,5 +418,10 @@ class SeniorCareControlsTest {
         const val HIDE = "Hide block buttons"
         const val FLASH_NOTIFICATIONS_ACTION = "android.settings.FLASH_NOTIFICATIONS_SETTINGS"
         const val TIMEOUT_MS = 20_000L
+        const val UNDO = "Undo"
+
+        // A snackbar with an action stays 10 seconds.
+        const val UNDO_STILL_UP_MS = 8_000L
+        const val UNDO_OVER_MS = 15_000L
     }
 }

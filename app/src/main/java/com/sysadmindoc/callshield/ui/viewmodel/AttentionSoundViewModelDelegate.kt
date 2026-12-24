@@ -10,6 +10,7 @@ import com.sysadmindoc.callshield.data.OwnSound
 import com.sysadmindoc.callshield.data.SpamRepository
 import com.sysadmindoc.callshield.data.TrustedMedia
 import com.sysadmindoc.callshield.service.senior.RingtoneSaver
+import com.sysadmindoc.callshield.ui.UndoableRemoval
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -61,13 +62,43 @@ internal class AttentionSoundViewModelDelegate(
         return kept
     }
 
-    /** Takes an own sound off the list and deletes its file. */
-    fun remove(file: String) {
+    /** Takes an own sound off the list. [onRemoved] gets its Undo, and the file goes once that has passed. */
+    fun remove(
+        file: String,
+        onRemoved: (UndoableRemoval) -> Unit,
+    ) {
         scope.launch(actionFailed) {
-            repo.updateSeniorCare { care -> care.copy(ownSounds = care.ownSounds.filterNot { it.file == file }) }
-            withContext(Dispatchers.IO) { TrustedMedia.delete(appContext, file) }
-            toast(R.string.settings_senior_attention_own_removed)
+            var removed: IndexedValue<OwnSound>? = null
+            repo.updateSeniorCare { care ->
+                removed = care.ownSounds.withIndex().find { it.value.file == file }
+                care.copy(ownSounds = care.ownSounds.filterNot { it.file == file })
+            }
+            // Gone already: the first of two taps has the Undo.
+            val sound = removed ?: return@launch
+            onRemoved(UndoableRemoval(undo = { putBack(sound) }, settle = { forget(file) }))
         }
+    }
+
+    /** Puts [removed] back in its old place on the list, unless five others are on it by now. */
+    private fun putBack(removed: IndexedValue<OwnSound>) {
+        scope.launch(actionFailed) {
+            var full = false
+            repo.updateSeniorCare { care ->
+                full = care.ownSounds.size >= OwnSound.MAX_SOUNDS
+                if (full) return@updateSeniorCare care
+                val sounds = care.ownSounds.toMutableList()
+                sounds.add(removed.index.coerceAtMost(sounds.size), removed.value)
+                care.copy(ownSounds = sounds)
+            }
+            if (full) {
+                repo.forgetTrustedMediaFile(removed.value.file)
+                toast(R.string.settings_senior_attention_own_full)
+            }
+        }
+    }
+
+    private fun forget(file: String) {
+        scope.launch(actionFailed) { repo.forgetTrustedMediaFile(file) }
     }
 
     /** Saves a built-in sound to the phone's ringtones, then calls [onSaved] so the screen can open Android's sound settings. */

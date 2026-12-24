@@ -76,6 +76,9 @@ data class SeniorCareSettings(
         get() = AttentionSound.entries.map { it.id }.filter { it in attentionSounds } + ownSounds.filter { it.picked }.map { it.file }
     val playAttention: Boolean get() = enabled && attentionSound && attentionPicks.isNotEmpty()
 
+    /** The files in the app's own storage that these settings name (see TrustedMedia). */
+    val storedFiles: Set<String> get() = ownSounds.mapTo(mutableSetOf()) { it.file }
+
     /** How the spoken name, the attention sound, a person's ring sound and the reminder chime play. */
     val soundTuning: SoundTuning get() = SoundTuning(soundGainDb, soundShape)
 

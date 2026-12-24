@@ -1515,17 +1515,22 @@ class SpamRepository(
         ringFile: String,
     ) = blocklistRepository.restoreTrustedMedia(number, photoFile, ringFile)
 
-    /** Deletes the photo and sound files no trusted entry and no attention sound names any more. */
-    suspend fun forgetUnusedTrustedMedia(): Int =
-        blocklistRepository.forgetUnusedTrustedMedia(
-            alsoNamed = SeniorCareSettings.from(readPrefsSnapshot()).ownSounds.mapTo(mutableSetOf()) { it.file },
-        )
+    /** Deletes the photo and sound files that no trusted entry names any more, and senior care doesn't either. */
+    suspend fun forgetUnusedTrustedMedia(): Int = blocklistRepository.forgetUnusedTrustedMedia(alsoNamed = seniorCareFiles())
 
-    /** Deletes the files of [removed] trusted entries, once their Undo is over. */
-    suspend fun forgetTrustedMediaOf(removed: List<WhitelistEntry>) = blocklistRepository.forgetTrustedMediaOf(removed)
+    /** Deletes the files of [removed] trusted entries, once their Undo is over. The [held] ones wait for another Undo. */
+    suspend fun forgetTrustedMediaOf(
+        removed: List<WhitelistEntry>,
+        held: Set<String> = emptySet(),
+    ) = blocklistRepository.forgetTrustedMediaFiles(removed.flatMap { listOf(it.photoFile, it.ringFile) }, alsoNamed = seniorCareFiles() + held)
 
-    /** Deletes a photo or ring sound file unless a trusted entry still names it. */
-    suspend fun forgetTrustedMediaFile(file: String) = blocklistRepository.forgetTrustedMediaFiles(listOf(file))
+    /** Deletes a photo or sound [file] unless a trusted entry or senior care still names it, or it's [held] for an Undo. */
+    suspend fun forgetTrustedMediaFile(
+        file: String,
+        held: Set<String> = emptySet(),
+    ) = blocklistRepository.forgetTrustedMediaFiles(listOf(file), alsoNamed = seniorCareFiles() + held)
+
+    private suspend fun seniorCareFiles(): Set<String> = SeniorCareSettings.from(readPrefsSnapshot()).storedFiles
 
     /** The live trusted entry for [number], private text opened, or null. Not for screening. */
     suspend fun trustedEntryFor(number: String): WhitelistEntry? = blocklistRepository.trustedEntryFor(number)
