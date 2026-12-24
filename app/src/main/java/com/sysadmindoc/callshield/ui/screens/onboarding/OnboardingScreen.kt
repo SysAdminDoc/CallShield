@@ -99,6 +99,7 @@ import com.sysadmindoc.callshield.ui.PermissionHints
 import com.sysadmindoc.callshield.ui.PermissionHintsHost
 import com.sysadmindoc.callshield.ui.rememberPermissionHints
 import com.sysadmindoc.callshield.ui.rememberPermissionRequest
+import com.sysadmindoc.callshield.ui.rememberPredictiveBack
 import com.sysadmindoc.callshield.ui.rememberRoleRequest
 import com.sysadmindoc.callshield.ui.screens.settings.SettingsToggle
 import com.sysadmindoc.callshield.ui.theme.CatBlue
@@ -387,6 +388,16 @@ internal fun OnboardingScreenContent(
         }
     }
 
+    fun previousStep() {
+        awaitingStep = null
+        // A second press can land before the first one has redrawn the screen.
+        if (currentPage > 0) currentPage--
+    }
+
+    // The first step has none before it, so Back there leaves the app, and a
+    // review closes from any step (OnboardingScreen).
+    val backGesture = rememberPredictiveBack(enabled = currentPage > 0 && !reviewing, onBack = ::previousStep)
+
     fun runPrimaryAction() {
         when (currentStep) {
             OnboardingSetupStep.Intro -> {
@@ -436,6 +447,7 @@ internal fun OnboardingScreenContent(
         modifier =
             Modifier
                 .fillMaxSize()
+                .then(backGesture)
                 .background(MaterialTheme.colorScheme.background)
                 .statusBarsPadding()
                 .navigationBarsPadding()
@@ -518,10 +530,7 @@ internal fun OnboardingScreenContent(
         Spacer(Modifier.height(8.dp))
         if (currentPage > 0) {
             TextButton(
-                onClick = {
-                    awaitingStep = null
-                    currentPage--
-                },
+                onClick = ::previousStep,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, modifier = Modifier.size(17.dp))

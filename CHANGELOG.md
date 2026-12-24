@@ -85,6 +85,7 @@ All notable changes to CallShield will be documented in this file.
 - One Gradle task, `:app:staticChecks`, runs ktlint, detekt and Android lint together, and the GitHub checks call the same task.
 - The released app carries the kotlinx-serialization version the tests run (1.13.0). It shipped 1.7.3 while every test ran on 1.13.0, and a check now fails if the two drift apart.
 - Build tooling floors commons-lang3 at 3.18.0 (GHSA-j288-q9x7-2f5v), httpclient at 4.5.13 (GHSA-7r82-7xv7-xcpj) and Logback at 1.5.34 (GHSA-jhq6-gfmj-v8fx, GHSA-p47f-322f-whfh, GHSA-qqpg-mvqg-649v). None of these ship in the app. okio is 3.19.0 and the GitHub checks use setup-node 7.2.0.
+- Back during first setup goes to the step before and keeps what you already chose. It used to close CallShield from any step. On the first step it still leaves the app.
 
 ## v1.16.0 (2026-12-12)
 
