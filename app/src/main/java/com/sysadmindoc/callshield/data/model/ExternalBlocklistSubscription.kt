@@ -32,7 +32,7 @@ data class ExternalBlocklistSubscription(
     val minReports: Int = 1,
     /** Whether the list said how many reports its rows have, the last time it was read. */
     val countsReports: Boolean = false,
-    /** Rows the last read left out for having fewer than [minReports] reports. */
+    /** Numbers the last read left out for having fewer than [minReports] reports. */
     val lastBelowFloor: Int = 0,
 ) {
     val source: String get() = sourceFor(id)
@@ -85,7 +85,7 @@ data class ExternalBlocklistPreview(
     val labelCount: Int = 0,
     /** Numbers a YACB database had worth keeping that didn't fit under the label list row cap. */
     val leftOutRows: Int = 0,
-    /** Rows left out for having fewer than [minReports] reports. */
+    /** Numbers left out because none of their rows has [minReports] reports. */
     val belowFloor: Int = 0,
     val minReports: Int = 1,
 )

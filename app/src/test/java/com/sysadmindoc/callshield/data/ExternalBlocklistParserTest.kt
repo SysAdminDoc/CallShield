@@ -43,9 +43,23 @@ class ExternalBlocklistParserTest {
         val parsed = parseJson(body, minReports = 2)
 
         assertEquals(listOf("+12125550101" to 2, "+12125550102" to 3), parsed.numbers.map { it.number to it.reports })
-        assertEquals("the single reports", 2, parsed.belowFloor)
+        assertEquals("0103; 0101 is kept by its second row", 1, parsed.belowFloor)
         assertEquals("the row with no number", 1, parsed.skippedRows)
         assertEquals(2, parsed.minReports)
+    }
+
+    @Test
+    fun `a number listed twice under the floor is left out once`() {
+        val body =
+            """
+            [{"number": "2125550101", "reports": 1}, {"number": "212-555-0101", "reports": 1},
+             {"number": "2125550102", "reports": 1}, {"number": "2125550103", "reports": 3}]
+            """
+
+        val parsed = parseJson(body, minReports = 2)
+
+        assertEquals(listOf("+12125550103"), parsed.numbers.map { it.number })
+        assertEquals("0101 and 0102", 2, parsed.belowFloor)
     }
 
     @Test

@@ -48,7 +48,7 @@ internal data class ParsedExternalBlocklist(
     val minReports: Int = 1,
     /** Whether any row said how many reports it has. */
     val countsReports: Boolean = false,
-    /** Rows left out for having fewer than [minReports] reports. */
+    /** Numbers left out because none of their rows has [minReports] reports. */
     val belowFloor: Int = 0,
 )
 
@@ -135,8 +135,8 @@ internal object ExternalBlocklistParser {
         val source = ExternalBlocklistSubscription.sourceFor(id)
         val label = rawLabel.trim().ifBlank { url.toHttpUrlOrNull()?.host ?: "External blocklist" }
         val dedupeKeys = linkedSetOf<String>()
+        val belowFloorKeys = hashSetOf<String>()
         var skippedRows = 0
-        var belowFloor = 0
         val numbers =
             rows.mapNotNull { row ->
                 val normalizedNumber = normalizeNumber(row.number)
@@ -144,7 +144,7 @@ internal object ExternalBlocklistParser {
                 val reports = row.reports ?: 1
                 val valid = normalizedNumber.isNotBlank() && key.isNotBlank()
                 if (valid && reports < minReports) {
-                    belowFloor++
+                    belowFloorKeys += key
                     null
                 } else if (!valid || !dedupeKeys.add(key)) {
                     skippedRows++
@@ -159,6 +159,9 @@ internal object ExternalBlocklistParser {
                     )
                 }
             }
+        // Counted by number, as the app reports it: a number listed twice is one
+        // number, and one that another row keeps isn't left out.
+        val belowFloor = belowFloorKeys.count { it !in dedupeKeys }
         // A list whose every number is under the floor was read fine.
         if (numbers.isEmpty() && belowFloor == 0) {
             throw ExternalBlocklistValidationException(
