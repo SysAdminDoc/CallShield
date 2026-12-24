@@ -94,7 +94,7 @@ delete. That distinction is the whole reason the field exists.
 
 | File | Regenerated | Consumers should poll |
 |---|---|---|
-| `spam_numbers.json` + shards | When the maintainer runs a merge | Every 6 hours |
+| `spam_numbers.json` + shards | When the maintainer runs a merge (see [The daily run](#the-daily-run)) | Every 6 hours |
 | `spam_numbers.txt` | With the shards | Every 6 hours |
 | `hot_numbers.json`, `hot_ranges.json`, `spam_domains.json`, `community_watch.json` | Same run as the merge | Every 30 minutes |
 | `spam_model_weights.json` | On retrain, irregular | With the database |
@@ -418,6 +418,72 @@ nothing to edit by hand. Signing is the last step: a signed file changed after
 step 6 no longer matches its `.sig`, needs `feed_signing.py sign` again, and
 fails the validation run if it's pushed as it is. Commit the regenerated
 `data/*.json` together with their `.sig` files.
+
+### The daily run
+
+`scripts/run_daily_pipeline.py` does steps 1, 2, 3 and 6 above in order and
+publishes the result, so the feeds don't wait for someone to run four scripts:
+
+```bash
+python scripts/run_daily_pipeline.py --dry-run     # print the plan, run nothing
+python scripts/run_daily_pipeline.py               # the whole run
+python scripts/run_daily_pipeline.py --no-import   # leave out the source import
+python scripts/run_daily_pipeline.py --no-push     # commit, but don't publish
+```
+
+It brings the clone up to `origin/master` first, because the hot list counts
+the last 24 hours of reports and the Worker commits them on GitHub. Then it
+imports the FTC and FCC complaints in one run (with Saracroche once its last
+import is ten days old), rebuilds the hot list and the domain feed, merges the
+report queue, signs the feeds, runs `test_feed_signing.py`, commits `data/` with
+a `data:` subject and pushes. Reports keep landing on GitHub meanwhile, so it
+puts its commit on top of them and tries the push up to five times. Files you're
+editing outside `data/` are left alone and stay out of the commit.
+
+It needs git 2.40 or newer and refuses to start when:
+
+- `data/` has uncommitted changes (untracked report files are fine)
+- the feed signing key or the report seal key can't be loaded
+- the clone isn't on `master`, or holds unpushed commits that change more than
+  `data/`, since the push would publish them too
+- another run's lock is under 12 hours old
+  (`.git/callshield-daily-pipeline.lock`, deleted when a run ends)
+
+An FTC or FCC read that hits a rate limit or loses the network ends there. The
+cursor stays saved, the log says which source wasn't refreshed, and the run
+goes on. Everything else stops the run before the commit, and the last lines of
+the log name the step:
+
+| Exit code | What happened |
+|---|---|
+| 0 | The feeds are published (or committed, with `--no-push`) |
+| 1 | It refused to start, or a step or the push failed |
+| 2 | The hot list or the merge refused to publish: the flood check listed numbers, or a feed would have gone empty |
+
+After a stop, whatever the finished steps wrote is still in `data/`, and the
+next run refuses to start until that's dealt with. Either finish by hand from
+the step that stopped, with the commands above (hold the numbers, or add
+`--allow-floods` or `--cleared` once you've checked), then sign and commit. Or
+drop the run's changes with `git checkout -- data`, which also puts the cursors
+back, so the next run imports the same days again. If only the push failed, the
+commit is safe in the clone and the next run publishes it.
+
+**Every day by itself.** `scripts/register-daily-pipeline.ps1` adds a Windows
+Task Scheduler task for your account that runs the command from this clone:
+
+```powershell
+powershell -File scripts/register-daily-pipeline.ps1 -WhatIf      # show the task, add nothing
+powershell -File scripts/register-daily-pipeline.ps1              # every day at 06:00
+powershell -File scripts/register-daily-pipeline.ps1 -At 05:30    # another time
+powershell -File scripts/register-daily-pipeline.ps1 -Unregister  # remove it
+```
+
+It needs no elevation and writes no key into the task. The run reads
+`FTC_API_KEY` and the key paths from your user environment and `~/.callshield`,
+as it does by hand. It runs while you're signed in, locked or not, because the
+push uses the Git sign-in saved in your Windows session, and a run missed while
+the PC was off starts once it's back on. Each run is appended to
+`%LOCALAPPDATA%\CallShield\daily-pipeline.log` (`-LogFile` picks another place).
 
 ### Feed signatures
 
