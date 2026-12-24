@@ -80,6 +80,7 @@ All notable changes to CallShield will be documented in this file.
 - Turning on strict offline mode clears the new version and feed warning notices, since both ask for a download (#62).
 - More shows "Setup needed" when the call screening role or a permission is missing, the same as Home. It used to say calls and texts were protected.
 - The daily data run is one command. `scripts/run_daily_pipeline.py` imports the FTC and FCC complaints (and Saracroche every ten days), rebuilds the hot list and the domain feed, merges the report queue, signs the feeds, checks the signatures and pushes. It publishes nothing when the flood check lists numbers, a step fails or a key is missing. `scripts/register-daily-pipeline.ps1` has Windows Task Scheduler run it every day (#54).
+- The report Worker's packages are locked in a tracked `package-lock.json`, with undici 8.14.1 and ws 8.23.4 past their December advisories, and its setup uses `npm ci`.
 
 ## v1.16.0 (2026-12-12)
 

@@ -180,8 +180,11 @@ The app reads two more kinds of source at runtime, and none of them feeds the da
 
 ### Deploying the report Worker
 
-From a clean checkout, run `npm install` in `worker/`. Put the `public_key` line
-of `report-seal-public.txt` into `REPORT_SEAL_PUBLIC_KEY` in
+From a clean checkout, run `npm ci` in `worker/`. It installs exactly what
+`package-lock.json` lists. To move to a newer wrangler, raise it in
+`package.json`, run `npm install`, and drop the `overrides` once wrangler itself
+asks for versions past the floors in `lockfile.test.mjs`. Put the `public_key`
+line of `report-seal-public.txt` into `REPORT_SEAL_PUBLIC_KEY` in
 `worker/wrangler.toml` (see [Sealed reports](#sealed-reports)). The Worker
 answers every report 503 while that's empty. Then:
 
