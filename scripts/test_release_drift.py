@@ -184,6 +184,32 @@ class ReleaseDriftTest(unittest.TestCase):
             issues = verify_release_drift.release_metadata_audit(root, version_name, version_code)
             self.assertTrue(any("database size is stale" in issue for issue in issues), issues)
 
+            # The daily data run rewrites README.md with this function, so it
+            # has to find every spot in the real file.
+            readme_path = root / "README.md"
+            readme = readme_path.read_bytes().decode("utf-8")
+            count, version = len(database["numbers"]), database["version"]
+            updated = verify_release_drift.readme_with_database(readme, count, version)
+            self.assertNotIn(f"{count - 1:,}", updated)
+            self.assertNotIn(f"{count - 1:,}".replace(",", "%2C"), updated)
+            readme_path.write_bytes(updated.encode("utf-8"))
+            self.assertEqual([], verify_release_drift.release_metadata_audit(root, version_name, version_code))
+
+            # A new version with the same row count is stale too.
+            database["version"] += 1
+            database_path.write_text(json.dumps(database), encoding="utf-8")
+            issues = verify_release_drift.release_metadata_audit(root, version_name, version_code)
+            self.assertTrue(any("database size is stale" in issue for issue in issues), issues)
+
+            # A wording the function doesn't know would stay behind at the next
+            # data commit, so it fails while the number is still right.
+            database["version"] -= 1
+            database_path.write_text(json.dumps(database), encoding="utf-8")
+            readme_path.write_bytes((updated + f"It lists {count:,} callers.\r\n").encode("utf-8"))
+            issues = verify_release_drift.release_metadata_audit(root, version_name, version_code)
+            self.assertEqual(1, len(issues), issues)
+            self.assertIn(f"README line {updated.count(chr(10)) + 1} ", issues[0])
+
     def test_source_snapshot_drift_is_actionable(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

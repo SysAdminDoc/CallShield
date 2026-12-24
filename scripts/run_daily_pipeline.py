@@ -13,7 +13,8 @@ Scheduler can run it (see register-daily-pipeline.ps1):
   4. merge_community_reports.py
   5. feed_signing.py sign
   6. test_feed_signing.py
-  7. commit data/ with a `data:` subject and push
+  7. commit data/ with a `data:` subject and push. README.md goes along when the
+     database size or version it quotes has changed
 
     python scripts/run_daily_pipeline.py                # the whole run
     python scripts/run_daily_pipeline.py --dry-run      # print the plan, run nothing
@@ -27,9 +28,12 @@ A source that answers 429 or drops the network ends only its own part of the
 import: its cursor stays saved and the run goes on. Exit code 2 from the hot
 list or the merge (their flood check, or a feed they refuse to empty) ends the
 run with exit code 2, and any other failing step ends it with 1. Either way
-nothing is committed or pushed, and what the earlier steps wrote stays in data/
-for a person to look at. Until that's committed or put back, the next run
-refuses to start.
+nothing is committed or pushed, and what the earlier steps wrote stays in data/.
+The next run finds the note the stopped one left in the git folder, carries on
+from those files and goes through every step again. It never passes a flag that
+overrides a check, so it ends at the same flood until a person has dealt with
+it. Changes in data/ without that note are someone's work, and the run refuses
+to start.
 
 It never stashes and never resets. The commit goes on top of origin/master the
 way a rebase would put it, but the clone moves only once GitHub has taken the
@@ -39,6 +43,8 @@ push, and files being edited outside data/ stay as they are.
 from __future__ import annotations
 
 import argparse
+import contextlib
+import hashlib
 import json
 import os
 import re
@@ -50,6 +56,9 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, datetime, timezone
 from pathlib import Path
+
+from pipeline_io import atomic_write_json
+from verify_release_drift import database_size, readme_with_database
 
 ROOT = Path(__file__).resolve().parent.parent
 REMOTE = "origin"
@@ -63,6 +72,7 @@ MERGE = "merge_community_reports.py"
 REFUSING_STEPS = frozenset({HOT_LIST, MERGE})
 
 SARACROCHE_EVERY_DAYS = 10
+FRESHNESS = "source-freshness.json"
 SOURCE_LABELS = {"fcc_complaints": "FCC", "ftc_complaints": "FTC", "saracroche_prefixes": "Saracroche"}
 
 LOCK_NAME = "callshield-daily-pipeline.lock"
@@ -70,6 +80,10 @@ LOCK_NAME = "callshield-daily-pipeline.lock"
 # left by a run that was killed. register-daily-pipeline.ps1 ends the task at
 # the same age.
 LOCK_FRESH_SECONDS = 12 * 60 * 60
+STOP_NOTE_NAME = "callshield-daily-pipeline-stopped.json"
+
+DATABASE = "data/spam_numbers.json"
+README = "README.md"
 
 # The Worker commits a report every few minutes, so a push can lose the race.
 PUSH_ATTEMPTS = 5
@@ -197,33 +211,71 @@ class Git:
         return done.stdout.removesuffix("\n")
 
     def data_changes(self) -> list[str]:
-        """Paths under data/ that differ from HEAD, leaving out report files git doesn't track."""
+        """Paths under data/ that differ from HEAD.
+
+        Left out are report files git doesn't track, and the .tmp file a script
+        leaves when it's killed while writing.
+        """
         listing = self.out("status", "--porcelain=v1", "-z", "--no-renames", "--untracked-files=all", "--", "data")
         entries = [(entry[:2], entry[3:]) for entry in listing.split("\0") if entry]
-        return [path for state, path in entries if not (state == "??" and path.startswith("data/reports/"))]
+        return [
+            path
+            for state, path in entries
+            if not (state == "??" and (path.startswith("data/reports/") or path.endswith(".tmp")))
+        ]
+
+    def data_state(self) -> dict[str, str | None]:
+        """data_changes() with a hash of what each file holds now, None for a deleted one."""
+        return {path: _file_hash(self.root / path) for path in self.data_changes()}
+
+    def text(self, revision_and_path: str) -> str | None:
+        """A file as git stores it (`HEAD:README.md`), or None when it isn't there."""
+        shown = self.run("show", revision_and_path)
+        return shown.stdout if shown.returncode == 0 else None
 
 
 def _complaint(done: subprocess.CompletedProcess[str]) -> str:
     return (done.stderr or done.stdout).strip() or f"exit code {done.returncode}"
 
 
-def _read_json(path: Path) -> dict:
+def _file_hash(path: Path) -> str | None:
     try:
-        payload = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+        return hashlib.sha256(path.read_bytes()).hexdigest()
+    except FileNotFoundError:
+        return None
+
+
+def _json_object(text: str) -> dict:
+    try:
+        payload = json.loads(text)
+    except ValueError:
         return {}
     return payload if isinstance(payload, dict) else {}
 
 
-def last_imports(data_dir: Path) -> dict[str, str]:
-    """When each source was last imported, from data/source-freshness.json."""
-    recorded = _read_json(data_dir / "source-freshness.json").get("last_success")
+def _read_json(path: Path) -> dict:
+    try:
+        return _json_object(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def last_imports(freshness: dict) -> dict[str, str]:
+    """When each source was last imported, given the contents of data/source-freshness.json."""
+    recorded = freshness.get("last_success")
     return recorded if isinstance(recorded, dict) else {}
+
+
+def only_the_size_differs(one: str | None, other: str | None) -> bool:
+    """True when two README.md texts are the same but for the database size and version they quote."""
+    if one is None or other is None:
+        return False
+    return readme_with_database(one, 0, 0) == readme_with_database(other, 0, 0)
 
 
 def saracroche_due(data_dir: Path, today: date) -> bool:
     """True when Saracroche's last import is ten or more UTC days old, or no date for it can be read."""
-    stamp = last_imports(data_dir).get("saracroche_prefixes")
+    stamp = last_imports(_read_json(data_dir / FRESHNESS)).get("saracroche_prefixes")
     try:
         imported = datetime.fromisoformat(str(stamp).replace("Z", "+00:00"))
     except ValueError:
@@ -338,6 +390,44 @@ class Lock:
         self.path.unlink(missing_ok=True)
 
 
+class StopNote:
+    """Says that the changes in data/ are a stopped run's, not someone's work. Sits in the git folder, like the lock.
+
+    It's written as each step starts, so a run cut off by a restart leaves one
+    too. A run that stops adds its exit code and a hash of every file it left.
+    """
+
+    def __init__(self, path: Path) -> None:
+        self.path = path
+        self.step = ""
+
+    def write(self, *, code: int | None = None, left: dict[str, str | None] | None = None) -> None:
+        now = datetime.now().astimezone().isoformat(timespec="seconds")
+        atomic_write_json(self.path, {"time": now, "step": self.step, "exit_code": code, "left": left})
+
+    def at(self, step: str) -> None:
+        self.step = step
+        self.write()
+
+    def clear(self) -> None:
+        self.path.unlink(missing_ok=True)
+
+    def explains(self, changes: dict[str, str | None]) -> str | None:
+        """How the last run ended, if these changes to data/ are what it left. None if they aren't.
+
+        Someone may have cleaned up after it and then begun work of their own,
+        so one file at least has to be as that run left it.
+        """
+        note = _read_json(self.path)
+        if "step" not in note:
+            return None
+        if note.get("exit_code") is None:
+            return f"it was cut off at {note['step']}, {note.get('time')}"
+        if not (note.get("left") or {}).items() & changes.items():
+            return None
+        return f"{note['step']} ended with exit code {note['exit_code']}, {note.get('time')}"
+
+
 class DailyRun:
     def __init__(self, root: Path, log: Log, runner: ScriptRunner, sleep: Callable[[float], None], today: date) -> None:
         self.root = root
@@ -349,21 +439,23 @@ class DailyRun:
         self.git = Git(root)
 
     def run(self, *, with_import: bool, push: bool) -> None:
-        git_folder = Path(self.git.out("rev-parse", "--path-format=absolute", "--git-common-dir"))
-        self.lock = Lock(git_folder / LOCK_NAME)
+        folders = self.git.out("rev-parse", "--path-format=absolute", "--git-common-dir", "--git-dir")
+        shared, own = map(Path, folders.splitlines())
+        self.lock = Lock(shared / LOCK_NAME)
+        self.stop_note = StopNote(own / STOP_NOTE_NAME)
         if note := self.lock.acquire():
             self.log.say(note)
         try:
             self.check_the_start()
             self.catch_up(push=push)
             steps = pipeline_steps(self.data, self.today, with_import=with_import)
-            before = last_imports(self.data)
-            self.run_steps(steps)
-            after = last_imports(self.data)
-            refreshed = [label for source, label in SOURCE_LABELS.items() if after.get(source) != before.get(source)]
-            if late := [label for label in imported_sources(steps) if label not in refreshed]:
-                self.log.say(f"Not refreshed: {', '.join(late)}. The next import reads on from where the last good one ended")
-            self.commit(refreshed)
+            try:
+                self.run_steps(steps)
+                self.commit(self.refreshed_sources(steps))
+            except BaseException as error:
+                self.leave_a_note(getattr(error, "code", 1))
+                raise
+            self.stop_note.clear()
             if push:
                 self.publish()
             else:
@@ -379,11 +471,34 @@ class DailyRun:
     def check_the_start(self) -> None:
         self.require_branch()
         problems = missing_keys()
-        if changed := self.git.data_changes():
-            shown = ", ".join(changed[:10]) + (f" and {len(changed) - 10} more" if len(changed) > 10 else "")
+        last_stop = None
+        if not (changes := self.git.data_state()):
+            self.stop_note.clear()
+        elif not (last_stop := self.stop_note.explains(changes)):
+            shown = ", ".join([*changes][:10]) + (f" and {len(changes) - 10} more" if len(changes) > 10 else "")
             problems.append(f"data/ has changes that aren't committed: {shown}. Commit them or put them back first")
         if problems:
             raise Stopped("\n  ".join(["can't start.", *problems]))
+        if last_stop:
+            self.log.say(f"Carrying on from the last run, which stopped with its work in data/: {last_stop}")
+
+    def leave_a_note(self, code: int) -> None:
+        # If this fails, the note from the start of the step stands in for it,
+        # and the log should say what stopped the run rather than this.
+        with contextlib.suppress(Stopped, OSError):
+            if left := self.git.data_state():
+                self.stop_note.write(code=code, left=left)
+            else:
+                self.stop_note.clear()
+
+    def refreshed_sources(self, steps: list[Step]) -> list[str]:
+        """The sources with a newer import than the last commit's, a stopped run's import included."""
+        before = last_imports(_json_object(self.git.text(f"HEAD:data/{FRESHNESS}") or ""))
+        after = last_imports(_read_json(self.data / FRESHNESS))
+        refreshed = [label for source, label in SOURCE_LABELS.items() if after.get(source) != before.get(source)]
+        if late := [label for label in imported_sources(steps) if label not in refreshed]:
+            self.log.say(f"Not refreshed: {', '.join(late)}. The next import reads on from where the last good one ended")
+        return refreshed
 
     def catch_up(self, *, push: bool) -> None:
         """Bring the clone to origin/master, with any data commit that was never pushed on top."""
@@ -397,11 +512,13 @@ class DailyRun:
         for number, step in enumerate(steps, start=1):
             self.lock.refresh()
             self.log.say(f"Step {number} of {len(steps)}: {step}")
+            self.stop_note.at(step.script)
+            before = self.git.data_state() if step.script == IMPORT else None
             command = [sys.executable, str(self.root / "scripts" / step.script), *step.args]
             code, lines = self.runner(command, self.root, self.log.raw)
             if code == 0:
                 continue
-            if step.script == IMPORT and lost_the_network(lines) and not self.git.data_changes():
+            if step.script == IMPORT and lost_the_network(lines) and self.git.data_state() == before:
                 self.log.say("The import lost its source or the network and wrote nothing. Going on without it")
                 continue
             if code == 2 and step.script in REFUSING_STEPS:
@@ -412,12 +529,15 @@ class DailyRun:
             ending = next((line.strip() for line in reversed(lines) if line.strip()), "it printed nothing")
             raise Stopped(
                 f"{step.script} failed (exit {code}): {ending}\n"
-                "Nothing was committed. What the run wrote is still in data/"
+                "Nothing was committed. What the run wrote is still in data/, and the next run carries on from it"
             )
 
     def commit(self, refreshed: list[str]) -> None:
+        self.stop_note.at("the commit")
         self.require_branch()
         paths = self.git.data_changes()
+        if self.update_readme():
+            paths.append(README)
         if not paths:
             self.log.say("Nothing under data/ changed")
             return
@@ -428,6 +548,32 @@ class DailyRun:
         # With paths named, git commits those alone and leaves anything else staged as it is.
         self.git.out("commit", "--quiet", "-m", subject, *from_stdin, stdin=listed)
         self.log.say(f"Committed {len(paths)} files: {subject}")
+
+    def update_readme(self) -> bool:
+        """Write the database's size and version into README.md. True when the file belongs in the commit.
+
+        CI fails while README.md quotes another size than the database holds.
+        A copy with someone's edits in it is left for them to commit.
+        """
+        path = self.root / README
+        if not path.is_file():
+            return False
+        # Decoded without touching the line ends, so the bytes go back as they came.
+        readme = path.read_bytes().decode("utf-8", "surrogateescape")
+        size = database_size((self.root / DATABASE).read_text(encoding="utf-8"))
+        updated = readme_with_database(readme, *size)
+        if self.readme_changed() and not all(
+            only_the_size_differs(self.git.text(f"{stored}:{README}"), readme) for stored in ("HEAD", "")
+        ):
+            if updated != readme:
+                self.log.say(f"{README} has edits that aren't committed, so the database size it quotes was left stale")
+            return False
+        if updated != readme:
+            path.write_bytes(updated.encode("utf-8", "surrogateescape"))
+        return self.readme_changed()
+
+    def readme_changed(self) -> bool:
+        return bool(self.git.out("status", "--porcelain=v1", "--no-renames", "--", README))
 
     def fetch(self) -> None:
         self.git.out("fetch", "--quiet", REMOTE, f"+refs/heads/{BRANCH}:{UPSTREAM}")
@@ -455,21 +601,43 @@ class DailyRun:
         """An unattended push must not publish commits someone hasn't pushed yet."""
         for commit in commits:
             changed = self.git.out("diff-tree", "--no-commit-id", "--name-only", "-r", "-m", "-z", commit).split("\0")
-            if any(path and not path.startswith("data/") for path in changed):
+            outside = [path for path in changed if path and not path.startswith("data/")]
+            if outside and not (outside == [README] and self.moves_only_the_size(commit)):
                 title = self.git.out("log", "-1", "--format=%h %s", commit)
                 raise Stopped(f"this commit isn't on {REMOTE}/{BRANCH} and changes more than data/: {title}. Push it first")
+
+    def moves_only_the_size(self, commit: str) -> bool:
+        """True when a commit changes nothing in README.md but the database size and version."""
+        return only_the_size_differs(self.git.text(f"{commit}^:{README}"), self.git.text(f"{commit}:{README}"))
+
+    def with_readme_of(self, tip: str, tree: str) -> str:
+        """`tree` with README.md as `tip` has it, quoting the database in `tree`."""
+        size = database_size(self.git.text(f"{tree}:{DATABASE}") or "")
+        readme = readme_with_database(self.git.text(f"{tip}:{README}") or "", *size)
+        blob = self.git.out("hash-object", "-w", "--stdin", stdin=readme)
+        entries = self.git.out("ls-tree", "-z", tree).split("\0")
+        return self.git.out(
+            "mktree",
+            "-z",
+            stdin="\0".join(
+                f"{entry.split()[0]} blob {blob}\t{README}" if entry.endswith(f"\t{README}") else entry for entry in entries
+            ),
+        )
 
     def copy_onto(self, tip: str, commit: str, parent: str) -> str:
         merged = self.git.run(
             "merge-tree", "--write-tree", "--no-messages", "--name-only", f"--merge-base={parent}", tip, commit
         )
         tree, *conflicts = merged.stdout.splitlines() or [""]
-        if merged.returncode == 1:
+        if conflicts == [README] and self.git.text(f"{tip}:{README}") and self.moves_only_the_size(commit):
+            # Someone changed a line next to the size. Theirs stands, and the size is written into it again.
+            tree = self.with_readme_of(tip, tree)
+        elif merged.returncode == 1:
             raise Stopped(
                 f"{commit[:10]} conflicts with what's on {REMOTE}/{BRANCH} in {', '.join(conflicts)}. "
                 "It's still in this clone and wasn't pushed"
             )
-        if merged.returncode != 0:
+        elif merged.returncode != 0:
             raise Stopped(f"git merge-tree failed: {_complaint(merged)}")
         if tree == self.git.out("rev-parse", f"{tip}^{{tree}}"):
             return tip  # Already there.
@@ -533,7 +701,10 @@ def main(
         print(f"  first, bring the clone up to {REMOTE}/{BRANCH}")
         for number, step in enumerate(steps, start=1):
             print(f"  {number}. {step}: {step.does}")
-        print("  then commit data/ with a `data:` subject" + ("" if args.no_push else f" and push it to {REMOTE}/{BRANCH}"))
+        print(
+            f"  then commit data/, and {README} if the database size it quotes has changed, with a `data:` subject"
+            + ("" if args.no_push else f" and push it to {REMOTE}/{BRANCH}")
+        )
         return 0
 
     log = Log(args.log)

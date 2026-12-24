@@ -443,12 +443,19 @@ a `data:` subject and pushes. Reports keep landing on GitHub meanwhile, so it
 puts its commit on top of them and tries the push up to five times. Files you're
 editing outside `data/` are left alone and stay out of the commit.
 
+The project README quotes the database's size and version, and
+`verify_release_drift.py` fails CI when they're wrong, so the run rewrites those
+spots and commits `README.md` along with the data. If you have edits of your own
+in `README.md`, it leaves the file to you and the old size stays until the next
+run after you commit them.
+
 It needs git 2.40 or newer and refuses to start when:
 
-- `data/` has uncommitted changes (untracked report files are fine)
+- `data/` has uncommitted changes that a stopped run didn't leave (untracked
+  report files are fine)
 - the feed signing key or the report seal key can't be loaded
 - the clone isn't on `master`, or holds unpushed commits that change more than
-  `data/`, since the push would publish them too
+  `data/` and the size in `README.md`, since the push would publish them too
 - another run's lock is under 12 hours old
   (`.git/callshield-daily-pipeline.lock`, deleted when a run ends)
 
@@ -463,13 +470,25 @@ the log name the step:
 | 1 | It refused to start, or a step or the push failed |
 | 2 | The hot list or the merge refused to publish: the flood check listed numbers, or a feed would have gone empty |
 
-After a stop, whatever the finished steps wrote is still in `data/`, and the
-next run refuses to start until that's dealt with. Either finish by hand from
-the step that stopped, with the commands above (hold the numbers, or add
-`--allow-floods` or `--cleared` once you've checked), then sign and commit. Or
-drop the run's changes with `git checkout -- data`, which also puts the cursors
-back, so the next run imports the same days again. If only the push failed, the
-commit is safe in the clone and the next run publishes it.
+Exit code 2 means a person has to decide, and every run ends there until someone
+does. If the numbers in the log are a flood, add them to
+`data/spam_numbers_held.json` and commit that file, and the next run publishes it
+with the rest. If real people sent them, rerun the named step by hand with
+`--allow-floods` (for a feed that really should shrink or empty,
+`--allow-collapse` and `--cleared`), then run the steps after it, sign and
+commit. The daily run never passes those flags itself.
+
+The merge's flood check looks at the last 14 days of merged reports as well, so
+numbers you allowed stop the daily run again until those reports are older than
+that. Until then, finish each day's run by hand the same way.
+
+After any stop, what the finished steps wrote stays in `data/`, and a note in
+`.git/callshield-daily-pipeline-stopped.json` says which step ended the run and
+how. The next run sees the note, carries on from those files and goes through
+every step again. To start over instead, drop the changes with
+`git checkout -- data`, which also puts the cursors back, so the next run imports
+the same days again. If only the push failed, the commit is safe in the clone and
+the next run publishes it.
 
 **Every day by itself.** `scripts/register-daily-pipeline.ps1` adds a Windows
 Task Scheduler task for your account that runs the command from this clone:
@@ -487,6 +506,8 @@ as it does by hand. It runs while you're signed in, locked or not, because the
 push uses the Git sign-in saved in your Windows session, and a run missed while
 the PC was off starts once it's back on. Each run is appended to
 `%LOCALAPPDATA%\CallShield\daily-pipeline.log` (`-LogFile` picks another place).
+Task Scheduler shows the exit code as the task's Last Run Result, so a run that
+stopped reads 0x1 or 0x2 there instead of 0x0, and the log says why.
 
 ### Feed signatures
 

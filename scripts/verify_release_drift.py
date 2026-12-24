@@ -48,6 +48,30 @@ def parse_app_version(text: str) -> tuple[str, int]:
     return name_match.group(1), int(code_match.group(1))
 
 
+def database_size(database_text: str) -> tuple[int, int]:
+    """How many numbers data/spam_numbers.json holds, and its version."""
+    database = json.loads(database_text)
+    return len(database["numbers"]), int(database["version"])
+
+
+def readme_with_database(readme: str, count: int, version: int) -> str:
+    """README.md quoting this database size and version, with every other character as it was.
+
+    release_metadata_audit compares README.md with what this returns, and
+    run_daily_pipeline.py writes it. A new way of quoting the size goes in here.
+    """
+    grouped = f"{count:,}"
+    for pattern, quoted in (
+        (r"\d{1,3}(?:,\d{3})+ spam numbers", f"{grouped} spam numbers"),
+        (r"badge/Spam%20Numbers-[^-]+", f"badge/Spam%20Numbers-{grouped.replace(',', '%2C')}"),
+        (r'alt="\d{1,3}(?:,\d{3})+ Numbers"', f'alt="{grouped} Numbers"'),
+        (r"\d{1,3}(?:,\d{3})+-number spam database", f"{grouped}-number spam database"),
+        (r"\*\*Database v\d+\*\* with \d{1,3}(?:,\d{3})+ numbers", f"**Database v{version}** with {grouped} numbers"),
+    ):
+        readme = re.sub(pattern, quoted, readme)
+    return readme
+
+
 def version_key(value: str) -> tuple[int, ...]:
     match = re.fullmatch(r"\d+(?:\.\d+)+", value.strip())
     if not match:
@@ -367,30 +391,35 @@ def release_metadata_audit(root: Path, version_name: str, version_code: int) -> 
     if not store_changelog or len(store_changelog) > 500:
         issues.append(f"Fastlane changelog {version_code}.txt is missing, empty, or over 500 characters.")
 
-    # The advertised database size moves on every community merge, and it is
-    # quoted in six places. The 2026-09-05 drain took it from 51,502 to 51,634
-    # and nothing caught the drift.
+    # The advertised database size moves on every community merge. The
+    # 2026-09-05 drain took it from 51,502 to 51,634 and nothing caught the
+    # drift. The daily data run now moves README.md along with the database.
     database_file = root / "data/spam_numbers.json"
     if not database_file.is_file():
         issues.append("Spam database is missing.")
     else:
         try:
-            database = json.loads(read_text(database_file))
-            row_count = len(database["numbers"])
+            row_count, database_version = database_size(read_text(database_file))
         except (ValueError, KeyError, TypeError):
-            issues.append("Spam database does not parse or has no numbers array.")
+            issues.append("Spam database does not parse, or has no numbers array or version.")
         else:
             grouped = f"{row_count:,}"
             encoded = grouped.replace(",", "%2C")
-            stale = [
-                token
-                for token in re.findall(r"\d{1,3}(?:,\d{3})+", readme)
-                if token != grouped and f"{token} spam numbers" in readme
-            ]
+            stale = readme_with_database(readme, row_count, database_version) != readme
             if grouped not in readme or encoded not in readme or stale:
                 issues.append(
-                    f"README database size is stale; data/spam_numbers.json holds {grouped} numbers."
+                    f"README database size is stale; data/spam_numbers.json holds {grouped} numbers "
+                    f"at version {database_version}."
                 )
+            # What still shows today's size after a rewrite for another one is
+            # a spot the next data commit would leave behind.
+            moved = readme_with_database(readme, row_count + 1, database_version)
+            for number, line in enumerate(moved.splitlines(), start=1):
+                if grouped in line or encoded in line:
+                    issues.append(
+                        f"README line {number} quotes the database size in words readme_with_database doesn't know, "
+                        "so the daily data run can't keep it current."
+                    )
 
     # The string and plural counts are a translation-readiness claim, and they
     # drift every time a feature adds resources. Nothing gated them, so the
