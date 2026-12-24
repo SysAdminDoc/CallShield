@@ -15,9 +15,7 @@ sits in Kotlin, and what stays there on purpose.
 
 ## Still open
 
-- Release notes in What's new. The newest entry is in `ChangelogScreen.kt` and the older ones are in `ChangelogHistory.kt`, all as English literals. The headings around them are resources. Moving them needs a resource table or an asset, and `scripts/verify_release_drift.py` reads the newest version out of `ChangelogScreen.kt`, so it has to follow.
-- The web lookup's note on a number's details, "SkipCalls: Flagged as robocall". `ExternalLookupParsers.kt` writes it in English and `NumberDetailScreen.kt` shows it as it is.
-- The reason inside two error messages. The sentence is a resource, but the detail it quotes is the exception's own text, usually in English: a pattern that isn't valid regex (`BlocklistDialogs.kt`) and a scan that failed (`SyncViewModelDelegate.kt`).
+- Release notes in What's new. The newest entry is in `ChangelogScreen.kt` and the older ones are in `ChangelogHistory.kt`, all as English literals. They're the published changelog and stay English for now; in any other app language a translated line above them says so (`changelog_notes_in_english`). The headings around them are resources. Moving them needs a resource table or an asset, and `scripts/verify_release_drift.py` reads the newest version out of `ChangelogScreen.kt`, so it has to follow.
 
 ## Stays in Kotlin
 
@@ -25,6 +23,7 @@ sits in Kotlin, and what stays there on purpose.
 - Data shown as it came: database descriptions (with "Trending community report" for a hot list entry that has none), contact names, places, SMS bodies, the names of apps and companies, and descriptions in imported rules.
 - Compose animation labels and test tags.
 - Log lines, crash reports and the English messages on `ContributeResult` and the blocklist parsers' exceptions. The screens show a resource chosen by the typed outcome instead.
+- The exception text from a pattern that isn't valid regex and from a scan that failed. It goes to the log, and the screen shows a sentence from resources.
 - The PASSporT helpers in `StirShakenSemantics.kt`. Nothing in the app shows them yet, so move their text to resources before something does.
 
 ## Closed since the first audit (2026-05-17)
@@ -33,3 +32,5 @@ sits in Kotlin, and what stays there on purpose.
 - `CommunityContributor` returns a typed `ContributeOutcome`, and `CommunityReportViewModelDelegate` picks the message for it from resources.
 - Times follow the phone's 12 or 24 hour setting and its language (`localizedDateTimeFormat`, `formatHourLabel`, `nightTimeLabel`).
 - Phone numbers are grouped the way their own country writes them (`PhoneFormatter`, `InternationalGrouping`).
+- The online lookup's note on a number's details, "SkipCalls: Flagged as robocall". The parser keeps the category (`SpamLookupCategory`) and `NumberDetailScreen.kt` picks the sentence for it from resources.
+- The invalid regex message in `BlocklistDialogs.kt` and the failed scan message in `SyncViewModelDelegate.kt` no longer quote the exception's English text.

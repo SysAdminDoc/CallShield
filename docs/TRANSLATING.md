@@ -41,7 +41,11 @@ Locale directory names use Android's qualifier form, not BCP-47:
 2. **Onboarding and permissions**. The recovery paths. A user who cannot read
    why call screening is off cannot fix it.
 3. **Blocklist and rules**. Day-to-day management.
-4. **Settings, statistics, changelog**. These can come later.
+4. **Settings, statistics, the What's new headings**. These can come later.
+
+The release notes in What's new aren't in `strings.xml`. They're the published
+changelog and stay in English, so there's nothing to translate there. In any
+other language, a translated line above them says they're in English.
 
 ## Register the locale
 
@@ -229,7 +233,10 @@ settings, so a phone restored from that backup gets it back too.
 A file covers the text CallShield looks up while it's running. That's every
 screen and dialog, the toasts, the caller ID overlay, the home screen widget
 and the quick settings tiles. Notifications are covered too, along with the
-names of CallShield's notification categories in Android's settings.
+names of CallShield's notification categories in Android's settings. The one
+exception is the release notes in What's new, which stay in English (see
+[What to translate](#what-to-translate)). The headings around them and the
+line saying they're in English do follow the file.
 
 It also covers what TalkBack reads aloud. The labels on icons and buttons are
 app text like any other, so TalkBack says them in the file's language.
