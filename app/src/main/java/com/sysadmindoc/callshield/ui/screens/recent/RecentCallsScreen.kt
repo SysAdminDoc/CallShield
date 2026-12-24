@@ -57,6 +57,7 @@ import com.sysadmindoc.callshield.ui.MainViewModel
 import com.sysadmindoc.callshield.ui.MessengerCallCompactButton
 import com.sysadmindoc.callshield.ui.MessengerCallOption
 import com.sysadmindoc.callshield.ui.NumberSelectionBar
+import com.sysadmindoc.callshield.ui.SecureWindow
 import com.sysadmindoc.callshield.ui.SelectableRow
 import com.sysadmindoc.callshield.ui.SelectionAction
 import com.sysadmindoc.callshield.ui.SimBadge
@@ -711,6 +712,7 @@ internal fun RecentCallItem(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(modifier = Modifier.weight(1f)) {
                                 if (call.displayName != null) {
+                                    if (call.contactName.isNullOrBlank()) SecureWindow()
                                     Text(
                                         call.displayName.orEmpty(),
                                         fontWeight = FontWeight.Bold,

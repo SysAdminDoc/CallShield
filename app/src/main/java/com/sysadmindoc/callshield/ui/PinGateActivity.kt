@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.Bundle
 import android.service.quicksettings.TileService
 import android.util.Log
+import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -61,6 +62,8 @@ class PinGateActivity : AppCompatActivity() {
         applyCachedWindowTheme(this)
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Nothing but the PIN shows here, so a caller watching the shared screen sees none of it.
+        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
 
         val action = intent?.action
         if (action != ACTION_PROTECTION_OFF && action != ACTION_EXPECTING_CALL) {

@@ -97,7 +97,8 @@ internal object CallTimeLimitCard : CallTimeLimit.WarningCard {
                     WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                         WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
                         WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
-                        SHOW_OVER_LOCKED_CALL,
+                        SHOW_OVER_LOCKED_CALL or
+                        secureFlag(reminder.isNotBlank()),
                     PixelFormat.TRANSLUCENT,
                 ).apply { gravity = Gravity.TOP }
         try {

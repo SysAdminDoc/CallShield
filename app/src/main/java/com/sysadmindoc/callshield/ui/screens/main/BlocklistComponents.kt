@@ -110,6 +110,7 @@ import com.sysadmindoc.callshield.data.model.WhitelistEntry
 import com.sysadmindoc.callshield.data.model.WildcardRule
 import com.sysadmindoc.callshield.domain.model.BlocklistSort
 import com.sysadmindoc.callshield.ui.MainViewModel
+import com.sysadmindoc.callshield.ui.SecureWindow
 import com.sysadmindoc.callshield.ui.SelectableRow
 import com.sysadmindoc.callshield.ui.accessibleSwipeActions
 import com.sysadmindoc.callshield.ui.firstPageFailed
@@ -804,6 +805,7 @@ fun WhitelistItem(
         } else {
             stringResource(R.string.emergency_contacts_mark_as)
         }
+    if (entry.name.isNotBlank() || entry.reminder.isNotBlank()) SecureWindow()
     PremiumCard(cornerRadius = 12.dp, accentColor = accent) {
         Row(
             modifier =

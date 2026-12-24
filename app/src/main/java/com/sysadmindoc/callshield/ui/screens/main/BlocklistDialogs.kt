@@ -71,6 +71,7 @@ import com.sysadmindoc.callshield.data.model.SpamNumber
 import com.sysadmindoc.callshield.data.model.WhitelistEntry
 import com.sysadmindoc.callshield.data.model.WildcardRule
 import com.sysadmindoc.callshield.ui.CardSnackbarHost
+import com.sysadmindoc.callshield.ui.SecureDialogProperties
 import com.sysadmindoc.callshield.ui.rememberCanonicalNumber
 import com.sysadmindoc.callshield.ui.rememberCardUndo
 import com.sysadmindoc.callshield.ui.theme.CatGreen
@@ -391,6 +392,7 @@ fun AddWhitelistDialog(
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = com.sysadmindoc.callshield.ui.theme.SurfaceBright,
+        properties = SecureDialogProperties,
         title = { Text(stringResource(R.string.dialog_add_to_whitelist)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -537,6 +539,7 @@ internal fun EditTrustedNameDialog(
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = com.sysadmindoc.callshield.ui.theme.SurfaceBright,
+        properties = SecureDialogProperties,
         title = { Text(stringResource(R.string.trusted_edit_title)) },
         text = {
             Column(

@@ -53,6 +53,7 @@ import com.sysadmindoc.callshield.service.CallShieldDeviceAdmin
 import com.sysadmindoc.callshield.service.senior.SpeakerAccess
 import com.sysadmindoc.callshield.ui.CardSnackbarHost
 import com.sysadmindoc.callshield.ui.MainViewModel
+import com.sysadmindoc.callshield.ui.SecureSheetProperties
 import com.sysadmindoc.callshield.ui.noAutofill
 import com.sysadmindoc.callshield.ui.rememberPermissionRequest
 import com.sysadmindoc.callshield.ui.rememberSettingsPinGuard
@@ -603,6 +604,7 @@ private fun SettingsPinSetupSheet(
         sheetState = sheetState,
         containerColor = SurfaceBright,
         dragHandle = { SheetDragHandle() },
+        properties = SecureSheetProperties,
     ) {
         Column(
             modifier =

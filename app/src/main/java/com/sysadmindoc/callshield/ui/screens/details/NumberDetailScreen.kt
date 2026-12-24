@@ -50,6 +50,7 @@ import com.sysadmindoc.callshield.ui.MainViewModel
 import com.sysadmindoc.callshield.ui.MessengerCallButton
 import com.sysadmindoc.callshield.ui.MessengerCallOption
 import com.sysadmindoc.callshield.ui.MessengerDefaultChooser
+import com.sysadmindoc.callshield.ui.SecureWindow
 import com.sysadmindoc.callshield.ui.ShowBlockButtonsButton
 import com.sysadmindoc.callshield.ui.areaCodeBlock
 import com.sysadmindoc.callshield.ui.blockAreaCodeWithUndo
@@ -267,10 +268,12 @@ fun NumberDetailScreen(
             CallerDisplayName.pick(contactName, privateName)?.let { name ->
                 Text(name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = CatGreen)
                 if (contactName == null) {
+                    SecureWindow()
                     Text(stringResource(R.string.caller_private_name_caption), style = MaterialTheme.typography.labelSmall, color = CatSubtext)
                 }
             }
             trustedExtras?.reminder?.takeIf { it.isNotBlank() }?.let { question ->
+                SecureWindow()
                 Text(stringResource(R.string.trusted_reminder_line, question), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = CatText)
             }
             Text(

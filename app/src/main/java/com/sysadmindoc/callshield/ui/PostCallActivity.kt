@@ -86,6 +86,7 @@ class PostCallActivity : AppCompatActivity() {
     private lateinit var details: PostCallDetails
     private var appTheme by mutableStateOf(AppThemeMode.Amoled)
     private var callerName by mutableStateOf<String?>(null)
+    private var callerNameIsPrivate by mutableStateOf(false)
 
     // Null until senior care's setting is read: neither Mark spam & block nor
     // Show block buttons draws until then, so nobody sees the wrong one flash.
@@ -161,7 +162,9 @@ class PostCallActivity : AppCompatActivity() {
 
             callerName =
                 try {
-                    withContext(Dispatchers.IO) { CallerDisplayName.resolve(applicationContext, repository, details.number) }
+                    val contactName = withContext(Dispatchers.IO) { CallerDisplayName.contactName(applicationContext, details.number) }
+                    callerNameIsPrivate = contactName == null
+                    contactName ?: withContext(Dispatchers.IO) { repository.privateNameFor(details.number) }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -184,6 +187,7 @@ class PostCallActivity : AppCompatActivity() {
                 PostCallScreen(
                     details = details,
                     callerName = callerName,
+                    callerNameIsPrivate = callerNameIsPrivate,
                     onMarkSpam = ::markSpam,
                     onCallBack = ::callBack,
                     onAddContact = ::addContact,
@@ -418,6 +422,7 @@ internal object PostCallIntentParser {
 internal fun PostCallScreen(
     details: PostCallDetails,
     callerName: String? = null,
+    callerNameIsPrivate: Boolean = false,
     onMarkSpam: () -> Unit,
     onCallBack: () -> Unit,
     onAddContact: () -> Unit,
@@ -448,7 +453,7 @@ internal fun PostCallScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 PostCallHeader()
-                PostCallDetailsCard(details, callerName)
+                PostCallDetailsCard(details, callerName, callerNameIsPrivate)
             }
             PostCallActions(
                 onMarkSpam,
@@ -468,7 +473,9 @@ internal fun PostCallScreen(
 private fun PostCallDetailsCard(
     details: PostCallDetails,
     callerName: String?,
+    callerNameIsPrivate: Boolean,
 ) {
+    if (callerName != null && callerNameIsPrivate) SecureWindow()
     PremiumCard(accentColor = CatBlue, modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(14.dp),

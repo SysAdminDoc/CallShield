@@ -62,6 +62,7 @@ import com.sysadmindoc.callshield.service.NotificationHelper
 import com.sysadmindoc.callshield.ui.BlockButtons
 import com.sysadmindoc.callshield.ui.MainViewModel
 import com.sysadmindoc.callshield.ui.NumberSelectionBar
+import com.sysadmindoc.callshield.ui.SecureWindow
 import com.sysadmindoc.callshield.ui.SelectableRow
 import com.sysadmindoc.callshield.ui.SelectionAction
 import com.sysadmindoc.callshield.ui.ShowBlockButtonsIcon
@@ -1148,6 +1149,7 @@ private fun CallerNameAndNumber(
     if (callerName.isNullOrBlank()) {
         Text(PhoneFormatter.formatIsolated(number), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
     } else {
+        SecureWindow()
         Text(callerName, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = CatGreen)
         Text(PhoneFormatter.formatIsolated(number), style = MaterialTheme.typography.bodySmall, color = CatSubtext)
     }

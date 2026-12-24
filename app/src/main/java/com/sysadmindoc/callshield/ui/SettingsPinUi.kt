@@ -272,6 +272,7 @@ internal fun SettingsPinGate(
         }
 
         else -> {
+            SecureWindow()
             Box(
                 modifier = Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()),
                 contentAlignment = Alignment.Center,
@@ -366,6 +367,7 @@ private fun SettingsPinSheet(
         sheetState = sheetState,
         containerColor = SurfaceBright,
         dragHandle = { SheetDragHandle() },
+        properties = SecureSheetProperties,
     ) {
         SettingsPinEntry(
             title = stringResource(R.string.pin_entry_protection),

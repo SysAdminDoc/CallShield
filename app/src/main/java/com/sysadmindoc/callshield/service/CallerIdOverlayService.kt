@@ -151,6 +151,12 @@ internal fun overlayShowsPhoto(
     outgoingRiskWarning: Boolean,
 ): Boolean = identity.photo.isNotBlank() && !outgoingRiskWarning
 
+/** Whether the incoming popup shows a trusted caller's private name or question, and so stays out of screen sharing. */
+internal fun overlayShowsPrivateText(
+    identity: CallerOverlayIdentity,
+    outgoingRiskWarning: Boolean,
+): Boolean = !outgoingRiskWarning && (identity.name.isNotBlank() || identity.reminder.isNotBlank())
+
 /** The web search the overlay's Search button opens, in the phone's language. */
 internal fun overlaySearchUrl(
     context: Context,
@@ -1035,7 +1041,8 @@ class CallerIdOverlayService : Service() {
                     WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                         WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
                         WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
-                        SHOW_OVER_LOCKED_CALL,
+                        SHOW_OVER_LOCKED_CALL or
+                        secureFlag(overlayShowsPrivateText(identity, outgoingRiskWarning)),
                     PixelFormat.TRANSLUCENT,
                 ).apply {
                     gravity = Gravity.TOP

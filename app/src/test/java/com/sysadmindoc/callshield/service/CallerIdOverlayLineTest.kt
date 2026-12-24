@@ -14,6 +14,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.sysadmindoc.callshield.data.OutgoingRiskWarning
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -192,6 +193,33 @@ class CallerIdOverlayLineTest {
         assertTrue(overlayViews().isEmpty())
     }
 
+    /** A caller watching a shared screen could read the answer they're about to be asked for. */
+    @Test
+    fun `a popup with a question or a private name stays out of screen sharing`() {
+        activeSims(1)
+        shadowOf(phone).setCallState(TelephonyManager.CALL_STATE_RINGING)
+        openQuestion()
+        assertTrue("question", popupIsSecure())
+
+        CallerIdOverlayService.startIncoming(application, CALLER, 0, "", identity = CallerOverlayIdentity(name = "Rosa"))
+        deliverNextStart()
+        assertTrue("private name", popupIsSecure())
+    }
+
+    @Test
+    fun `a popup with nothing private on it can be captured`() {
+        activeSims(1)
+        shadowOf(phone).setCallState(TelephonyManager.CALL_STATE_RINGING)
+        openIncoming()
+        assertFalse("incoming", popupIsSecure())
+
+        shadowOf(phone).setCallState(TelephonyManager.CALL_STATE_OFFHOOK)
+        val warning = CallerIdOverlayService.outgoingRiskIntent(application, OutgoingRiskWarning(CALLER, "invalid_format", 80))
+        controller.get().onStartCommand(warning, 0, ++startId)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertFalse("warning about a number being called", popupIsSecure())
+    }
+
     /** The other SIM's call kept the question on screen for a minute after this caller had gone. */
     @Test
     fun `a question goes when its own call ends though the other SIM is in a call`() {
@@ -363,6 +391,8 @@ class CallerIdOverlayLineTest {
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals(0, popupTop())
     }
+
+    private fun popupIsSecure(): Boolean = (overlayViews().single().layoutParams as WindowManager.LayoutParams).flags and WindowManager.LayoutParams.FLAG_SECURE != 0
 
     private fun popupTop(): Int = (overlayViews().single().layoutParams as WindowManager.LayoutParams).y
 

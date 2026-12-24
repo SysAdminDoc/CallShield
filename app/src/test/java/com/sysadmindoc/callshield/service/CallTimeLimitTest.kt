@@ -298,6 +298,7 @@ class CallTimeLimitTest {
 
         val params = CallTimeLimitCard.shownForTests!!.layoutParams as WindowManager.LayoutParams
         assertTrue(params.flags and SHOW_OVER_LOCKED_CALL != 0)
+        assertEquals("nothing private on it", 0, params.flags and WindowManager.LayoutParams.FLAG_SECURE)
     }
 
     /** Nothing would take that card down again: the end of the call already ran. */
@@ -328,6 +329,9 @@ class CallTimeLimitTest {
         val line = context.getString(R.string.overlay_trusted_reminder, "What's the dog's name?")
         assertEquals(context.getString(R.string.call_time_limit_warning_text), texts(CallTimeLimitCard.shownForTests!!)[1])
         assertEquals(line, texts(CallTimeLimitCard.shownForTests!!)[2])
+        // A caller watching a shared screen must not read the question before it's asked.
+        val params = CallTimeLimitCard.shownForTests!!.layoutParams as WindowManager.LayoutParams
+        assertTrue(params.flags and WindowManager.LayoutParams.FLAG_SECURE != 0)
     }
 
     @Test

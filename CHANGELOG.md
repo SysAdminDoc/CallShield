@@ -97,6 +97,7 @@ All notable changes to CallShield will be documented in this file.
 - The warning about a code during a call skips texts that reach the phone more than 10 minutes late.
 - On Android 17 and later, the setup review and Home say when the code warning can miss codes, and that Notification access fixes it.
 - CallShield can hide codes while a stranger is on the line (off by default). The code comes back when you hang up, or right away with Show it now (#75).
+- Screens that show the Settings PIN, a private name you gave a trusted number or the question you ask them come out blank in screenshots, recordings and screen sharing, so a caller watching your screen can't read them. The caller ID popup does the same. Every other screen can still be captured (#75).
 
 ## v1.16.0 (2026-12-12)
 
