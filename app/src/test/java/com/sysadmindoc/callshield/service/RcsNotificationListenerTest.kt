@@ -143,6 +143,21 @@ class RcsNotificationListenerTest {
     }
 
     @Test
+    fun `a group summary is never screened as spam`() {
+        runBlocking { fixture.repository.blockNumber(caller, type = "test") }
+        // The number's own text is logged, so the block would reach a summary that got screened.
+        postUntil(chatNotification(NOTES, sender = caller), COLD_SCREEN_TIMEOUT) { callLogRows() > 0 }
+        val rowsBefore = callLogRows()
+
+        // A summary over one chat can carry that chat's sender as its title.
+        listener.onNotificationPosted(groupSummaryNotification(title = caller, text = "Running late, be there at 5"))
+        // Screening logged a block within milliseconds of the text above.
+        Thread.sleep(1_000L)
+
+        assertEquals(rowsBefore, callLogRows())
+    }
+
+    @Test
     @Config(sdk = [35])
     fun `a hidden code from a blocked number isn't screened as spam`() {
         runBlocking { fixture.repository.blockNumber(caller, type = "test") }
@@ -413,24 +428,28 @@ class RcsNotificationListenerTest {
      * one on Android 17: flagged a group summary, with no title or text.
      */
     @Suppress("DEPRECATION")
-    private fun groupSummaryNotification() =
-        StatusBarNotification(
-            GOOGLE_MESSAGES,
-            GOOGLE_MESSAGES,
-            7,
-            "incoming_message_group_key",
-            Process.myUid(),
-            0,
-            0,
-            Notification
-                .Builder(context, "chats")
-                .setSmallIcon(android.R.drawable.sym_def_app_icon)
-                .setGroup("incoming_message_group_key")
-                .setGroupSummary(true)
-                .build(),
-            Process.myUserHandle(),
-            System.currentTimeMillis(),
-        )
+    private fun groupSummaryNotification(
+        title: String? = null,
+        text: String? = null,
+    ) = StatusBarNotification(
+        GOOGLE_MESSAGES,
+        GOOGLE_MESSAGES,
+        7,
+        "incoming_message_group_key",
+        Process.myUid(),
+        0,
+        0,
+        Notification
+            .Builder(context, "chats")
+            .setSmallIcon(android.R.drawable.sym_def_app_icon)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setGroup("incoming_message_group_key")
+            .setGroupSummary(true)
+            .build(),
+        Process.myUserHandle(),
+        System.currentTimeMillis(),
+    )
 
     /**
      * A code notification as Android hands it to a listener it doesn't trust

@@ -176,13 +176,12 @@ class RcsNotificationListener : NotificationListenerService() {
         if (!NotificationScreeningSources.shouldReadPackage(sbn.packageName, enabledScreeningPackages)) {
             return
         }
-        // A summary only restates its children. Google Messages posts one with
-        // no title or text after every message.
-        if ((sbn.notification?.flags ?: 0) and Notification.FLAG_GROUP_SUMMARY != 0) return
+        // With two or more chats unread, Google Messages' summary repeats their texts, codes included.
+        val isSummary = (sbn.notification?.flags ?: 0) and Notification.FLAG_GROUP_SUMMARY != 0
 
         scope.launch {
             try {
-                processNotification(sbn, screeningSource)
+                processNotification(sbn, screeningSource, isSummary)
             } catch (_: Exception) {
             }
         }
@@ -217,6 +216,7 @@ class RcsNotificationListener : NotificationListenerService() {
     private suspend fun processNotification(
         sbn: StatusBarNotification,
         source: NotificationScreeningSource,
+        isSummary: Boolean,
     ) {
         val repo = SpamRepository.getInstance(applicationContext)
         val checkSpamSms = CheckSpamSmsUseCase(SpamRepositoryAdapter(repo))
@@ -225,6 +225,8 @@ class RcsNotificationListener : NotificationListenerService() {
         if (prefs[SpamRepository.KEY_HIDE_CODES_DURING_CALLS] == true && showsCode(sbn.notification)) {
             CodeHiding.onCodePosted(applicationContext, sbn.key) { key, forMillis -> snoozer(this, key, forMillis) }
         }
+        // A summary only restates its children, so it's never screened, logged or counted.
+        if (isSummary) return
         val stripUrlQuery = prefs[SpamRepository.KEY_URL_STRIP_QUERY] ?: true
         val remoteUrlLookupEnabled = prefs[SpamRepository.KEY_REMOTE_URL_LOOKUP] ?: false
 

@@ -234,6 +234,30 @@ class CodeHidingTest {
     }
 
     @Test
+    fun `a code in a group summary is hidden too`() {
+        phoneCall()
+        val summary = groupSummary("22396  Your code is 615208", "22395  Running late, be there at 5")
+
+        postUntil(summary) { snoozes.isNotEmpty() }
+
+        assertEquals(listOf(summary.key to CodeHiding.HIDE_MS), snoozes.distinct())
+        waitFor { notice() != null }
+    }
+
+    @Test
+    fun `a group summary with no code is left alone`() {
+        phoneCall()
+        val quiet = groupSummary("22395  Running late, be there at 5", "Mom  See you at 6")
+        // A summary with a code, posted right after it, shows the listener has read the first.
+        val code = groupSummary("22396  Your code is 615208", id = 1)
+
+        postUntil(quiet, code) { snoozes.isNotEmpty() }
+        settle()
+
+        assertEquals(listOf(code.key), snoozes.map { it.first }.distinct())
+    }
+
+    @Test
     fun `a code higher up in a chat still counts as shown`() {
         val me = Person.Builder().setName("Me").build()
         val bank = Person.Builder().setName("Bank").build()
@@ -344,12 +368,12 @@ class CodeHidingTest {
 
     /** The listener reads nothing until the user's chosen apps have loaded, so it's posted until [done]. */
     private fun postUntil(
-        posted: StatusBarNotification,
+        vararg posted: StatusBarNotification,
         done: suspend () -> Boolean,
     ) = runBlocking {
         withTimeout(TIMEOUT_MS) {
             while (!done()) {
-                listener.onNotificationPosted(posted)
+                posted.forEach { listener.onNotificationPosted(it) }
                 delay(50L)
             }
         }
@@ -389,6 +413,30 @@ class CodeHidingTest {
             .build(),
     )
 
+    /**
+     * The summary Google Messages posts over two or more unread chats, read from
+     * a real one on Android 12: a line for each chat with its sender and latest text.
+     */
+    private fun groupSummary(
+        vararg lines: String,
+        id: Int = 0,
+    ) = posted(
+        MESSAGES,
+        id,
+        Notification
+            .Builder(context, "chats")
+            .setSmallIcon(android.R.drawable.sym_def_app_icon)
+            .setContentTitle("${lines.size} new messages")
+            .setContentText(lines.joinToString { it.substringBefore("  ") })
+            .setStyle(Notification.InboxStyle().also { style -> lines.forEach { style.addLine(it) } })
+            .setGroup("$MESSAGES:sms")
+            .setGroupSummary(true)
+            .setAutoCancel(true)
+            .setOnlyAlertOnce(true)
+            .build(),
+        tag = "$MESSAGES:sms",
+    )
+
     /** WhatsApp Business in a call: not in meeting mode's picker, but a messenger all the same. */
     private fun messengerCall() =
         posted(
@@ -407,10 +455,12 @@ class CodeHidingTest {
         packageName: String,
         id: Int,
         notification: Notification,
-    ) = StatusBarNotification(packageName, packageName, id, null, Process.myUid(), 0, 0, notification, Process.myUserHandle(), System.currentTimeMillis())
+        tag: String? = null,
+    ) = StatusBarNotification(packageName, packageName, id, tag, Process.myUid(), 0, 0, notification, Process.myUserHandle(), System.currentTimeMillis())
 
     private companion object {
         const val CODE = "Your Chase verification code is 482913. Don't share it."
+        const val MESSAGES = "com.google.android.apps.messaging"
 
         /** A sandbox's first number screen loads for several seconds on a busy machine. */
         const val TIMEOUT_MS = 30_000L
