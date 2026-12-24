@@ -1413,6 +1413,7 @@
     <string name="changelog_latest_release">最新版本</string>
     <string name="changelog_heading">版本说明</string>
     <string name="changelog_intro">每个版本的变化，最新的在前。</string>
+    <string name="changelog_notes_in_english">以下版本说明仅提供英文版。</string>
     <string name="changelog_older_title">更早的版本</string>
     <string name="changelog_older_subtitle">所有早期版本及其变化</string>
     <string name="changelog_about_title">关于 CallShield</string>

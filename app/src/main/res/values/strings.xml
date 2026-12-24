@@ -1747,6 +1747,7 @@
     <string name="changelog_latest_release">Latest release</string>
     <string name="changelog_heading">Release notes</string>
     <string name="changelog_intro">What changed in each version, newest first.</string>
+    <string name="changelog_notes_in_english">The release notes below are only in English.</string>
     <string name="changelog_older_title">Older releases</string>
     <string name="changelog_older_subtitle">Every earlier version and what it changed</string>
     <string name="changelog_about_title">About CallShield</string>

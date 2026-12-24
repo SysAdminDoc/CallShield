@@ -1698,6 +1698,7 @@
     <string name="changelog_latest_release">Versão mais recente</string>
     <string name="changelog_heading">Notas da versão</string>
     <string name="changelog_intro">O que mudou em cada versão, da mais nova para a mais antiga.</string>
+    <string name="changelog_notes_in_english">Estas notas da versão estão disponíveis apenas em inglês.</string>
     <string name="changelog_older_title">Versões anteriores</string>
     <string name="changelog_older_subtitle">Todas as versões anteriores e o que mudou nelas</string>
     <string name="changelog_about_title">Sobre o CallShield</string>

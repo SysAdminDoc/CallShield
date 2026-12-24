@@ -1,5 +1,6 @@
 package com.sysadmindoc.callshield.ui.screens.more
 
+import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -19,6 +20,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -28,7 +30,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sysadmindoc.callshield.BuildConfig
 import com.sysadmindoc.callshield.R
+import com.sysadmindoc.callshield.i18n.LanguageFiles
 import com.sysadmindoc.callshield.ui.theme.*
+import java.util.Locale
 
 @Composable
 fun ChangelogScreen() {
@@ -37,6 +41,8 @@ fun ChangelogScreen() {
     var showHistory by rememberSaveable { mutableStateOf(false) }
     val historyState =
         stringResource(if (showHistory) R.string.accessibility_state_expanded else R.string.accessibility_state_collapsed)
+    val configuration = LocalConfiguration.current
+    val notesNeedLanguageLine = remember(configuration) { releaseNotesNeedLanguageLine(configuration) }
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp),
@@ -50,6 +56,9 @@ fun ChangelogScreen() {
                 color = CatText,
             )
             Text(stringResource(R.string.changelog_intro), style = MaterialTheme.typography.bodyMedium, color = CatSubtext)
+            if (notesNeedLanguageLine) {
+                Text(stringResource(R.string.changelog_notes_in_english), style = MaterialTheme.typography.bodySmall, color = CatSubtext)
+            }
         }
         Spacer(Modifier.height(16.dp))
         SectionHeader(stringResource(R.string.changelog_latest_release), CatGreen)
@@ -122,6 +131,17 @@ fun ChangelogScreen() {
         Spacer(Modifier.height(16.dp))
         AboutCallShieldCard()
     }
+}
+
+/**
+ * The release notes are the published changelog, so they stay English. When
+ * the app's text is in another language, What's new says so above them. The
+ * language is the one language files read: the per-app language when one is
+ * picked, else the configuration's first locale.
+ */
+internal fun releaseNotesNeedLanguageLine(configuration: Configuration): Boolean {
+    val shown = LanguageFiles.shownLocale(configuration) ?: return false
+    return shown.language != Locale.ENGLISH.language
 }
 
 @Composable

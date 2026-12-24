@@ -2581,6 +2581,7 @@
     <string name="changelog_latest_release">En son sürüm</string>
     <string name="changelog_heading">Sürüm notları</string>
     <string name="changelog_intro">Her sürümde ne değişti, en yeniden eskiye.</string>
+    <string name="changelog_notes_in_english">Aşağıdaki sürüm notları yalnızca İngilizcedir.</string>
     <string name="changelog_older_title">Eski sürümler</string>
     <string name="changelog_older_subtitle">Daha önceki her sürüm ve getirdiği değişiklikler</string>
     <string name="changelog_about_title">CallShield hakkında</string>
