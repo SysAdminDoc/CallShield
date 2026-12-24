@@ -29,6 +29,16 @@ class CallEndReasonsTest {
     }
 
     @Test
+    fun `the SIM account and the service it belongs to are read everywhere`() {
+        // Android 10 and 11 need both to ask the phone which SIM the account is for.
+        for (sdk in listOf(Build.VERSION_CODES.Q, Build.VERSION_CODES.R, Build.VERSION_CODES.S)) {
+            val columns = callLogProjection(sdk).toList()
+            assertTrue("API $sdk", CallLog.Calls.PHONE_ACCOUNT_ID in columns)
+            assertTrue("API $sdk", CallLog.Calls.PHONE_ACCOUNT_COMPONENT_NAME in columns)
+        }
+    }
+
+    @Test
     fun `a missed call before Android 12 just says it was missed`() {
         assertEquals(listOf(R.string.recent_reason_missed), reasons(CallLog.Calls.MISSED_TYPE, missedReason = null))
         // Android 12 with nothing set says the same.

@@ -16,7 +16,8 @@ internal const val CALL_LOG_MISSED_REASON = CallLog.Calls.MISSED_REASON
 /**
  * What Recent reads from each call log row. BLOCK_REASON came with Android 10,
  * the app's minimum, and MISSED_REASON with Android 12, so older phones don't
- * ask for a column they don't have.
+ * ask for a column they don't have. The SIM account comes with the service it
+ * belongs to, which Android 10 and 11 need to tell which SIM the account is.
  */
 internal fun callLogProjection(sdkInt: Int): Array<String> {
     val base =
@@ -27,6 +28,7 @@ internal fun callLogProjection(sdkInt: Int): Array<String> {
             CallLog.Calls.DURATION,
             CallLog.Calls.BLOCK_REASON,
             CallLog.Calls.PHONE_ACCOUNT_ID,
+            CallLog.Calls.PHONE_ACCOUNT_COMPONENT_NAME,
         )
     return if (sdkInt >= Build.VERSION_CODES.S) base + CALL_LOG_MISSED_REASON else base
 }

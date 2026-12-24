@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.AppOpsManager
 import android.content.Context
 import android.content.Intent
+import android.database.Cursor
 import android.net.Uri
 import android.os.Build
 import android.os.Process
@@ -45,6 +46,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sysadmindoc.callshield.R
+import com.sysadmindoc.callshield.data.CallLogSimBadges
 import com.sysadmindoc.callshield.data.CallRingTimes
 import com.sysadmindoc.callshield.data.CallerDisplayName
 import com.sysadmindoc.callshield.data.PhoneFormatter
@@ -902,36 +904,7 @@ private suspend fun loadRecentCalls(context: Context): List<RecentCall> =
                 "${CallLog.Calls.DATE} DESC",
             ) ?: error("Call log provider returned no cursor")
         cursor.use { c ->
-            val numIdx = c.getColumnIndex(CallLog.Calls.NUMBER)
-            val typeIdx = c.getColumnIndex(CallLog.Calls.TYPE)
-            val dateIdx = c.getColumnIndex(CallLog.Calls.DATE)
-            val durIdx = c.getColumnIndex(CallLog.Calls.DURATION)
-            val blockIdx = c.getColumnIndex(CallLog.Calls.BLOCK_REASON)
-            val missedIdx = c.getColumnIndex(CALL_LOG_MISSED_REASON)
-            val phoneAccountIdx = c.getColumnIndex(CallLog.Calls.PHONE_ACCOUNT_ID)
-            if (numIdx < 0) error("Call log provider did not return numbers")
-            val activeSims = PhoneSubscriptionHelper.activeSubscriptions(context)
-
-            // First pass: collect raw call log entries
-            val rawCalls = mutableListOf<CallLogEntry>()
-            while (c.moveToNext() && rawCalls.size < 100) {
-                val number = c.getString(numIdx) ?: continue
-                val clean = normalizePhoneNumberInput(number)
-                if (!hasMinAsciiDigits(clean)) continue
-                val accountId = if (phoneAccountIdx >= 0) c.getString(phoneAccountIdx) else null
-                rawCalls.add(
-                    CallLogEntry(
-                        number = clean,
-                        type = if (typeIdx >= 0) c.getInt(typeIdx) else 0,
-                        date = if (dateIdx >= 0) c.getLong(dateIdx) else 0,
-                        duration = if (durIdx >= 0) c.getInt(durIdx) else 0,
-                        blockReason = if (blockIdx >= 0) c.getInt(blockIdx) else CallLog.Calls.BLOCK_REASON_NOT_BLOCKED,
-                        missedReason = if (missedIdx >= 0) c.getLong(missedIdx) else null,
-                        simBadge = PhoneSubscriptionHelper.badgeForPhoneAccountId(accountId, activeSims),
-                    ),
-                )
-            }
-
+            val rawCalls = readCallLogEntries(context, c)
             val uniqueNumbers = rawCalls.map { it.number }.distinct()
 
             // Batch contact lookup
@@ -969,6 +942,44 @@ private suspend fun loadRecentCalls(context: Context): List<RecentCall> =
             recentCallsWithVerdicts(repo, timedCalls, contactCache)
         }
     }
+
+/** The newest 100 calls with a number in [cursor], a [callLogProjection] query of the phone's call log. */
+internal fun readCallLogEntries(
+    context: Context,
+    cursor: Cursor,
+): List<CallLogEntry> {
+    val numIdx = cursor.getColumnIndex(CallLog.Calls.NUMBER)
+    val typeIdx = cursor.getColumnIndex(CallLog.Calls.TYPE)
+    val dateIdx = cursor.getColumnIndex(CallLog.Calls.DATE)
+    val durIdx = cursor.getColumnIndex(CallLog.Calls.DURATION)
+    val blockIdx = cursor.getColumnIndex(CallLog.Calls.BLOCK_REASON)
+    val missedIdx = cursor.getColumnIndex(CALL_LOG_MISSED_REASON)
+    val phoneAccountIdx = cursor.getColumnIndex(CallLog.Calls.PHONE_ACCOUNT_ID)
+    val componentIdx = cursor.getColumnIndex(CallLog.Calls.PHONE_ACCOUNT_COMPONENT_NAME)
+    if (numIdx < 0) error("Call log provider did not return numbers")
+    // Android 10 and 11 name a SIM's account by the card's serial number, so the phone is asked which SIM it is.
+    val simBadges = CallLogSimBadges(context, PhoneSubscriptionHelper.activeSubscriptions(context))
+    val rawCalls = mutableListOf<CallLogEntry>()
+    while (cursor.moveToNext() && rawCalls.size < 100) {
+        val number = cursor.getString(numIdx) ?: continue
+        val clean = normalizePhoneNumberInput(number)
+        if (!hasMinAsciiDigits(clean)) continue
+        val accountId = if (phoneAccountIdx >= 0) cursor.getString(phoneAccountIdx) else null
+        val component = if (componentIdx >= 0) cursor.getString(componentIdx) else null
+        rawCalls.add(
+            CallLogEntry(
+                number = clean,
+                type = if (typeIdx >= 0) cursor.getInt(typeIdx) else 0,
+                date = if (dateIdx >= 0) cursor.getLong(dateIdx) else 0,
+                duration = if (durIdx >= 0) cursor.getInt(durIdx) else 0,
+                blockReason = if (blockIdx >= 0) cursor.getInt(blockIdx) else CallLog.Calls.BLOCK_REASON_NOT_BLOCKED,
+                missedReason = if (missedIdx >= 0) cursor.getLong(missedIdx) else null,
+                simBadge = simBadges.badgeOf(component, accountId),
+            ),
+        )
+    }
+    return rawCalls
+}
 
 private data class RecentFilterOption(
     val mode: Int,

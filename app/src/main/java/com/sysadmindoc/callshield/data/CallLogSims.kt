@@ -65,8 +65,7 @@ internal object CallLogSims {
         cursor: Cursor,
         normalize: (String) -> String,
     ): List<SimCall> {
-        // A phone has a couple of accounts and maybe thousands of calls. No badge is kept as "".
-        val badges = mutableMapOf<Pair<String?, String?>, String>()
+        val badges = CallLogSimBadges(context, sims)
         val numberColumn = cursor.getColumnIndexOrThrow(CallLog.Calls.NUMBER)
         val dateColumn = cursor.getColumnIndexOrThrow(CallLog.Calls.DATE)
         val accountColumn = cursor.getColumnIndexOrThrow(CallLog.Calls.PHONE_ACCOUNT_ID)
@@ -74,18 +73,40 @@ internal object CallLogSims {
         return buildList {
             while (cursor.moveToNext()) {
                 val number = cursor.getString(numberColumn).orEmpty()
-                val account = cursor.getString(accountColumn)
-                val component = cursor.getString(componentColumn)
-                val badge =
-                    badges.getOrPut(component to account) {
-                        val owner = component?.let(ComponentName::unflattenFromString)
-                        PhoneSubscriptionHelper.badgeForPhoneAccount(context, owner, account, sims).orEmpty()
-                    }
-                add(SimCall(if (isHidden(number)) "" else normalize(number), cursor.getLong(dateColumn), badge.ifEmpty { null }))
+                val badge = badges.badgeOf(cursor.getString(componentColumn), cursor.getString(accountColumn))
+                add(SimCall(if (isHidden(number)) "" else normalize(number), cursor.getLong(dateColumn), badge))
             }
         }
     }
 
     /** A hidden caller has no number here, or a negative code such as -2. */
     private fun isHidden(number: String): Boolean = number.startsWith("-") || number.none(Char::isDigit)
+}
+
+/**
+ * The SIM badge of call log rows on a phone with [sims]. A phone has a couple of
+ * accounts and maybe thousands of calls, so it's asked about each account once.
+ */
+internal class CallLogSimBadges(
+    private val context: Context,
+    private val sims: List<SimSubscriptionSummary>,
+) {
+    /** No badge is kept as "". */
+    private val badges = mutableMapOf<Pair<String?, String?>, String>()
+
+    /** [component] is the row's PHONE_ACCOUNT_COMPONENT_NAME and [account] its PHONE_ACCOUNT_ID. */
+    fun badgeOf(
+        component: String?,
+        account: String?,
+    ): String? =
+        badges
+            .getOrPut(component to account) {
+                val owner = component?.let(ComponentName::unflattenFromString)
+                try {
+                    PhoneSubscriptionHelper.badgeForPhoneAccount(context, owner, account, sims).orEmpty()
+                } catch (_: RuntimeException) {
+                    // The phone failed to answer. That costs the badge, never the list.
+                    ""
+                }
+            }.ifEmpty { null }
 }
