@@ -41,6 +41,33 @@ class ReleaseDriftTest(unittest.TestCase):
         self.assertEqual(9, report["sources"]["source_count"])
         self.assertEqual(8, len(report["advisories"]))
 
+    def test_release_runs_the_library_versions_the_tests_run(self) -> None:
+        """The released app carried kotlinx-serialization 1.7.3 while every test ran on 1.13.0.
+
+        A debugImplementation line raised the debug and test classpaths only, so
+        the version that shipped was one nothing had exercised.
+        """
+        classpaths: dict[str, dict[str, str]] = {
+            "releaseRuntimeClasspath": {},
+            "debugRuntimeClasspath": {},
+            "debugUnitTestRuntimeClasspath": {},
+        }
+        for line in verify_release_drift.read_text(ROOT / "app/gradle.lockfile").splitlines():
+            match = re.match(r"^([^#:=]+:[^:=]+):([^:=]+)=(.*)$", line)
+            if not match:
+                continue
+            for configuration in match.group(3).split(","):
+                if configuration in classpaths:
+                    classpaths[configuration][match.group(1)] = match.group(2)
+        release = classpaths["releaseRuntimeClasspath"]
+        debug = classpaths["debugRuntimeClasspath"]
+        tests = classpaths["debugUnitTestRuntimeClasspath"]
+        serialization = {module for module in release if module.startswith("org.jetbrains.kotlinx:kotlinx-serialization-")}
+
+        self.assertIn("org.jetbrains.kotlinx:kotlinx-serialization-core", serialization)
+        self.assertEqual({}, {m: (v, debug[m]) for m, v in release.items() if debug.get(m, v) != v})
+        self.assertEqual({}, {m: (release[m], tests.get(m)) for m in serialization if tests.get(m) != release[m]})
+
     def test_readme_resource_counts_must_match_the_resource_file(self) -> None:
         """A stale translation-readiness claim must fail the release gate.
 

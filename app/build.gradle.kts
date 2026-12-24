@@ -341,7 +341,11 @@ dependencies {
     // collecting the coroutines behind shareIn and stateIn in release builds.
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.coroutines.android)
-    debugImplementation(libs.kotlinx.serialization.json)
+    constraints {
+        // No app code calls it: Lifecycle, Navigation and SavedState bring it in at
+        // 1.7.3. The release has to carry the version the tests run.
+        implementation(libs.kotlinx.serialization.core)
+    }
     debugImplementation(libs.androidx.ui.tooling)
     testImplementation(libs.junit4)
     testImplementation(libs.kotlinx.serialization.json)

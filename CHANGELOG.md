@@ -83,6 +83,7 @@ All notable changes to CallShield will be documented in this file.
 - The report Worker's packages are locked in a tracked `package-lock.json`, with undici 8.14.1 and ws 8.23.4 past their December advisories, and its setup uses `npm ci`.
 - The signing-secret check catches a password typed straight into the release signing settings in `app/build.gradle.kts`. The unused store packaging script is gone.
 - One Gradle task, `:app:staticChecks`, runs ktlint, detekt and Android lint together, and the GitHub checks call the same task.
+- The released app carries the kotlinx-serialization version the tests run (1.13.0). It shipped 1.7.3 while every test ran on 1.13.0, and a check now fails if the two drift apart.
 
 ## v1.16.0 (2026-12-12)
 
