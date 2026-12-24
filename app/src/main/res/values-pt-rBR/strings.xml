@@ -1015,6 +1015,11 @@
     <string name="settings_outgoing_call_hold_unavailable">Este telefone não permite que apps retenham chamadas feitas.</string>
     <string name="settings_outgoing_call_hold_role_missing">Defina o CallShield como app de redirecionamento de chamadas para usar este recurso.</string>
     <string name="settings_outgoing_call_hold_not_granted">Redirecionamento não permitido.</string>
+    <string name="settings_hide_codes">Ocultar códigos durante as chamadas</string>
+    <string name="settings_hide_codes_desc">Quando um código chega durante uma chamada de alguém que não está nos seus contatos, ou em qualquer chamada de um app como o WhatsApp, a notificação fica oculta até você desligar. Ela pode aparecer por um instante antes.</string>
+    <string name="settings_hide_codes_needs_access">Precisa de acesso às notificações para ver quando um código chega.</string>
+    <string name="settings_hide_codes_needs_notifications">O CallShield só oculta um código quando pode avisar você.</string>
+    <string name="settings_hide_codes_needs_phone">Sem a permissão de Telefone, isto só funciona durante chamadas em apps como o WhatsApp.</string>
     <string name="settings_db_prefix_expansion">Expansão de prefixos do banco de dados</string>
     <string name="settings_db_prefix_expansion_desc">Bloquear números de campanhas que compartilham um prefixo de spam conhecido</string>
     <string name="settings_db_prefix_min_matches">Números de spam necessários</string>
@@ -2056,6 +2061,9 @@
     <string name="notif_code_during_call_text">Um código chegou durante sua chamada com %1$s</string>
     <string name="notif_code_during_call_big_text">Um código de uso único chegou durante ou logo depois da sua chamada com %1$s, que não está nos seus contatos. Seu banco e empresas de verdade nunca pedem que você leia um código em voz alta. Se quem ligou pediu, desligue e ligue de volta para a empresa por um número em que você confie.</string>
     <string name="notif_code_during_call_hidden_caller">um número oculto</string>
+    <string name="notif_code_hidden_title">Um código está oculto até você desligar</string>
+    <string name="notif_code_hidden_text">Nunca diga um código para quem ligou.</string>
+    <string name="notif_code_hidden_show">Mostrar agora</string>
     <string name="notif_channel_call_forwarding">Códigos de desvio de chamadas</string>
     <string name="notif_channel_call_forwarding_desc">Avisa quando um SMS ou chat pede para você discar um código que desviaria suas chamadas para outro telefone</string>
     <string name="notif_channel_senior_missed_call">Lembretes de chamadas perdidas</string>

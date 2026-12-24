@@ -96,6 +96,7 @@ All notable changes to CallShield will be documented in this file.
 - Senior care: a missed call reminder can play your own recording, like a familiar voice, in place of the chime and the spoken words. Pick a sound file or record one in the phone's recorder app. It plays for up to 9 seconds, stays on this phone, and the chime still sounds if the recording can't play (#65).
 - The warning about a code during a call skips texts that reach the phone more than 10 minutes late.
 - On Android 17 and later, the setup review and Home say when the code warning can miss codes, and that Notification access fixes it.
+- CallShield can hide codes while a stranger is on the line (off by default). The code comes back when you hang up, or right away with Show it now (#75).
 
 ## v1.16.0 (2026-12-12)
 

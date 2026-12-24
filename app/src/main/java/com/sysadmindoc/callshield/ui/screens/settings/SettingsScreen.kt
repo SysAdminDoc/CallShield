@@ -374,6 +374,9 @@ fun SettingsScreen(viewModel: MainViewModel) {
                         onRequestRedirectionRole = {
                             roleManager?.let { redirectionRequest(it.createRequestRoleIntent(RoleManager.ROLE_CALL_REDIRECTION)) }
                         },
+                        notificationAccessGranted = notificationAccessGranted,
+                        notificationsGranted = notificationsGranted,
+                        onEnableNotifications = ::requestNotifications,
                     )
                     CaregiverSettings(
                         viewModel = viewModel,

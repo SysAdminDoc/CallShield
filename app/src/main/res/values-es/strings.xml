@@ -1015,6 +1015,11 @@
     <string name="settings_outgoing_call_hold_unavailable">Este teléfono no permite que las apps retengan llamadas salientes.</string>
     <string name="settings_outgoing_call_hold_role_missing">Establece CallShield como app de redirección de llamadas para usar esto.</string>
     <string name="settings_outgoing_call_hold_not_granted">No se permitió redirigir llamadas.</string>
+    <string name="settings_hide_codes">Ocultar códigos durante las llamadas</string>
+    <string name="settings_hide_codes_desc">Cuando llega un código durante una llamada de alguien que no está en tus contactos, o en cualquier llamada de una app como WhatsApp, su notificación queda oculta hasta que cuelgues. Puede verse un momento antes.</string>
+    <string name="settings_hide_codes_needs_access">Necesita acceso a notificaciones para ver cuándo llega un código.</string>
+    <string name="settings_hide_codes_needs_notifications">CallShield solo oculta un código cuando puede avisarte.</string>
+    <string name="settings_hide_codes_needs_phone">Sin el permiso de Teléfono, esto solo funciona durante llamadas en apps como WhatsApp.</string>
     <string name="settings_db_prefix_expansion">Expansión de prefijos de la base de datos</string>
     <string name="settings_db_prefix_expansion_desc">Bloquea números de campañas que comparten un prefijo de spam conocido</string>
     <string name="settings_db_prefix_min_matches">Números de spam necesarios</string>
@@ -2056,6 +2061,9 @@
     <string name="notif_code_during_call_text">Llegó un código durante tu llamada con %1$s</string>
     <string name="notif_code_during_call_big_text">Llegó un código de un solo uso durante o justo después de tu llamada con %1$s, que no está en tus contactos. Tu banco y las empresas reales nunca te piden que lo digas en voz alta. Si quien llamó te lo pidió, cuelga y llama a la empresa a un número de tu confianza.</string>
     <string name="notif_code_during_call_hidden_caller">un número oculto</string>
+    <string name="notif_code_hidden_title">Hay un código oculto hasta que cuelgues</string>
+    <string name="notif_code_hidden_text">Nunca le des un código a quien te llama.</string>
+    <string name="notif_code_hidden_show">Mostrarlo ahora</string>
     <string name="notif_channel_call_forwarding">Códigos de desvío de llamadas</string>
     <string name="notif_channel_call_forwarding_desc">Avisa cuando un SMS o un chat te pide marcar un código que desviaría tus llamadas a otro teléfono</string>
     <string name="notif_channel_senior_missed_call">Recordatorios de llamadas perdidas</string>

@@ -116,6 +116,7 @@ class BackupSettingsCoverageTest {
             messengerCallsOff = listOf("ru.oneme.app"),
             messengerCallDefaults = listOf("+12125550101=com.whatsapp"),
             twoGCallNoticeEnabled = true,
+            hideCodesDuringCallsEnabled = true,
         ).writeTo(preferences)
         return preferences.asMap().keys
     }
@@ -245,6 +246,7 @@ class BackupSettingsCoverageTest {
                 messengerCallsOff = listOf("org.telegram.messenger", "ru.oneme.app"),
                 messengerCallDefaults = listOf("+12125550101=com.whatsapp", "+12125550102=ru.oneme.app"),
                 twoGCallNoticeEnabled = true,
+                hideCodesDuringCallsEnabled = true,
             )
         val written = mutablePreferencesOf().also { custom.sanitized().writeTo(it) }
         val restored = mutablePreferencesOf().also { written.toBackupSettings().sanitized().writeTo(it) }

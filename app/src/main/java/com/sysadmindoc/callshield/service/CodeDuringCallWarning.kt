@@ -29,6 +29,9 @@ internal object CodeDuringCallWarning {
     private const val KEY_ENDED = "ended_at"
     private const val KEY_WARNED = "warned"
 
+    /** Held while a warning is claimed and posted, so [replaceWarning] can't run in between. */
+    private val postLock = Any()
+
     /** A call from [number] ("" when hidden) was let ring after the check matched [matchSource]. */
     fun onCallAllowed(
         scope: CoroutineScope,
@@ -72,9 +75,47 @@ internal object CodeDuringCallWarning {
         if (!isCode && !UnknownCallWindow.looksLikeOneTimeCode(body)) return false
         // Checked again here: the user may have saved the caller during the call.
         if (caller.isNotEmpty() && isContact(caller)) return false
-        if (!window.claimWarning(caller)) return false
-        save(context, window)
-        return notify(context, caller)
+        return synchronized(postLock) {
+            if (!window.claimWarning(caller)) return false
+            save(context, window)
+            notify(context, caller)
+        }
+    }
+
+    /**
+     * Runs [notify], whose notification takes the place of the open call's
+     * warning: one already given is taken down, and none is given after it.
+     */
+    fun replaceWarning(
+        context: Context,
+        window: UnknownCallWindow = UnknownCallWindow.shared,
+        notify: () -> Unit,
+    ) {
+        synchronized(postLock) {
+            openCall(context, window)?.let { open ->
+                if (window.claimWarning(open.caller)) {
+                    save(context, window)
+                } else {
+                    NotificationHelper.cancelCodeDuringCall(context, open.caller)
+                }
+            }
+            notify()
+        }
+    }
+
+    /**
+     * The call from someone the user doesn't know while the phone is ringing
+     * or off hook. Unlike [openCall], not the minutes after it, and not when
+     * the phone's state can't be read.
+     */
+    fun callInProgress(
+        context: Context,
+        window: UnknownCallWindow = UnknownCallWindow.shared,
+    ): UnknownCallWindow.Saved? {
+        restore(context, window)
+        val call = window.unendedCall() ?: return null
+        val state = callStateReader(context)()
+        return call.takeIf { state == TelephonyManager.CALL_STATE_RINGING || state == TelephonyManager.CALL_STATE_OFFHOOK }
     }
 
     /** The call from someone the user doesn't know that still counts, saved by an earlier process or not. */

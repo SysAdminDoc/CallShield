@@ -302,6 +302,7 @@ class SettingsRepository(
     val messengerCallDefaults: Flow<Map<String, String>> =
         dataStore.data.map { MessengerCallDefaults.decode(it[SpamRepository.KEY_MESSENGER_CALL_DEFAULTS]) }
     val twoGCallNotice: Flow<Boolean> = dataStore.data.map { it[SpamRepository.KEY_TWO_G_CALL_NOTICE] ?: false }
+    val hideCodesDuringCalls: Flow<Boolean> = dataStore.data.map { it[SpamRepository.KEY_HIDE_CODES_DURING_CALLS] ?: false }
 
     /** The stored release notice while [installedCode] is older and the user hasn't dismissed that release. */
     fun appReleaseNotice(installedCode: Int = BuildConfig.VERSION_CODE): Flow<AppReleaseNotice?> =
@@ -763,6 +764,11 @@ class SettingsRepository(
     suspend fun setTwoGCallNotice(enabled: Boolean) =
         dataStore.edit {
             it[SpamRepository.KEY_TWO_G_CALL_NOTICE] = enabled
+        }
+
+    suspend fun setHideCodesDuringCalls(enabled: Boolean) =
+        dataStore.edit {
+            it[SpamRepository.KEY_HIDE_CODES_DURING_CALLS] = enabled
         }
 
     /** The stored switch; a setting that can't be read counts as on, so a failed read never lets a request out. */

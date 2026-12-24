@@ -32,6 +32,9 @@ internal fun SafetySettings(
     redirectionRoleHeld: Boolean,
     redirectionRoleAvailable: Boolean,
     onRequestRedirectionRole: () -> Unit,
+    notificationAccessGranted: Boolean,
+    notificationsGranted: Boolean,
+    onEnableNotifications: () -> Unit,
 ) {
     val contactWhitelist by viewModel.contactWhitelistEnabled.collectAsStateWithLifecycle()
     val contactsOnly by viewModel.contactsOnlyEnabled.collectAsStateWithLifecycle()
@@ -175,6 +178,8 @@ internal fun SafetySettings(
                 modifier = Modifier.padding(start = 44.dp, end = 4.dp, bottom = 4.dp),
             )
         }
+        GradientDivider()
+        HideCodesRow(viewModel, notificationAccessGranted, notificationsGranted, onEnableNotifications)
         GradientDivider()
         SettingsLinkRow(
             title = stringResource(R.string.settings_region_cnap_rules),

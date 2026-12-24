@@ -21,6 +21,7 @@ import com.sysadmindoc.callshield.data.NotificationScreeningSources
 import com.sysadmindoc.callshield.data.PushAlertRegistry
 import com.sysadmindoc.callshield.data.SmsContentAnalyzer
 import com.sysadmindoc.callshield.data.SpamRepository
+import com.sysadmindoc.callshield.data.UnknownCallWindow
 import com.sysadmindoc.callshield.data.remote.UrlSafetyChecker
 import com.sysadmindoc.callshield.data.repository.SpamRepositoryAdapter
 import com.sysadmindoc.callshield.domain.model.SpamCheckResult
@@ -57,6 +58,8 @@ import kotlinx.coroutines.launch
  *  - If SMS blocking is disabled → skips spam classification/removal while
  *    retaining malicious-URL warnings
  *  - Checks links in RCS messages against the optional threat feeds
+ *  - With "Hide codes during calls" on, snoozes a one-time code's notification
+ *    while a stranger is on the line ([CodeHiding])
  *  - Logs blocked RCS to the CallShield blocked log (visible in Blocked tab)
  *
  * Google and Samsung Messages are the only screening defaults. Every other
@@ -218,6 +221,10 @@ class RcsNotificationListener : NotificationListenerService() {
         val repo = SpamRepository.getInstance(applicationContext)
         val checkSpamSms = CheckSpamSmsUseCase(SpamRepositoryAdapter(repo))
         val prefs = repo.readPrefsSnapshot()
+        // First, so the code is on screen as briefly as possible. It has its own switch, off by default.
+        if (prefs[SpamRepository.KEY_HIDE_CODES_DURING_CALLS] == true && showsCode(sbn.notification)) {
+            CodeHiding.onCodePosted(applicationContext, sbn.key) { key, forMillis -> snoozer(this, key, forMillis) }
+        }
         val stripUrlQuery = prefs[SpamRepository.KEY_URL_STRIP_QUERY] ?: true
         val remoteUrlLookupEnabled = prefs[SpamRepository.KEY_REMOTE_URL_LOOKUP] ?: false
 
@@ -403,6 +410,7 @@ class RcsNotificationListener : NotificationListenerService() {
         // No removal callbacks arrive while disconnected; a meeting remembered
         // from before would keep silencing calls after it ended.
         MeetingModeRegistry.clear()
+        CodeHiding.onListenerChanged(this)
         endSeniorCareRing()
         try {
             requestRebind(ComponentName(this, RcsNotificationListener::class.java))
@@ -419,6 +427,7 @@ class RcsNotificationListener : NotificationListenerService() {
      */
     override fun onListenerConnected() {
         super.onListenerConnected()
+        CodeHiding.onListenerChanged(this)
         val active =
             try {
                 activeNotifications.orEmpty()
@@ -442,6 +451,7 @@ class RcsNotificationListener : NotificationListenerService() {
 
     override fun onDestroy() {
         MeetingModeRegistry.clear()
+        CodeHiding.onListenerChanged(this)
         endSeniorCareRing()
         scope.cancel()
         super.onDestroy()
@@ -467,6 +477,32 @@ class RcsNotificationListener : NotificationListenerService() {
             { body, stripQuery, allowRemoteLookup, onDeviceOnly ->
                 UrlSafetyChecker.checkSmsBody(body, stripQuery, allowRemoteLookup, onDeviceOnly)
             }
+
+        /** Takes a notification off the screen for a while. Tests replace it: Robolectric's listener isn't bound, so a snooze does nothing there. */
+        internal var snoozer: (listener: NotificationListenerService, key: String, forMillis: Long) -> Unit =
+            { listener, key, forMillis -> listener.snoozeNotification(key, forMillis) }
+
+        /**
+         * Whether [notification] has a one-time code on it, or Android's
+         * stand-in for one, in any text it shows. A chat keeps its earlier
+         * messages, so a code stays readable after a newer message arrives.
+         */
+        @Suppress("DEPRECATION")
+        internal fun showsCode(notification: Notification?): Boolean {
+            val extras = notification?.extras ?: return false
+            val messages = extras.getParcelableArray(Notification.EXTRA_MESSAGES).orEmpty()
+            val texts =
+                buildList<CharSequence?> {
+                    add(extras.getCharSequence(Notification.EXTRA_TEXT))
+                    add(extras.getCharSequence(Notification.EXTRA_BIG_TEXT))
+                    addAll(extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES).orEmpty())
+                    messages.forEach { add((it as? Bundle)?.getCharSequence("text")) }
+                }.mapNotNull { it?.toString() }
+            val placeholder = systemHiddenCodePlaceholder()
+            return texts.any {
+                UnknownCallWindow.looksLikeOneTimeCode(it) || isHiddenCodePlaceholder(it, Build.VERSION.SDK_INT, placeholder)
+            }
+        }
 
         /**
          * Logs a message this listener flagged. The SMS receiver has usually

@@ -278,6 +278,8 @@ object BackupRestore {
         val messengerCallDefaults: List<String>? = null,
         /** "Tell me when a call is on 2G", or null in a backup from before it existed. */
         val twoGCallNoticeEnabled: Boolean? = null,
+        /** "Hide codes during calls", or null in a backup from before it existed. */
+        val hideCodesDuringCallsEnabled: Boolean? = null,
     )
 
     /** The call time limit and its trusted person; a blank number means nobody is set. */

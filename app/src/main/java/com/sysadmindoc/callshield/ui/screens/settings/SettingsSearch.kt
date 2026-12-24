@@ -151,6 +151,7 @@ internal object SettingsSearchIndex {
             basic("KEY_CONTACTS_ONLY", listOf("KEY_CONTACTS_ONLY"), R.string.settings_contacts_only, R.string.settings_contacts_only_desc, R.string.settings_safety),
             basic("KEY_OUTGOING_RISK_WARNING", listOf("KEY_OUTGOING_RISK_WARNING"), R.string.settings_outgoing_risk_warning, R.string.settings_outgoing_risk_warning_desc, R.string.settings_safety),
             basic("KEY_OUTGOING_CALL_HOLD", listOf("KEY_OUTGOING_CALL_HOLD"), R.string.settings_outgoing_call_hold, R.string.settings_outgoing_call_hold_desc, R.string.settings_safety),
+            basic("KEY_HIDE_CODES_DURING_CALLS", listOf("KEY_HIDE_CODES_DURING_CALLS"), R.string.settings_hide_codes, R.string.settings_hide_codes_desc, R.string.settings_safety),
             basic(
                 "REGION_CNAP_RULES",
                 listOf("KEY_REGION_BLOCK", "KEY_ALLOWED_REGIONS", "KEY_CNAP_TRUST_PATTERNS", "KEY_CNAP_BLOCK_PATTERNS"),

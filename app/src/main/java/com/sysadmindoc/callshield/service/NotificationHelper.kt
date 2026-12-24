@@ -82,6 +82,7 @@ object NotificationHelper {
     const val ACTION_NOT_SPAM = "com.sysadmindoc.callshield.ACTION_NOT_SPAM"
     const val ACTION_CLEAR_SUMMARY = "com.sysadmindoc.callshield.ACTION_CLEAR_SUMMARY"
     const val ACTION_END_EXPECTING_CALL = "com.sysadmindoc.callshield.ACTION_END_EXPECTING_CALL"
+    const val ACTION_SHOW_HIDDEN_CODE = "com.sysadmindoc.callshield.ACTION_SHOW_HIDDEN_CODE"
     const val EXTRA_NUMBER = "extra_number"
     const val EXTRA_NOTIF_ID = "extra_notif_id"
     const val EXTRA_IS_CALL = "extra_is_call"
@@ -123,6 +124,7 @@ object NotificationHelper {
     internal const val TWO_G_CALL_NOTIFICATION_ID = 10
     internal const val CALL_AGAIN_NOTIFICATION_ID = 11
     internal const val SETTINGS_DAMAGE_NOTIFICATION_ID = 12
+    internal const val CODE_HIDDEN_NOTIFICATION_ID = 13
 
     /**
      * Notification ID for the after-call "Was this spam?" feedback notice.
@@ -1326,6 +1328,47 @@ object NotificationHelper {
                 .setAutoCancel(true)
 
         return safeNotify(context, stableId(caller, CODE_DURING_CALL_ID_SALT), builder)
+    }
+
+    fun cancelCodeDuringCall(
+        context: Context,
+        caller: String,
+    ) {
+        NotificationManagerCompat.from(context).cancel(stableId(caller, CODE_DURING_CALL_ID_SALT))
+    }
+
+    /** Whether [notifyCodeHidden] would show anything. A post to a blocked app or channel is dropped without an error. */
+    fun canShowCodeHidden(context: Context): Boolean {
+        if (!CallShieldPermissions.hasNotificationPermission(context)) return false
+        val manager = NotificationManagerCompat.from(context)
+        if (!manager.areNotificationsEnabled()) return false
+        val channel = manager.getNotificationChannel(CHANNEL_CODE_DURING_CALL) ?: return false
+        return channel.importance != NotificationManager.IMPORTANCE_NONE
+    }
+
+    /** Says a code's notification was taken off the screen for the rest of the call (#75), with nothing about the code or its sender. */
+    fun notifyCodeHidden(context: Context): Boolean {
+        val showNow =
+            PendingIntent.getBroadcast(
+                context,
+                CODE_HIDDEN_NOTIFICATION_ID,
+                Intent(context, SpamActionReceiver::class.java).setAction(ACTION_SHOW_HIDDEN_CODE),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+        val builder =
+            NotificationCompat
+                .Builder(context, CHANNEL_CODE_DURING_CALL)
+                .setSmallIcon(R.drawable.ic_launcher_monochrome)
+                .setContentTitle(context.getString(R.string.notif_code_hidden_title))
+                .setContentText(context.getString(R.string.notif_code_hidden_text))
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setOnlyAlertOnce(true)
+                .addAction(0, context.getString(R.string.notif_code_hidden_show), showNow)
+        return safeNotify(context, CODE_HIDDEN_NOTIFICATION_ID, builder)
+    }
+
+    fun cancelCodeHidden(context: Context) {
+        NotificationManagerCompat.from(context).cancel(CODE_HIDDEN_NOTIFICATION_ID)
     }
 
     /**

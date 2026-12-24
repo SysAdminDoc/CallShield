@@ -16,7 +16,8 @@ import java.util.concurrent.ConcurrentHashMap
  *
  * Fed by [com.sysadmindoc.callshield.service.RcsNotificationListener]; read by
  * [com.sysadmindoc.callshield.data.checker.MeetingModeChecker] on the screening
- * path. Every catalog app is tracked whether or not the user picked it, so a
+ * path, and by [com.sysadmindoc.callshield.service.CodeHiding] when a code
+ * arrives. Every catalog app is tracked whether or not the user picked it, so a
  * change of selection needs no re-sync. The state is in memory only and is
  * cleared when the listener disconnects: with no removal callbacks arriving, a
  * stale entry would keep silencing calls after the meeting ended.
@@ -46,6 +47,13 @@ object MeetingModeRegistry {
      */
     private val TELEGRAM_CALL_NOTIFICATION_IDS = setOf(201, 202)
 
+    /**
+     * Not in the picker, but its calls count for hiding codes
+     * ([com.sysadmindoc.callshield.service.CodeHiding]). Meeting mode only
+     * looks at picked apps.
+     */
+    private const val WHATSAPP_BUSINESS = "com.whatsapp.w4b"
+
     /** Notification key to package, for the notifications that currently mean a meeting. */
     private val ongoing = ConcurrentHashMap<String, String>()
 
@@ -65,7 +73,7 @@ object MeetingModeRegistry {
         notificationId: Int? = null,
         template: String? = null,
     ) {
-        if (packageName !in MEETING_APPS) return
+        if (packageName !in MEETING_APPS && packageName != WHATSAPP_BUSINESS) return
         val meansMeeting = isOngoing && isCall(packageName, category, notificationId, template)
         if (meansMeeting) ongoing[key] = packageName else ongoing.remove(key)
     }
@@ -94,7 +102,7 @@ object MeetingModeRegistry {
         ongoing.clear()
     }
 
-    /** Catalog apps with an ongoing notification now. */
+    /** Tracked apps with an ongoing call notification now. */
     fun activePackages(): Set<String> = ongoing.values.toSet()
 
     data class ActiveNotification(

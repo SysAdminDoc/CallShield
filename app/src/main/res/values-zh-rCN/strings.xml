@@ -813,6 +813,11 @@
     <string name="settings_outgoing_call_hold_unavailable">此手机不允许应用拦下去电。</string>
     <string name="settings_outgoing_call_hold_role_missing">请将 CallShield 设为呼叫重定向应用以使用此功能。</string>
     <string name="settings_outgoing_call_hold_not_granted">未获准呼叫重定向，去电不会被拦下。</string>
+    <string name="settings_hide_codes">通话时隐藏验证码</string>
+    <string name="settings_hide_codes_desc">如果在与联系人以外的来电者通话时，或在 WhatsApp 等应用的任何通话中收到验证码，其通知会一直隐藏到你挂断为止。隐藏前可能会短暂显示。</string>
+    <string name="settings_hide_codes_needs_access">需要通知访问权限才能发现收到的验证码。</string>
+    <string name="settings_hide_codes_needs_notifications">只有在能够通知你时，CallShield 才会隐藏验证码。</string>
+    <string name="settings_hide_codes_needs_phone">没有“电话”权限时，仅在 WhatsApp 等应用的通话中有效。</string>
     <string name="notif_channel_outgoing_hold">已拦下的去电</string>
     <string name="notif_channel_outgoing_hold_desc">说明 CallShield 为何拦下你拨出的电话，并提供仍要拨打的方式</string>
     <string name="notif_channel_code_during_call">未知来电期间的验证码</string>
@@ -821,6 +826,9 @@
     <string name="notif_code_during_call_text">与 %1$s 通话期间收到了一条验证码</string>
     <string name="notif_code_during_call_big_text">与 %1$s 通话期间或刚结束时收到了一条一次性验证码，对方不在你的联系人中。银行和正规公司绝不会让你念出验证码。如果来电者向你索要，请挂断电话，并通过你信任的号码回拨该公司。</string>
     <string name="notif_code_during_call_hidden_caller">隐藏号码</string>
+    <string name="notif_code_hidden_title">有一条验证码已隐藏，挂断后显示</string>
+    <string name="notif_code_hidden_text">切勿将验证码念给来电者。</string>
+    <string name="notif_code_hidden_show">立即显示</string>
     <string name="notif_channel_call_forwarding">呼叫转移代码</string>
     <string name="notif_channel_call_forwarding_desc">当短信或聊天消息要你拨打会把来电转到另一部手机的代码时发出提醒</string>
     <string name="notif_channel_senior_missed_call">未接来电提醒</string>

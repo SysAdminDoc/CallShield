@@ -188,6 +188,7 @@ internal fun Preferences.toBackupSettings(): BackupSettings =
                 .decode(this[SpamRepository.KEY_MESSENGER_CALL_DEFAULTS])
                 .map { (number, packageName) -> "$number=$packageName" },
         twoGCallNoticeEnabled = valueOr(SpamRepository.KEY_TWO_G_CALL_NOTICE, false),
+        hideCodesDuringCallsEnabled = valueOr(SpamRepository.KEY_HIDE_CODES_DURING_CALLS, false),
     )
 
 /**
@@ -488,6 +489,7 @@ internal fun BackupSettings.writeTo(preferences: MutablePreferences) {
         }
     }
     twoGCallNoticeEnabled?.let { preferences[SpamRepository.KEY_TWO_G_CALL_NOTICE] = it }
+    hideCodesDuringCallsEnabled?.let { preferences[SpamRepository.KEY_HIDE_CODES_DURING_CALLS] = it }
 }
 
 /**

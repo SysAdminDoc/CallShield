@@ -1051,6 +1051,11 @@
     <string name="settings_outgoing_call_hold_unavailable">This phone doesn\'t let apps hold outgoing calls.</string>
     <string name="settings_outgoing_call_hold_role_missing">Set CallShield as the call redirection app to use this.</string>
     <string name="settings_outgoing_call_hold_not_granted">Call redirection wasn\'t allowed.</string>
+    <string name="settings_hide_codes">Hide codes during calls</string>
+    <string name="settings_hide_codes_desc">When a code arrives during a call from someone who isn\'t in your contacts, or any call in an app like WhatsApp, its notification stays hidden until you hang up. It can show for a moment first.</string>
+    <string name="settings_hide_codes_needs_access">Needs notification access to see a code arrive.</string>
+    <string name="settings_hide_codes_needs_notifications">CallShield hides a code only when it can tell you about it.</string>
+    <string name="settings_hide_codes_needs_phone">Without the Phone permission this only works during calls in apps like WhatsApp.</string>
     <string name="settings_db_prefix_expansion">Database prefix expansion</string>
     <string name="settings_db_prefix_expansion_desc">Block campaign numbers sharing a known spam prefix</string>
     <string name="settings_db_prefix_min_matches">Spam numbers needed</string>
@@ -2137,6 +2142,9 @@
     <string name="notif_code_during_call_text">A code arrived during your call with %1$s</string>
     <string name="notif_code_during_call_big_text">A one-time code arrived during or just after your call with %1$s, who isn\'t in your contacts. Your bank and real companies never ask you to read one out. If the caller asked for it, hang up and call the company back on a number you trust.</string>
     <string name="notif_code_during_call_hidden_caller">a hidden number</string>
+    <string name="notif_code_hidden_title">A code is hidden until you hang up</string>
+    <string name="notif_code_hidden_text">Never read a code to a caller.</string>
+    <string name="notif_code_hidden_show">Show it now</string>
     <string name="notif_channel_call_forwarding">Call forwarding codes</string>
     <string name="notif_channel_call_forwarding_desc">Warns when a text or chat asks you to dial a code that would forward your calls to another phone</string>
     <string name="notif_channel_senior_missed_call">Missed call reminders</string>

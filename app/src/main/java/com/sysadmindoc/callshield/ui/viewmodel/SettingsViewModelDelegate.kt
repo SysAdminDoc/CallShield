@@ -59,6 +59,7 @@ internal class SettingsViewModelDelegate(
     val messengerCallsOff = repo.messengerCallsOff.screenState(scope, emptySet())
     val messengerCallDefaults = repo.messengerCallDefaults.screenState(scope, emptyMap())
     val twoGCallNotice = repo.twoGCallNotice.screenState(scope, false)
+    val hideCodesDuringCalls = repo.hideCodesDuringCalls.screenState(scope, false)
     val liveCallerEnrichmentEnabled = repo.liveCallerEnrichmentEnabled.screenState(scope, false)
     val contactWhitelistEnabled = repo.contactWhitelistEnabled.screenState(scope, true)
     val contactsOnlyEnabled = repo.contactsOnlyEnabled.screenState(scope, false)
@@ -188,6 +189,8 @@ internal class SettingsViewModelDelegate(
     fun messengerCallKey(number: String): String = repo.normalizeNumber(number)
 
     fun setTwoGCallNotice(v: Boolean) = scope.launch(actionFailed) { repo.setTwoGCallNotice(v) }
+
+    fun setHideCodesDuringCalls(v: Boolean) = scope.launch(actionFailed) { repo.setHideCodesDuringCalls(v) }
 
     fun setLiveCallerEnrichment(v: Boolean) = scope.launch(actionFailed) { repo.setLiveCallerEnrichment(v) }
 

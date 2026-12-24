@@ -302,6 +302,9 @@
     <string name="notif_code_during_call_text">%1$s ile yaptığınız arama sırasında bir kod ulaştı</string>
     <string name="notif_code_during_call_big_text">Rehberinizde olmayan %1$s ile yaptığınız arama sırasında veya hemen sonrasında tek kullanımlık bir kod ulaştı. Bankanız ve gerçek şirketler sizden asla kodu sesli okumanızı istemez. Arayan sizden kod istediyse telefonu kapatın ve şirketi güvendiğiniz bir numaradan geri arayın.</string>
     <string name="notif_code_during_call_hidden_caller">gizli bir numara</string>
+    <string name="notif_code_hidden_title">Telefonu kapatana kadar bir kod gizlendi</string>
+    <string name="notif_code_hidden_text">Arayan kişiye asla kod okumayın.</string>
+    <string name="notif_code_hidden_show">Şimdi göster</string>
     <string name="notif_channel_call_forwarding">Arama yönlendirme kodları</string>
     <string name="notif_channel_call_forwarding_desc">Bir mesaj veya sohbet, aramalarınızı başka bir telefona yönlendirecek bir kod çevirmenizi istediğinde uyarır</string>
     <string name="notif_channel_senior_missed_call">Cevapsız arama hatırlatıcıları</string>
@@ -1696,6 +1699,11 @@
     <string name="settings_outgoing_call_hold_unavailable">Bu telefon, uygulamaların giden aramaları bekletmesine izin vermiyor.</string>
     <string name="settings_outgoing_call_hold_role_missing">Bunu kullanmak için CallShield\'i arama yönlendirme uygulaması olarak ayarlayın.</string>
     <string name="settings_outgoing_call_hold_not_granted">Yönlendirmeye izin verilmedi.</string>
+    <string name="settings_hide_codes">Aramalar sırasında kodları gizle</string>
+    <string name="settings_hide_codes_desc">Rehberinizde olmayan birinden gelen bir arama sırasında veya WhatsApp gibi bir uygulamadaki herhangi bir aramada kod gelirse bildirimi, siz telefonu kapatana kadar gizlenir. Öncesinde bir an görünebilir.</string>
+    <string name="settings_hide_codes_needs_access">Bir kodun geldiğini görmek için bildirim erişimi gerekir.</string>
+    <string name="settings_hide_codes_needs_notifications">CallShield bir kodu yalnızca size haber verebildiğinde gizler.</string>
+    <string name="settings_hide_codes_needs_phone">Telefon izni olmadan bu yalnızca WhatsApp gibi uygulamalardaki aramalarda çalışır.</string>
     <string name="settings_db_prefix_expansion">Veritabanı ön ek genişletmesi</string>
     <string name="settings_db_prefix_expansion_desc">Bilinen bir spam ön ekini paylaşan kampanya numaralarını engelle</string>
     <string name="settings_db_prefix_min_matches">Gereken spam numarası</string>

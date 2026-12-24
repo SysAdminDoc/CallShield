@@ -88,7 +88,12 @@ class UnknownCallWindow(
     fun isLate(sentAt: Long): Boolean = sentAt > 0L && clock() - sentAt > AFTER_CALL_MS
 
     /** The current call as [restore] takes it, or null when there's none. */
-    fun snapshot(): Saved? = synchronized(lock) { call?.let { Saved(it.caller, it.startedAt, it.endedAt, it.warned) } }
+    fun snapshot(): Saved? = synchronized(lock) { call?.let(::saved) }
+
+    /** The call while nobody has seen it end, or null. The phone's own state says whether it's still going. */
+    fun unendedCall(): Saved? = synchronized(lock) { call?.takeIf { it.endedAt == null && isOpen(it) }?.let(::saved) }
+
+    private fun saved(call: Call) = Saved(call.caller, call.startedAt, call.endedAt, call.warned)
 
     /**
      * Takes back the call an earlier process saved, unless this one knows a

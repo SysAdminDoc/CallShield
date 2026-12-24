@@ -92,6 +92,11 @@ class SpamActionReceiver : BroadcastReceiver() {
                     suspend { ExpectingCallController.end(appContext, repo) }
                 }
 
+                NotificationHelper.ACTION_SHOW_HIDDEN_CODE -> {
+                    CodeHiding.showNow(appContext)
+                    null
+                }
+
                 NotificationHelper.ACTION_CLEAR_SUMMARY -> {
                     // Fired by the blocked-summary group's deleteIntent when the
                     // user swipes it away. Pure in-memory reset, no async work —
