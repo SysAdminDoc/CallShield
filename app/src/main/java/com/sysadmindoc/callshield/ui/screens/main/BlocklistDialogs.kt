@@ -1,5 +1,6 @@
 package com.sysadmindoc.callshield.ui.screens.main
 
+import android.util.Log
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -222,7 +223,7 @@ fun AddWildcardDialog(
     var pattern by rememberSaveable { mutableStateOf("") }
     var description by rememberSaveable { mutableStateOf("") }
     var isRegex by rememberSaveable { mutableStateOf(false) }
-    var regexErrorDetail by remember { mutableStateOf<String?>(null) }
+    var regexInvalid by remember { mutableStateOf(false) }
     // Screening refuses backtracking-prone shapes, so a rule saved with one
     // would show as active and never match.
     var regexTooComplex by remember { mutableStateOf(false) }
@@ -247,17 +248,17 @@ fun AddWildcardDialog(
                     value = pattern,
                     onValueChange = {
                         pattern = it
-                        regexErrorDetail = null
+                        regexInvalid = false
                         regexTooComplex = false
                     },
                     label = { Text(stringResource(if (isRegex) R.string.dialog_regex_label else R.string.dialog_pattern_label)) },
                     placeholder = { Text(stringResource(if (isRegex) R.string.dialog_regex_placeholder else R.string.dialog_wildcard_placeholder)) },
                     singleLine = true,
-                    isError = regexErrorDetail != null || regexTooComplex,
+                    isError = regexInvalid || regexTooComplex,
                     supportingText =
                         when {
-                            regexErrorDetail != null -> {
-                                { Text(stringResource(R.string.dialog_invalid_regex, regexErrorDetail.orEmpty()), color = CatRed) }
+                            regexInvalid -> {
+                                { Text(stringResource(R.string.dialog_invalid_regex), color = CatRed) }
                             }
 
                             regexTooComplex -> {
@@ -298,7 +299,7 @@ fun AddWildcardDialog(
                                 role = Role.Checkbox,
                                 onValueChange = {
                                     isRegex = it
-                                    regexErrorDetail = null
+                                    regexInvalid = false
                                     regexTooComplex = false
                                 },
                             ).testTag(BLOCKLIST_REGEX_CHECKBOX_TAG),
@@ -333,7 +334,10 @@ fun AddWildcardDialog(
                                     regexTooComplex = true
                                 }
                             } catch (e: Exception) {
-                                regexErrorDetail = e.message ?: ""
+                                // The parser's text is English and points at an index, so the
+                                // field says what to do and the log keeps the detail.
+                                Log.w("BlocklistDialogs", "The pattern isn't a valid regex", e)
+                                regexInvalid = true
                             }
                         } else {
                             onAdd(trimmedPattern, false, description.trim(), scheduleState.toSchedule())

@@ -1,14 +1,19 @@
 package com.sysadmindoc.callshield.ui.screens.main
 
 import android.app.Application
+import android.content.Context
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
+import androidx.test.core.app.ApplicationProvider
+import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.model.WildcardRule
 import com.sysadmindoc.callshield.ui.theme.CallShieldTheme
 import org.junit.Assert.assertEquals
@@ -19,6 +24,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowLog
+import java.util.regex.PatternSyntaxException
 
 /**
  * Screening skips regex shapes that can backtrack badly, so a rule saved with
@@ -53,6 +60,37 @@ class WildcardRegexDialogTest {
         composeRule.onNodeWithText("Add").performClick()
 
         composeRule.runOnIdle { assertEquals(listOf(simple), added) }
+    }
+
+    @Test
+    @Config(qualifiers = "es")
+    fun `a broken regex is explained in the app's language and the parser's text goes to the log`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        // Java's English, which the dialog used to quote: "Unclosed character class near index 0".
+        val parserText =
+            runCatching { Regex("[") }
+                .exceptionOrNull()
+                ?.message
+                .orEmpty()
+                .lineSequence()
+                .first()
+        ShadowLog.reset()
+        composeRule.setContent {
+            CallShieldTheme { AddWildcardDialog(onDismiss = {}) { _, _, _, _ -> } }
+        }
+
+        composeRule.onNodeWithTag(BLOCKLIST_REGEX_CHECKBOX_TAG).performClick()
+        composeRule.onNodeWithText(context.getString(R.string.dialog_regex_label)).performTextInput("[")
+        composeRule.onNodeWithText(context.getString(R.string.dialog_add)).performClick()
+
+        composeRule
+            .onNodeWithText("No se puede leer este regex. Revisa los paréntesis, corchetes y símbolos e inténtalo de nuevo.")
+            .assertIsDisplayed()
+        composeRule.onAllNodesWithText(parserText, substring = true).assertCountEquals(0)
+        assertTrue(
+            "the parser's own text is kept in the log",
+            ShadowLog.getLogs().any { log -> log.throwable is PatternSyntaxException },
+        )
     }
 
     @Test

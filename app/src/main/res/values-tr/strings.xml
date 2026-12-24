@@ -101,8 +101,7 @@
         <item quantity="one">%1$s spam eşleşmesi bulundu</item>
         <item quantity="other">%1$s spam eşleşmesi bulundu</item>
     </plurals>
-    <string name="dashboard_scan_failed">Tarama başarısız: %s</string>
-    <string name="dashboard_scan_unknown_error">bilinmeyen hata</string>
+    <string name="dashboard_scan_failed">Tarama tamamlanamadı. Tekrar deneyin.</string>
     <string name="dashboard_call_log_permission_denied">Arama günlüğü izni reddedildi. Ayarlar\'dan arama günlüğü erişimini verin.</string>
     <string name="dashboard_sms_inbox_permission_denied">SMS gelen kutusu izni reddedildi. Ayarlar\'dan SMS erişimini verin.</string>
     <string name="dashboard_block">Engelle</string>
@@ -155,7 +154,7 @@
     <string name="dialog_wildcard_placeholder">+1832555*</string>
     <string name="dialog_description">Açıklama</string>
     <string name="dialog_use_regex">Regex kullan</string>
-    <string name="dialog_invalid_regex">Geçersiz regex: %s</string>
+    <string name="dialog_invalid_regex">Bu regex okunamıyor. Parantezleri ve simgeleri kontrol edip tekrar deneyin.</string>
     <string name="dialog_regex_too_complex">Bu desen, bir arama çalarken kontrol edilemeyecek kadar karmaşık. Yinelenen grupları kaldırın; örneğin (\\d{3}){3} yerine \\d{9} kullanın.</string>
     <string name="dialog_add">Ekle</string>
     <string name="dialog_add_to_whitelist">Güvenilir numara ekle</string>

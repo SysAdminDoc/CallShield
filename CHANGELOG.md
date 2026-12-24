@@ -102,6 +102,7 @@ All notable changes to CallShield will be documented in this file.
 - The inbox scan on Home hides the digits of codes in the texts it lists, so a caller watching your screen can't read one (#75).
 - Recent calls on phones with two SIMs running Android 10 or 11 now show which SIM each call used. Those versions log the SIM by the card's serial number, which apps can't read, so CallShield asks the phone which SIM it is, once per SIM, the same way the Blocked log does.
 - A number's online lookup note, like "SkipCalls: Flagged as robocall", now shows in the app's language. It used to be English in every language.
+- A regex that isn't valid and a Home scan that fails now say what happened and what to try, in the app's language. They no longer quote the error's English text, which goes to the log instead.
 
 ## v1.16.0 (2026-12-12)
 

@@ -144,8 +144,7 @@
         <item quantity="one">%1$s coincidencia de spam encontrada</item>
         <item quantity="other">%1$s coincidencias de spam encontradas</item>
     </plurals>
-    <string name="dashboard_scan_failed">Falló el análisis: %s</string>
-    <string name="dashboard_scan_unknown_error">error desconocido</string>
+    <string name="dashboard_scan_failed">No se pudo terminar el análisis. Inténtalo de nuevo.</string>
     <string name="dashboard_call_log_permission_denied">Permiso del historial de llamadas denegado. Concede el acceso en Ajustes.</string>
     <string name="dashboard_sms_inbox_permission_denied">Permiso de la bandeja de SMS denegado. Concede el acceso a los SMS en Ajustes.</string>
     <string name="dashboard_block">Bloquear</string>
@@ -474,7 +473,7 @@
     <string name="dialog_wildcard_placeholder">+1832555*</string>
     <string name="dialog_description">Descripción</string>
     <string name="dialog_use_regex">Usar regex</string>
-    <string name="dialog_invalid_regex">Regex no válido: %s</string>
+    <string name="dialog_invalid_regex">No se puede leer este regex. Revisa los paréntesis, corchetes y símbolos e inténtalo de nuevo.</string>
     <string name="dialog_regex_too_complex">Este patrón es demasiado complejo para revisarlo mientras suena una llamada. Quita los grupos repetidos, por ejemplo usa \\d{9} en lugar de (\\d{3}){3}.</string>
     <string name="dialog_add">Agregar</string>
     <string name="dialog_add_to_whitelist">Agregar número de confianza</string>

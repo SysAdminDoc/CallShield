@@ -72,7 +72,7 @@ class BlocklistTest {
         composeRule.onNodeWithText("Regex").performTextInput("[")
         composeRule.onNodeWithText("Add").performClick()
 
-        composeRule.onNodeWithText("Invalid regex", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText("This regex can't be read", substring = true).assertIsDisplayed()
         composeRule.runOnIdle {
             assertEquals(0, addCount)
         }

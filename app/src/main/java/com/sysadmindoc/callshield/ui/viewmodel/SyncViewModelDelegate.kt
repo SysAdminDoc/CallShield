@@ -244,7 +244,7 @@ internal class SyncViewModelDelegate(
                         0,
                         0,
                         emptyList(),
-                        error = scanFailedMessage(e),
+                        error = scanFailedMessage("Call log scan failed", e),
                     )
             } finally {
                 _scanningCalls.value = false
@@ -264,7 +264,7 @@ internal class SyncViewModelDelegate(
                         0,
                         0,
                         emptyList(),
-                        error = scanFailedMessage(e),
+                        error = scanFailedMessage("Text inbox scan failed", e),
                     )
             } finally {
                 _scanningSms.value = false
@@ -272,9 +272,12 @@ internal class SyncViewModelDelegate(
         }
     }
 
-    private fun scanFailedMessage(error: Throwable): String =
-        appContext.getString(
-            R.string.dashboard_scan_failed,
-            error.message ?: appContext.getString(R.string.dashboard_scan_unknown_error),
-        )
+    /** The exception's text is English and means little to the person, so it goes to the log and Home says what to do. */
+    private fun scanFailedMessage(
+        whatFailed: String,
+        error: Throwable,
+    ): String {
+        Log.w(MAIN_VIEW_MODEL_TAG, whatFailed, error)
+        return appContext.getString(R.string.dashboard_scan_failed)
+    }
 }
