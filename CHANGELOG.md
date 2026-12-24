@@ -108,6 +108,7 @@ All notable changes to CallShield will be documented in this file.
 - During a call from someone you don't know, a code that shows in the summary Google Messages keeps over several chats is hidden too. The other chats in that summary wait with it until you hang up, or until you tap Show it now (#75). The number of the sender a summary line starts with isn't taken for a code, so a summary holding only a promo text stays.
 - ktlint moves to 2.0.0 with ktlint-gradle 15.0.1, which fixes the baseline reader that resolved external entities in a baseline XML file (GHSA-x7q5-2w27-9h7m). The build tools it brings start at their first fixed releases: OpenTelemetry 1.67.0 (GHSA-ccrj-gw8r-854m, GHSA-rcgg-9c38-7xpx) and lz4-java 1.11.4 under its new `at.yawk.lz4` name (eight lz4-java advisories). None of these ship in the app.
 - The build checks the SHA-256 of every file Gradle downloads, including Gradle plugins and the tools tasks fetch, against `gradle/verification-metadata.xml`, and stops on a mismatch. `docs/reproducible-builds.md` explains how to update the file from an empty Gradle cache, since a filled one leaves out BOM files a fresh download reads, and how to add the aapt2 jars for Linux and macOS that a Windows run cannot record.
+- A number's page calls your trusted list "trusted numbers", the name the Trusted tab uses, where it said "whitelist". The same goes for Spanish, Portuguese and Chinese.
 
 ## v1.16.0 (2026-12-12)
 

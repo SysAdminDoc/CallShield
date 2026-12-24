@@ -2483,8 +2483,8 @@
     <string name="reasoning_otp_floor_detail">Los mensajes cortos con un código de un solo uso nunca se marcan, para que sigan funcionando los inicios de sesión.</string>
     <string name="reasoning_emergency_contact_headline">Este es uno de tus contactos de emergencia.</string>
     <string name="reasoning_emergency_contact_detail">Siempre suena. Se salta tu lista de bloqueados, las horas de silencio y el modo agresivo.</string>
-    <string name="reasoning_manual_whitelist_headline">Agregaste este número a tu lista de permitidos.</string>
-    <string name="reasoning_manual_whitelist_detail">Los números de la lista de permitidos siempre suenan.</string>
+    <string name="reasoning_manual_whitelist_headline">Agregaste este número a tus números de confianza.</string>
+    <string name="reasoning_manual_whitelist_detail">Los números de confianza siempre suenan.</string>
     <string name="reasoning_contact_whitelist_headline">Este número está en los contactos de tu teléfono.</string>
     <string name="reasoning_contact_whitelist_detail">Los contactos siempre suenan.</string>
     <string name="reasoning_temporary_allow_headline">Permitiste este número por un tiempo.</string>
@@ -2536,7 +2536,7 @@
     <string name="reasoning_international_headline">Bloqueas las llamadas de otros países.</string>
     <string name="reasoning_international_where">Bloquear llamadas internacionales está en Ajustes, en Seguridad. Ahí puedes permitir países concretos.</string>
     <string name="reasoning_time_block_headline">Bloqueado durante tus horas de silencio.</string>
-    <string name="reasoning_time_block_detail">Tus contactos y los números de la lista de permitidos siguen sonando durante las horas de silencio.</string>
+    <string name="reasoning_time_block_detail">Tus contactos y tus números de confianza siguen sonando durante las horas de silencio.</string>
     <string name="reasoning_meeting_mode_headline">Silenciada mientras estabas en una reunión.</string>
     <string name="reasoning_meeting_mode_detail">El modo reunión envía al buzón de voz las llamadas de quienes no son tus contactos mientras estás en una reunión.</string>
     <string name="reasoning_meeting_app">App de reuniones: %1$s</string>
@@ -2605,7 +2605,7 @@
     <string name="reasoning_category_silenced">Las llamadas de %1$s se envían en silencio al buzón de voz por tu regla de categoría.</string>
     <string name="reasoning_category_blocked">Las llamadas de %1$s se bloquean por tu regla de categoría.</string>
     <string name="reasoning_underlying_detection">Detección de fondo: %1$s</string>
-    <string name="reasoning_category_precedence">Las listas de emergencia y de permitidos manuales, y las reglas personales de bloqueo explícitas, tienen prioridad.</string>
+    <string name="reasoning_category_precedence">Los números de emergencia y de confianza, y tus propias reglas de bloqueo, tienen prioridad.</string>
     <string name="block_reason_keyword">Palabra clave: %1$s</string>
     <string name="block_reason_carrier_label">Etiqueta de estafa de la operadora: %1$s</string>
     <string name="notification_listener_label">Filtro de RCS de CallShield</string>

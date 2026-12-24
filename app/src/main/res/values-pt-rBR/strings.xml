@@ -2483,8 +2483,8 @@
     <string name="reasoning_otp_floor_detail">Mensagens curtas com um código de uso único nunca são sinalizadas, para que os logins continuem funcionando.</string>
     <string name="reasoning_emergency_contact_headline">Este é um dos seus contatos de emergência.</string>
     <string name="reasoning_emergency_contact_detail">Sempre toca. Passa por cima da sua lista de bloqueio, do horário silencioso e do modo agressivo.</string>
-    <string name="reasoning_manual_whitelist_headline">Você adicionou este número à sua lista de permitidos.</string>
-    <string name="reasoning_manual_whitelist_detail">Os números da lista de permitidos sempre tocam.</string>
+    <string name="reasoning_manual_whitelist_headline">Você adicionou este número aos seus números confiáveis.</string>
+    <string name="reasoning_manual_whitelist_detail">Números confiáveis sempre tocam.</string>
     <string name="reasoning_contact_whitelist_headline">Este número está nos contatos do seu telefone.</string>
     <string name="reasoning_contact_whitelist_detail">Os contatos sempre tocam.</string>
     <string name="reasoning_temporary_allow_headline">Você permitiu este número por um tempo.</string>
@@ -2536,7 +2536,7 @@
     <string name="reasoning_international_headline">Você bloqueia chamadas de outros países.</string>
     <string name="reasoning_international_where">Bloquear chamadas internacionais fica em Configurações, em Segurança. Lá você pode permitir países específicos.</string>
     <string name="reasoning_time_block_headline">Bloqueado durante o seu horário silencioso.</string>
-    <string name="reasoning_time_block_detail">Seus contatos e números permitidos ainda tocam durante o horário silencioso.</string>
+    <string name="reasoning_time_block_detail">Seus contatos e números confiáveis ainda tocam durante o horário silencioso.</string>
     <string name="reasoning_meeting_mode_headline">Silenciado enquanto você estava em uma reunião.</string>
     <string name="reasoning_meeting_mode_detail">O modo reunião envia para a caixa postal as chamadas de quem não está nos seus contatos enquanto você está em uma reunião.</string>
     <string name="reasoning_meeting_app">App de reunião: %1$s</string>
@@ -2605,7 +2605,7 @@
     <string name="reasoning_category_silenced">As chamadas de %1$s vão em silêncio para a caixa postal pela sua regra de categoria.</string>
     <string name="reasoning_category_blocked">As chamadas de %1$s são bloqueadas pela sua regra de categoria.</string>
     <string name="reasoning_underlying_detection">Detecção de fundo: %1$s</string>
-    <string name="reasoning_category_precedence">As listas de permitidos de emergência e manuais, além das regras de bloqueio pessoais explícitas, têm prioridade.</string>
+    <string name="reasoning_category_precedence">Números de emergência e confiáveis, além das suas próprias regras de bloqueio, têm prioridade.</string>
     <string name="block_reason_keyword">Palavra-chave: %1$s</string>
     <string name="block_reason_carrier_label">Rótulo de golpe da operadora: %1$s</string>
     <string name="notification_listener_label">Filtro de RCS do CallShield</string>

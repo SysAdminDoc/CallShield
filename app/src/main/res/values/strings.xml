@@ -2581,8 +2581,8 @@
     <string name="reasoning_otp_floor_detail">Short messages carrying a one-time code are never flagged, so sign-ins keep working.</string>
     <string name="reasoning_emergency_contact_headline">This is one of your emergency contacts.</string>
     <string name="reasoning_emergency_contact_detail">Always rings through. It bypasses your blocklist, quiet hours and aggressive mode.</string>
-    <string name="reasoning_manual_whitelist_headline">You added this number to your whitelist.</string>
-    <string name="reasoning_manual_whitelist_detail">Whitelisted numbers always ring.</string>
+    <string name="reasoning_manual_whitelist_headline">You added this number to your trusted numbers.</string>
+    <string name="reasoning_manual_whitelist_detail">Trusted numbers always ring.</string>
     <string name="reasoning_contact_whitelist_headline">This number is in your phone\'s contacts.</string>
     <string name="reasoning_contact_whitelist_detail">Contacts always ring.</string>
     <string name="reasoning_temporary_allow_headline">You allowed this number for a while.</string>
@@ -2634,7 +2634,7 @@
     <string name="reasoning_international_headline">You block calls from other countries.</string>
     <string name="reasoning_international_where">Block international calls is in Settings under Safety. You can let single countries ring there.</string>
     <string name="reasoning_time_block_headline">Blocked during your quiet hours.</string>
-    <string name="reasoning_time_block_detail">Your contacts and whitelisted numbers still ring through during quiet hours.</string>
+    <string name="reasoning_time_block_detail">Your contacts and trusted numbers still ring through during quiet hours.</string>
     <string name="reasoning_meeting_mode_headline">Silenced while you were in a meeting.</string>
     <string name="reasoning_meeting_mode_detail">Meeting mode sends calls from outside your contacts to voicemail while you\'re in a meeting.</string>
     <string name="reasoning_meeting_app">Meeting app: %1$s</string>
@@ -2703,7 +2703,7 @@
     <string name="reasoning_category_silenced">%1$s calls are sent silently to voicemail by your category rule.</string>
     <string name="reasoning_category_blocked">%1$s calls are blocked by your category rule.</string>
     <string name="reasoning_underlying_detection">Underlying detection: %1$s</string>
-    <string name="reasoning_category_precedence">Emergency and manual whitelists, plus explicit personal block rules, take precedence.</string>
+    <string name="reasoning_category_precedence">Emergency and trusted numbers, plus your own block rules, take precedence.</string>
     <string name="block_reason_keyword">Keyword: %1$s</string>
     <string name="block_reason_carrier_label">Carrier scam label: %1$s</string>
     <string name="notification_listener_label">CallShield RCS filter</string>

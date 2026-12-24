@@ -275,7 +275,7 @@ class BlockReasoningTest {
 
         assertEquals("Scam calls are sent silently to voicemail by your category rule.", result.headline)
         assertTrue(result.bullets.any { "Underlying detection" in it })
-        assertTrue(result.bullets.any { "whitelists" in it && "block rules" in it })
+        assertTrue(result.bullets.any { "trusted numbers" in it && "block rules" in it })
     }
 
     @Test

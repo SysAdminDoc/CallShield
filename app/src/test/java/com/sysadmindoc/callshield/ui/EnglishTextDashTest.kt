@@ -82,6 +82,27 @@ class EnglishTextDashTest {
     }
 
     @Test
+    fun `English text calls the list trusted numbers, not a whitelist`() {
+        // The tab and the list say "Trusted"; a number's page said "Whitelisted numbers always ring."
+        val oldWords = Regex("""\b(?:white|black)[\s-]?list""", RegexOption.IGNORE_CASE)
+        val document =
+            DocumentBuilderFactory
+                .newInstance()
+                .newDocumentBuilder()
+                .parse(File("src/main/res/values/strings.xml"))
+        val offenders =
+            listOf("string", "item")
+                .flatMap { tag ->
+                    val nodes = document.getElementsByTagName(tag)
+                    (0 until nodes.length).map { index -> nodes.item(index) as Element }
+                }.filter { element -> oldWords.containsMatchIn(element.textContent) }
+                .map { element -> element.getAttribute("name").ifEmpty { element.textContent.take(60) } }
+
+        assertEquals(emptyList<String>(), offenders)
+        assertEquals(true, oldWords.containsMatchIn("Whitelisted numbers always ring."))
+    }
+
+    @Test
     fun `release history text has no em or en dash`() {
         val source =
             listOf("ChangelogScreen.kt", "ChangelogHistory.kt").joinToString("\n") { name ->

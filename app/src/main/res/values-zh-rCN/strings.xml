@@ -1966,8 +1966,8 @@
     <string name="reasoning_otp_floor_detail">带有一次性验证码的短消息从不被标记，登录不会受影响。</string>
     <string name="reasoning_emergency_contact_headline">这是你的紧急联系人之一。</string>
     <string name="reasoning_emergency_contact_detail">始终会响铃，不受拦截列表、勿扰时段和激进拦截影响。</string>
-    <string name="reasoning_manual_whitelist_headline">你已将此号码加入白名单。</string>
-    <string name="reasoning_manual_whitelist_detail">白名单中的号码始终会响铃。</string>
+    <string name="reasoning_manual_whitelist_headline">你已将此号码加入可信号码。</string>
+    <string name="reasoning_manual_whitelist_detail">可信号码始终会响铃。</string>
     <string name="reasoning_contact_whitelist_headline">此号码在你的手机通讯录中。</string>
     <string name="reasoning_contact_whitelist_detail">联系人来电始终会响铃。</string>
     <string name="reasoning_temporary_allow_headline">你已临时允许此号码。</string>
@@ -2019,7 +2019,7 @@
     <string name="reasoning_international_headline">你设置了拦截来自其他国家的来电。</string>
     <string name="reasoning_international_where">“拦截国际来电”位于“设置”的“安全”中。你可以在那里允许个别国家。</string>
     <string name="reasoning_time_block_headline">在你的勿扰时段内已拦截。</string>
-    <string name="reasoning_time_block_detail">勿扰时段内，你的联系人和白名单号码仍会响铃。</string>
+    <string name="reasoning_time_block_detail">勿扰时段内，你的联系人和可信号码仍会响铃。</string>
     <string name="reasoning_meeting_mode_headline">你在开会时已静音。</string>
     <string name="reasoning_meeting_mode_detail">你开会期间，会议模式会将非联系人来电转到语音信箱。</string>
     <string name="reasoning_meeting_app">会议应用：%1$s</string>
@@ -2088,7 +2088,7 @@
     <string name="reasoning_category_silenced">你的类别规则将%1$s来电静默转入语音信箱。</string>
     <string name="reasoning_category_blocked">你的类别规则拦截%1$s来电。</string>
     <string name="reasoning_underlying_detection">底层检测：%1$s</string>
-    <string name="reasoning_category_precedence">紧急联系人和手动白名单，以及明确的个人拦截规则优先。</string>
+    <string name="reasoning_category_precedence">紧急号码和可信号码，以及你自己的拦截规则优先。</string>
     <string name="block_reason_keyword">关键词：%1$s</string>
     <string name="block_reason_carrier_label">运营商诈骗标记：%1$s</string>
     <string name="block_reason_sender_provenance_unverified">发件人 ID 未在 %1$s 发件人登记中注册</string>
