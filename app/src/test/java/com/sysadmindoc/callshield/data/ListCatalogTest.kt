@@ -94,6 +94,35 @@ class ListCatalogTest {
         assertThrows(IllegalArgumentException::class.java) { ListCatalog.parse("""{"version": 1, "revision": 1, "lists": "none"}""") }
     }
 
+    @Test
+    fun `a list can suggest a report floor and say how it's checked`() {
+        val note = "accepts single reports, not reviewed"
+        val catalog =
+            ListCatalog
+                .parse(
+                    catalogJson(
+                        entry("plain"),
+                        entry("floor", extra = """, "min_reports": 2, "review": " $note """"),
+                        entry("between", extra = """, "min_reports": 4"""),
+                        entry("high", extra = """, "min_reports": 50"""),
+                        entry("none", extra = """, "min_reports": 0, "review": "  """"),
+                        entry("names", format = "labels", extra = """, "min_reports": 3"""),
+                        entry("long", extra = """, "review": "${"word ".repeat(80)}""""),
+                    ),
+                ).entries
+                .associateBy { it.id }
+
+        assertEquals(0 to "", catalog.getValue("plain").let { it.minReports to it.review })
+        assertEquals(2 to note, catalog.getValue("floor").let { it.minReports to it.review })
+        assertEquals("rounded up to a choice", 5, catalog.getValue("between").minReports)
+        assertEquals("the highest choice", 5, catalog.getValue("high").minReports)
+        assertEquals(0 to "", catalog.getValue("none").let { it.minReports to it.review })
+        assertEquals("a label list counts no reports", 0, catalog.getValue("names").minReports)
+        assertTrue(catalog.getValue("long").review.length in 1..120)
+        // Without the new fields an entry is what it always was.
+        assertEquals(catalog.getValue("plain"), catalog.getValue("floor").copy(id = "plain", name = "List plain", url = catalog.getValue("plain").url, minReports = 0, review = ""))
+    }
+
     private fun catalogJson(
         vararg entries: String,
         version: Int = 1,
@@ -107,10 +136,11 @@ class ListCatalogTest {
         license: String = "MIT",
         country: String = "CO",
         enabledByDefault: Boolean = false,
+        extra: String = "",
     ) = """
         {"id": "$id", "name": "List $id", "country": "$country", "calling_code": "57", "trunk_prefix": "0",
          "national_lengths": [10], "url": "$url", "homepage": "https://lists.example.test/",
          "license": "$license", "license_url": "https://lists.example.test/LICENSE", "format": "$format",
-         "enabled_by_default": $enabledByDefault}
+         "enabled_by_default": $enabledByDefault$extra}
         """
 }

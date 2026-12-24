@@ -1280,6 +1280,12 @@
     <string name="settings_list_catalog_add">Add</string>
     <string name="settings_list_catalog_add_action">Add %1$s</string>
     <string name="settings_list_catalog_added">Added</string>
+    <string name="settings_list_catalog_review">How it\'s checked: %1$s</string>
+    <string name="settings_external_blocklist_min_reports">Only use numbers with at least this many reports</string>
+    <plurals name="settings_external_blocklist_min_reports_choice">
+        <item quantity="one">%1$d report or more</item>
+        <item quantity="other">%1$d reports or more</item>
+    </plurals>
     <string name="settings_external_blocklist_remove_action">Remove %1$s</string>
     <string name="settings_feed_mirror">Feed mirror</string>
     <string name="settings_feed_mirror_desc">If GitHub is blocked where you are, CallShield can download its protection data from a second address instead. GitHub goes first, except for a few minutes after it couldn\'t be reached. Every file still has to carry the project\'s signature, so a mirror can\'t alter the data, though it can hold back updates.</string>
@@ -1308,6 +1314,10 @@
     <plurals name="external_blocklist_applied">
         <item quantity="one">Applied %1$s: %2$d number, +%3$d / -%4$d</item>
         <item quantity="other">Applied %1$s: %2$d numbers, +%3$d / -%4$d</item>
+    </plurals>
+    <plurals name="external_blocklist_below_floor">
+        <item quantity="one">Left out %1$d number with fewer than %2$d reports</item>
+        <item quantity="other">Left out %1$d numbers with fewer than %2$d reports</item>
     </plurals>
     <string name="external_blocklist_failed_generic">Blocklist operation failed. Check the URL and your connection, then try again.</string>
     <string name="external_list_failed_http">The list\'s server answered HTTP %1$d. Check the link, or try again later.</string>

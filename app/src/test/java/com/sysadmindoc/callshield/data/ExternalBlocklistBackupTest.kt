@@ -62,6 +62,23 @@ class ExternalBlocklistBackupTest {
     }
 
     @Test
+    fun `a backup keeps a list's report floor`() {
+        val settings = phoneWith(fetched(CO_LIST, "Colombia").copy(minReports = 3, countsReports = true, lastBelowFloor = 40)).toBackupSettings()
+        val json = BackupRestore.backupToJson(BackupRestore.Backup(settings = settings))
+        assertFalse(json.contains("lastBelowFloor"))
+
+        val phone = phoneWith()
+        requireNotNull(BackupRestore.backupFromJson(json)?.settings).sanitized().writeTo(phone)
+
+        val restored = phone.externalBlocklistSubscriptions().single()
+        assertEquals(3, restored.minReports)
+        assertEquals(0, restored.lastBelowFloor)
+        // Only the choices the picker has: a backup can carry anything.
+        val odd = BackupSettings(externalBlocklists = listOf(BackupExternalBlocklist(US_LIST, "A", minReports = 4), BackupExternalBlocklist(MY_LIST, "B", minReports = -1)))
+        assertEquals(listOf(5, 1), odd.addingExternalBlocklistsTo(emptyList()).externalBlocklists?.map { it.minReports })
+    }
+
+    @Test
     fun `a restore adds the backup's lists as new ones and leaves the phone's own alone`() {
         val mine = fetched(MY_LIST, "Mine")
         val phone = phoneWith(mine)

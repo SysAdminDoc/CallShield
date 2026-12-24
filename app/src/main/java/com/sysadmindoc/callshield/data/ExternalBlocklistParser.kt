@@ -44,12 +44,20 @@ internal data class ParsedExternalBlocklist(
     val labels: List<CallerLabel> = emptyList(),
     /** Numbers a YACB database had worth keeping that didn't fit under the label list row cap. */
     val leftOutRows: Int = 0,
+    /** The fewest reports a row needed to be used. */
+    val minReports: Int = 1,
+    /** Whether any row said how many reports it has. */
+    val countsReports: Boolean = false,
+    /** Rows left out for having fewer than [minReports] reports. */
+    val belowFloor: Int = 0,
 )
 
 private data class ExternalBlocklistRow(
     val number: String,
     val type: String = "subscription",
     val description: String = "",
+    /** How many reports the list says the number has, or null when it doesn't say. */
+    val reports: Int? = null,
 )
 
 internal data class LocalBlocklistEntry(
@@ -85,6 +93,7 @@ internal object ExternalBlocklistParser {
     const val MAX_LOCAL_IMPORT_BYTES = MAX_IMPORT_FILE_BYTES
     const val MAX_LOCAL_IMPORT_ROWS = 250_000
     private const val STREAM_READ_BUFFER_BYTES = 64 * 1024
+    private const val MAX_REPORTS = 1_000_000.0
 
     // Spanish names too: Lista Hũ (Paraguay) exports "numero", "tipo" and "desc" or "Comentarios".
     private val numberFields = setOf("number", "phone", "phone_number", "phoneNumber", "msisdn", "numero")
@@ -102,10 +111,12 @@ internal object ExternalBlocklistParser {
     // Only after whitespace, so a CSV header cell like "#" and a URL's "//" stay put.
     private val trailingComment = Regex("""\s(#|//).*$""")
 
+    /** Reads the list in [body], without the rows that have fewer than [minReports] reports. A row that doesn't say counts as one. */
     fun parse(
         rawUrl: String,
         rawLabel: String,
         body: String,
+        minReports: Int = 1,
         normalizeNumber: (String) -> String,
     ): ParsedExternalBlocklist {
         val url = validateHttpUrl(rawUrl)
@@ -125,24 +136,31 @@ internal object ExternalBlocklistParser {
         val label = rawLabel.trim().ifBlank { url.toHttpUrlOrNull()?.host ?: "External blocklist" }
         val dedupeKeys = linkedSetOf<String>()
         var skippedRows = 0
+        var belowFloor = 0
         val numbers =
             rows.mapNotNull { row ->
                 val normalizedNumber = normalizeNumber(row.number)
                 val key = canonicalNumberKey(normalizedNumber)
-                if (normalizedNumber.isBlank() || key.isBlank() || !dedupeKeys.add(key)) {
+                val reports = row.reports ?: 1
+                val valid = normalizedNumber.isNotBlank() && key.isNotBlank()
+                if (valid && reports < minReports) {
+                    belowFloor++
+                    null
+                } else if (!valid || !dedupeKeys.add(key)) {
                     skippedRows++
                     null
                 } else {
                     SpamNumber(
                         number = normalizedNumber,
                         type = row.type.trim().ifBlank { "subscription" },
-                        reports = 1,
+                        reports = reports,
                         description = row.description.trim().ifBlank { label },
                         source = source,
                     )
                 }
             }
-        if (numbers.isEmpty()) {
+        // A list whose every number is under the floor was read fine.
+        if (numbers.isEmpty() && belowFloor == 0) {
             throw ExternalBlocklistValidationException(
                 ExternalBlocklistFailureReason.EMPTY,
                 "External blocklist did not contain any valid phone numbers",
@@ -157,6 +175,9 @@ internal object ExternalBlocklistParser {
             numbers = numbers,
             skippedRows = skippedRows,
             declaredRefreshHours = declaredRefreshHours(format, text) ?: 0,
+            minReports = minReports,
+            countsReports = rows.any { it.reports != null },
+            belowFloor = belowFloor,
         )
     }
 
@@ -675,18 +696,29 @@ internal object ExternalBlocklistParser {
         var number = ""
         var type = ""
         var description = ""
+        var reports: Int? = null
         reader.beginObject()
         while (reader.hasNext()) {
             when (reader.nextName()) {
                 in numberFields -> number = reader.nextScalarString()
                 in typeFields -> type = reader.nextScalarString()
                 in descriptionFields -> description = reader.nextScalarString()
+                "reports" -> reports = reader.nextReportCount()
                 else -> reader.skipValue()
             }
         }
         reader.endObject()
-        return ExternalBlocklistRow(number, type, description)
+        return ExternalBlocklistRow(number, type, description, reports)
     }
+
+    /** A report count written as a number or as text, or null when it isn't a count of at least one. */
+    private fun JsonReader.nextReportCount(): Int? =
+        nextScalarString()
+            .trim()
+            .toDoubleOrNull()
+            ?.takeIf { it >= 1.0 }
+            ?.coerceAtMost(MAX_REPORTS)
+            ?.toInt()
 
     private fun JsonReader.nextScalarString(): String =
         when (peek()) {

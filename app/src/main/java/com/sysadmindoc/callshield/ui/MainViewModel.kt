@@ -291,6 +291,11 @@ class MainViewModel
             enabled: Boolean,
         ) = syncDelegate.setExternalBlocklistEnabled(subscription, enabled)
 
+        fun setExternalBlocklistMinReports(
+            subscription: ExternalBlocklistSubscription,
+            minReports: Int,
+        ) = syncDelegate.setExternalBlocklistMinReports(subscription, minReports)
+
         fun removeExternalBlocklist(subscription: ExternalBlocklistSubscription) = syncDelegate.removeExternalBlocklist(subscription)
 
         fun undoRemoveExternalBlocklist() = syncDelegate.undoRemoveExternalBlocklist()

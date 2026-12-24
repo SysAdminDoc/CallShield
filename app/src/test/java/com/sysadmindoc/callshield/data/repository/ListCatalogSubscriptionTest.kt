@@ -14,12 +14,14 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
+import java.io.IOException
 
 /**
  * On a phone outside Colombia, OpenCallShield's "3131918305" read as a US
@@ -65,6 +67,61 @@ class ListCatalogSubscriptionTest {
 
         assertEquals(listOf(ExternalBlocklistRefreshOutcome.REFRESHED), outcomes)
         assertEquals(COLOMBIAN - "+573395051735" + "+573395051736", rows())
+    }
+
+    @Test
+    fun `a list added with a floor leaves out single reports, now and on each refresh`() {
+        val result = runBlocking { repository.applyCatalogListSubscription(openCallShield().copy(minReports = 2)) }
+
+        assertTrue(result.message, result.success)
+        assertTrue(result.message, result.message.endsWith("\nLeft out 2 numbers with fewer than 2 reports"))
+        assertEquals(COLOMBIAN - SINGLE_REPORTS, rows())
+        assertEquals(listOf(2, 3, 3), reports())
+        assertEquals(2, subscriptions().single().lastBelowFloor)
+
+        feed.body = OPEN_CALL_SHIELD_BODY.replace("\"00573390714583\", \"reports\": 1", "\"00573390714583\", \"reports\": 2")
+        runBlocking { repository.refreshDueExternalBlocklists(System.currentTimeMillis() + MONTH) }
+
+        assertEquals(COLOMBIAN - "+573398133564", rows())
+        val refreshed = subscriptions().single()
+        assertEquals(2, refreshed.minReports)
+        assertEquals(1, refreshed.lastBelowFloor)
+    }
+
+    @Test
+    fun `changing the floor reads the list again and a failed download changes nothing`() {
+        runBlocking { repository.applyCatalogListSubscription(openCallShield()) }
+        val id = subscriptions().single().id
+        assertEquals("every row, as before floors", 1 to COLOMBIAN, subscriptions().single().minReports to rows())
+        assertTrue(subscriptions().single().countsReports)
+
+        val raised = runBlocking { repository.setExternalBlocklistMinReports(id, 3) }
+
+        assertTrue(raised.message, raised.success)
+        assertEquals(setOf("+573131918305", "+573395051735"), rows())
+        assertEquals(3 to 3, subscriptions().single().let { it.minReports to it.lastBelowFloor })
+
+        feed.failure = IOException("unreachable")
+        assertFalse(runBlocking { repository.setExternalBlocklistMinReports(id, 1) }.success)
+        assertEquals(3, subscriptions().single().minReports)
+        assertEquals(2, rows().size)
+
+        feed.failure = null
+        assertTrue(runBlocking { repository.setExternalBlocklistMinReports(id, 1) }.success)
+        assertEquals(COLOMBIAN, rows())
+        assertEquals(0, subscriptions().single().lastBelowFloor)
+    }
+
+    @Test
+    fun `adding a list again by its link keeps its floor, and turning it off clears the count`() {
+        runBlocking { repository.applyCatalogListSubscription(openCallShield().copy(minReports = 2)) }
+
+        runBlocking { repository.applyExternalBlocklistSubscription(openCallShield().url, "") }
+        assertEquals(2 to 2, subscriptions().single().let { it.minReports to it.lastBelowFloor })
+
+        val id = subscriptions().single().id
+        runBlocking { repository.setExternalBlocklistSubscriptionEnabled(id, enabled = false) }
+        assertEquals(2 to 0, subscriptions().single().let { it.minReports to it.lastBelowFloor })
     }
 
     @Test
@@ -129,10 +186,19 @@ class ListCatalogSubscriptionTest {
                 .toSet()
         }
 
+    private fun reports(): List<Int> =
+        runBlocking {
+            fixture.dao
+                .getNumbersBySource(subscriptions().single().source)
+                .map { it.reports }
+                .sorted()
+        }
+
     private class FixedFeed : ExternalBlocklistDataSource {
         var body = OPEN_CALL_SHIELD_BODY
+        var failure: Exception? = null
 
-        override suspend fun fetchText(url: String): Result<String> = Result.success(body)
+        override suspend fun fetchText(url: String): Result<String> = failure?.let { Result.failure(it) } ?: Result.success(body)
     }
 
     private companion object {
@@ -151,5 +217,6 @@ class ListCatalogSubscriptionTest {
             """.trimIndent()
 
         val COLOMBIAN = setOf("+12025550143", "+573131918305", "+573395051735", "+573390714583", "+573398133564")
+        val SINGLE_REPORTS = setOf("+573390714583", "+573398133564")
     }
 }

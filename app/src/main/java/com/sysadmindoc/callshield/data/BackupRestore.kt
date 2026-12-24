@@ -70,6 +70,8 @@ import java.util.UUID
  *   list's link goes in `labelListUrl`, not `url`, and one imported from a
  *   file carries its `id` and its `labels` instead. An older reader skips a
  *   list without a `url`, so it never takes a label list for a blocklist.
+ *   A list's `minReports` is the fewest reports its rows need; an older reader
+ *   ignores it and uses every row.
  *   A log entry may also carry `simLabel`, the SIM a call came in on; an
  *   older reader ignores it.
  *   The reader accepts v1-v9; the writer emits v9.
@@ -423,6 +425,8 @@ object BackupRestore {
          * and block every number it names; that app skips a list without a link.
          */
         val labelListUrl: String = "",
+        /** The fewest reports a row of the list needs to be used. */
+        val minReports: Int = 1,
     ) {
         /** What tells two lists apart: the link, or a file list's id. */
         val key: String get() = url.ifBlank { labelListUrl }.ifBlank { "file:$id" }

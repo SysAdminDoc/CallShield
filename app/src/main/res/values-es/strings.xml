@@ -1244,6 +1244,12 @@
     <string name="settings_list_catalog_add">Agregar</string>
     <string name="settings_list_catalog_add_action">Agregar %1$s</string>
     <string name="settings_list_catalog_added">Agregada</string>
+    <string name="settings_list_catalog_review">Cómo se revisa: %1$s</string>
+    <string name="settings_external_blocklist_min_reports">Usar solo números con al menos esta cantidad de reportes</string>
+    <plurals name="settings_external_blocklist_min_reports_choice">
+        <item quantity="one">%1$d reporte o más</item>
+        <item quantity="other">%1$d reportes o más</item>
+    </plurals>
     <string name="settings_external_blocklist_remove_action">Quitar %1$s</string>
     <string name="settings_feed_mirror">Espejo de datos</string>
     <string name="settings_feed_mirror_desc">Si GitHub está bloqueado donde estás, CallShield puede descargar sus datos de protección desde una segunda dirección. GitHub va primero, salvo unos minutos después de que no se pudo acceder a él. Cada archivo debe llevar la firma del proyecto, así que un espejo no puede alterar los datos, aunque sí puede retener actualizaciones.</string>
@@ -1272,6 +1278,10 @@
     <plurals name="external_blocklist_applied">
         <item quantity="one">%1$s aplicada: %2$d número, +%3$d / -%4$d</item>
         <item quantity="other">%1$s aplicada: %2$d números, +%3$d / -%4$d</item>
+    </plurals>
+    <plurals name="external_blocklist_below_floor">
+        <item quantity="one">Se omitió %1$d número con menos de %2$d reportes</item>
+        <item quantity="other">Se omitieron %1$d números con menos de %2$d reportes</item>
     </plurals>
     <string name="external_blocklist_failed_generic">Falló la operación con la lista de bloqueo. Revisa la URL y tu conexión, e inténtalo de nuevo.</string>
     <string name="external_list_failed_http">El servidor de la lista respondió HTTP %1$d. Revisa el enlace o inténtalo más tarde.</string>

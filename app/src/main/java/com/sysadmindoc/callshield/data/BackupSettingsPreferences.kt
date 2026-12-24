@@ -165,6 +165,7 @@ internal fun Preferences.toBackupSettings(): BackupSettings =
                     format = it.format,
                     // A list with a link is known by it; only a file list needs its id.
                     id = if (it.isFromFile) it.id else "",
+                    minReports = it.minReports,
                 )
             },
         callTimeLimit =
@@ -235,6 +236,7 @@ private fun sanitizeExternalBlocklists(lists: List<BackupExternalBlocklist>): Li
                 catalogId = list.catalogId.takeIf(ListCatalog::isUsableId).orEmpty(),
                 kind = kind,
                 format = format,
+                minReports = ExternalBlocklistSubscription.minReportsChoice(list.minReports),
                 id = "",
                 labels = null,
                 labelListUrl = "",
@@ -522,6 +524,7 @@ private fun writeExternalBlocklists(
                     catalogId = list.catalogId,
                     kind = list.kind,
                     format = list.format,
+                    minReports = list.minReports,
                 )
             }
         }

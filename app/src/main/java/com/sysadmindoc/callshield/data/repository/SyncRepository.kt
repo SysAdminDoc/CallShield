@@ -508,8 +508,41 @@ class SyncRepository(
         withContext(Dispatchers.IO) {
             syncMutex.withLock {
                 runExternalBlocklistOperation(labelList = entry.kind == ExternalBlocklistSubscription.KIND_LABELS) {
-                    val parsed = fetchAndParseExternalBlocklist(entry.url, entry.name, entry.numberPlan, entry.id, entry.kind)
+                    val parsed =
+                        fetchAndParseExternalBlocklist(
+                            entry.url,
+                            entry.name,
+                            entry.numberPlan,
+                            entry.id,
+                            entry.kind,
+                            entry.minReports.coerceAtLeast(1),
+                        )
                     commitExternalBlocklist(parsed)
+                }
+            }
+        }
+
+    /**
+     * Uses only the numbers of the list [id] that have at least [minReports]
+     * reports. The ones left out aren't kept on the phone, so the list is
+     * downloaded again, and a failed download leaves it as it was.
+     */
+    suspend fun setExternalBlocklistMinReports(
+        id: String,
+        minReports: Int,
+    ): ExternalBlocklistImportResult =
+        withContext(Dispatchers.IO) {
+            syncMutex.withLock {
+                runExternalBlocklistOperation {
+                    // Never one that's off: applying it would turn it back on.
+                    val subscription =
+                        settingsRepository.readExternalBlocklistSubscriptions().firstOrNull { it.id == id && it.enabled }
+                            ?: return@runExternalBlocklistOperation ExternalBlocklistImportResult(
+                                success = false,
+                                message = context.getString(R.string.external_blocklist_not_found),
+                            )
+                    val floor = ExternalBlocklistSubscription.minReportsChoice(minReports)
+                    commitExternalBlocklist(fetchAndParseSubscription(subscription.copy(minReports = floor)))
                 }
             }
         }
@@ -966,7 +999,14 @@ class SyncRepository(
             entry?.id.orEmpty(),
             // The catalog knows which kind of list its own link is.
             entry?.kind ?: kind,
+            floorPickedFor(url) ?: entry?.minReports?.coerceAtLeast(1) ?: 1,
         )
+    }
+
+    /** The report floor of the list at [url] if it was added before, so adding it again doesn't drop it. */
+    private suspend fun floorPickedFor(url: String): Int? {
+        val normalized = runCatching { ExternalBlocklistParser.validateHttpUrl(url) }.getOrNull() ?: return null
+        return settingsRepository.readExternalBlocklistSubscriptions().firstOrNull { it.url == normalized }?.minReports
     }
 
     /**
@@ -981,6 +1021,7 @@ class SyncRepository(
             subscription.numberPlan ?: entry?.numberPlan,
             subscription.catalogId.ifEmpty { entry?.id.orEmpty() },
             subscription.kind,
+            subscription.minReports,
         )
     }
 
@@ -988,6 +1029,7 @@ class SyncRepository(
      * Downloads and reads the list at [url]. With a [numberPlan], a row written
      * the list country's national way is made international before this phone
      * canonicalizes it, which would otherwise read it as one of its own numbers.
+     * A blocklist's rows with fewer than [minReports] reports are left out.
      */
     @Suppress("LongParameterList")
     private suspend fun fetchAndParseExternalBlocklist(
@@ -996,6 +1038,7 @@ class SyncRepository(
         numberPlan: ListNumberPlan? = null,
         catalogId: String = "",
         kind: String = ExternalBlocklistSubscription.KIND_BLOCKLIST,
+        minReports: Int = 1,
     ): ParsedExternalBlocklist {
         val normalize: (String) -> String =
             if (numberPlan == null) {
@@ -1026,6 +1069,7 @@ class SyncRepository(
                         rawUrl = url,
                         rawLabel = label,
                         body = body,
+                        minReports = minReports,
                         normalizeNumber = normalize,
                     ).copy(numberPlan = numberPlan, catalogId = catalogId)
             }.getOrThrow()
@@ -1062,6 +1106,8 @@ class SyncRepository(
             kind = parsed.kind,
             labelCount = parsed.labels.size,
             leftOutRows = parsed.leftOutRows,
+            belowFloor = parsed.belowFloor,
+            minReports = parsed.minReports,
         )
     }
 
@@ -1094,6 +1140,9 @@ class SyncRepository(
                 kind = parsed.kind,
                 format = if (labelList) parsed.format else "",
                 lastLabelCount = parsed.labels.size,
+                minReports = parsed.minReports,
+                countsReports = parsed.countsReports,
+                lastBelowFloor = parsed.belowFloor,
             )
         upsertExternalBlocklistSubscription(subscription)
         CallShieldWidget.refreshAll(context)
@@ -1286,6 +1335,7 @@ class SyncRepository(
                         lastSyncedAt = System.currentTimeMillis(),
                         lastNumberCount = 0,
                         lastLabelCount = 0,
+                        lastBelowFloor = 0,
                         lastAdded = 0,
                         lastRemoved = before,
                         lastError = "",
@@ -1322,7 +1372,7 @@ class SyncRepository(
             preview.added,
             preview.removed,
             preview.blockedByOtherSources,
-        )
+        ) + belowFloorNotice(preview)
 
     private fun externalAppliedMessage(preview: ExternalBlocklistPreview): String =
         if (preview.kind == ExternalBlocklistSubscription.KIND_LABELS) {
@@ -1353,7 +1403,21 @@ class SyncRepository(
             preview.numberCount,
             preview.added,
             preview.removed,
-        )
+        ) + belowFloorNotice(preview)
+
+    /** How many numbers the list's report floor left out, as a line to add, or "". */
+    private fun belowFloorNotice(preview: ExternalBlocklistPreview): String =
+        if (preview.belowFloor > 0) {
+            "\n" +
+                context.resources.getQuantityString(
+                    R.plurals.external_blocklist_below_floor,
+                    preview.belowFloor,
+                    preview.belowFloor,
+                    preview.minReports,
+                )
+        } else {
+            ""
+        }
 
     /** A file label list's id: the same file name always gets the same list, so importing it again replaces it. */
     private fun fileLabelListId(name: String): String = ExternalBlocklistParser.idForUrl("file:$name")

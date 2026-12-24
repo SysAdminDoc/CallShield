@@ -16,6 +16,7 @@ import androidx.compose.material.icons.automirrored.filled.Label
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -116,6 +117,10 @@ internal fun ExternalBlocklistSection(
             hapticTick(context)
             viewModel.setExternalBlocklistEnabled(subscription, enabled)
         },
+        onMinReports = { subscription, minReports ->
+            hapticTick(context)
+            viewModel.setExternalBlocklistMinReports(subscription, minReports)
+        },
         onRemove = { subscription ->
             hapticTick(context)
             viewModel.removeExternalBlocklist(subscription)
@@ -184,6 +189,7 @@ internal fun ExternalBlocklistSettings(
     // False in strict offline mode: the catalog and the by-link form download, so
     // they're hidden. Lists already added and a label file from the phone stay (#62).
     online: Boolean = true,
+    onMinReports: (ExternalBlocklistSubscription, Int) -> Unit = { _, _ -> },
 ) {
     SettingsCard(stringResource(R.string.settings_external_blocklists)) {
         Text(
@@ -274,6 +280,7 @@ internal fun ExternalBlocklistSettings(
                     onToggle = { enabled -> onToggle(subscription, enabled) },
                     onRemove = { onRemove(subscription) },
                     online = online,
+                    onMinReports = { onMinReports(subscription, it) },
                 )
                 if (index < subscriptions.lastIndex) {
                     GradientDivider()
@@ -607,6 +614,38 @@ internal fun ExternalListKindChooser(
     }
 }
 
+/** How many reports a number needs before the list blocks it, lined up under the list's name. */
+@Composable
+@Suppress("FunctionNaming", "ktlint:standard:function-naming")
+private fun MinReportsChooser(
+    minReports: Int,
+    onPick: (Int) -> Unit,
+) {
+    Column(modifier = Modifier.fillMaxWidth().padding(start = 48.dp, bottom = 8.dp)) {
+        Text(
+            stringResource(R.string.settings_external_blocklist_min_reports),
+            style = MaterialTheme.typography.labelSmall,
+            color = CatSubtext,
+        )
+        Row(modifier = Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            ExternalBlocklistSubscription.MIN_REPORTS_CHOICES.forEach { choice ->
+                val spoken = pluralStringResource(R.plurals.settings_external_blocklist_min_reports_choice, choice, choice)
+                FilterChip(
+                    selected = minReports == choice,
+                    onClick = { if (minReports != choice) onPick(choice) },
+                    label = { Text("$choice", style = MaterialTheme.typography.labelMedium) },
+                    modifier = Modifier.singleChoiceChip().semantics { contentDescription = spoken },
+                    colors =
+                        FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = CatGreen.copy(alpha = 0.18f),
+                            selectedLabelColor = CatText,
+                        ),
+                )
+            }
+        }
+    }
+}
+
 internal const val LIST_CATALOG_ADD_TAG = "list_catalog_add"
 
 /**
@@ -639,7 +678,7 @@ internal fun ListCatalogSection(
         ListCatalogRow(
             entry = entry,
             added = entry.id in addedCatalogIds || ExternalBlocklistParser.idForUrl(entry.url) in addedIds,
-            onAdd = { onAdd(entry) },
+            onAdd = onAdd,
         )
     }
 }
@@ -649,8 +688,10 @@ internal fun ListCatalogSection(
 internal fun ListCatalogRow(
     entry: ListCatalogEntry,
     added: Boolean,
-    onAdd: () -> Unit,
+    onAdd: (ListCatalogEntry) -> Unit,
 ) {
+    // The catalog only suggests a floor; the person adding the list picks it.
+    var minReports by rememberSaveable(entry.id, entry.minReports) { mutableIntStateOf(entry.minReports) }
     val uriHandler = LocalUriHandler.current
     val country = remember(entry.numberPlan.country) { countryName(entry.numberPlan.country) }
     Row(
@@ -672,6 +713,13 @@ internal fun ListCatalogRow(
                         role = Role.Button,
                     ) { runCatching { uriHandler.openUri(entry.licenseUrl) } },
             )
+            if (entry.review.isNotEmpty()) {
+                Text(
+                    stringResource(R.string.settings_list_catalog_review, entry.review),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = CatSubtext,
+                )
+            }
         }
         if (added) {
             Text(
@@ -682,7 +730,7 @@ internal fun ListCatalogRow(
         } else {
             val addAction = stringResource(R.string.settings_list_catalog_add_action, entry.name)
             TextButton(
-                onClick = onAdd,
+                onClick = { onAdd(entry.copy(minReports = minReports)) },
                 modifier =
                     Modifier.semantics {
                         contentDescription = addAction
@@ -695,6 +743,7 @@ internal fun ListCatalogRow(
             }
         }
     }
+    if (!added && entry.minReports > 0) MinReportsChooser(minReports) { minReports = it }
 }
 
 /** [iso] as a country name in the phone's language, or the code itself when it isn't a country. */
@@ -718,6 +767,7 @@ internal fun ExternalBlocklistSubscriptionRow(
     onToggle: (Boolean) -> Unit,
     onRemove: () -> Unit,
     online: Boolean = true,
+    onMinReports: (Int) -> Unit = {},
 ) {
     val removeAction = stringResource(R.string.settings_external_blocklist_remove_action, subscription.label)
     // A label list from a file has no link to fetch it again, so there's
@@ -791,6 +841,18 @@ internal fun ExternalBlocklistSubscriptionRow(
                 style = MaterialTheme.typography.labelSmall,
                 color = if (subscription.enabled) CatGreen else CatOverlay,
             )
+            if (subscription.lastBelowFloor > 0) {
+                Text(
+                    pluralStringResource(
+                        R.plurals.external_blocklist_below_floor,
+                        subscription.lastBelowFloor,
+                        subscription.lastBelowFloor,
+                        subscription.minReports,
+                    ),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = CatSubtext,
+                )
+            }
             if (subscription.enabled && subscription.lastSyncedAt > 0L) {
                 Text(
                     stringResource(
@@ -825,6 +887,10 @@ internal fun ExternalBlocklistSubscriptionRow(
             Icon(Icons.Default.Delete, contentDescription = removeAction, tint = CatPeach)
         }
     }
+    // Only a list that counts its reports has anything to choose, and a new choice
+    // downloads the list. One that stopped counting can still have its floor taken off.
+    val countsReports = !subscription.isLabelList && (subscription.countsReports || subscription.minReports > 1)
+    if (online && subscription.enabled && countsReports) MinReportsChooser(subscription.minReports, onMinReports)
 }
 
 internal const val EXTERNAL_LISTS_OFFLINE_TAG = "external_lists_offline"

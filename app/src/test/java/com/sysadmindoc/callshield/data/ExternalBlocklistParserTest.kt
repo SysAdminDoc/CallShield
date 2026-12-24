@@ -2,10 +2,72 @@ package com.sysadmindoc.callshield.data
 
 import com.sysadmindoc.callshield.data.model.ListNumberPlan
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ExternalBlocklistParserTest {
+    @Test
+    fun `a JSON row's report count is kept, and a row without one counts one report`() {
+        val parsed =
+            parseJson(
+                """
+                {"numbers": [
+                  {"number": "2125550101", "reports": 7},
+                  {"number": "2125550102"},
+                  {"number": "2125550103", "reports": "4"},
+                  {"number": "2125550104", "reports": null},
+                  {"number": "2125550105", "reports": -3},
+                  {"number": "2125550106", "reports": "many"},
+                  {"number": "2125550107", "reports": 99999999999},
+                  "2125550108"
+                ]}
+                """,
+            )
+
+        assertEquals(listOf(7, 1, 4, 1, 1, 1, 1_000_000, 1), parsed.numbers.map { it.reports })
+        assertTrue(parsed.countsReports)
+        assertEquals(0, parsed.belowFloor)
+        assertFalse(parseJson("""["2125550101", {"number": "2125550102"}]""").countsReports)
+    }
+
+    @Test
+    fun `a floor leaves out rows with fewer reports and counts them`() {
+        val body =
+            """
+            [{"number": "2125550101", "reports": 1}, {"number": "2125550101", "reports": 2},
+             {"number": "2125550102", "reports": 3}, {"number": "2125550103"}, {"number": "nothing", "reports": 1}]
+            """
+
+        val parsed = parseJson(body, minReports = 2)
+
+        assertEquals(listOf("+12125550101" to 2, "+12125550102" to 3), parsed.numbers.map { it.number to it.reports })
+        assertEquals("the single reports", 2, parsed.belowFloor)
+        assertEquals("the row with no number", 1, parsed.skippedRows)
+        assertEquals(2, parsed.minReports)
+    }
+
+    @Test
+    fun `a floor no row reaches gives an empty list, not an unreadable one`() {
+        val parsed = parseJson("""[{"number": "2125550101", "reports": 1}, {"number": "2125550102", "reports": 2}]""", minReports = 3)
+
+        assertEquals(emptyList<String>(), parsed.numbers.map { it.number })
+        assertEquals(2, parsed.belowFloor)
+        assertThrows(ExternalBlocklistValidationException::class.java) { parseJson("""[{"number": "nothing", "reports": 1}]""", minReports = 3) }
+    }
+
+    private fun parseJson(
+        body: String,
+        minReports: Int = 1,
+    ) = ExternalBlocklistParser.parse(
+        rawUrl = "https://lists.example.test/block.json",
+        rawLabel = "",
+        body = body,
+        minReports = minReports,
+        normalizeNumber = ::canonicalizeUs,
+    )
+
     @Test
     fun parseTextFeed_capsSchemesAndDeduplicatesNumbers() {
         val parsed =

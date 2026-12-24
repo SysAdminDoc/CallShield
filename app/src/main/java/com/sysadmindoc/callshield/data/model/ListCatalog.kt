@@ -60,6 +60,10 @@ data class ListCatalogEntry(
     val licenseUrl: String,
     val format: String,
     val numberPlan: ListNumberPlan,
+    /** The floor the catalog suggests for a list that counts reports, or 0 when it doesn't say. */
+    val minReports: Int = 0,
+    /** How the list checks what people send it, or "" when the catalog doesn't say. */
+    val review: String = "",
 ) {
     /**
      * A caller label list says so in its format, which an app from before
@@ -98,4 +102,6 @@ data class ListCatalogEntryJson(
     @param:Json(name = "license_url") val licenseUrl: String? = null,
     val format: String? = null,
     @param:Json(name = "enabled_by_default") val enabledByDefault: Boolean? = null,
+    @param:Json(name = "min_reports") val minReports: Int? = null,
+    val review: String? = null,
 )

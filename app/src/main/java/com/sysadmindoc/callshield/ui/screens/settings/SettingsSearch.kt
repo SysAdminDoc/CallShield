@@ -422,7 +422,7 @@ internal object SettingsSearchIndex {
                 R.string.settings_external_blocklists,
                 R.string.settings_external_blocklists_desc,
                 R.string.settings_external_blocklists,
-                listOf(R.string.settings_external_blocklist_url),
+                listOf(R.string.settings_external_blocklist_url, R.string.settings_external_blocklist_min_reports),
             ),
             advanced(
                 "KEY_FEED_MIRROR_URL",

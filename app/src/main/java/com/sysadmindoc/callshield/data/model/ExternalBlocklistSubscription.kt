@@ -28,6 +28,12 @@ data class ExternalBlocklistSubscription(
     val format: String = "",
     /** Numbers a label list labels, blocking ones included. Blocklists keep 0. */
     val lastLabelCount: Int = 0,
+    /** Only rows with at least this many reports are used, one of [MIN_REPORTS_CHOICES]. 1 uses them all. */
+    val minReports: Int = 1,
+    /** Whether the list said how many reports its rows have, the last time it was read. */
+    val countsReports: Boolean = false,
+    /** Rows the last read left out for having fewer than [minReports] reports. */
+    val lastBelowFloor: Int = 0,
 ) {
     val source: String get() = sourceFor(id)
 
@@ -53,6 +59,11 @@ data class ExternalBlocklistSubscription(
         const val KIND_LABELS = "labels"
         const val FORMAT_YACB = "yacb"
 
+        val MIN_REPORTS_CHOICES = listOf(1, 2, 3, 5)
+
+        /** The choice that asks for at least [reports], or the highest one there is. */
+        fun minReportsChoice(reports: Int): Int = MIN_REPORTS_CHOICES.firstOrNull { it >= reports } ?: MIN_REPORTS_CHOICES.last()
+
         fun sourceFor(id: String): String = "$SOURCE_PREFIX$id"
     }
 }
@@ -74,6 +85,9 @@ data class ExternalBlocklistPreview(
     val labelCount: Int = 0,
     /** Numbers a YACB database had worth keeping that didn't fit under the label list row cap. */
     val leftOutRows: Int = 0,
+    /** Rows left out for having fewer than [minReports] reports. */
+    val belowFloor: Int = 0,
+    val minReports: Int = 1,
 )
 
 enum class ExternalBlocklistRefreshOutcome {

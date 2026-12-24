@@ -91,6 +91,7 @@ All notable changes to CallShield will be documented in this file.
 - When Android asks about the same call twice, CallShield gives the same answer and counts it once. One call could be logged twice and count as two toward a campaign.
 - On phones with two SIMs, the Blocked log shows which SIM a call came in on. It's read from the phone's call log after the call, so it can take up to a minute to appear. Backups keep it and the CSV export has a new last column for it.
 - Database v27 adds the SIM to logged calls. Existing rows are kept, and calls from the last 30 days get their SIM when the Blocked log is opened.
+- Subscribed JSON lists that count their reports now show those counts, and you can pick how many a number needs before it's used: 1, 2, 3 or 5. The list says how many numbers it left out. Recommended lists can say how they're checked and suggest a floor.
 
 ## v1.16.0 (2026-12-12)
 

@@ -180,6 +180,17 @@ internal class SyncViewModelDelegate(
         }
     }
 
+    fun setExternalBlocklistMinReports(
+        subscription: ExternalBlocklistSubscription,
+        minReports: Int,
+    ) {
+        _externalBlocklistUndo.value = null
+        scope.launch(actionFailed) {
+            val result = repo.setExternalBlocklistMinReports(subscription.id, minReports)
+            _externalBlocklistResult.value = StatusMessage(result.message, result.success)
+        }
+    }
+
     fun removeExternalBlocklist(subscription: ExternalBlocklistSubscription) {
         scope.launch(actionFailed) {
             val result = repo.removeExternalBlocklistSubscription(subscription.id)

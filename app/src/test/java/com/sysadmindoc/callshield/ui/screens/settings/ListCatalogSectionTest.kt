@@ -3,6 +3,7 @@ package com.sysadmindoc.callshield.ui.screens.settings
 import android.app.Application
 import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -50,6 +51,34 @@ class ListCatalogSectionTest {
         composeRule.onNodeWithContentDescription("Add OpenCallShield").performClick()
 
         assertEquals(listOf(entry), added)
+    }
+
+    @Test
+    fun `a list says how it's checked, and Add uses the floor that's picked`() {
+        val checked = entry.copy(minReports = 2, review = "accepts single reports, not reviewed")
+        val added = mutableListOf<ListCatalogEntry>()
+        composeRule.setContent {
+            CallShieldTheme { Column { ListCatalogSection(listOf(checked), emptyList()) { added += it } } }
+        }
+
+        composeRule.onNodeWithText("How it's checked: accepts single reports, not reviewed").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("2 reports or more").assertIsSelected()
+        composeRule.onNodeWithContentDescription("Add OpenCallShield").performClick()
+        composeRule.onNodeWithContentDescription("5 reports or more").performClick()
+        composeRule.onNodeWithContentDescription("5 reports or more").assertIsSelected()
+        composeRule.onNodeWithContentDescription("Add OpenCallShield").performClick()
+
+        assertEquals(listOf(checked, checked.copy(minReports = 5)), added)
+    }
+
+    @Test
+    fun `a list without a note or a floor shows neither`() {
+        composeRule.setContent {
+            CallShieldTheme { Column { ListCatalogSection(listOf(entry), emptyList()) {} } }
+        }
+
+        composeRule.onNodeWithText("How it's checked", substring = true).assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("2 reports or more").assertDoesNotExist()
     }
 
     @Test

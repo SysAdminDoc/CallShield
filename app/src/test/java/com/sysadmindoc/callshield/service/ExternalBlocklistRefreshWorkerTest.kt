@@ -120,6 +120,20 @@ class ExternalBlocklistRefreshWorkerTest {
     }
 
     @Test
+    fun `a list that stops counting reports doesn't bring back the numbers a floor left out`() {
+        feed.body = """[{"number": "+12125550101", "reports": 2}, {"number": "+12125550102", "reports": 1}]"""
+        val addedAt = subscribe()
+        runBlocking { fixture.repository.setExternalBlocklistMinReports(subscription().id, 2) }
+        assertEquals(setOf("+12125550101"), rows())
+
+        feed.body = """["+12125550101", "+12125550102"]"""
+        runWorkerAt(addedAt + 25 * hour)
+
+        assertEquals(setOf("+12125550101"), rows())
+        assertEquals(context.getString(R.string.external_blocklist_refresh_held, 0, 1), subscription().lastError)
+    }
+
+    @Test
     fun `a list's own Expires line sets how often it is fetched`() {
         feed.body = "# Expires: 12 hours\n+12125550101"
         val addedAt = subscribe()

@@ -682,6 +682,10 @@
         <item quantity="one">%1$s uygulandı: %2$d numara, +%3$d / -%4$d</item>
         <item quantity="other">%1$s uygulandı: %2$d numara, +%3$d / -%4$d</item>
     </plurals>
+    <plurals name="external_blocklist_below_floor">
+        <item quantity="one">Rapor sayısı %2$d altında olan %1$d numara alınmadı</item>
+        <item quantity="other">Rapor sayısı %2$d altında olan %1$d numara alınmadı</item>
+    </plurals>
     <string name="external_blocklist_failed_generic">Engelleme listesi işlemi başarısız oldu. URL\'yi ve bağlantınızı kontrol edip tekrar deneyin.</string>
     <string name="external_list_failed_http">Listenin sunucusu HTTP %1$d yanıtı verdi. Bağlantıyı kontrol edin ya da daha sonra tekrar deneyin.</string>
     <string name="external_list_failed_redirect">Sunucu indirmeyi başka bir siteye ya da şifresiz bir http:// adresine yönlendirdi. Dosyanın doğrudan https:// bağlantısını kullanın.</string>
@@ -1905,6 +1909,12 @@
     <string name="settings_list_catalog_add">Ekle</string>
     <string name="settings_list_catalog_add_action">%1$s ekle</string>
     <string name="settings_list_catalog_added">Eklendi</string>
+    <string name="settings_list_catalog_review">Nasıl denetleniyor: %1$s</string>
+    <string name="settings_external_blocklist_min_reports">Yalnızca en az bu kadar raporu olan numaraları kullan</string>
+    <plurals name="settings_external_blocklist_min_reports_choice">
+        <item quantity="one">%1$d veya daha fazla rapor</item>
+        <item quantity="other">%1$d veya daha fazla rapor</item>
+    </plurals>
     <string name="settings_external_blocklist_remove_action">%1$s kaldır</string>
     <string name="settings_feed_mirror">Akış yansıması</string>
     <string name="settings_feed_mirror_desc">Bulunduğunuz yerde GitHub engelliyse, CallShield koruma verisini ikinci bir adresten indirebilir. GitHub önceliklidir; yalnızca ulaşılamadığı birkaç dakika hariç. Her dosya yine de projenin imzasını taşımalıdır; yansıma veriyi değiştiremez, yalnızca güncellemeleri geciktirebilir.</string>

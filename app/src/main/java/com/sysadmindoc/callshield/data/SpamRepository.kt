@@ -1068,6 +1068,11 @@ class SpamRepository(
         enabled: Boolean,
     ) = syncRepository.setExternalBlocklistSubscriptionEnabled(id, enabled)
 
+    suspend fun setExternalBlocklistMinReports(
+        id: String,
+        minReports: Int,
+    ) = syncRepository.setExternalBlocklistMinReports(id, minReports)
+
     suspend fun removeExternalBlocklistSubscription(id: String) = syncRepository.removeExternalBlocklistSubscription(id)
 
     suspend fun undoRemoveExternalBlocklistSubscription(id: String) = syncRepository.undoRemoveExternalBlocklistSubscription(id)

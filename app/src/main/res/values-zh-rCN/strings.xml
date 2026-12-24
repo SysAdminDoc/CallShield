@@ -1069,6 +1069,11 @@
     <string name="settings_list_catalog_add">添加</string>
     <string name="settings_list_catalog_add_action">添加 %1$s</string>
     <string name="settings_list_catalog_added">已添加</string>
+    <string name="settings_list_catalog_review">审核方式：%1$s</string>
+    <string name="settings_external_blocklist_min_reports">只使用至少有这么多次举报的号码</string>
+    <plurals name="settings_external_blocklist_min_reports_choice">
+        <item quantity="other">至少 %1$d 次举报</item>
+    </plurals>
     <string name="settings_external_blocklist_remove_action">移除 %1$s</string>
     <string name="external_blocklist_undo_unavailable">现在无法恢复这个列表。请重新添加它。</string>
     <string name="settings_feed_mirror">数据镜像</string>
@@ -2425,6 +2430,9 @@
     <plurals name="external_blocklist_applied">
         <item quantity="one">已应用 %1$s：%2$d 个号码，+%3$d / -%4$d</item>
         <item quantity="other">已应用 %1$s：%2$d 个号码，+%3$d / -%4$d</item>
+    </plurals>
+    <plurals name="external_blocklist_below_floor">
+        <item quantity="other">已略过 %1$d 个举报不足 %2$d 次的号码</item>
     </plurals>
     <plurals name="external_blocklist_previewed">
         <item quantity="one">已预览 %1$s：%2$d 个号码，+%3$d / -%4$d，%5$d 个已被更强来源持有</item>

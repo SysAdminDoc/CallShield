@@ -1,6 +1,7 @@
 package com.sysadmindoc.callshield.data
 
 import com.squareup.moshi.JsonDataException
+import com.sysadmindoc.callshield.data.model.ExternalBlocklistSubscription
 import com.sysadmindoc.callshield.data.model.ListCatalogEntry
 import com.sysadmindoc.callshield.data.model.ListCatalogEntryJson
 import com.sysadmindoc.callshield.data.model.ListCatalogJson
@@ -29,8 +30,10 @@ internal object ListCatalog {
     private val countryPattern = Regex("[A-Z]{2}")
     private val callingCodePattern = Regex("[1-9][0-9]{0,2}")
     private val trunkPrefixPattern = Regex("[0-9]{0,2}")
+    private val whitespaceRun = Regex("\\s+")
     private const val MAX_NAME_LENGTH = 60
     private const val MAX_LICENSE_LENGTH = 40
+    private const val MAX_REVIEW_LENGTH = 120
     private const val MIN_NATIONAL_LENGTH = 4
     private const val MAX_NATIONAL_LENGTH = 14
 
@@ -113,8 +116,28 @@ internal object ListCatalog {
             licenseUrl = licenseUrl,
             format = format,
             numberPlan = ListNumberPlan(country, callingCode, trunkPrefix, lengths.distinct()),
+            minReports = suggestedFloor(json.minReports, format),
+            review = reviewNote(json.review),
         )
     }
+
+    /** The report floor a blocklist starts with, or 0 for none. A label list has no reports to count. */
+    private fun suggestedFloor(
+        raw: Int?,
+        format: String,
+    ): Int {
+        if (raw == null || raw <= 0 || format == ListCatalogEntry.LABELS_FORMAT) return 0
+        return ExternalBlocklistSubscription.minReportsChoice(raw)
+    }
+
+    /** A catalog's note as one short line. Too long a note is cut rather than costing the list its place. */
+    private fun reviewNote(raw: String?): String =
+        raw
+            .orEmpty()
+            .replace(whitespaceRun, " ")
+            .trim()
+            .take(MAX_REVIEW_LENGTH)
+            .trim()
 
     private fun httpsOrNull(raw: String?): String? =
         raw
