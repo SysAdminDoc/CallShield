@@ -71,12 +71,15 @@ internal class LogAndLookupViewModelDelegate(
 
     /** Null until the log has been counted, which isn't the same as an empty log. */
     val logCount: StateFlow<Int?> = repo.observeLogCount().screenState(scope, null)
-    val logCallCount: StateFlow<Int> = repo.observeLogCallCount().screenState(scope, 0)
-    val logSmsCount: StateFlow<Int> = repo.observeLogSmsCount().screenState(scope, 0)
+
+    // Insights shows these as numbers, so they too are null until counted, not 0.
+    val logCallCount: StateFlow<Int?> = repo.observeLogCallCount().screenState(scope, null)
+    val logSmsCount: StateFlow<Int?> = repo.observeLogSmsCount().screenState(scope, null)
+    val logReasonCounts: StateFlow<List<LogAggregate>?> = repo.observeLogReasonCounts().screenState(scope, null)
+    val logHourCounts: StateFlow<List<LogAggregate>?> = repo.observeLogHourCounts().screenState(scope, null)
+
     val logReasonCodes: StateFlow<List<BlockReasonCode>> =
         repo.observeLogReasonCodes().map { values -> values.map(BlockReasonCode::fromStored) }.screenState(scope, emptyList())
-    val logReasonCounts: StateFlow<List<LogAggregate>> = repo.observeLogReasonCounts().screenState(scope, emptyList())
-    val logHourCounts: StateFlow<List<LogAggregate>> = repo.observeLogHourCounts().screenState(scope, emptyList())
     val logTopNumbers: StateFlow<List<LogAggregate>> = repo.observeLogNumberCounts(STATS_TOP_LIMIT).screenState(scope, emptyList())
     val logAreaCodeCounts: StateFlow<List<LogAggregate>> = repo.observeLogAreaCodeCounts(STATS_AREA_CODE_LIMIT).screenState(scope, emptyList())
     val logMapAreaCodeCounts: StateFlow<List<LogAggregate>> = repo.observeLogAreaCodeCounts(STATS_MAP_AREA_CODE_LIMIT).screenState(scope, emptyList())

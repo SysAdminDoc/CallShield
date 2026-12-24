@@ -167,11 +167,11 @@ class MainViewModel
         val totalBlocked: StateFlow<Int> get() = logAndLookupDelegate.totalBlocked
         val recentBlockedCalls: StateFlow<List<BlockedCall>> get() = logAndLookupDelegate.recentBlockedCalls
         val logCount: StateFlow<Int?> get() = logAndLookupDelegate.logCount
-        val logCallCount: StateFlow<Int> get() = logAndLookupDelegate.logCallCount
-        val logSmsCount: StateFlow<Int> get() = logAndLookupDelegate.logSmsCount
+        val logCallCount: StateFlow<Int?> get() = logAndLookupDelegate.logCallCount
+        val logSmsCount: StateFlow<Int?> get() = logAndLookupDelegate.logSmsCount
         val logReasonCodes: StateFlow<List<BlockReasonCode>> get() = logAndLookupDelegate.logReasonCodes
-        val logReasonCounts: StateFlow<List<LogAggregate>> get() = logAndLookupDelegate.logReasonCounts
-        val logHourCounts: StateFlow<List<LogAggregate>> get() = logAndLookupDelegate.logHourCounts
+        val logReasonCounts: StateFlow<List<LogAggregate>?> get() = logAndLookupDelegate.logReasonCounts
+        val logHourCounts: StateFlow<List<LogAggregate>?> get() = logAndLookupDelegate.logHourCounts
         val logTopNumbers: StateFlow<List<LogAggregate>> get() = logAndLookupDelegate.logTopNumbers
         val logAreaCodeCounts: StateFlow<List<LogAggregate>> get() = logAndLookupDelegate.logAreaCodeCounts
         val logMapAreaCodeCounts: StateFlow<List<LogAggregate>> get() = logAndLookupDelegate.logMapAreaCodeCounts

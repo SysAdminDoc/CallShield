@@ -26,7 +26,9 @@ import com.sysadmindoc.callshield.domain.usecase.ManageBlocklistUseCase
 import com.sysadmindoc.callshield.domain.usecase.SyncDatabaseUseCase
 import com.sysadmindoc.callshield.ui.screens.main.BlockedLogScreen
 import com.sysadmindoc.callshield.ui.screens.stats.StatsScreen
+import com.sysadmindoc.callshield.ui.screens.stats.StatsView
 import com.sysadmindoc.callshield.ui.screens.stats.THIRTY_DAY_CARD_TAG
+import com.sysadmindoc.callshield.ui.screens.stats.statsView
 import com.sysadmindoc.callshield.ui.theme.CallShieldTheme
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -112,6 +114,15 @@ class StatsLoadingTest {
         await { count(stats) == 1 }
         assertEquals(0, count(noData))
         assertEquals(0, count(spinner))
+    }
+
+    /** Another screen may have counted the log already. The stats still wait for their own counts, or they read 0 for a moment. */
+    @Test
+    fun `a log counted elsewhere still waits for the stats' own counts`() {
+        assertEquals(StatsView.LOADING, statsView(4, listOf(2, null, emptyList<Any>())))
+        assertEquals(StatsView.STATS, statsView(4, listOf(2, 2, emptyList<Any>())))
+        assertEquals("an empty log needs no other count", StatsView.NO_DATA, statsView(0, listOf(null)))
+        assertEquals(StatsView.LOADING, statsView(null, listOf(2)))
     }
 
     /** The Blocked log reads the same count to tell an empty log from a filter that matches nothing. */

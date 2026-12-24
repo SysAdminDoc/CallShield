@@ -87,7 +87,7 @@ All notable changes to CallShield will be documented in this file.
 - Build tooling floors commons-lang3 at 3.18.0 (GHSA-j288-q9x7-2f5v), httpclient at 4.5.13 (GHSA-7r82-7xv7-xcpj) and Logback at 1.5.34 (GHSA-jhq6-gfmj-v8fx, GHSA-p47f-322f-whfh, GHSA-qqpg-mvqg-649v). None of these ship in the app. okio is 3.19.0 and the GitHub checks use setup-node 7.2.0.
 - Back during first setup goes to the step before and keeps what you already chose. It used to close CallShield from any step. On the first step it still leaves the app.
 - If a settings file gets damaged, for example when the phone loses power, CallShield puts its last copy back, Settings PIN included, and a notification says so. Before, every switch went back to its default without a word. With no copy to use, the notification asks you to check your settings.
-- Insights shows a spinner until your log has been counted, instead of saying "No data yet" for a moment on a phone that has data.
+- Insights shows a spinner until your log and every count it shows have loaded, instead of saying "No data yet" or "0 events recorded this week" for a moment on a phone that has data.
 - When Android asks about the same call twice, CallShield gives the same answer and counts it once. One call could be logged twice and count as two toward a campaign.
 - On phones with two SIMs, the Blocked log shows which SIM a call came in on. It's read from the phone's call log after the call, so it can take up to a minute to appear. Backups keep it and the CSV export has a new last column for it.
 - Database v27 adds the SIM to logged calls. Existing rows are kept, and calls from the last 30 days get their SIM when the Blocked log is opened.

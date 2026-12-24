@@ -65,6 +65,23 @@ private data class DailyStat(
     val count: Int,
 )
 
+internal enum class StatsView { LOADING, NO_DATA, STATS }
+
+/**
+ * Loading until the log is counted. Once it holds something, still loading while any of the
+ * [counts] the screen states is on its way: each has its own query, and until it's in it would read 0.
+ */
+internal fun statsView(
+    logCount: Int?,
+    counts: List<Any?>,
+): StatsView =
+    when {
+        logCount == null -> StatsView.LOADING
+        logCount == 0 -> StatsView.NO_DATA
+        counts.any { it == null } -> StatsView.LOADING
+        else -> StatsView.STATS
+    }
+
 @Composable
 fun StatsScreen(viewModel: MainViewModel) {
     val homeRegion = rememberHomeRegion()
@@ -85,7 +102,7 @@ fun StatsScreen(viewModel: MainViewModel) {
     val typeBreakdown: List<Map.Entry<BlockReasonCode, Int>> =
         remember(reasonAggregates) {
             val counts = mutableMapOf<BlockReasonCode, Int>()
-            reasonAggregates.forEach { aggregate ->
+            reasonAggregates.orEmpty().forEach { aggregate ->
                 val reasonCode = BlockReasonCode.fromStored(aggregate.key)
                 counts[reasonCode] = (counts[reasonCode] ?: 0) + aggregate.count
             }
@@ -97,7 +114,7 @@ fun StatsScreen(viewModel: MainViewModel) {
     val hourCounts: IntArray =
         remember(hourAggregates) {
             IntArray(24).also { hours ->
-                hourAggregates.forEach { aggregate ->
+                hourAggregates.orEmpty().forEach { aggregate ->
                     aggregate.key.toIntOrNull()?.takeIf { it in hours.indices }?.let { hour ->
                         hours[hour] = aggregate.count
                     }
@@ -123,16 +140,16 @@ fun StatsScreen(viewModel: MainViewModel) {
     val dayQueryStart = dayOffset(todayStart, -14)
     val dailyAggregates by
         remember(dayQueryStart) { viewModel.observeLogDayCounts(dayQueryStart) }
-            .collectAsStateWithLifecycle(initialValue = emptyList<LogAggregate>())
+            .collectAsStateWithLifecycle<List<LogAggregate>?>(initialValue = null)
 
     // Weekly activity aligns to true local calendar days while the SQL query
     // remains limited to the two weeks needed for the comparison.
-    val dailyStats = remember(dailyAggregates, todayStart) { buildRecentDailyStats(dailyAggregates, todayStart) }
+    val dailyStats = remember(dailyAggregates, todayStart) { buildRecentDailyStats(dailyAggregates.orEmpty(), todayStart) }
     val dailyCounts = remember(dailyStats) { dailyStats.map { it.label to it.count } }
     val weeklyTotal = remember(dailyStats) { dailyStats.sumOf { it.count } }
     val previousWeekTotal =
         remember(dailyAggregates, dailyStats) {
-            previousWeekCount(dailyAggregates, dailyStats.firstOrNull()?.startMillis)
+            previousWeekCount(dailyAggregates.orEmpty(), dailyStats.firstOrNull()?.startMillis)
         }
     val weeklyDelta = weeklyTotal - previousWeekTotal
     val busiestDay = remember(dailyStats) { dailyStats.maxByOrNull { it.count } }
@@ -144,27 +161,33 @@ fun StatsScreen(viewModel: MainViewModel) {
     val lastMonthStart = remember(todayStart) { monthStart(todayStart, -1) }
     val thisMonthCount by
         remember(thisMonthStart) { viewModel.observeLogCountBetween(thisMonthStart, Long.MAX_VALUE) }
-            .collectAsStateWithLifecycle(0)
+            .collectAsStateWithLifecycle<Int?>(null)
     val lastMonthCount by
         remember(lastMonthStart, thisMonthStart) {
             viewModel.observeLogCountBetween(lastMonthStart, thisMonthStart)
-        }.collectAsStateWithLifecycle(0)
+        }.collectAsStateWithLifecycle<Int?>(null)
     val monthlyTrend =
-        remember(thisMonthCount, lastMonthCount) { Pair(thisMonthCount, lastMonthCount) }
+        remember(thisMonthCount, lastMonthCount) { Pair(thisMonthCount ?: 0, lastMonthCount ?: 0) }
 
     // Today and the 29 days before it. The Blocked log gets the same start, so
     // a row opens exactly the entries it counted.
     val thirtyDayStart = dayOffset(todayStart, -29)
     val thirtyDayAggregates by
         remember(thirtyDayStart) { viewModel.observeLogReasonCountsSince(thirtyDayStart) }
-            .collectAsStateWithLifecycle(initialValue = emptyList<LogAggregate>())
+            .collectAsStateWithLifecycle<List<LogAggregate>?>(initialValue = null)
     val thirtyDayGroups =
         remember(thirtyDayAggregates) {
             BlockReasonGroup
-                .totals(thirtyDayAggregates.associate { it.key to it.count })
+                .totals(thirtyDayAggregates.orEmpty().associate { it.key to it.count })
                 .filter { (group, count) -> group != BlockReasonGroup.OTHER || count > 0 }
                 .toList()
         }
+
+    val view =
+        statsView(
+            logCount,
+            listOf(logCallCount, logSmsCount, reasonAggregates, hourAggregates, dailyAggregates, thisMonthCount, lastMonthCount, thirtyDayAggregates),
+        )
 
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
@@ -187,16 +210,16 @@ fun StatsScreen(viewModel: MainViewModel) {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            MiniStat(Modifier.weight(1f), stringResource(R.string.stats_calls), numberFormatter.format(logCallCount), CatRed)
-            MiniStat(Modifier.weight(1f), stringResource(R.string.stats_sms), numberFormatter.format(logSmsCount), CatMauve)
+            MiniStat(Modifier.weight(1f), stringResource(R.string.stats_calls), logCallCount?.let(numberFormatter::format).orEmpty(), CatRed)
+            MiniStat(Modifier.weight(1f), stringResource(R.string.stats_sms), logSmsCount?.let(numberFormatter::format).orEmpty(), CatMauve)
             MiniStat(Modifier.weight(1f), stringResource(R.string.stats_db_size), numberFormatter.format(spamCount), CatGreen)
         }
 
-        if (logCount == null) {
+        if (view == StatsView.LOADING) {
             Box(modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = CatBlue)
             }
-        } else if (logCount == 0) {
+        } else if (view == StatsView.NO_DATA) {
             PremiumStateCard(
                 icon = Icons.Default.BarChart,
                 title = stringResource(R.string.stats_no_data),
