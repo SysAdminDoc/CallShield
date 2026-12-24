@@ -36,6 +36,17 @@ val securityFloors =
         "org.apache.httpcomponents:httpclient" to "4.5.13", // GHSA-7r82-7xv7-xcpj
         "ch.qos.logback:logback-core" to "1.5.34", // GHSA-jhq6-gfmj-v8fx, GHSA-p47f-322f-whfh, GHSA-qqpg-mvqg-649v
         "ch.qos.logback:logback-classic" to "1.5.34",
+        "io.opentelemetry:opentelemetry-api" to "1.67.0", // GHSA-ccrj-gw8r-854m, GHSA-rcgg-9c38-7xpx
+        "io.opentelemetry:opentelemetry-context" to "1.67.0",
+    )
+
+// The org.lz4 line ends at a relocation to at.yawk.lz4, so a floor on its own
+// coordinates has nothing to raise to. ktlint 2.0.0 brings in org.lz4 1.7.1.
+val securityMoves =
+    mapOf(
+        // GHSA-vqf4-7m7x-wgfc, GHSA-cmp6-m4wj-q63q, GHSA-xx22-p4ch-683r, GHSA-4v53-57pg-c464,
+        // GHSA-6cx8-rjf8-pr8g, GHSA-343h-94h5-c4wr, GHSA-gm45-99xc-r7wv, GHSA-mcr4-qmvw-px4g
+        "org.lz4:lz4-java" to "at.yawk.lz4:lz4-java:1.11.4",
     )
 
 fun numericVersion(version: String): List<Int>? = version.substringBefore('-').split('.').map { it.toIntOrNull() ?: return null }
@@ -57,6 +68,11 @@ fun isBelowFloor(
 gradle.allprojects {
     val raiseToFloor =
         Action<DependencyResolveDetails> {
+            securityMoves["${requested.group}:${requested.name}"]?.let { target ->
+                useTarget(target)
+                because("security floor for a build-tool dependency that changed coordinates")
+                return@Action
+            }
             val floor = securityFloors["${requested.group}:${requested.name}"] ?: return@Action
             val version = requested.version ?: return@Action
             if (!isBelowFloor(version, floor)) return@Action

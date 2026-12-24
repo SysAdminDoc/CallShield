@@ -80,16 +80,6 @@
       "evidence_files": ["gradle/wrapper/gradle-wrapper.properties"],
       "source": "https://github.com/gradle/gradle/security/advisories/GHSA-882j-w269-vr32",
       "rationale": "Repository content filter includeModule matched by regex through Gradle 9.9.3, admitting unintended modules. The wrapper is pinned to Gradle 9.9.4 with its verified distribution SHA-256."
-    },
-    {
-      "id": "GHSA-x7q5-2w27-9h7m",
-      "component": "com.pinterest.ktlint:ktlint-cli-reporter-baseline",
-      "dependency_key": "ktlintCli",
-      "fixed_in": "2.0.0",
-      "disposition": "accepted-risk",
-      "evidence_files": ["gradle/libs.versions.toml"],
-      "source": "https://github.com/pinterest/ktlint/security/advisories/GHSA-x7q5-2w27-9h7m",
-      "rationale": "ktlint 1.8.0 resolves external entities when it reads a baseline XML file, so a crafted one could read files on the machine that runs the check. The Gradle plugin only looks for app/config/ktlint/baseline.xml and none is checked in, and ktlint runs at build time, never in the app. Clearing it means moving to ktlint 2.0.0, which needs ktlint-gradle 15."
     }
   ]
 }
