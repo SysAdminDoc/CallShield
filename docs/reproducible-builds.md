@@ -14,6 +14,7 @@ the same raw bytes.
   `gradle/libs.versions.toml`
 - Dependency graph: checked-in Gradle lockfiles generated with
   `./gradlew --write-locks`
+- Downloaded bytes: SHA-256 checksums in `gradle/verification-metadata.xml`
 - Java runtime: JDK 17
 - Android SDK: compile SDK 37, target SDK 36
 - Signing: local release keystore values supplied through `local.properties` or
@@ -149,3 +150,49 @@ When dependency versions change intentionally:
 
 Review and commit the changed lockfiles with the dependency update. Do not run
 `--write-locks` as part of normal CI.
+
+## Verifying Downloads
+
+The lockfiles cover the app's configurations only. `gradle/verification-metadata.xml`
+holds a SHA-256 checksum for every file Gradle downloads, including the Gradle
+plugins, the build script classpath and the tools that tasks fetch for
+themselves (ktlint, detekt, Android lint, Kover and aapt2). When a download
+doesn't match, or has no entry, Gradle stops with `Dependency verification
+failed`. Signatures are not checked (`verify-signatures` is false). Sources and
+javadoc jars, which an IDE fetches on its own, are trusted without a checksum.
+
+After a dependency or plugin change, update the file with the tasks CI runs
+plus a release build. One test class is enough, since the run is for the
+downloads, and `koverXmlReportDebug` needs the same Kover tools as
+`koverVerifyDebug` without the coverage floor:
+
+```powershell
+.\gradlew.bat --no-daemon --write-verification-metadata sha256 -Pkotlin.daemon.jvmargs=-Xmx2g help :app:staticChecks :app:testDebugUnitTest --tests "*PhoneDigitsTest" :app:koverXmlReportDebug :app:assembleRelease
+```
+
+A new file with no entry fails the build too, so a `--write-locks` run for a
+dependency change also needs `--write-verification-metadata sha256`. Gradle
+adds entries for new files and keeps the old ones. To drop entries
+nothing uses any more, delete the file before the run, then put the
+`<trusted-artifacts>` block back and redo the aapt2 step below.
+
+aapt2 is the one download with a file per operating system, and Gradle only
+fetches the one for the machine it runs on. A run on Windows records
+`aapt2-<version>-windows.jar` alone, and the Linux CI run would then stop on
+the missing Linux jar. Add the Linux and macOS jars by hand, with `<version>`
+taken from the `aapt2` component Gradle wrote:
+
+```powershell
+$v = "<version>"
+foreach ($os in "linux", "osx") {
+    $jar = "aapt2-$v-$os.jar"
+    Invoke-WebRequest "https://dl.google.com/android/maven2/com/android/tools/build/aapt2/$v/$jar" -OutFile $jar
+    (Get-FileHash $jar -Algorithm SHA256).Hash.ToLower()
+}
+```
+
+Then add an `<artifact name="aapt2-<version>-linux.jar">` and an `-osx.jar` one,
+each with its `<sha256 value="..."/>`, next to the Windows jar in that
+component. `scripts/test_release_drift.py` fails while any aapt2 version in the
+file lacks one of the three jars, but only a Linux build proves the Linux entry
+is right.

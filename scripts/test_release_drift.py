@@ -404,6 +404,28 @@ class ReleaseDriftTest(unittest.TestCase):
             self.assertEqual(2, len(issues), issues)
             self.assertEqual(8, len(report))
 
+    def test_verification_metadata_has_aapt2_for_every_build_platform(self) -> None:
+        """Gradle writes only its own machine's aapt2 jar, and CI builds on Linux.
+
+        A file regenerated on Windows without the hand-added Linux and macOS
+        jars passes locally and stops the CI run on dependency verification.
+        """
+        text = verify_release_drift.read_text(ROOT / "gradle/verification-metadata.xml")
+        self.assertIn("<verify-signatures>false</verify-signatures>", text)
+        components = re.findall(
+            r'<component group="com\.android\.tools\.build" name="aapt2" version="([^"]+)">(.*?)</component>',
+            text,
+            re.S,
+        )
+        self.assertTrue(components, "no aapt2 component in gradle/verification-metadata.xml")
+        for version, body in components:
+            for platform in ("linux", "osx", "windows"):
+                self.assertRegex(
+                    body,
+                    rf'<artifact name="aapt2-{re.escape(version)}-{platform}\.jar">\s*<sha256 value="[0-9a-f]{{64}}"',
+                    f"aapt2 {version} has no {platform} jar checksum",
+                )
+
 
 if __name__ == "__main__":
     unittest.main()
