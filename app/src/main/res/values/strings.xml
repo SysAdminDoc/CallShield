@@ -2184,6 +2184,11 @@
     <string name="notif_role_lost_title">Call screening is off</string>
     <string name="notif_role_lost_text">Android is no longer sending incoming calls to CallShield. Restore the call screener to resume protection.</string>
     <string name="notif_role_lost_action">Restore protection</string>
+    <string name="notif_settings_restored_title">Your settings were restored</string>
+    <string name="notif_settings_restored_text">Your settings file was damaged, so CallShield put back its last copy. If you changed a setting just before this, check it.</string>
+    <string name="notif_settings_reset_title">Check your CallShield settings</string>
+    <string name="notif_settings_reset_text">Your settings file was damaged and there was no copy to put back, so every setting is back to its default. Open Settings and set up what you used, such as Senior care.</string>
+    <string name="notif_settings_reset_pin_text">The file that keeps your Settings PIN was damaged and there was no copy to put back. If you used a PIN, set it again.</string>
     <string name="notif_feed_trust_title">CallShield can\'t download new protection data</string>
     <string name="notif_feed_trust_text">This version can\'t verify the data server\'s certificate. Install the latest release to start getting updates again.</string>
     <string name="notif_feed_trust_action">Get the latest release</string>

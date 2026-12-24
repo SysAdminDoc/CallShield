@@ -2102,6 +2102,11 @@
     <string name="notif_role_lost_title">A filtragem de chamadas está desativada</string>
     <string name="notif_role_lost_text">O Android não está mais enviando as chamadas recebidas ao CallShield. Restaure o filtro de chamadas para retomar a proteção.</string>
     <string name="notif_role_lost_action">Restaurar proteção</string>
+    <string name="notif_settings_restored_title">Suas configurações foram restauradas</string>
+    <string name="notif_settings_restored_text">O arquivo de configurações estava danificado, então o CallShield recuperou a última cópia. Se você mudou alguma configuração pouco antes disso, confira.</string>
+    <string name="notif_settings_reset_title">Confira as configurações do CallShield</string>
+    <string name="notif_settings_reset_text">O arquivo de configurações estava danificado e não havia uma cópia para recuperar, então todas as configurações voltaram ao padrão. Abra as Configurações e ajuste de novo o que você usava, como Cuidados para idosos.</string>
+    <string name="notif_settings_reset_pin_text">O arquivo que guarda o PIN das Configurações estava danificado e não havia uma cópia para recuperar. Se você usava um PIN, crie-o de novo.</string>
     <string name="notif_feed_trust_title">O CallShield não consegue baixar novos dados de proteção</string>
     <string name="notif_feed_trust_text">Esta versão não consegue verificar o certificado do servidor de dados. Instale a versão mais recente para voltar a receber atualizações.</string>
     <string name="notif_feed_trust_action">Baixar a versão mais recente</string>

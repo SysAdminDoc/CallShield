@@ -122,6 +122,7 @@ object NotificationHelper {
     internal const val CALL_TIME_LIMIT_ENDED_ID = 9
     internal const val TWO_G_CALL_NOTIFICATION_ID = 10
     internal const val CALL_AGAIN_NOTIFICATION_ID = 11
+    internal const val SETTINGS_DAMAGE_NOTIFICATION_ID = 12
 
     /**
      * Notification ID for the after-call "Was this spam?" feedback notice.
@@ -655,6 +656,46 @@ object NotificationHelper {
                 .setAutoCancel(true)
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)
         return safeNotify(context, PROTECTION_HEALTH_NOTIFICATION_ID, builder)
+    }
+
+    /**
+     * A settings file was damaged. Its contents came back from CallShield's own
+     * copy, unless there was none: then every setting went back to its default
+     * ([settingsReset]) or the Settings PIN is gone ([pinReset]).
+     */
+    fun notifySettingsDamage(
+        context: Context,
+        settingsReset: Boolean,
+        pinReset: Boolean,
+    ): Boolean {
+        val openIntent =
+            PendingIntent.getActivity(
+                context,
+                SETTINGS_DAMAGE_NOTIFICATION_ID,
+                Intent(context, MainActivity::class.java).apply {
+                    flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                },
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+        val lost =
+            listOfNotNull(
+                R.string.notif_settings_reset_text.takeIf { settingsReset },
+                R.string.notif_settings_reset_pin_text.takeIf { pinReset },
+            )
+        val title = if (lost.isEmpty()) R.string.notif_settings_restored_title else R.string.notif_settings_reset_title
+        val text = lost.ifEmpty { listOf(R.string.notif_settings_restored_text) }.joinToString("\n") { context.getString(it) }
+        val builder =
+            NotificationCompat
+                .Builder(context, CHANNEL_PROTECTION_HEALTH)
+                .setSmallIcon(R.drawable.ic_launcher_monochrome)
+                .setContentTitle(context.getString(title))
+                .setContentText(text)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+                .setContentIntent(openIntent)
+                .setCategory(NotificationCompat.CATEGORY_ERROR)
+                .setAutoCancel(true)
+                .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+        return safeNotify(context, SETTINGS_DAMAGE_NOTIFICATION_ID, builder)
     }
 
     /**

@@ -364,6 +364,8 @@ Choose which sections go into a backup (rules, settings, the log) and which a re
 
 Android's cloud backup carries only non-secret settings and an imported language file. Your database goes only into a direct phone-to-phone transfer or a backup file you make here. If Android finds the database damaged, CallShield copies out your own blocks, allow list and rules before Android deletes it, puts them into the fresh database and downloads the spam list again.
 
+CallShield also keeps its own copy of your settings on this phone. If a settings file gets damaged, for example when the phone loses power, the last copy goes back in, Settings PIN included, and a notification tells you. If there's no copy, the settings go back to their defaults and the notification asks you to check them.
+
 ### External blocklists
 
 Subscribe to number lists published as HTTPS CSV, TXT or JSON (`external_blocklist_subscriptions`, none by default). CallShield previews what a list would change, caps how much it imports and keeps each list under its own source, so removing a list removes only its numbers.

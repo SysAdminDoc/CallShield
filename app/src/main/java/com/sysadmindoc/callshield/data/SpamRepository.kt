@@ -4,17 +4,13 @@ import android.content.Context
 import android.provider.Telephony
 import androidx.annotation.VisibleForTesting
 import androidx.datastore.core.DataStore
-import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.MutablePreferences
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
-import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
-import androidx.datastore.preferences.preferencesDataStore
 import androidx.paging.PagingSource
 import androidx.room.withTransaction
 import com.sysadmindoc.callshield.data.checker.BlockResult
@@ -28,7 +24,6 @@ import com.sysadmindoc.callshield.data.remote.OkHttpExternalBlocklistDataSource
 import com.sysadmindoc.callshield.data.remote.SpamDataSource
 import com.sysadmindoc.callshield.data.repository.BlocklistRepository
 import com.sysadmindoc.callshield.data.repository.FeedMirrorSave
-import com.sysadmindoc.callshield.data.repository.KeepShownThemeOnUpgrade
 import com.sysadmindoc.callshield.data.repository.SettingsRepository
 import com.sysadmindoc.callshield.data.repository.SpamRepositoryImpl
 import com.sysadmindoc.callshield.data.repository.SyncRepository
@@ -40,52 +35,15 @@ import com.sysadmindoc.callshield.domain.model.ScreeningDiagnostics
 import com.sysadmindoc.callshield.domain.model.SpamCheckResult
 import com.sysadmindoc.callshield.domain.model.SyncResult
 import com.sysadmindoc.callshield.util.isPhoneFormatControl
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import java.io.File
-import java.util.concurrent.ConcurrentHashMap
 
 enum class CallerNameSupport {
     UNKNOWN,
     PROVIDED,
     NOT_PROVIDED,
 }
-
-internal fun replaceCorruptPreferences() = ReplaceFileCorruptionHandler<Preferences> { emptyPreferences() }
-
-private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(
-    name = "callshield_prefs",
-    corruptionHandler = replaceCorruptPreferences(),
-    produceMigrations = { context -> listOf(KeepShownThemeOnUpgrade { SpamRepository.lastShownTheme(context) }) },
-)
-
-private object NoBackupPreferenceStores {
-    private val stores = ConcurrentHashMap<String, DataStore<Preferences>>()
-
-    fun get(
-        context: Context,
-        name: String,
-    ): DataStore<Preferences> {
-        val appContext = context.applicationContext
-        val key = "${appContext.noBackupFilesDir.absolutePath}/$name"
-        return stores.computeIfAbsent(key) {
-            PreferenceDataStoreFactory.create(
-                corruptionHandler = replaceCorruptPreferences(),
-                scope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
-                produceFile = {
-                    File(appContext.noBackupFilesDir, "datastore").apply { mkdirs() }
-                    File(File(appContext.noBackupFilesDir, "datastore"), "$name.preferences_pb")
-                },
-            )
-        }
-    }
-}
-
-private fun Context.noBackupDataStore(name: String): DataStore<Preferences> = NoBackupPreferenceStores.get(this, name)
 
 @Suppress("TooManyFunctions", "LongParameterList")
 class SpamRepository(
@@ -111,9 +69,8 @@ class SpamRepository(
     private val dao: SpamDao = database.spamDao()
     private val settingsRepository =
         SettingsRepository(
-            dataStore = settingsDataStore ?: appContext.dataStore,
-            privateDataStore =
-                privateSettingsDataStore ?: appContext.noBackupDataStore("callshield_private_prefs"),
+            dataStore = settingsDataStore ?: SettingsStores.get(appContext).settings,
+            privateDataStore = privateSettingsDataStore ?: SettingsStores.get(appContext).privateSettings,
             homeRegions = { listOfNotNull(canonicalizer().homeRegionIso) + PhoneIdentityCanonicalizer.cachedOtherSimRegions(appContext) },
             defaultSmsPackage = {
                 // Some OEM builds throw from the default-app lookup; no answer
@@ -539,7 +496,9 @@ class SpamRepository(
          * without building the repository or the database. Throws when it can't be read.
          */
         internal suspend fun readStrictOffline(context: Context): Boolean =
-            context.applicationContext.dataStore.data
+            SettingsStores
+                .get(context)
+                .settings.data
                 .first()[KEY_STRICT_OFFLINE] ?: false
 
         /** Hands [repository] to every [getInstance] caller, or forgets it when null. */

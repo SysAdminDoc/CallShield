@@ -8,5 +8,7 @@
      translated app text with no user data in it, so it goes with the settings. -->
 <full-backup-content>
     <include domain="file" path="datastore/" />
+    <!-- A settings file found damaged, kept beside the good one (SettingsKeeper). -->
+    <exclude domain="file" path="datastore/callshield_prefs.preferences_pb.corrupt" />
     <include domain="file" path="language_file/" />
 </full-backup-content>

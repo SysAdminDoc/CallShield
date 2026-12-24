@@ -1645,6 +1645,11 @@
     <string name="notif_role_lost_title">来电筛查已关闭</string>
     <string name="notif_role_lost_text">Android 不再将来电发送至 CallShield。恢复来电筛查以继续防护。</string>
     <string name="notif_role_lost_action">恢复防护</string>
+    <string name="notif_settings_restored_title">你的设置已恢复</string>
+    <string name="notif_settings_restored_text">设置文件已损坏，CallShield 已恢复最近一次保存的副本。如果你在此之前刚改过设置，请检查一下。</string>
+    <string name="notif_settings_reset_title">请检查 CallShield 的设置</string>
+    <string name="notif_settings_reset_text">设置文件已损坏，而且没有可恢复的副本，因此所有设置都回到了默认值。请打开设置，重新设置你用过的功能，例如长辈关怀。</string>
+    <string name="notif_settings_reset_pin_text">保存设置页 PIN 码的文件已损坏，而且没有可恢复的副本。如果你用过 PIN 码，请重新设置。</string>
     <string name="notif_feed_trust_title">CallShield 无法下载新的防护数据</string>
     <string name="notif_feed_trust_text">此版本无法验证数据服务器的证书。请安装最新版本以重新接收更新。</string>
     <string name="notif_feed_trust_action">获取最新版本</string>

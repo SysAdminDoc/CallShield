@@ -22,6 +22,7 @@ import com.sysadmindoc.callshield.data.BackupRestore
 import com.sysadmindoc.callshield.data.CorruptionRescue
 import com.sysadmindoc.callshield.data.PrivateText
 import com.sysadmindoc.callshield.data.RestoreSentinel
+import com.sysadmindoc.callshield.data.SettingsStores
 import com.sysadmindoc.callshield.data.SpamHeuristics
 import com.sysadmindoc.callshield.data.SpamRepository
 import com.sysadmindoc.callshield.data.SystemBlockList
@@ -197,6 +198,15 @@ class CallShieldApp :
             }
 
             registerCacheInvalidationObservers()
+
+            // After the channels, since a damaged settings file is reported here.
+            appScope.launch {
+                try {
+                    SettingsStores.get(this@CallShieldApp).keepCopies()
+                } catch (e: Exception) {
+                    Log.w("CallShieldApp", "Failed to keep copies of the settings files", e)
+                }
+            }
 
             appScope.launch {
                 try {

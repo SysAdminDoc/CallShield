@@ -2,8 +2,10 @@ package com.sysadmindoc.callshield.data
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.emptyPreferences
 import com.sysadmindoc.callshield.data.checker.CheckerDependencies
 import com.sysadmindoc.callshield.data.local.AppDatabase
 import com.sysadmindoc.callshield.data.model.CampaignObservation
@@ -62,7 +64,7 @@ internal class TestSettingsStores(
 
     private fun store(name: String) =
         PreferenceDataStoreFactory.create(
-            corruptionHandler = replaceCorruptPreferences(),
+            corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
             scope = scope,
             produceFile = { File(directory, "$name.preferences_pb") },
         )

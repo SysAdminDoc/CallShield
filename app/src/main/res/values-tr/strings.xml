@@ -355,6 +355,11 @@
     <string name="notif_role_lost_title">Arama filtreleme kapalı</string>
     <string name="notif_role_lost_text">Android artık gelen aramaları CallShield\'e göndermiyor. Korumayı sürdürmek için arama filtreleyiciyi geri yükleyin.</string>
     <string name="notif_role_lost_action">Korumayı geri yükle</string>
+    <string name="notif_settings_restored_title">Ayarlarınız geri yüklendi</string>
+    <string name="notif_settings_restored_text">Ayar dosyanız hasar görmüştü, bu yüzden CallShield son kopyasını geri koydu. Bundan hemen önce bir ayarı değiştirdiyseniz kontrol edin.</string>
+    <string name="notif_settings_reset_title">CallShield ayarlarınızı kontrol edin</string>
+    <string name="notif_settings_reset_text">Ayar dosyanız hasar görmüştü ve geri konacak bir kopya yoktu, bu yüzden tüm ayarlar varsayılana döndü. Ayarlar\'ı açın ve Yaşlı bakımı gibi kullandıklarınızı yeniden ayarlayın.</string>
+    <string name="notif_settings_reset_pin_text">Ayarlar PIN kodunuzu tutan dosya hasar görmüştü ve geri konacak bir kopya yoktu. PIN kodu kullanıyorsanız yeniden belirleyin.</string>
     <string name="notif_feed_trust_title">CallShield yeni koruma verisini indiremiyor</string>
     <string name="notif_feed_trust_text">Bu sürüm, veri sunucusunun sertifikasını doğrulayamıyor. Güncellemeleri yeniden almaya başlamak için en son sürümü kurun.</string>
     <string name="notif_feed_trust_action">En son sürümü al</string>

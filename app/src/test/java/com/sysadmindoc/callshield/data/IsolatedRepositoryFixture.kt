@@ -1,7 +1,9 @@
 package com.sysadmindoc.callshield.data
 
 import android.content.Context
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.room.Room
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.sysadmindoc.callshield.data.checker.CheckerDependencies
@@ -77,7 +79,7 @@ internal class IsolatedRepositoryFixture(
 
     private fun preferenceStore(name: String) =
         PreferenceDataStoreFactory.create(
-            corruptionHandler = replaceCorruptPreferences(),
+            corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
             scope = storeScope,
             produceFile = { File(storeDirectory, "$name.preferences_pb") },
         )

@@ -11,9 +11,9 @@ import javax.crypto.spec.PBEKeySpec
  * can't open Settings or turn protection off. Turning protection on never
  * asks for it.
  *
- * Only a salted PBKDF2 hash is kept, in the private DataStore that backups and
- * device transfers leave out, so a restore can neither carry a PIN to another
- * phone nor clear one. There's no recovery: a forgotten PIN goes only by
+ * Only a salted PBKDF2 hash is kept, in the private DataStore and the copy
+ * [SettingsKeeper] makes of it. Backups and device transfers leave out both, so
+ * a restore can neither carry a PIN to another phone nor clear one. There's no recovery: a forgotten PIN goes only by
  * clearing CallShield's data, as the setup sheet says.
  *
  * Wrong tries are throttled. Four in a row are free, then each one locks entry
