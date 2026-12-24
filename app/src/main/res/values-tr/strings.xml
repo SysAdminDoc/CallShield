@@ -1606,6 +1606,12 @@
     </plurals>
     <string name="settings_senior_spoken_reminder">Hatırlatıcıyı sesli söyle</string>
     <string name="settings_senior_spoken_reminder_desc">Her sesli uyarıda kimin aradığını da söyler. Adı olmayan bir numaranın son dört hanesini okur.</string>
+    <string name="settings_senior_spoken_reminder_recording">Bunun yerine kendi kaydınız çalar.</string>
+    <string name="settings_senior_reminder_recording">Tanıdık bir sesle hatırlat</string>
+    <string name="settings_senior_reminder_recording_desc">Bir ses dosyası seçin ya da birinin “Cevapsız aramanız var” dediğini kaydedin. Uyarı sesinin ve söylenen sözlerin yerine en fazla 9 saniye çalar. Bu telefonda kalır, yedeklere girmez.</string>
+    <string name="settings_senior_reminder_recording_saved">Kayıt eklendi</string>
+    <string name="settings_senior_reminder_recording_removed">Kayıt kaldırıldı</string>
+    <string name="settings_senior_reminder_recording_none">Hiçbir şey kaydedilmedi</string>
     <string name="settings_senior_notifications_note">Hatırlatıcılar bildirim olarak görünür.</string>
     <string name="settings_senior_exact_alarms">Alarmlar ve hatırlatıcılar</string>
     <string name="settings_senior_exact_alarms_note">Telefon boşta beklerken hatırlatıcıların zamanında gelmesini sağlar. Bu izin olmadan Android onları birkaç dakika geciktirebilir.</string>

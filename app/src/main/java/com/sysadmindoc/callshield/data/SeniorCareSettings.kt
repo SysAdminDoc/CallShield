@@ -20,6 +20,9 @@ data class SeniorCareSettings(
     val missedCallReminders: Boolean = false,
     val reminderMinutes: Int = DEFAULT_REMINDER_MINUTES,
     val spokenReminder: Boolean = false,
+    // A file of the user's own that a reminder plays in place of its chime and
+    // words (#65), "" for none. It stays on this phone, as the own sounds below do.
+    val reminderRecording: String = "",
     val flashAlerts: Boolean = false,
     val speakCaller: Boolean = false,
     val strongVibration: Boolean = false,
@@ -77,7 +80,7 @@ data class SeniorCareSettings(
     val playAttention: Boolean get() = enabled && attentionSound && attentionPicks.isNotEmpty()
 
     /** The files in the app's own storage that these settings name (see TrustedMedia). */
-    val storedFiles: Set<String> get() = ownSounds.mapTo(mutableSetOf()) { it.file }
+    val storedFiles: Set<String> get() = (ownSounds.map { it.file } + reminderRecording).filterTo(mutableSetOf()) { it.isNotEmpty() }
 
     /** How the spoken name, the attention sound, a person's ring sound and the reminder chime play. */
     val soundTuning: SoundTuning get() = SoundTuning(soundGainDb, soundShape)
@@ -117,6 +120,11 @@ data class SeniorCareSettings(
         preferences[SpamRepository.KEY_SENIOR_MISSED_CALL_REMINDERS] = clean.missedCallReminders
         preferences[SpamRepository.KEY_SENIOR_REMINDER_MINUTES] = clean.reminderMinutes
         preferences[SpamRepository.KEY_SENIOR_SPOKEN_REMINDER] = clean.spokenReminder
+        if (clean.reminderRecording.isEmpty()) {
+            preferences.remove(SpamRepository.KEY_SENIOR_REMINDER_RECORDING)
+        } else {
+            preferences[SpamRepository.KEY_SENIOR_REMINDER_RECORDING] = clean.reminderRecording
+        }
         preferences[SpamRepository.KEY_SENIOR_FLASH] = clean.flashAlerts
         preferences[SpamRepository.KEY_SENIOR_SPEAK_CALLER] = clean.speakCaller
         preferences[SpamRepository.KEY_SENIOR_STRONG_VIBRATION] = clean.strongVibration
@@ -206,6 +214,7 @@ data class SeniorCareSettings(
                 missedCallReminders = preferences[SpamRepository.KEY_SENIOR_MISSED_CALL_REMINDERS] ?: false,
                 reminderMinutes = preferences[SpamRepository.KEY_SENIOR_REMINDER_MINUTES] ?: DEFAULT_REMINDER_MINUTES,
                 spokenReminder = preferences[SpamRepository.KEY_SENIOR_SPOKEN_REMINDER] ?: false,
+                reminderRecording = preferences[SpamRepository.KEY_SENIOR_REMINDER_RECORDING].orEmpty(),
                 flashAlerts = preferences[SpamRepository.KEY_SENIOR_FLASH] ?: false,
                 speakCaller = preferences[SpamRepository.KEY_SENIOR_SPEAK_CALLER] ?: false,
                 strongVibration = preferences[SpamRepository.KEY_SENIOR_STRONG_VIBRATION] ?: false,

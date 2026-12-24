@@ -678,6 +678,12 @@
     </plurals>
     <string name="settings_senior_spoken_reminder">语音播报提醒</string>
     <string name="settings_senior_spoken_reminder_desc">每次提示音后还会说出是谁打来的。没有名字的号码会读出最后四位数字。</string>
+    <string name="settings_senior_spoken_reminder_recording">将改为播放你的录音。</string>
+    <string name="settings_senior_reminder_recording">用熟悉的声音提醒</string>
+    <string name="settings_senior_reminder_recording_desc">选择音频文件，或录下家人说“你有一个未接来电”。提醒时会播放它，代替提示音和语音播报，最长 9 秒。只保存在本机，不包含在备份中。</string>
+    <string name="settings_senior_reminder_recording_saved">录音已保存</string>
+    <string name="settings_senior_reminder_recording_removed">录音已移除</string>
+    <string name="settings_senior_reminder_recording_none">没有录到内容</string>
     <string name="settings_senior_notifications_note">提醒会以通知的形式显示。</string>
     <string name="settings_senior_exact_alarms">闹钟和提醒</string>
     <string name="settings_senior_exact_alarms_note">让手机闲置时提醒也能准时发出。没有此权限，Android 可能会把提醒推迟几分钟。</string>

@@ -347,7 +347,7 @@ internal fun TrustedRingSection(
 }
 
 @Composable
-private fun MediaButton(
+internal fun MediaButton(
     icon: ImageVector,
     label: String,
     color: androidx.compose.ui.graphics.Color = CatBlue,

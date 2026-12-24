@@ -855,6 +855,12 @@
     </plurals>
     <string name="settings_senior_spoken_reminder">Decir el recordatorio en voz alta</string>
     <string name="settings_senior_spoken_reminder_desc">Con cada aviso también dice quién llamó. Si el número no tiene nombre, dice sus cuatro últimas cifras.</string>
+    <string name="settings_senior_spoken_reminder_recording">En su lugar suena tu grabación.</string>
+    <string name="settings_senior_reminder_recording">Recordar con una voz conocida</string>
+    <string name="settings_senior_reminder_recording_desc">Elige un archivo de sonido o graba a alguien diciendo “Tienes una llamada perdida”. Suena en lugar del aviso y de las palabras, durante 9 segundos como máximo. Se queda en este teléfono y no va en las copias de seguridad.</string>
+    <string name="settings_senior_reminder_recording_saved">Grabación guardada</string>
+    <string name="settings_senior_reminder_recording_removed">Grabación quitada</string>
+    <string name="settings_senior_reminder_recording_none">No se grabó nada</string>
     <string name="settings_senior_notifications_note">Los recordatorios aparecen como notificaciones.</string>
     <string name="settings_senior_exact_alarms">Alarmas y recordatorios</string>
     <string name="settings_senior_exact_alarms_note">Hace que los recordatorios lleguen a tiempo aunque el teléfono esté en reposo. Sin este acceso, Android puede retrasarlos varios minutos.</string>

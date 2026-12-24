@@ -93,6 +93,7 @@ All notable changes to CallShield will be documented in this file.
 - Database v27 adds the SIM to logged calls. Existing rows are kept, and calls from the last 30 days get their SIM when the Blocked log is opened.
 - Subscribed JSON lists that count their reports now show those counts, and you can pick how many a number needs before it's used: 1, 2, 3 or 5. The list says how many numbers it left out. Recommended lists can say how they're checked and suggest a floor.
 - Removing your own attention sound, a trusted number's photo or its ring sound offers Undo, which puts back exactly what was there. The file is deleted only once the Undo has passed, and never while something else still uses it.
+- Senior care: a missed call reminder can play your own recording, like a familiar voice, in place of the chime and the spoken words. Pick a sound file or record one in the phone's recorder app. It plays for up to 9 seconds, stays on this phone, and the chime still sounds if the recording can't play (#65).
 
 ## v1.16.0 (2026-12-12)
 

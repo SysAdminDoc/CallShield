@@ -141,13 +141,14 @@ class SeniorCareSettingsTest {
                 nightEndMinutes = 390,
                 nightCapPercent = 30,
                 nightTrustedExempt = false,
+                reminderRecording = "ring-c.m4a",
             )
         val prefs = mutablePreferencesOf()
 
         settings.writeTo(prefs)
 
         assertEquals(settings, SeniorCareSettings.from(prefs))
-        assertEquals(30, prefs.asMap().size)
+        assertEquals(31, prefs.asMap().size)
     }
 
     /** #53: a choice of its own, like the flash, and it has to have something to play. */

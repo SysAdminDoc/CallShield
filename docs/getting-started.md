@@ -244,6 +244,7 @@ Thirty seconds before the limit a notice counts down and offers Extend 5 min, or
 | Remind about missed calls | `senior_missed_call_reminders`, `senior_reminder_minutes` | off, every 2 minutes |
 | Vary the time between reminders | `senior_vary_reminders` | off |
 | Say the reminder out loud | `senior_spoken_reminder` | off |
+| Remind in a familiar voice | `senior_reminder_recording` | none (the reminder chimes) |
 | Softer at night | `senior_softer_at_night`, `senior_night_start_minutes`, `senior_night_end_minutes` | off, 10:00 PM to 7:00 AM |
 | Ring no louder than | `senior_night_cap_percent` | 40% |
 | Trusted callers ring as usual | `senior_night_trusted_exempt` | on |
@@ -251,7 +252,7 @@ Thirty seconds before the limit a notice counts down and offers Extend 5 min, or
 | Keep the call volume up | `senior_call_volume_floor`, `senior_call_volume_percent` | off, 70% |
 | Hide block buttons | `senior_hide_block_buttons` | off |
 
-The rows for Do Not Disturb access, Call logs and contacts, Alarms and reminders and Android flash notifications open the matching Android screen. WhatsApp, Telegram and Signal calls count when notification access is on. Do Not Disturb is never turned off. Your own sound files stay on the phone and out of backups. Turning Senior care off puts the ring and notification volume back, unless you've changed them since.
+The rows for Do Not Disturb access, Call logs and contacts, Alarms and reminders and Android flash notifications open the matching Android screen. WhatsApp, Telegram and Signal calls count when notification access is on. Do Not Disturb is never turned off. Your own sound files and the reminder's recording stay on the phone and out of backups. A recording plays in place of the chime and the spoken words for up to 9 seconds, and stops for a call or when the phone is unlocked. Turning Senior care off puts the ring and notification volume back, unless you've changed them since.
 
 **Ring time and voicemail** is there whether Senior care is on or off. Your carrier decides how long a call rings before voicemail or its assistant picks up, and these buttons open your phone app with the carrier's code typed in. Nothing changes until you press call.
 

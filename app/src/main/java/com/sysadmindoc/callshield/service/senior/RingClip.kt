@@ -36,7 +36,7 @@ internal sealed interface SoundSource {
  * [tuning], so it follows the ring volume and its escalation, goes quiet on
  * Silent, Vibrate and Do Not Disturb, and the speech content type keeps it
  * apart from Telecom's ringtone in [SystemRingAudio.ringtonePlaying]. Each play
- * stops after [MAX_PLAY_MS], so a long song can't run on past the ring. Main
+ * stops after [maxPlayMs], so a long song can't run on past the ring. Main
  * thread only.
  */
 internal class RingClip(
@@ -44,6 +44,7 @@ internal class RingClip(
     private val source: SoundSource,
     private val tuning: SoundTuning = SoundTuning(),
     private val attributes: AudioAttributes = SeniorAudioAttributes.speech,
+    private val maxPlayMs: Long = MAX_PLAY_MS,
 ) : SeniorRingSession.ClipPlayer {
     private val main = Handler(Looper.getMainLooper())
     private val tuned: TunedSession? = TunedSession.open(context, tuning)
@@ -65,7 +66,7 @@ internal class RingClip(
             return
         }
         player = started
-        main.postDelayed(cap, MAX_PLAY_MS)
+        main.postDelayed(cap, maxPlayMs)
     }
 
     override fun stop() = finish(true)

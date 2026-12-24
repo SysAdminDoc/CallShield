@@ -118,6 +118,8 @@ internal object SeniorCare {
     ) {
         val app = context.applicationContext
         val seen = ++phoneStates
+        // A reminder's recording (#65) gives way to a call, ringing or answered.
+        if (state == TelephonyManager.EXTRA_STATE_RINGING || state == TelephonyManager.EXTRA_STATE_OFFHOOK) ReminderAlert.stopRecording()
         val ending = state == TelephonyManager.EXTRA_STATE_OFFHOOK || state == TelephonyManager.EXTRA_STATE_IDLE
         if (ending && sessionKey == CELLULAR && telecomRinging(app)) {
             // #67: an answer or hang-up while Telecom still has the call ringing is
@@ -176,8 +178,10 @@ internal object SeniorCare {
         // The app's settings collector fills this in as the process starts (after the
         // first unlock); a ring before then goes by as it would without senior care.
         val settings = cached ?: return
+        val rings = SeniorVoipCalls.isRinging(sbn)
+        if (rings) ReminderAlert.stopRecording()
         if (!settings.actsOnRing) return
-        if (!SeniorVoipCalls.isRinging(sbn)) {
+        if (!rings) {
             endRing(app, sbn.key)
             return
         }

@@ -597,6 +597,12 @@ class MainViewModel
             onRemoved: (UndoableRemoval) -> Unit,
         ) = attentionSoundDelegate.remove(file, onRemoved)
 
+        /** Copies the sound at [uri] into the app for missed-call reminders to play (#65). */
+        fun setReminderRecording(uri: Uri) = attentionSoundDelegate.setReminderRecording(uri)
+
+        /** Reminders go back to the chime; [onRemoved] gets the Undo, and the file goes once that has passed. */
+        fun removeReminderRecording(onRemoved: (UndoableRemoval) -> Unit) = attentionSoundDelegate.removeReminderRecording(onRemoved)
+
         fun saveAttentionRingtone(
             sound: AttentionSound,
             onSaved: () -> Unit,

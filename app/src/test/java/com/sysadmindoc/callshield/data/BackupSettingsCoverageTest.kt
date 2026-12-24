@@ -74,6 +74,7 @@ class BackupSettingsCoverageTest {
             "KEY_LIST_CATALOG" to "the last list catalog this phone downloaded, not a setting",
             "KEY_TRENDING_NUMBERS" to "sync state of this phone's trending feeds",
             "KEY_SENIOR_OWN_SOUNDS" to "sound files copied into this phone's storage, which the backup file doesn't hold",
+            "KEY_SENIOR_REMINDER_RECORDING" to "a recording copied into this phone's storage, which the backup file doesn't hold",
         )
 
     /** SpamRepository's DataStore keys by their Kotlin names. */
@@ -333,6 +334,18 @@ class BackupSettingsCoverageTest {
         assertEquals(own, restored.ownSounds)
         assertEquals(setOf("horn"), restored.attentionSounds)
         assertTrue(restored.attentionSound)
+    }
+
+    /** #65 */
+    @Test
+    fun `a restore keeps the reminder recording added on this phone`() {
+        val phone = mutablePreferencesOf().also { SeniorCareSettings(enabled = true, reminderRecording = "ring-a.m4a").writeTo(it) }
+        val backup = BackupSettings(seniorCare = BackupRestore.BackupSeniorCare(enabled = true, missedCallReminders = true))
+
+        backup.sanitized().writeTo(phone)
+
+        assertEquals("ring-a.m4a", SeniorCareSettings.from(phone).reminderRecording)
+        assertTrue(SeniorCareSettings.from(phone).missedCallReminders)
     }
 
     @Test

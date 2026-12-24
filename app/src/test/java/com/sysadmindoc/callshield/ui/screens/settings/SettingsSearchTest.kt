@@ -6,6 +6,7 @@ import android.os.Looper
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -250,6 +251,28 @@ class SettingsSearchTest {
         assertLightsUp(text(R.string.settings_senior_vary_reminders), "KEY_SENIOR_VARY_REMINDERS", text(R.string.settings_senior_care_toggle))
     }
 
+    /** #65 */
+    @Test
+    fun `the reminder recording is found by its title and by what it's for`() {
+        assertEquals("KEY_SENIOR_REMINDER_RECORDING", ids(text(R.string.settings_senior_reminder_recording)).first())
+        assertTrue("KEY_SENIOR_REMINDER_RECORDING" in ids("familiar voice"))
+    }
+
+    @Test
+    fun `the reminder recording found by search lights up its own row`() {
+        val title = text(R.string.settings_senior_reminder_recording)
+        assertLightsUp(title, "KEY_SENIOR_REMINDER_RECORDING", title) { updateSeniorCare { it.copy(enabled = true, missedCallReminders = true) } }
+    }
+
+    @Test
+    fun `the reminder recording lights the missed call switch while that's off`() {
+        assertLightsUp(
+            text(R.string.settings_senior_reminder_recording),
+            "KEY_SENIOR_REMINDER_RECORDING",
+            text(R.string.settings_senior_missed_call_reminders),
+        ) { updateSeniorCare { it.copy(enabled = true, missedCallReminders = false) } }
+    }
+
     /** Senior care can go off, or its missed call switch with it, while the pick is still live. */
     @Test
     fun `the light moves out when the nearer switch goes`() {
@@ -326,7 +349,8 @@ class SettingsSearchTest {
             }
             // The heading may take the light for the frame before its row is found, so the last lit frame counts.
             if (rowText != null && highlighted() > 0) {
-                val row = SemanticsMatcher.expectValue(SettingsSearchHighlighted, true) and hasText(rowText)
+                // A row of several controls holds its title; a switch or button row is merged into one.
+                val row = SemanticsMatcher.expectValue(SettingsSearchHighlighted, true) and (hasText(rowText) or hasAnyDescendant(hasText(rowText)))
                 rowLit = composeRule.onAllNodes(row).fetchSemanticsNodes().isNotEmpty()
             }
         }

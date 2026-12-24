@@ -855,6 +855,12 @@
     </plurals>
     <string name="settings_senior_spoken_reminder">Falar o lembrete em voz alta</string>
     <string name="settings_senior_spoken_reminder_desc">A cada aviso, também diz quem ligou. Um número sem nome é lido pelos quatro últimos dígitos.</string>
+    <string name="settings_senior_spoken_reminder_recording">Sua gravação toca no lugar.</string>
+    <string name="settings_senior_reminder_recording">Lembrar com uma voz conhecida</string>
+    <string name="settings_senior_reminder_recording_desc">Escolha um arquivo de som ou grave alguém dizendo “Você perdeu uma chamada”. Toca no lugar do aviso sonoro e das palavras faladas, por até 9 segundos. Fica neste celular e não entra nos backups.</string>
+    <string name="settings_senior_reminder_recording_saved">Gravação salva</string>
+    <string name="settings_senior_reminder_recording_removed">Gravação removida</string>
+    <string name="settings_senior_reminder_recording_none">Nada foi gravado</string>
     <string name="settings_senior_notifications_note">Os lembretes aparecem como notificações.</string>
     <string name="settings_senior_exact_alarms">Alarmes e lembretes</string>
     <string name="settings_senior_exact_alarms_note">Mantém os lembretes no horário mesmo com o telefone parado. Sem esse acesso, o Android pode atrasá-los em vários minutos.</string>

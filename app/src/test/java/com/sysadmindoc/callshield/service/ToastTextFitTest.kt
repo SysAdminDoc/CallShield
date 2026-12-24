@@ -141,6 +141,8 @@ class ToastTextFitTest {
                 R.string.call_time_limit_hang_up_first,
                 R.string.outgoing_ring_timeout_hung_up,
                 R.string.settings_senior_flash_notifications_find,
+                R.string.settings_senior_reminder_recording_saved,
+                R.string.settings_senior_reminder_recording_none,
             )
 
         // Android 14's top Font size step; earlier versions stop at 1.3.

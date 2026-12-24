@@ -72,16 +72,17 @@ internal class AttentionPreview(
 
     private var clip: RingClip? = null
 
-    /** Plays [id] once; [onDone] says whether it could, and isn't called for a sound another one replaced. */
+    /** Plays [id] once, up to [maxPlayMs]; [onDone] says whether it could, and isn't called for a sound another one replaced. */
     fun play(
         id: String,
         tuning: SoundTuning,
+        maxPlayMs: Long = RingClip.MAX_PLAY_MS,
         onDone: (Boolean) -> Unit,
     ): Start {
         stop()
         if (context.getSystemService(AudioManager::class.java)?.ringerMode != AudioManager.RINGER_MODE_NORMAL) return Start.RINGER_OFF
         val source = AttentionPlayer.source(context, id) ?: return Start.UNREADABLE
-        val player = RingClip(context, source, tuning)
+        val player = RingClip(context, source, tuning, maxPlayMs = maxPlayMs)
         clip = player
         player.play { played ->
             if (clip === player) {

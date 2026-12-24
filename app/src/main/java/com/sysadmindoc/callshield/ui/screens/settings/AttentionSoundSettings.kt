@@ -51,6 +51,7 @@ import com.sysadmindoc.callshield.data.AttentionSound
 import com.sysadmindoc.callshield.data.OwnSound
 import com.sysadmindoc.callshield.data.SoundTuning
 import com.sysadmindoc.callshield.service.senior.AttentionPreview
+import com.sysadmindoc.callshield.service.senior.RingClip
 import com.sysadmindoc.callshield.ui.CardSnackbarHost
 import com.sysadmindoc.callshield.ui.MainViewModel
 import com.sysadmindoc.callshield.ui.rememberCardUndo
@@ -240,6 +241,7 @@ internal class SoundPreviewState(
     fun toggle(
         id: String,
         tuning: SoundTuning,
+        maxPlayMs: Long = RingClip.MAX_PLAY_MS,
     ) {
         if (playing == id) {
             stop()
@@ -247,7 +249,7 @@ internal class SoundPreviewState(
         }
         playing = null
         val started =
-            player.play(id, tuning) { played ->
+            player.play(id, tuning, maxPlayMs) { played ->
                 playing = null
                 if (!played) tell(R.string.trusted_ring_unreadable)
             }

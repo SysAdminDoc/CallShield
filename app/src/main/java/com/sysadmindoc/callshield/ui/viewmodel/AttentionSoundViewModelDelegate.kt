@@ -17,7 +17,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Senior care's attention sounds (#53): the user's own files, and a built-in one saved as a ringtone. */
+/**
+ * Senior care's sounds: the user's own attention sounds (#53) and reminder
+ * recording (#65), and a built-in sound saved as a ringtone.
+ */
 internal class AttentionSoundViewModelDelegate(
     private val appContext: Context,
     private val repo: SpamRepository,
@@ -26,22 +29,29 @@ internal class AttentionSoundViewModelDelegate(
 ) {
     /** Copies the sound at [uri] into the app and adds it to the list, picked. */
     fun add(uri: Uri) {
+        importSound {
+            val (file, title) =
+                withContext(Dispatchers.IO) {
+                    TrustedMedia.importRing(appContext, uri) to TrustedMedia.titleOf(appContext, uri)
+                }
+            if (keep(file, title)) {
+                R.string.settings_senior_attention_own_added
+            } else {
+                // Five are in the list already: the copy goes again.
+                withContext(Dispatchers.IO) { TrustedMedia.delete(appContext, file) }
+                R.string.settings_senior_attention_own_full
+            }
+        }
+    }
+
+    /** Runs [store], which hands back the toast for how it went, or says why the sound couldn't be read. */
+    private fun importSound(store: suspend () -> Int) {
         scope.launch(actionFailed) {
             val message =
                 try {
-                    val (file, title) =
-                        withContext(Dispatchers.IO) {
-                            TrustedMedia.importRing(appContext, uri) to TrustedMedia.titleOf(appContext, uri)
-                        }
-                    if (keep(file, title)) {
-                        R.string.settings_senior_attention_own_added
-                    } else {
-                        // Five are in the list already: the copy goes again.
-                        withContext(Dispatchers.IO) { TrustedMedia.delete(appContext, file) }
-                        R.string.settings_senior_attention_own_full
-                    }
+                    store()
                 } catch (e: TrustedMedia.ImportException) {
-                    Log.w(MAIN_VIEW_MODEL_TAG, "An attention sound couldn't be read", e)
+                    Log.w(MAIN_VIEW_MODEL_TAG, "A sound couldn't be read", e)
                     if (e.failure == TrustedMedia.Failure.TOO_BIG) R.string.trusted_ring_too_big else R.string.trusted_ring_unreadable
                 }
             toast(message)
@@ -95,6 +105,38 @@ internal class AttentionSoundViewModelDelegate(
                 toast(R.string.settings_senior_attention_own_full)
             }
         }
+    }
+
+    /** Copies the sound at [uri] into the app as the reminder's recording. The one before it goes. */
+    fun setReminderRecording(uri: Uri) =
+        importSound {
+            val file = withContext(Dispatchers.IO) { TrustedMedia.importRing(appContext, uri) }
+            repo.forgetTrustedMediaFile(swapReminderRecording(file))
+            R.string.settings_senior_reminder_recording_saved
+        }
+
+    /** Reminders go back to the chime. [onRemoved] gets the Undo, and the file goes once that has passed. */
+    fun removeReminderRecording(onRemoved: (UndoableRemoval) -> Unit) {
+        scope.launch(actionFailed) {
+            val file = swapReminderRecording("")
+            // Gone already: the first of two taps has the Undo.
+            if (file.isEmpty()) return@launch
+            val undo: () -> Unit = {
+                // One picked since the removal goes now.
+                scope.launch(actionFailed) { repo.forgetTrustedMediaFile(swapReminderRecording(file)) }
+            }
+            onRemoved(UndoableRemoval(undo = undo, settle = { forget(file) }))
+        }
+    }
+
+    /** Sets the reminder's recording ("" for none) and hands back the one it had. */
+    private suspend fun swapReminderRecording(file: String): String {
+        var previous = ""
+        repo.updateSeniorCare { care ->
+            previous = care.reminderRecording
+            care.copy(reminderRecording = file)
+        }
+        return previous
     }
 
     private fun forget(file: String) {

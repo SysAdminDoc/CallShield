@@ -474,8 +474,11 @@ internal fun BackupSettings.writeTo(preferences: MutablePreferences) {
             preferences[SpamRepository.KEY_TRUSTED_PERSON_NUMBER] = limit.trustedPersonNumber
         }
     }
-    // The user's own attention sounds aren't in the file, so the ones on this phone stay.
-    seniorCare?.toSettings()?.copy(ownSounds = SeniorCareSettings.from(preferences).ownSounds)?.writeTo(preferences)
+    // The user's own attention sounds and reminder recording aren't in the file, so the ones on this phone stay.
+    seniorCare?.toSettings()?.let { restored ->
+        val here = SeniorCareSettings.from(preferences)
+        restored.copy(ownSounds = here.ownSounds, reminderRecording = here.reminderRecording).writeTo(preferences)
+    }
     messengerCallsOff?.let { preferences.putOrRemoveStringSet(SpamRepository.KEY_MESSENGER_CALLS_OFF, it) }
     messengerCallDefaults?.let { lines ->
         if (lines.isEmpty()) {

@@ -23,6 +23,7 @@ import com.sysadmindoc.callshield.data.PhoneFormatter
 import com.sysadmindoc.callshield.data.PrivateText
 import com.sysadmindoc.callshield.data.SeniorCareSettings
 import com.sysadmindoc.callshield.data.SoundTuning
+import com.sysadmindoc.callshield.data.TrustedMedia
 import com.sysadmindoc.callshield.permissions.CallShieldPermissions
 import com.sysadmindoc.callshield.service.NotificationHelper
 import kotlinx.coroutines.Dispatchers
@@ -143,6 +144,7 @@ internal object MissedCallReminders {
         context: Context,
         number: String,
     ) {
+        ReminderAlert.stopRecording()
         val left = ReminderBook.remove(load(context), number)
         save(context, left)
         if (left.isEmpty()) schedule(context, null)
@@ -150,6 +152,7 @@ internal object MissedCallReminders {
 
     /** The phone was unlocked, so the person has the phone in hand. The notifications stay; the reminders stop. */
     fun userPresent(context: Context) {
+        ReminderAlert.stopRecording()
         if (load(context).isEmpty()) return
         save(context, emptyList())
         schedule(context, null)
@@ -157,6 +160,7 @@ internal object MissedCallReminders {
 
     /** Reminders were turned off: the reminders and their notifications go. */
     fun clear(context: Context) {
+        ReminderAlert.stopRecording()
         val calls = load(context)
         if (calls.isEmpty()) return
         save(context, emptyList())
@@ -302,24 +306,44 @@ internal object MissedCallReminders {
 
 /**
  * One reminder's alert: the ringer floor first, then a strong pulse and three
- * blinks if those aids are on, then the chime and the spoken reminder. Sound
- * only plays with the ringer on Normal and Do Not Disturb off; the pulse and
- * the light follow their own rules (see [StrongVibration], [TorchBlinker]).
+ * blinks if those aids are on, then the chime and the spoken reminder, or the
+ * user's own recording in place of both (#65). Sound only plays with the
+ * ringer on Normal and Do Not Disturb off; the pulse and the light follow
+ * their own rules (see [StrongVibration], [TorchBlinker]).
  */
 internal object ReminderAlert {
     private const val TAG = "ReminderAlert"
     private const val CHIME_MS = 2_500L
     private const val GIVE_UP_MS = 9_000L
 
+    /** The longest a recording plays; the reminder is over by then. */
+    const val MAX_RECORDING_MS = GIVE_UP_MS
+
     /** Whether a soft reminder holds the ring volume down now. Main thread. */
     var holdingDown = false
         private set
 
+    /** Ends the alert whose recording is playing now. Main thread. */
+    private var endRecording: (() -> Unit)? = null
+
+    /**
+     * Ends an alert that's playing a recording: a call has come in or been
+     * answered, or the person has seen the reminder. A chime is over before
+     * anyone can react to it; a voice that goes on for seconds isn't.
+     */
+    fun stopRecording() {
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            endRecording?.invoke()
+        } else {
+            Handler(Looper.getMainLooper()).post { endRecording?.invoke() }
+        }
+    }
+
     /**
      * Plays the alert on the main thread and calls [finished] once, when it's
      * over or has taken too long. A [soft] one (#53) has no flash, and holds the
-     * ring volume, which the chime and the words play at, to the night's cap
-     * until it's over. A ring that's on has the volume to itself.
+     * ring volume, which everything here plays at, to the night's cap until
+     * it's over. A ring that's on has the volume to itself.
      */
     fun play(
         context: Context,
@@ -331,10 +355,15 @@ internal object ReminderAlert {
         val main = Handler(Looper.getMainLooper())
         val once = AtomicBoolean(false)
         var speaker: TtsSpeaker? = null
+        var recording: RingClip? = null
         var lowered = false
         val finish = {
             if (once.compareAndSet(false, true)) {
                 speaker?.release()
+                recording?.let {
+                    endRecording = null
+                    it.release()
+                }
                 if (lowered) holdingDown = false
                 if (lowered && !SeniorCare.ringing) {
                     SeniorRingSession.restore(SystemRingAudio(context), PrefsVolumeMemory(context))
@@ -363,16 +392,52 @@ internal object ReminderAlert {
                 lowered = holdDown(context, settings.nightCapPercent)
                 if (lowered) holdingDown = true
             }
-            chime(context, settings.soundTuning.chime)
-            // The speech engine starts up during the chime, so the words follow it closely.
-            val voice = if (settings.speakReminder) TtsSpeaker(context, settings.soundTuning).also { speaker = it } else null
-            main.postDelayed({
-                if (voice != null && !once.get()) voice.speak(spokenText(context, calls), finish) else finish()
-            }, CHIME_MS)
+            val chimeAndWords: () -> Unit = {
+                chime(context, settings.soundTuning.chime)
+                // The speech engine starts up during the chime, so the words follow it closely.
+                val voice = if (settings.speakReminder) TtsSpeaker(context, settings.soundTuning).also { speaker = it } else null
+                main.postDelayed({
+                    if (voice != null && !once.get()) voice.speak(spokenText(context, calls), finish) else finish()
+                }, CHIME_MS)
+            }
+            val clip = recordingToPlay(context, settings)
+            if (clip == null) {
+                chimeAndWords()
+                return
+            }
+            recording = clip
+            endRecording = finish
+            clip.play { played ->
+                if (played) {
+                    finish()
+                } else if (!once.get()) {
+                    endRecording = null
+                    try {
+                        chimeAndWords()
+                    } catch (e: RuntimeException) {
+                        Log.w(TAG, "The reminder's chime failed", e)
+                        finish()
+                    }
+                }
+            }
         } catch (e: RuntimeException) {
             Log.w(TAG, "The reminder alert failed", e)
             finish()
         }
+    }
+
+    /**
+     * The recording this alert plays, or null for the chime and the words: none
+     * is set, its file is gone, or a call is ringing, which seconds of a voice
+     * would talk over.
+     */
+    private fun recordingToPlay(
+        context: Context,
+        settings: SeniorCareSettings,
+    ): RingClip? {
+        if (SeniorCare.ringing) return null
+        val file = TrustedMedia.file(context, settings.reminderRecording) ?: return null
+        return RingClip(context, SoundSource.Stored(file), settings.soundTuning, maxPlayMs = MAX_RECORDING_MS)
     }
 
     /** Brings the ring volume down to [capPercent] of its top; false when it's already there. */

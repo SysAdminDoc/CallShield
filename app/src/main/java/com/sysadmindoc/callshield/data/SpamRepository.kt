@@ -269,6 +269,9 @@ class SpamRepository(
         /** Senior care: the gap between missed-call reminders is a little different each time (#53). */
         val KEY_SENIOR_VARY_REMINDERS = booleanPreferencesKey("senior_vary_reminders")
 
+        /** Senior care: the file a reminder plays in place of its chime and words (#65); it stays on this phone, so this isn't backed up. */
+        val KEY_SENIOR_REMINDER_RECORDING = stringPreferencesKey("senior_reminder_recording")
+
         /** Senior care: the strong vibration's rhythm, by VibrationPattern.id (#53). */
         val KEY_SENIOR_VIBRATION_PATTERN = stringPreferencesKey("senior_vibration_pattern")
 

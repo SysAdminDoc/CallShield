@@ -157,6 +157,7 @@ internal fun SeniorCareSettings(
             aids = aids,
             access = access,
             notificationsGranted = notificationsGranted,
+            viewModel = viewModel,
             update = update,
             onEnableNotifications = onEnableNotifications,
         )
@@ -252,6 +253,7 @@ private fun ReminderControls(
     aids: Aids,
     access: SeniorAccess,
     notificationsGranted: Boolean,
+    viewModel: MainViewModel,
     update: ((Aids) -> Aids) -> Unit,
     onEnableNotifications: () -> Unit,
 ) {
@@ -283,7 +285,9 @@ private fun ReminderControls(
         stringResource(R.string.settings_senior_spoken_reminder_desc),
         Icons.Default.RecordVoiceOver,
         aids.spokenReminder,
+        note = if (aids.reminderRecording.isEmpty()) null else stringResource(R.string.settings_senior_spoken_reminder_recording),
     ) { on -> update { it.copy(spokenReminder = on) } }
+    ReminderRecordingControls(aids, viewModel)
     if (!notificationsGranted) {
         SeniorAccessRow(
             title = stringResource(R.string.settings_notifications),

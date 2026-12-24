@@ -5,6 +5,7 @@ import android.app.Application
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioManager
+import android.net.Uri
 import android.os.Looper
 import android.telephony.TelephonyManager
 import androidx.test.core.app.ApplicationProvider
@@ -17,6 +18,7 @@ import androidx.work.testing.SynchronousExecutor
 import androidx.work.testing.WorkManagerTestInitHelper
 import com.sysadmindoc.callshield.CallShieldApp
 import com.sysadmindoc.callshield.data.SeniorCareSettings
+import com.sysadmindoc.callshield.data.TrustedMedia
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -29,6 +31,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowMediaPlayer
+import org.robolectric.shadows.util.DataSource
+import java.io.ByteArrayInputStream
 import java.time.Duration
 
 /**
@@ -267,13 +272,42 @@ class SeniorCareRingTest {
         SeniorCare.onSettings(application, FLOOR)
         idle()
         assertEquals(RingerFloor.floorIndex(max(), 60), audio.getStreamVolume(AudioManager.STREAM_RING))
-        ReminderAlert.play(application, listOf(MissedCall("+12125550123", "Daughter", 1L)), FLOOR.copy(softerAtNight = true), soft = true) {}
+        ReminderAlert.play(application, CALLS, FLOOR.copy(softerAtNight = true), soft = true) {}
         assertEquals("held down", RingerFloor.capIndex(max(), 40), audio.getStreamVolume(AudioManager.STREAM_RING))
 
         SeniorCare.onSettings(application, FLOOR.copy(enabled = false))
         idleFor(10_000)
 
         assertEquals(QUIET, audio.getStreamVolume(AudioManager.STREAM_RING))
+    }
+
+    /** #65: nine seconds of a voice over a ring would hide who's calling now. */
+    @Test
+    fun `a reminder that comes due while a call rings leaves its recording for the next one`() {
+        val players = mutableListOf<ShadowMediaPlayer>()
+        ShadowMediaPlayer.setMediaInfoProvider { ShadowMediaPlayer.MediaInfo(3_000, 0) }
+        val picked = Uri.parse("content://test/recording")
+        shadowOf(application.contentResolver).registerInputStreamSupplier(picked) { ByteArrayInputStream(byteArrayOf(1, 2, 3)) }
+        val recording = TrustedMedia.importRing(application, picked)
+        val source = DataSource.toDataSource(checkNotNull(TrustedMedia.file(application, recording)).path)
+        val reminders = SeniorCareSettings(enabled = true, missedCallReminders = true, reminderRecording = recording)
+        ShadowMediaPlayer.setCreateListener { _, shadow -> players += shadow }
+        try {
+            ring()
+            ReminderAlert.play(application, CALLS, reminders) {}
+            idleFor(10_000)
+            assertEquals("only the chime", 0, players.count { it.dataSource == source })
+
+            shadowOf(phone).setCallState(TelephonyManager.CALL_STATE_IDLE)
+            SeniorCare.onPhoneState(application, TelephonyManager.EXTRA_STATE_IDLE, null, false) { null }
+            idle()
+            ReminderAlert.play(application, CALLS, reminders) {}
+            assertEquals(1, players.count { it.dataSource == source })
+            idleFor(10_000)
+        } finally {
+            ShadowMediaPlayer.setCreateListener(null)
+            TrustedMedia.directory(application).deleteRecursively()
+        }
     }
 
     /** The ringer floor's own check runs on every settings change and every 15 minutes, at night too. */
@@ -393,6 +427,7 @@ class SeniorCareRingTest {
 
     private companion object {
         const val QUIET = 2
+        val CALLS = listOf(MissedCall("+12125550123", "Daughter", 1L))
         val FLOOR = SeniorCareSettings(enabled = true, ringerFloor = true, ringerFloorPercent = 60)
     }
 }

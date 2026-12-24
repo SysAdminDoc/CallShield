@@ -9,6 +9,7 @@ import android.media.AudioManager
 import android.net.Uri
 import android.os.Looper
 import android.os.VibratorManager
+import android.provider.MediaStore
 import android.provider.Settings
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
@@ -17,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
@@ -62,8 +64,10 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowMediaPlayer
 import org.robolectric.shadows.ShadowToast
 import java.io.ByteArrayInputStream
+import java.time.Duration
 import java.time.LocalDate
 import java.util.Locale
 
@@ -244,6 +248,100 @@ class SeniorCareControlsTest {
         assertNotNull(TrustedMedia.file(context, own[1].file))
     }
 
+    /** #65 */
+    @Test
+    fun `a reminder recording is kept, takes the spoken words' place and comes off with Undo`() {
+        show()
+        waitFor(R.string.settings_senior_reminder_recording)
+        assertEquals("nothing to play or remove yet", 0, countButtons(R.string.trusted_ring_remove))
+        assertEquals(0, count(R.string.settings_senior_spoken_reminder_recording))
+
+        viewModel.setReminderRecording(sound("come-and-call-me"))
+        awaitSettings { it.reminderRecording.isNotEmpty() }
+        val file = settings().reminderRecording
+        awaitToast(R.string.settings_senior_reminder_recording_saved)
+        assertNotNull(TrustedMedia.file(context, file))
+        composeRule.waitUntil(TIMEOUT_MS) { countButtons(R.string.trusted_ring_remove) == 1 }
+        assertEquals("the switch says so", 1, composeRule.onAllNodes(spokenReminderNote()).fetchSemanticsNodes().size)
+
+        button(R.string.trusted_ring_remove).performScrollTo().performClick()
+        awaitSettings { it.reminderRecording.isEmpty() }
+        waitFor(R.string.settings_senior_reminder_recording_removed)
+        composeRule.onNode(hasText(UNDO)).assertIsDisplayed().performClick()
+        awaitSettings { it.reminderRecording == file }
+        assertNotNull(TrustedMedia.file(context, file))
+
+        composeRule.waitUntil(TIMEOUT_MS) { countButtons(R.string.trusted_ring_remove) == 1 }
+        button(R.string.trusted_ring_remove).performScrollTo().performClick()
+        awaitSettings { it.reminderRecording.isEmpty() }
+        waitFor(R.string.settings_senior_reminder_recording_removed)
+        assertNotNull("Undo still needs it", TrustedMedia.file(context, file))
+        composeRule.mainClock.advanceTimeBy(UNDO_OVER_MS)
+        awaitGone(file)
+    }
+
+    @Test
+    fun `a new reminder recording takes the old one's place, and the old file goes`() {
+        viewModel.setReminderRecording(sound("first"))
+        awaitSettings { it.reminderRecording.isNotEmpty() }
+        val first = settings().reminderRecording
+
+        viewModel.setReminderRecording(sound("second"))
+        awaitSettings { it.reminderRecording != first }
+
+        awaitGone(first)
+        assertNotNull(TrustedMedia.file(context, settings().reminderRecording))
+    }
+
+    /** The Play button plays what a reminder would, so a long recording is cut where a reminder cuts it. */
+    @Test
+    fun `the reminder recording's Play plays it once, for no longer than a reminder would`() {
+        val players = mutableListOf<ShadowMediaPlayer>()
+        ShadowMediaPlayer.setMediaInfoProvider { ShadowMediaPlayer.MediaInfo(30_000, 0) }
+        ShadowMediaPlayer.setCreateListener { _, shadow -> players += shadow }
+        try {
+            val file = TrustedMedia.importRing(context, sound("voice"))
+            await { fixture.repository.updateSeniorCare { it.copy(reminderRecording = file) } }
+            show()
+            composeRule.waitUntil(TIMEOUT_MS) { countButtons(R.string.trusted_ring_play) == 1 }
+
+            button(R.string.trusted_ring_play).performScrollTo().performClick()
+
+            composeRule.waitUntil(TIMEOUT_MS) { countButtons(R.string.trusted_ring_stop) == 1 }
+            assertEquals(ShadowMediaPlayer.State.STARTED, players.single().state)
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(9_100))
+            assertEquals(ShadowMediaPlayer.State.END, players.single().state)
+            composeRule.waitUntil(TIMEOUT_MS) { countButtons(R.string.trusted_ring_play) == 1 }
+        } finally {
+            ShadowMediaPlayer.setCreateListener(null)
+        }
+    }
+
+    @Test
+    fun `with no recorder app the reminder recording says how to make one`() {
+        show()
+        waitFor(R.string.trusted_ring_record_hint)
+        assertEquals(1, countButtons(R.string.trusted_ring_pick))
+        assertEquals(0, countButtons(R.string.trusted_ring_record))
+    }
+
+    @Test
+    fun `with a recorder app the reminder recording can be recorded there`() {
+        resolves(MediaStore.Audio.Media.RECORD_SOUND_ACTION)
+        show()
+
+        composeRule.waitUntil(TIMEOUT_MS) { countButtons(R.string.trusted_ring_record) == 1 }
+        assertEquals(0, count(R.string.trusted_ring_record_hint))
+    }
+
+    @Test
+    fun `without missed call reminders there's no recording to set`() {
+        await { fixture.repository.updateSeniorCare { it.copy(missedCallReminders = false) } }
+        show()
+
+        assertEquals(0, count(R.string.settings_senior_reminder_recording))
+    }
+
     @Test
     fun `a vibration pattern can be picked, and Try it plays one round of it`() {
         // #53
@@ -341,6 +439,21 @@ class SeniorCareControlsTest {
         while (TrustedMedia.file(context, file) != null && System.currentTimeMillis() < deadline) composeRule.waitForIdle()
         assertNull(TrustedMedia.file(context, file))
     }
+
+    private fun awaitToast(label: Int) = composeRule.waitUntil(TIMEOUT_MS) { ShadowToast.getTextOfLatestToast() == context.getString(label) }
+
+    /** A media button's label comes after its icon, with a space between. */
+    private fun mediaButton(label: Int) = hasText(" " + context.getString(label)) and hasClickAction()
+
+    private fun button(label: Int) = composeRule.onNode(mediaButton(label))
+
+    private fun countButtons(label: Int): Int = composeRule.onAllNodes(mediaButton(label)).fetchSemanticsNodes().size
+
+    /** The spoken reminder's switch, saying the recording plays in its place. */
+    private fun spokenReminderNote() =
+        isToggleable() and
+            hasText(context.getString(R.string.settings_senior_spoken_reminder)) and
+            hasText(context.getString(R.string.settings_senior_spoken_reminder_recording))
 
     private fun toggle(label: Int) =
         composeRule

@@ -100,7 +100,7 @@
         <intent>
             <action android:name="android.settings.APPLICATION_SETTINGS" />
         </intent>
-        <!-- A sound recorder app, for a trusted number's own ring sound (TrustedRingSection) -->
+        <!-- A sound recorder app, for a trusted number's own ring sound and the reminder's recording (hasSoundRecorder) -->
         <intent>
             <action android:name="android.provider.MediaStore.RECORD_SOUND" />
         </intent>
