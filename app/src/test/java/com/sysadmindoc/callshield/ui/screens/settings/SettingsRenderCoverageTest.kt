@@ -137,6 +137,7 @@ class SettingsRenderCoverageTest {
             "KEY_REG_INDIA_1601_ALLOW" to Control(Tab.ADVANCED, RegulatoryPrefix.INDIA_1601.titleRes),
             "KEY_STIR_SHAKEN" to Control(Tab.ADVANCED, R.string.settings_stir_shaken),
             "KEY_STIR_TRUSTED_ALLOW" to Control(Tab.ADVANCED, R.string.settings_stir_trusted_allow),
+            "KEY_CONTACT_VERIFY_WARNING" to Control(Tab.ADVANCED, R.string.settings_contact_verify_warning),
             "KEY_ANSWERED_CALLER_TRUST" to Control(Tab.ADVANCED, R.string.settings_answered_caller_trust),
             "KEY_ANSWERED_CALLER_THRESHOLD" to Control(Tab.ADVANCED, R.string.settings_answered_caller_threshold),
             "KEY_ANSWERED_CALLER_WINDOW_DAYS" to Control(Tab.ADVANCED, R.string.settings_answered_caller_window),

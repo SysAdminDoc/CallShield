@@ -660,6 +660,7 @@ class MainViewModel
         val blockUnknownEnabled get() = settingsDelegate.blockUnknownEnabled
         val stirShakenEnabled get() = settingsDelegate.stirShakenEnabled
         val stirTrustedAllowEnabled get() = settingsDelegate.stirTrustedAllowEnabled
+        val contactVerifyWarningEnabled get() = settingsDelegate.contactVerifyWarningEnabled
         val autoMuteLowConfidenceEnabled get() = settingsDelegate.autoMuteLowConfidenceEnabled
         val neighborSpoofEnabled get() = settingsDelegate.neighborSpoofEnabled
         val heuristicsEnabled get() = settingsDelegate.heuristicsEnabled
@@ -743,6 +744,8 @@ class MainViewModel
         fun setStirShaken(v: Boolean) = settingsDelegate.setStirShaken(v)
 
         fun setStirTrustedAllow(v: Boolean) = settingsDelegate.setStirTrustedAllow(v)
+
+        fun setContactVerifyWarning(v: Boolean) = settingsDelegate.setContactVerifyWarning(v)
 
         fun setAutoMuteLowConfidence(v: Boolean) = settingsDelegate.setAutoMuteLowConfidence(v)
 

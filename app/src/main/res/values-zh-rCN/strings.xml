@@ -885,6 +885,8 @@
     <string name="settings_stir_shaken_desc">拦截运营商主叫身份验证失败的来电（Android 11+）</string>
     <string name="settings_stir_trusted_allow">STIR/SHAKEN 已验证放行</string>
     <string name="settings_stir_trusted_allow_desc">在明确拦截规则之下，信任运营商验证的主叫身份</string>
+    <string name="settings_contact_verify_warning">联系人来电未通过验证时提醒</string>
+    <string name="settings_contact_verify_warning_desc">来电照常响铃。如果运营商表示来电号码未通过验证，会有通知提示对方可能不是你的联系人</string>
     <string name="settings_stir_needs_android_11">需要 Android 11 或更高版本，因此在这部手机上已关闭。</string>
     <string name="settings_answered_caller_trust">已接来电信任</string>
     <string name="settings_answered_caller_trust_desc">允许你多次接听的号码</string>
@@ -1691,6 +1693,10 @@
     <string name="notif_role_lost_action">恢复防护</string>
     <string name="notif_listener_lost_title">通知使用权已关闭</string>
     <string name="notif_listener_lost_text">没有它，会议模式和通话时隐藏验证码都无法工作。点按以重新允许。</string>
+    <string name="notif_channel_caller_id_warning">来电号码警告</string>
+    <string name="notif_channel_caller_id_warning_desc">联系人来电响铃时，如果运营商无法验证来电确实来自其号码，会发出提醒</string>
+    <string name="notif_contact_unverified_title">核实来电者</string>
+    <string name="notif_contact_unverified_text">你的运营商无法验证这通电话来自 %1$s。如果对方索要钱款或验证码，请挂断，并主动拨打你熟悉的号码。</string>
     <string name="notif_settings_restored_title">你的设置已恢复</string>
     <string name="notif_settings_restored_text">设置文件已损坏，CallShield 已恢复最近一次保存的副本。如果你在此之前刚改过设置，请检查一下。</string>
     <string name="notif_settings_reset_title">请检查 CallShield 的设置</string>

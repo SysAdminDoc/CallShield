@@ -38,6 +38,7 @@ import com.sysadmindoc.callshield.service.senior.SeniorCareCallNotes
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
@@ -279,6 +280,7 @@ class CallShieldScreeningService : CallScreeningService() {
                             }
                         } else {
                             handleAllowedResult(responseGate, appContext, repository, heuristics, number, result, prefs)
+                            warnIfContactUnverified(appContext, number, result, prefs, callerIdentity.verificationStatus)
                         }
                     } catch (failure: CancellationException) {
                         throw failure
@@ -351,6 +353,20 @@ class CallShieldScreeningService : CallScreeningService() {
             dnoStatus = carrierExtras.dnoStatus,
             lineType = carrierExtras.lineType,
         )
+    }
+
+    /** A contact rang whose caller ID failed the carrier's check: say it may not be them, after the call is let through. */
+    private fun warnIfContactUnverified(
+        appContext: android.content.Context,
+        number: String,
+        result: SpamCheckResult,
+        prefs: androidx.datastore.preferences.core.Preferences,
+        verificationStatus: Int?,
+    ) {
+        val enabled = prefs[SpamRepository.KEY_CONTACT_VERIFY_WARNING] ?: true
+        if (ContactVerificationWarning.shouldWarn(result.matchSource, verificationStatus, enabled)) {
+            applicationScope.launch(Dispatchers.IO) { ContactVerificationWarning.warn(appContext, number) }
+        }
     }
 
     /** A call the checks let ring: its overlay, the response, then after-call feedback. */

@@ -73,6 +73,7 @@ internal fun Preferences.toBackupSettings(): BackupSettings =
         blockUnknownEnabled = valueOr(SpamRepository.KEY_BLOCK_UNKNOWN, false),
         stirShakenEnabled = valueOr(SpamRepository.KEY_STIR_SHAKEN, true),
         stirTrustedAllowEnabled = valueOr(SpamRepository.KEY_STIR_TRUSTED_ALLOW, true),
+        contactVerifyWarningEnabled = valueOr(SpamRepository.KEY_CONTACT_VERIFY_WARNING, true),
         autoMuteLowConfidenceEnabled = valueOr(SpamRepository.KEY_AUTOMUTE_LOW_CONFIDENCE, false),
         neighborSpoofEnabled = valueOr(SpamRepository.KEY_NEIGHBOR_SPOOF, true),
         heuristicsEnabled = valueOr(SpamRepository.KEY_HEURISTICS, true),
@@ -381,6 +382,7 @@ internal fun BackupSettings.writeTo(preferences: MutablePreferences) {
     preferences[SpamRepository.KEY_BLOCK_UNKNOWN] = blockUnknownEnabled
     preferences[SpamRepository.KEY_STIR_SHAKEN] = stirShakenEnabled
     preferences[SpamRepository.KEY_STIR_TRUSTED_ALLOW] = stirTrustedAllowEnabled
+    preferences[SpamRepository.KEY_CONTACT_VERIFY_WARNING] = contactVerifyWarningEnabled
     preferences[SpamRepository.KEY_AUTOMUTE_LOW_CONFIDENCE] = autoMuteLowConfidenceEnabled
     preferences[SpamRepository.KEY_NEIGHBOR_SPOOF] = neighborSpoofEnabled
     preferences[SpamRepository.KEY_HEURISTICS] = heuristicsEnabled

@@ -153,6 +153,8 @@ class SettingsRepository(
     val stirShakenEnabled: Flow<Boolean> = dataStore.data.map { it[SpamRepository.KEY_STIR_SHAKEN] ?: true }
     val stirTrustedAllowEnabled: Flow<Boolean> =
         dataStore.data.map { it[SpamRepository.KEY_STIR_TRUSTED_ALLOW] ?: true }
+    val contactVerifyWarningEnabled: Flow<Boolean> =
+        dataStore.data.map { it[SpamRepository.KEY_CONTACT_VERIFY_WARNING] ?: true }
     val autoMuteLowConfidenceEnabled: Flow<Boolean> =
         dataStore.data.map { it[SpamRepository.KEY_AUTOMUTE_LOW_CONFIDENCE] ?: false }
     val neighborSpoofEnabled: Flow<Boolean> = dataStore.data.map { it[SpamRepository.KEY_NEIGHBOR_SPOOF] ?: true }
@@ -731,6 +733,8 @@ class SettingsRepository(
     suspend fun setStirShaken(enabled: Boolean) = dataStore.edit { it[SpamRepository.KEY_STIR_SHAKEN] = enabled }
 
     suspend fun setStirTrustedAllow(enabled: Boolean) = dataStore.edit { it[SpamRepository.KEY_STIR_TRUSTED_ALLOW] = enabled }
+
+    suspend fun setContactVerifyWarning(enabled: Boolean) = dataStore.edit { it[SpamRepository.KEY_CONTACT_VERIFY_WARNING] = enabled }
 
     suspend fun setAutoMuteLowConfidence(enabled: Boolean) = dataStore.edit { it[SpamRepository.KEY_AUTOMUTE_LOW_CONFIDENCE] = enabled }
 

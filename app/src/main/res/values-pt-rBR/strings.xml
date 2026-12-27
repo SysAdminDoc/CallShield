@@ -1044,6 +1044,8 @@
     <string name="settings_stir_shaken_desc">Bloquear chamadas que falham na autenticação do identificador de chamadas da operadora (Android 11+)</string>
     <string name="settings_stir_trusted_allow">Permitir autenticados por STIR/SHAKEN</string>
     <string name="settings_stir_trusted_allow_desc">Confiar em identificadores de chamadas autenticados pela operadora, abaixo das regras de bloqueio explícitas</string>
+    <string name="settings_contact_verify_warning">Avisar quando a chamada de um contato falhar na verificação</string>
+    <string name="settings_contact_verify_warning_desc">A chamada toca normalmente. Se a operadora disser que o identificador falhou na verificação, um aviso diz que pode não ser seu contato</string>
     <string name="settings_stir_needs_android_11">Precisa do Android 11 ou mais recente, então está desligado neste telefone.</string>
     <string name="settings_answered_caller_trust">Confiança em números atendidos</string>
     <string name="settings_answered_caller_trust_desc">Permitir números que você atendeu várias vezes</string>
@@ -2157,6 +2159,10 @@
     <string name="notif_role_lost_action">Restaurar proteção</string>
     <string name="notif_listener_lost_title">O acesso às notificações está desativado</string>
     <string name="notif_listener_lost_text">Modo reunião e Ocultar códigos durante as chamadas não funcionam sem ele. Toque para permitir de novo.</string>
+    <string name="notif_channel_caller_id_warning">Avisos de identificador de chamadas</string>
+    <string name="notif_channel_caller_id_warning_desc">Avisa enquanto a chamada de um contato toca se a operadora não conseguiu verificar que ela vem do número dele</string>
+    <string name="notif_contact_unverified_title">Confira quem está ligando</string>
+    <string name="notif_contact_unverified_text">Sua operadora não conseguiu verificar que esta chamada é de %1$s. Se pedirem dinheiro ou um código, desligue e ligue você para o número que conhece.</string>
     <string name="notif_settings_restored_title">Suas configurações foram restauradas</string>
     <string name="notif_settings_restored_text">O arquivo de configurações estava danificado, então o CallShield recuperou a última cópia. Se você mudou alguma configuração pouco antes disso, confira.</string>
     <string name="notif_settings_reset_title">Confira as configurações do CallShield</string>

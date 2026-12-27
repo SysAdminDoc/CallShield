@@ -206,6 +206,7 @@ object BackupRestore {
         val blockUnknownEnabled: Boolean = false,
         val stirShakenEnabled: Boolean = true,
         val stirTrustedAllowEnabled: Boolean = true,
+        val contactVerifyWarningEnabled: Boolean = true,
         val autoMuteLowConfidenceEnabled: Boolean = false,
         val neighborSpoofEnabled: Boolean = true,
         val heuristicsEnabled: Boolean = true,

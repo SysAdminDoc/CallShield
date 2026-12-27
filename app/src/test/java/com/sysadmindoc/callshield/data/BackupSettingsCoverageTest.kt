@@ -148,6 +148,7 @@ class BackupSettingsCoverageTest {
                 blockUnknownEnabled = true,
                 stirShakenEnabled = false,
                 stirTrustedAllowEnabled = false,
+                contactVerifyWarningEnabled = false,
                 autoMuteLowConfidenceEnabled = true,
                 neighborSpoofEnabled = false,
                 heuristicsEnabled = false,

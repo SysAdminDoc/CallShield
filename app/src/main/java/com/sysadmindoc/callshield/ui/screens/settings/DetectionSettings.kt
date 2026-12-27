@@ -48,6 +48,7 @@ internal fun DetectionSettings(viewModel: MainViewModel) {
     val context = LocalContext.current
     val stirShaken by viewModel.stirShakenEnabled.collectAsStateWithLifecycle()
     val stirTrustedAllow by viewModel.stirTrustedAllowEnabled.collectAsStateWithLifecycle()
+    val contactVerifyWarning by viewModel.contactVerifyWarningEnabled.collectAsStateWithLifecycle()
     val answeredCallerTrust by viewModel.answeredCallerTrustEnabled.collectAsStateWithLifecycle()
     val answeredCallerThreshold by viewModel.answeredCallerThreshold.collectAsStateWithLifecycle()
     val answeredCallerWindowDays by viewModel.answeredCallerWindowDays.collectAsStateWithLifecycle()
@@ -74,7 +75,7 @@ internal fun DetectionSettings(viewModel: MainViewModel) {
     val pushAlertDisabledPackages by viewModel.pushAlertDisabledPackages.collectAsStateWithLifecycle()
     var showPushAlertSources by rememberSaveable { mutableStateOf(false) }
     var showNotificationScreeningSources by rememberSaveable { mutableStateOf(false) }
-    // Below Android 11 no call carries the carrier's verdict, so both STIR rows read off and locked.
+    // Below Android 11 no call carries the carrier's verdict, so every STIR row reads off and locked.
     val stirSupported = remember { CallerVerification.supported() }
     val stirNote = if (stirSupported) null else stringResource(R.string.settings_stir_needs_android_11)
     SettingsCard(stringResource(R.string.settings_detection_engines)) {
@@ -95,6 +96,15 @@ internal fun DetectionSettings(viewModel: MainViewModel) {
             note = stirNote,
             enabled = stirSupported,
         ) { viewModel.setStirTrustedAllow(it) }
+        GradientDivider()
+        SettingsToggle(
+            stringResource(R.string.settings_contact_verify_warning),
+            stringResource(R.string.settings_contact_verify_warning_desc),
+            Icons.Default.VerifiedUser,
+            contactVerifyWarning,
+            note = stirNote,
+            enabled = stirSupported,
+        ) { viewModel.setContactVerifyWarning(it) }
         GradientDivider()
         AnsweredCallerTrustSettings(
             enabled = answeredCallerTrust,

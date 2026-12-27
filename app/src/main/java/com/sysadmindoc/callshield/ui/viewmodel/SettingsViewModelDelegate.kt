@@ -48,6 +48,7 @@ internal class SettingsViewModelDelegate(
     val blockUnknownEnabled = repo.blockUnknownEnabled.screenState(scope, false)
     val stirShakenEnabled = repo.stirShakenEnabled.screenState(scope, true)
     val stirTrustedAllowEnabled = repo.stirTrustedAllowEnabled.screenState(scope, true)
+    val contactVerifyWarningEnabled = repo.contactVerifyWarningEnabled.screenState(scope, true)
     val autoMuteLowConfidenceEnabled = repo.autoMuteLowConfidenceEnabled.screenState(scope, false)
     val neighborSpoofEnabled = repo.neighborSpoofEnabled.screenState(scope, true)
     val heuristicsEnabled = repo.heuristicsEnabled.screenState(scope, true)
@@ -163,6 +164,8 @@ internal class SettingsViewModelDelegate(
     fun setStirShaken(v: Boolean) = scope.launch(actionFailed) { repo.setStirShaken(v) }
 
     fun setStirTrustedAllow(v: Boolean) = scope.launch(actionFailed) { repo.setStirTrustedAllow(v) }
+
+    fun setContactVerifyWarning(v: Boolean) = scope.launch(actionFailed) { repo.setContactVerifyWarning(v) }
 
     fun setAutoMuteLowConfidence(v: Boolean) = scope.launch(actionFailed) { repo.setAutoMuteLowConfidence(v) }
 

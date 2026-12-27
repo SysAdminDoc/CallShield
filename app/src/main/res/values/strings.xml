@@ -1080,6 +1080,8 @@
     <string name="settings_stir_shaken_desc">Block calls failing carrier caller ID auth (Android 11+)</string>
     <string name="settings_stir_trusted_allow">STIR/SHAKEN authenticated allow</string>
     <string name="settings_stir_trusted_allow_desc">Trust carrier-authenticated caller ID below explicit block rules</string>
+    <string name="settings_contact_verify_warning">Warn on contact calls that fail verification</string>
+    <string name="settings_contact_verify_warning_desc">The call still rings. If the carrier says its caller ID failed the check, a notice says it may not be your contact</string>
     <string name="settings_stir_needs_android_11">Needs Android 11 or later, so it\'s off on this phone.</string>
     <string name="settings_answered_caller_trust">Answered-caller trust</string>
     <string name="settings_answered_caller_trust_desc">Allow numbers you have answered repeatedly</string>
@@ -2240,6 +2242,10 @@
     <string name="notif_role_lost_action">Restore protection</string>
     <string name="notif_listener_lost_title">Notification access is off</string>
     <string name="notif_listener_lost_text">Meeting mode and Hide codes during calls can\'t work without it. Tap to allow it again.</string>
+    <string name="notif_channel_caller_id_warning">Caller ID warnings</string>
+    <string name="notif_channel_caller_id_warning_desc">Warns while a contact\'s call rings if the carrier couldn\'t verify it comes from their number</string>
+    <string name="notif_contact_unverified_title">Check who\'s calling</string>
+    <string name="notif_contact_unverified_text">Your carrier couldn\'t verify this call is from %1$s. If they ask for money or a code, hang up and call them back on the number you know.</string>
     <string name="notif_settings_restored_title">Your settings were restored</string>
     <string name="notif_settings_restored_text">Your settings file was damaged, so CallShield put back its last copy. If you changed a setting just before this, check it.</string>
     <string name="notif_settings_reset_title">Check your CallShield settings</string>

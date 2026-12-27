@@ -79,6 +79,7 @@ object NotificationHelper {
     const val CHANNEL_SENIOR_MISSED_CALL = "senior_missed_call"
     const val CHANNEL_TWO_G_CALL = "two_g_call"
     const val CHANNEL_SOUND_HOLD = "call_sounds"
+    const val CHANNEL_CALLER_ID_WARNING = "caller_id_warning"
     const val ACTION_BLOCK = "com.sysadmindoc.callshield.ACTION_BLOCK"
     const val ACTION_REPORT = "com.sysadmindoc.callshield.ACTION_REPORT"
     const val ACTION_SAFE = "com.sysadmindoc.callshield.ACTION_SAFE"
@@ -119,6 +120,7 @@ object NotificationHelper {
     private const val PROGRESS_TOTAL = 100
     private const val CALL_TIME_LIMIT_WARNING_GRACE_MS = 15_000L
     private const val CALL_AGAIN_TIMEOUT_MS = 10 * 60_000L
+    private const val CONTACT_UNVERIFIED_TIMEOUT_MS = 5 * 60_000L
     internal const val SYNC_NOTIFICATION_ID = 3
     internal const val PROTECTION_HEALTH_NOTIFICATION_ID = 4
     internal const val APP_UPDATE_NOTIFICATION_ID = 5
@@ -132,6 +134,7 @@ object NotificationHelper {
     internal const val CODE_HIDDEN_NOTIFICATION_ID = 13
     internal const val SOUND_HOLD_NOTIFICATION_ID = 14
     internal const val LISTENER_LOST_NOTIFICATION_ID = 15
+    internal const val CONTACT_UNVERIFIED_NOTIFICATION_ID = 16
 
     /**
      * Notification ID for the after-call "Was this spam?" feedback notice.
@@ -473,6 +476,16 @@ object NotificationHelper {
                 description = context.getString(R.string.notif_channel_outgoing_hold_desc)
             },
         )
+        // High importance: it has to show while the contact's call is still ringing.
+        nm.createNotificationChannel(
+            NotificationChannel(
+                CHANNEL_CALLER_ID_WARNING,
+                context.getString(R.string.notif_channel_caller_id_warning),
+                NotificationManager.IMPORTANCE_HIGH,
+            ).apply {
+                description = context.getString(R.string.notif_channel_caller_id_warning_desc)
+            },
+        )
         // High importance: the caller may be asking for the code, or for the app to be opened, right now.
         nm.createNotificationChannel(
             NotificationChannel(
@@ -802,6 +815,25 @@ object NotificationHelper {
                 .setAutoCancel(true)
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)
         return safeNotify(context, LISTENER_LOST_NOTIFICATION_ID, builder)
+    }
+
+    /** A contact is ringing and the carrier says the caller ID failed its check, so it may not be them. */
+    fun notifyContactCallUnverified(
+        context: Context,
+        name: String,
+    ): Boolean {
+        val text = context.getString(R.string.notif_contact_unverified_text, name)
+        val builder =
+            NotificationCompat
+                .Builder(context, CHANNEL_CALLER_ID_WARNING)
+                .setSmallIcon(R.drawable.ic_launcher_monochrome)
+                .setContentTitle(context.getString(R.string.notif_contact_unverified_title))
+                .setContentText(text)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setAutoCancel(true)
+                .setTimeoutAfter(CONTACT_UNVERIFIED_TIMEOUT_MS)
+        return safeNotify(context, CONTACT_UNVERIFIED_NOTIFICATION_ID, builder)
     }
 
     fun dismissNotificationAccessLost(context: Context) {

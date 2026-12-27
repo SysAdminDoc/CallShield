@@ -105,7 +105,7 @@ class StirBelowAndroid11Test {
     }
 
     @Test
-    fun `both STIR-SHAKEN switches read off and locked with a note on Android 10`() {
+    fun `every STIR-SHAKEN switch reads off and locked with a note on Android 10`() {
         composeRule.setContent {
             CallShieldTheme {
                 Column(Modifier.verticalScroll(rememberScrollState())) { DetectionSettings(viewModel) }
@@ -113,20 +113,21 @@ class StirBelowAndroid11Test {
         }
         val stirTitle = context.getString(R.string.settings_stir_shaken)
         val trustedTitle = context.getString(R.string.settings_stir_trusted_allow)
+        val contactWarningTitle = context.getString(R.string.settings_contact_verify_warning)
         try {
             composeRule.waitUntil(WAIT_MS) { count(stirTitle) > 0 }
         } catch (_: ComposeTimeoutException) {
             // assertIsOff below names what's missing.
         }
 
-        for (title in listOf(stirTitle, trustedTitle)) {
+        for (title in listOf(stirTitle, trustedTitle, contactWarningTitle)) {
             composeRule
                 .onNode(hasText(title) and isToggleable())
                 .assertIsOff()
                 .assertIsNotEnabled()
         }
         assertEquals(
-            2,
+            3,
             composeRule
                 .onAllNodes(hasText("Needs Android 11 or later, so it's off on this phone.", substring = true))
                 .fetchSemanticsNodes()

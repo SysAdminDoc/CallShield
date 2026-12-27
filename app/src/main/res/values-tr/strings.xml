@@ -363,6 +363,10 @@
     <string name="notif_role_lost_action">Korumayı geri yükle</string>
     <string name="notif_listener_lost_title">Bildirim erişimi kapalı</string>
     <string name="notif_listener_lost_text">Toplantı modu ve Aramalar sırasında kodları gizle onsuz çalışmaz. Yeniden izin vermek için dokunun.</string>
+    <string name="notif_channel_caller_id_warning">Arayan kimliği uyarıları</string>
+    <string name="notif_channel_caller_id_warning_desc">Bir kişinin araması çalarken, operatör aramanın onun numarasından geldiğini doğrulayamadıysa uyarır</string>
+    <string name="notif_contact_unverified_title">Kimin aradığını kontrol edin</string>
+    <string name="notif_contact_unverified_text">Operatörünüz bu aramanın %1$s kişisinden geldiğini doğrulayamadı. Para veya kod isterlerse kapatın ve bildiğiniz numarayı kendiniz arayın.</string>
     <string name="notif_settings_restored_title">Ayarlarınız geri yüklendi</string>
     <string name="notif_settings_restored_text">Ayar dosyanız hasar görmüştü, bu yüzden CallShield son kopyasını geri koydu. Bundan hemen önce bir ayarı değiştirdiyseniz kontrol edin.</string>
     <string name="notif_settings_reset_title">CallShield ayarlarınızı kontrol edin</string>
@@ -1738,6 +1742,8 @@
     <string name="settings_stir_shaken_desc">Operatör arayan kimliği doğrulamasını geçemeyen aramaları engelle (Android 11+)</string>
     <string name="settings_stir_trusted_allow">STIR/SHAKEN doğrulamalı izin</string>
     <string name="settings_stir_trusted_allow_desc">Operatör tarafından doğrulanmış arayan kimliğine, açık engelleme kurallarının altında güven</string>
+    <string name="settings_contact_verify_warning">Doğrulamayı geçemeyen kişi aramalarında uyar</string>
+    <string name="settings_contact_verify_warning_desc">Arama yine çalar. Operatör arayan kimliğinin kontrolü geçemediğini bildirirse, bir bildirim aramanın kişinizden olmayabileceğini söyler</string>
     <string name="settings_stir_needs_android_11">Android 11 veya üstü gerekir, bu yüzden bu telefonda kapalı.</string>
     <string name="settings_answered_caller_trust">Cevaplanan arayan güveni</string>
     <string name="settings_answered_caller_trust_desc">Defalarca cevapladığınız numaralara izin ver</string>

@@ -374,6 +374,13 @@ internal object SettingsSearchIndex {
             advanced("KEY_STIR_SHAKEN", listOf("KEY_STIR_SHAKEN"), R.string.settings_stir_shaken, R.string.settings_stir_shaken_desc, R.string.settings_detection_engines),
             advanced("KEY_STIR_TRUSTED_ALLOW", listOf("KEY_STIR_TRUSTED_ALLOW"), R.string.settings_stir_trusted_allow, R.string.settings_stir_trusted_allow_desc, R.string.settings_detection_engines),
             advanced(
+                "KEY_CONTACT_VERIFY_WARNING",
+                listOf("KEY_CONTACT_VERIFY_WARNING"),
+                R.string.settings_contact_verify_warning,
+                R.string.settings_contact_verify_warning_desc,
+                R.string.settings_detection_engines,
+            ),
+            advanced(
                 "KEY_ANSWERED_CALLER_TRUST",
                 listOf("KEY_ANSWERED_CALLER_TRUST", "KEY_ANSWERED_CALLER_THRESHOLD", "KEY_ANSWERED_CALLER_WINDOW_DAYS"),
                 R.string.settings_answered_caller_trust,

@@ -163,6 +163,9 @@ class SpamRepository(
         // and the data is carrier-signed, not self-asserted.
         val KEY_STIR_TRUSTED_ALLOW = booleanPreferencesKey("stir_trusted_allow_enabled")
 
+        // A notice while a contact rings whose caller ID failed the carrier's check (on by default).
+        val KEY_CONTACT_VERIFY_WARNING = booleanPreferencesKey("contact_verify_warning_enabled")
+
         // Auto-mute mode. When enabled, blocks with confidence < 60 (weaker
         // heuristic/ML hits) are silenced via setSilenceCall() instead of
         // hard-rejected — the call reaches voicemail with no ring, and the
@@ -540,6 +543,7 @@ class SpamRepository(
     val blockUnknownEnabled: Flow<Boolean> = settingsRepository.blockUnknownEnabled
     val stirShakenEnabled: Flow<Boolean> = settingsRepository.stirShakenEnabled
     val stirTrustedAllowEnabled: Flow<Boolean> = settingsRepository.stirTrustedAllowEnabled
+    val contactVerifyWarningEnabled: Flow<Boolean> = settingsRepository.contactVerifyWarningEnabled
     val autoMuteLowConfidenceEnabled: Flow<Boolean> = settingsRepository.autoMuteLowConfidenceEnabled
     val neighborSpoofEnabled: Flow<Boolean> = settingsRepository.neighborSpoofEnabled
     val heuristicsEnabled: Flow<Boolean> = settingsRepository.heuristicsEnabled
@@ -797,6 +801,8 @@ class SpamRepository(
     suspend fun setStirShaken(enabled: Boolean) = settingsRepository.setStirShaken(enabled)
 
     suspend fun setStirTrustedAllow(enabled: Boolean) = settingsRepository.setStirTrustedAllow(enabled)
+
+    suspend fun setContactVerifyWarning(enabled: Boolean) = settingsRepository.setContactVerifyWarning(enabled)
 
     suspend fun setAutoMuteLowConfidence(enabled: Boolean) = settingsRepository.setAutoMuteLowConfidence(enabled)
 
