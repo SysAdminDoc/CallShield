@@ -432,6 +432,11 @@
         <item quantity="one">%d número importado</item>
         <item quantity="other">%d números importados</item>
     </plurals>
+    <plurals name="blocklist_import_skipped_trusted">
+        <item quantity="one">%d confiável ignorado</item>
+        <item quantity="other">%d confiáveis ignorados</item>
+    </plurals>
+    <string name="blocklist_import_result_with_skipped">%1$s, %2$s</string>
     <string name="trusted_export_subject">Números confiáveis do CallShield</string>
     <string name="trusted_export_chooser_title">Compartilhar números confiáveis</string>
     <string name="trusted_export_csv">Como CSV, para planilhas</string>

@@ -442,6 +442,11 @@
         <item quantity="one">Imported %d number</item>
         <item quantity="other">Imported %d numbers</item>
     </plurals>
+    <plurals name="blocklist_import_skipped_trusted">
+        <item quantity="one">skipped %d trusted one</item>
+        <item quantity="other">skipped %d trusted ones</item>
+    </plurals>
+    <string name="blocklist_import_result_with_skipped">%1$s, %2$s</string>
     <string name="trusted_export_subject">CallShield trusted numbers</string>
     <string name="trusted_export_chooser_title">Share trusted numbers</string>
     <string name="trusted_export_csv">As CSV, for spreadsheets</string>

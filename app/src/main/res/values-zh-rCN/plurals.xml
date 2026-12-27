@@ -40,6 +40,9 @@
         <item quantity="one">已导入 %d 个号码</item>
         <item quantity="other">已导入 %d 个号码</item>
     </plurals>
+    <plurals name="blocklist_import_skipped_trusted">
+        <item quantity="other">跳过 %d 个可信号码</item>
+    </plurals>
     <plurals name="settings_contact_groups_selected">
         <item quantity="one">%d 个群组</item>
         <item quantity="other">%d 个群组</item>

@@ -230,10 +230,10 @@ class BlockPinTest {
         assertTrue(isBlocked(PLAIN))
     }
 
-    /** A blocklist file can name a trusted caller, and taking one in deletes their entry like Block does. */
+    /** A blocklist file skips trusted callers instead of deleting them, so it has nothing the PIN guards to take. */
     @Test
     @Config(qualifiers = "en-rUS-w411dp-h891dp")
-    fun `importing a blocklist asks for the PIN before the file picker opens`() {
+    fun `importing a blocklist opens the file picker at once, even with a guarded caller and a PIN`() {
         await {
             repo.addToWhitelist(ROSA, "caregiver", reminder = "What's the dog's name?")
             repo.setSettingsPin("2468")
@@ -241,11 +241,8 @@ class BlockPinTest {
         composeRule.setContent { CallShieldTheme { BlocklistScreen(viewModel) } }
         tap(context.getString(R.string.blocklist_action_import))
 
-        waitUntil { count(PIN_ENTRY_FIELD_TAG) > 0 || filePickers() > 0 }
-        assertEquals("no file is picked before the PIN", 0, filePickers())
-
-        enterPin()
-        waitUntil { filePickers() == 1 }
+        waitUntil { filePickers() == 1 || count(PIN_ENTRY_FIELD_TAG) > 0 }
+        assertEquals(0, count(PIN_ENTRY_FIELD_TAG))
     }
 
     @Test
@@ -262,24 +259,6 @@ class BlockPinTest {
         assertEquals(0, count(PIN_ENTRY_FIELD_TAG))
     }
 
-    /** The question went to the screen's own list, which is empty until the database answers. */
-    @Test
-    @Config(qualifiers = "en-rUS-w411dp-h891dp")
-    fun `importing a blocklist before the trusted list has loaded still asks for the PIN`() {
-        await {
-            repo.addToWhitelist(ROSA, "caregiver", reminder = "What's the dog's name?")
-            repo.setSettingsPin("2468")
-        }
-        withDatabaseBusy {
-            composeRule.setContent { CallShieldTheme { BlocklistScreen(viewModel) } }
-            tap(context.getString(R.string.blocklist_action_import))
-            settle()
-        }
-
-        waitUntil { count(PIN_ENTRY_FIELD_TAG) > 0 || filePickers() > 0 }
-        assertEquals("no file is picked before the PIN", 0, filePickers())
-    }
-
     /** Looking the number up first left a gap, and a rotation in it lost a report's result and its Undo. */
     @Test
     fun `with no PIN set a block runs inside the tap`() {
@@ -290,39 +269,6 @@ class BlockPinTest {
         var ran = false
         composeRule.runOnUiThread { guard(listOf(ROSA)) { ran = true } }
         assertTrue(ran)
-    }
-
-    /** The check outlived the screen, and a file picker opened for a screen that's gone throws. */
-    @Test
-    @Config(qualifiers = "en-rUS-w411dp-h891dp")
-    fun `leaving the Blocklist right after Import opens nothing`() {
-        await {
-            repo.addToWhitelist(PLAIN, "pharmacy")
-            repo.setSettingsPin("2468")
-        }
-        var shown by mutableStateOf(true)
-        composeRule.setContent { CallShieldTheme { if (shown) BlocklistScreen(viewModel) } }
-        waitUntil { viewModel.whitelistEntries.value.isNotEmpty() }
-        settle()
-
-        val thrown = mutableListOf<Throwable>()
-        val thread = Thread.currentThread()
-        val handler = thread.uncaughtExceptionHandler
-        thread.setUncaughtExceptionHandler { _, e -> thrown += e }
-        try {
-            withDatabaseBusy {
-                tap(context.getString(R.string.blocklist_action_import))
-                shown = false
-                settle()
-            }
-            assertFalse(await { repo.blockNeedsPin(listOf(PLAIN)) })
-            settle()
-        } finally {
-            thread.setUncaughtExceptionHandler(handler)
-        }
-
-        assertEquals(emptyList<Throwable>(), thrown)
-        assertEquals(0, filePickers())
     }
 
     @Test

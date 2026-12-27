@@ -26,6 +26,8 @@ object BlocklistExporter {
         val importedCount: Int,
         val message: String,
         val success: Boolean,
+        /** Numbers on the trusted list that the file named; they stay trusted and aren't blocked. */
+        val skippedTrusted: Int = 0,
     )
 
     @JsonClass(generateAdapter = true)
@@ -128,18 +130,34 @@ object BlocklistExporter {
         // a retry converges instead of duplicating. Expired-decision cleanup
         // runs once up front instead of ~5 statements per row.
         var count = 0
+        var skipped = 0
         repo.cleanupExpiredTemporaryDecisions()
         for (chunk in numbers.chunked(IMPORT_TRANSACTION_CHUNK)) {
-            count +=
+            val result =
                 repo.blockNumbersChunk(
                     chunk.map { LocalBlocklistEntry(number = it.number, type = it.type, description = it.description) },
                 )
+            count += result.blocked
+            skipped += result.skippedTrusted
         }
-        return ImportResult(
-            importedCount = count,
-            message = context.resources.getQuantityString(R.plurals.blocklist_imported_numbers, count, count),
-            success = true,
-        )
+        return importedResult(context, count, skipped)
+    }
+
+    private fun importedResult(
+        context: Context,
+        count: Int,
+        skippedTrusted: Int,
+    ): ImportResult {
+        val imported = context.resources.getQuantityString(R.plurals.blocklist_imported_numbers, count, count)
+        val message =
+            if (skippedTrusted == 0) {
+                imported
+            } else {
+                val skipped =
+                    context.resources.getQuantityString(R.plurals.blocklist_import_skipped_trusted, skippedTrusted, skippedTrusted)
+                context.getString(R.string.blocklist_import_result_with_skipped, imported, skipped)
+            }
+        return ImportResult(importedCount = count, message = message, success = true, skippedTrusted = skippedTrusted)
     }
 
     suspend fun importFromUri(
@@ -221,6 +239,7 @@ object BlocklistExporter {
 
                 else -> {
                     var count = 0
+                    var skipped = 0
                     var cleanupDone = false
                     ExternalBlocklistParser.streamLocalCsvOrTextFile(
                         file = file,
@@ -233,20 +252,18 @@ object BlocklistExporter {
                             repo.cleanupExpiredTemporaryDecisions()
                             cleanupDone = true
                         }
-                        count += repo.blockNumbersChunk(chunk)
+                        val result = repo.blockNumbersChunk(chunk)
+                        count += result.blocked
+                        skipped += result.skippedTrusted
                     }
-                    if (count == 0) {
+                    if (count == 0 && skipped == 0) {
                         ImportResult(
                             importedCount = 0,
                             message = context.getString(R.string.blocklist_import_no_valid_numbers),
                             success = false,
                         )
                     } else {
-                        ImportResult(
-                            importedCount = count,
-                            message = context.resources.getQuantityString(R.plurals.blocklist_imported_numbers, count, count),
-                            success = true,
-                        )
+                        importedResult(context, count, skipped)
                     }
                 }
             }

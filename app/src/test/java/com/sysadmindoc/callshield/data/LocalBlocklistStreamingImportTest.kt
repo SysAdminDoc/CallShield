@@ -2,7 +2,9 @@ package com.sysadmindoc.callshield.data
 
 import android.app.Application
 import android.content.Context
+import android.telephony.TelephonyManager
 import androidx.test.core.app.ApplicationProvider
+import com.sysadmindoc.callshield.data.model.WhitelistEntry
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -12,6 +14,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.io.File
 
@@ -142,6 +145,36 @@ class LocalBlocklistStreamingImportTest {
                         .toSet()
                 }
             assertEquals(setOf("+49301234567", "+12125550188"), stored)
+        } finally {
+            fixture.close()
+        }
+    }
+
+    @Test
+    fun `an import skips trusted numbers in either spelling and keeps their entries`() {
+        // A national spelling needs the phone's region; the fixture reads it fresh.
+        shadowOf(context.getSystemService(TelephonyManager::class.java)).setSimCountryIso("us")
+        val fixture = IsolatedRepositoryFixture(context)
+        try {
+            runBlocking {
+                fixture.dao.insertWhitelistEntry(WhitelistEntry(number = "+12125550141", name = "Aunt Rosa", photoFile = "rosa.jpg"))
+                fixture.dao.insertWhitelistEntry(WhitelistEntry(number = "+12125550142", name = "Pharmacy"))
+            }
+            val txt = tempFolder.newFile("shared-list.txt")
+            // One national spelling, one E.164; the app stores trusted numbers in E.164 once it knows the region.
+            txt.writeText("(212) 555-0141\n+12125550142\n+12125550199\n", Charsets.UTF_8)
+
+            val result = runBlocking { BlocklistExporter.importLocalFile(context, fixture.repository, txt) }
+
+            assertTrue(result.message, result.success)
+            assertEquals(1, result.importedCount)
+            assertEquals(2, result.skippedTrusted)
+            assertEquals("Imported 1 number, skipped 2 trusted ones", result.message)
+            val blocked = runBlocking { fixture.dao.getUserBlockedNumbersSync().map { it.number } }
+            assertEquals(listOf("+12125550199"), blocked)
+            val rosa = runBlocking { fixture.dao.findWhitelistEntry("+12125550141") }
+            assertEquals("Aunt Rosa" to "rosa.jpg", rosa?.let { it.name to it.photoFile })
+            assertEquals("Pharmacy", runBlocking { fixture.dao.findWhitelistEntry("+12125550142") }?.name)
         } finally {
             fixture.close()
         }

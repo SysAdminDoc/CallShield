@@ -327,6 +327,7 @@
     <string name="blocklist_export_subject">CallShield 拦截列表</string>
     <string name="blocklist_export_chooser_title">分享拦截列表</string>
     <string name="blocklist_import_no_valid_numbers">导入文件中未发现有效号码</string>
+    <string name="blocklist_import_result_with_skipped">%1$s，%2$s</string>
     <string name="blocklist_import_could_not_open">无法打开所选文件</string>
     <string name="blocklist_import_empty">所选文件为空</string>
     <string name="blocklist_import_could_not_access">无法访问所选文件</string>

@@ -579,6 +579,11 @@
         <item quantity="one">%d numara içe aktarıldı</item>
         <item quantity="other">%d numara içe aktarıldı</item>
     </plurals>
+    <plurals name="blocklist_import_skipped_trusted">
+        <item quantity="one">%d güvenilir numara atlandı</item>
+        <item quantity="other">%d güvenilir numara atlandı</item>
+    </plurals>
+    <string name="blocklist_import_result_with_skipped">%1$s, %2$s</string>
     <string name="trusted_export_subject">CallShield güvenilir numaraları</string>
     <string name="trusted_export_chooser_title">Güvenilir numaraları paylaş</string>
     <string name="trusted_export_csv">CSV olarak, elektronik tablolar için</string>

@@ -357,10 +357,8 @@ fun BlocklistScreen(
                         // Match the backup restore picker: many providers report
                         // .json downloads as application/octet-stream, which made
                         // those files unselectable here but selectable there.
-                        // The file can name a trusted caller, so it's guarded like any block of theirs.
-                        blockGuard(null) {
-                            importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
-                        }
+                        // No PIN: an import skips trusted numbers instead of replacing them.
+                        importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
                     },
                     secondaryUtilityLabel =
                         userBlocked.takeIf { it.isNotEmpty() }?.let {

@@ -199,15 +199,24 @@ class BlocklistRepository(
         return blocked
     }
 
+    /** What one chunk of an import did: numbers blocked, and trusted numbers it left alone. */
+    internal data class ChunkResult(
+        val blocked: Int,
+        val skippedTrusted: Int,
+    )
+
     /**
      * Inserts or upgrades one bounded chunk of user-blocked entries in a single
      * Room transaction (no nested per-row savepoints), preserving emergency
-     * protection and whitelist conflict cleanup while bounding SQLite write-lock
-     * hold time during large local CSV/TXT imports.
+     * protection while bounding SQLite write-lock hold time during large local
+     * CSV/TXT imports. A number on the trusted list, in any spelling, is skipped:
+     * a file can't take away a trusted caller's entry, name, question, photo or
+     * ring sound, which a single Block can only do with Undo.
      */
-    internal suspend fun blockNumbersChunk(entries: List<LocalBlocklistEntry>): Int {
-        if (entries.isEmpty()) return 0
+    internal suspend fun blockNumbersChunk(entries: List<LocalBlocklistEntry>): ChunkResult {
+        if (entries.isEmpty()) return ChunkResult(0, 0)
         var count = 0
+        var skippedTrusted = 0
         runInTransaction {
             val now = System.currentTimeMillis()
             val toInsert = ArrayList<SpamNumber>(entries.size)
@@ -217,8 +226,10 @@ class BlocklistRepository(
                 if (normalized.isBlank() || EmergencyNumberFloor.isProtected(normalized) || !seenInChunk.add(normalized)) {
                     continue
                 }
-                val existingWhitelist = equivalentForms(normalized).mapNotNull { dao.findWhitelistEntry(it) }
-                existingWhitelist.forEach { dao.deleteWhitelistEntry(it) }
+                if (equivalentForms(normalized).any { dao.findWhitelistEntry(it) != null }) {
+                    skippedTrusted++
+                    continue
+                }
                 val existing = dao.findByNumber(normalized)
                 toInsert.add(
                     if (existing == null) {
@@ -247,7 +258,7 @@ class BlocklistRepository(
                 count = toInsert.size
             }
         }
-        return count
+        return ChunkResult(count, skippedTrusted)
     }
 
     suspend fun temporaryBlockNumber(
@@ -335,12 +346,10 @@ class BlocklistRepository(
     /**
      * Whether blocking any of [numbers] would delete a trusted entry the
      * Settings PIN guards. A block deletes only entries for the number itself,
-     * never one that covers it as part of a range. Null [numbers] could be
-     * anyone's, so any guarded entry counts.
+     * never one that covers it as part of a range.
      */
-    suspend fun blockRemovesGuardedEntry(numbers: Collection<String>?): Boolean {
+    suspend fun blockRemovesGuardedEntry(numbers: Collection<String>): Boolean {
         val now = System.currentTimeMillis()
-        if (numbers == null) return dao.getAllWhitelist().first().any { it.pinGuarded && !it.isExpired(now) }
         return numbers.any { number ->
             equivalentForms(normalizeNumber(number)).any { form ->
                 dao.findWhitelistEntry(form)?.let { it.pinGuarded && !it.isExpired(now) } == true
