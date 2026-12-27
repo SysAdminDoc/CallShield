@@ -820,7 +820,7 @@
     <string name="settings_outgoing_risk_warning_desc">对垃圾号码库中精确匹配的号码显示本地警告</string>
     <string name="settings_outgoing_risk_warning_overlay_required">允许悬浮窗权限以查看拨出提醒。</string>
     <string name="settings_outgoing_call_hold">拦下拨往可疑号码的电话</string>
-    <string name="settings_outgoing_call_hold_desc">拨打已拦截、垃圾或付费号码时先拦下，点按“仍要拨打”后再拨出。</string>
+    <string name="settings_outgoing_call_hold_desc">拨打已拦截、垃圾或付费号码，或在陌生号码来电期间或刚结束后拨打呼叫转移代码时，先拦下，点按“仍要拨打”后再拨出。</string>
     <string name="settings_outgoing_call_hold_unavailable">此手机不允许应用拦下去电。</string>
     <string name="settings_outgoing_call_hold_role_missing">请将 CallShield 设为呼叫重定向应用以使用此功能。</string>
     <string name="settings_outgoing_call_hold_not_granted">未获准呼叫重定向，去电不会被拦下。</string>
@@ -878,6 +878,9 @@
     <string name="outgoing_hold_reason_flagged_text">该号码出现在 %1$s 被标记为垃圾信息的短信中。</string>
     <string name="outgoing_hold_reason_blocked_call">CallShield 已于 %1$s 拦截来自此号码的来电（%2$s）。</string>
     <string name="outgoing_hold_reason_blocked_text">CallShield 已于 %1$s 拦截来自此号码的短信（%2$s）。</string>
+    <string name="outgoing_hold_reason_forwarding">此代码会把你的来电转到另一部手机，而且是在陌生号码来电期间或刚结束后拨出的。骗子会要你拨它，好让你的来电以及银行通过语音电话发送的验证码转到他们那里。</string>
+    <string name="notif_forwarding_held_title">已拦下呼叫转移代码</string>
+    <string name="notif_forwarding_held_big_text">%1$s 如确实要拨这个代码，请点按“仍要拨打”。</string>
     <string name="settings_db_prefix_expansion">号码库前缀扩展</string>
     <string name="settings_db_prefix_expansion_desc">拦截共享已知垃圾前缀的营销号码</string>
     <string name="settings_db_prefix_min_matches">所需垃圾号码数</string>

@@ -20,6 +20,7 @@ import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.IsolatedRepositoryFixture
 import com.sysadmindoc.callshield.data.OutgoingCallGuard
 import com.sysadmindoc.callshield.data.PhoneIdentityCanonicalizer
+import com.sysadmindoc.callshield.data.UnknownCallWindow
 import com.sysadmindoc.callshield.ui.CallAnywayActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -127,6 +128,33 @@ class OutgoingCallHoldRobolectricTest {
             shadowOf(Looper.getMainLooper()).idle()
             Thread.sleep(10L)
         }
+
+    @Test
+    fun `a call forwarding code is held only during or just after an unknown call, and Call anyway lets it through`() {
+        val code = "*21*+15551234567#"
+        val window = UnknownCallWindow.shared
+        window.clear()
+        try {
+            val before = TelecomCall()
+            redirectionService().place(code, before)
+            assertEquals(listOf("placeCallUnmodified"), before.awaitAnswers())
+
+            window.callStarted("+15550100199")
+            val during = TelecomCall()
+            redirectionService().place(code, during)
+            assertEquals(listOf("cancelCall"), during.awaitAnswers())
+            val notification = shadowOf(notificationManager).allNotifications.single()
+            assertEquals(context.getString(R.string.notif_forwarding_held_title), notification.extras.getString(Notification.EXTRA_TITLE))
+            assertEquals(context.getString(R.string.outgoing_hold_reason_forwarding), notification.extras.getString(Notification.EXTRA_TEXT))
+
+            OutgoingCallGuard.allow(code, SystemClock.elapsedRealtime())
+            val anyway = TelecomCall()
+            redirectionService().place(code, anyway)
+            assertEquals(listOf("placeCallUnmodified"), anyway.awaitAnswers())
+        } finally {
+            window.clear()
+        }
+    }
 
     @Test
     fun `a call to a premium-rate number is held and the notification says why`() {

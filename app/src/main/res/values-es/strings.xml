@@ -1026,7 +1026,7 @@
     <string name="settings_outgoing_risk_warning_desc">Muestra un aviso local para coincidencias exactas en tu base de datos de spam</string>
     <string name="settings_outgoing_risk_warning_overlay_required">Permite el acceso a la ventana emergente para ver los avisos de llamadas salientes.</string>
     <string name="settings_outgoing_call_hold">Detener llamadas a números marcados</string>
-    <string name="settings_outgoing_call_hold_desc">Retiene las llamadas a números bloqueados, de spam o premium hasta que toques Llamar de todos modos.</string>
+    <string name="settings_outgoing_call_hold_desc">Retiene las llamadas a números bloqueados, de spam o premium, y los códigos de desvío de llamadas marcados durante o justo después de una llamada de un número desconocido, hasta que toques Llamar de todos modos.</string>
     <string name="settings_outgoing_call_hold_unavailable">Este teléfono no permite que las apps retengan llamadas salientes.</string>
     <string name="settings_outgoing_call_hold_role_missing">Establece CallShield como app de redirección de llamadas para usar esto.</string>
     <string name="settings_outgoing_call_hold_not_granted">No se permitió redirigir llamadas.</string>
@@ -2127,6 +2127,9 @@
     <string name="outgoing_hold_reason_flagged_text">Apareció en un SMS marcado como spam el %1$s.</string>
     <string name="outgoing_hold_reason_blocked_call">CallShield bloqueó una llamada de este número el %1$s (%2$s).</string>
     <string name="outgoing_hold_reason_blocked_text">CallShield bloqueó un mensaje de este número el %1$s (%2$s).</string>
+    <string name="outgoing_hold_reason_forwarding">Este código desvía tus llamadas a otro teléfono y se marcó durante o justo después de una llamada de un número que no conoces. Los estafadores lo piden para que tus llamadas, y los códigos que los bancos envían por llamada, les lleguen a ellos.</string>
+    <string name="notif_forwarding_held_title">Código de desvío de llamadas detenido</string>
+    <string name="notif_forwarding_held_big_text">%1$s Toca Llamar de todos modos si querías marcarlo.</string>
     <string name="notif_message_screening_title">Posible spam en %1$s</string>
     <string name="notif_message_screening_text">De %1$s · %2$d%% de confianza</string>
     <string name="notif_message_screening_big_text">CallShield marcó una notificación de %1$s de %2$s con %3$d%% de confianza. Señal: %4$s. La notificación original no se eliminó.</string>

@@ -1725,7 +1725,7 @@
     <string name="settings_outgoing_risk_warning_desc">Spam veritabanınızdaki tam eşleşmeler için yerel bir uyarı gösterir</string>
     <string name="settings_outgoing_risk_warning_overlay_required">Giden arama uyarılarını görmek için katman erişimine izin verin.</string>
     <string name="settings_outgoing_call_hold">İşaretlenen numaralara yapılan aramaları durdur</string>
-    <string name="settings_outgoing_call_hold_desc">Yine de ara\'ya dokunana kadar engellenmiş, spam veya yüksek tarifeli numaralara yapılan aramaları bekletir.</string>
+    <string name="settings_outgoing_call_hold_desc">Yine de ara\'ya dokunana kadar engellenmiş, spam veya yüksek tarifeli numaralara yapılan aramaları ve bilinmeyen bir numaradan gelen arama sırasında ya da hemen ardından tuşlanan arama yönlendirme kodlarını bekletir.</string>
     <string name="settings_outgoing_call_hold_unavailable">Bu telefon, uygulamaların giden aramaları bekletmesine izin vermiyor.</string>
     <string name="settings_outgoing_call_hold_role_missing">Bunu kullanmak için CallShield\'i arama yönlendirme uygulaması olarak ayarlayın.</string>
     <string name="settings_outgoing_call_hold_not_granted">Yönlendirmeye izin verilmedi.</string>
@@ -2634,6 +2634,9 @@
     <string name="outgoing_hold_reason_flagged_text">%1$s tarihinde spam olarak işaretlenen bir mesajda geçti.</string>
     <string name="outgoing_hold_reason_blocked_call">CallShield bu numaradan gelen bir aramayı %1$s tarihinde engelledi (%2$s).</string>
     <string name="outgoing_hold_reason_blocked_text">CallShield bu numaradan gelen bir mesajı %1$s tarihinde engelledi (%2$s).</string>
+    <string name="outgoing_hold_reason_forwarding">Bu kod aramalarınızı başka bir telefona yönlendirir ve tanımadığınız bir numaradan gelen bir arama sırasında ya da hemen ardından tuşlandı. Dolandırıcılar, aramalarınız ve bankaların sesli aramayla gönderdiği kodlar kendilerine ulaşsın diye bunu ister.</string>
+    <string name="notif_forwarding_held_title">Arama yönlendirme kodu durduruldu</string>
+    <string name="notif_forwarding_held_big_text">%1$s Bu kodu gerçekten tuşlamak istediyseniz Yine de ara\'ya dokunun.</string>
     <string name="feedback_title">Bu arama spam mıydı?</string>
     <string name="feedback_text">%s sizi aradı</string>
     <string name="caller_name_with_number">%1$s (%2$s)</string>

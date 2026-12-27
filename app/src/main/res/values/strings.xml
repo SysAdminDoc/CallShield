@@ -1062,7 +1062,7 @@
     <string name="settings_outgoing_risk_warning_desc">Show a local warning for exact matches in your spam database</string>
     <string name="settings_outgoing_risk_warning_overlay_required">Allow overlay access to see outgoing warnings.</string>
     <string name="settings_outgoing_call_hold">Stop calls to flagged numbers</string>
-    <string name="settings_outgoing_call_hold_desc">Holds calls to blocked, spam or premium numbers until you tap Call anyway.</string>
+    <string name="settings_outgoing_call_hold_desc">Holds calls to blocked, spam or premium numbers, and call forwarding codes dialed during or just after a call from an unknown number, until you tap Call anyway.</string>
     <string name="settings_outgoing_call_hold_unavailable">This phone doesn\'t let apps hold outgoing calls.</string>
     <string name="settings_outgoing_call_hold_role_missing">Set CallShield as the call redirection app to use this.</string>
     <string name="settings_outgoing_call_hold_not_granted">Call redirection wasn\'t allowed.</string>
@@ -2209,6 +2209,9 @@
     <string name="outgoing_hold_reason_flagged_text">It appeared in a text flagged as spam on %1$s.</string>
     <string name="outgoing_hold_reason_blocked_call">CallShield blocked a call from it on %1$s (%2$s).</string>
     <string name="outgoing_hold_reason_blocked_text">CallShield blocked a text from it on %1$s (%2$s).</string>
+    <string name="outgoing_hold_reason_forwarding">This code sends your calls to another phone, and it was dialed during or just after a call from a number you don\'t know. Scammers ask for it so your calls, and the codes banks send by voice call, reach them.</string>
+    <string name="notif_forwarding_held_title">Call forwarding code stopped</string>
+    <string name="notif_forwarding_held_big_text">%1$s Tap Call anyway if you meant to dial it.</string>
     <string name="notif_message_screening_title">Possible spam in %1$s</string>
     <string name="notif_message_screening_text">From %1$s · %2$d%% confidence</string>
     <string name="notif_message_screening_big_text">CallShield flagged a %1$s notification from %2$s at %3$d%% confidence. Signal: %4$s. The original notification was not removed.</string>

@@ -44,6 +44,9 @@ internal object OutgoingCallGuard {
 
         /** The same for a blocked text from the number. */
         BLOCKED_TEXT(R.string.outgoing_hold_reason_blocked_text),
+
+        /** A call-forwarding code dialed during or just after a call from someone unknown, see [decideForwardingCode]. */
+        FORWARDING_CODE(R.string.outgoing_hold_reason_forwarding),
     }
 
     /** CallShield's latest block of a call or text from a number: when, which, and the checker that blocked it. */
@@ -114,6 +117,23 @@ internal object OutgoingCallGuard {
                     ?: Decision.Proceed
             }
         } ?: rule ?: Decision.Proceed
+    }
+
+    /**
+     * A call-forwarding code ([CallForwardingCode]) dialed while a call from
+     * someone the user doesn't know is going on, or in the ten minutes after
+     * it, is held: scammers read one out so the user's calls, and the codes
+     * banks send by voice call, ring their phone. Any other time it goes
+     * through, and so does one the user chose to dial anyway. Null when
+     * [dialed] isn't such a code; [unknownCallOpen] is asked only when it is.
+     */
+    fun decideForwardingCode(
+        dialed: String,
+        nowElapsed: Long,
+        unknownCallOpen: () -> Boolean,
+    ): Decision? {
+        if (CallForwardingCode.find(dialed) == null) return null
+        return if (!isBypassed(dialed, nowElapsed) && unknownCallOpen()) Decision.Hold(Reason.FORWARDING_CODE) else Decision.Proceed
     }
 
     /**

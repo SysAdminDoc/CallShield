@@ -142,6 +142,10 @@ class CallShieldRedirectionService : CallRedirectionService() {
         if (!allowInteractiveResponse || !NotificationHelper.canShowOutgoingHold(context)) {
             return proceed
         }
+        // A code that forwards calls is no number to look up.
+        OutgoingCallGuard.decideForwardingCode(rawNumber, SystemClock.elapsedRealtime()) { CodeDuringCallWarning.openCall(context) != null }?.let {
+            return Outcome(rawNumber, it)
+        }
         val now = SystemClock.elapsedRealtime()
         val bypassKey = OutgoingCallGuard.bypassKey(number, PhoneIdentityCanonicalizer.cachedFromContext(context).homeRegionIso)
         if (!OutgoingCallGuard.isBypassed(bypassKey, now)) {

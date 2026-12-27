@@ -590,6 +590,8 @@ object NotificationHelper {
         blockedBy: BlockReasonCode? = null,
     ): Boolean {
         val notificationId = stableId(number, OUTGOING_HOLD_ID_SALT)
+        // A forwarding code is no number to open or to format as one.
+        val forwarding = reason == OutgoingCallGuard.Reason.FORWARDING_CODE
         val callAnyway =
             PendingIntent.getActivity(
                 context,
@@ -605,7 +607,7 @@ object NotificationHelper {
                 context,
                 stableId(number, OUTGOING_HOLD_OPEN_SALT),
                 Intent(context, MainActivity::class.java).apply {
-                    putExtra("open_number", number)
+                    if (!forwarding) putExtra("open_number", number)
                     flags = Intent.FLAG_ACTIVITY_SINGLE_TOP
                 },
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
@@ -625,13 +627,20 @@ object NotificationHelper {
                     context.getString(reason.textRes)
                 }
             }
+        val title =
+            if (forwarding) {
+                context.getString(R.string.notif_forwarding_held_title)
+            } else {
+                context.getString(R.string.notif_outgoing_held_title, PhoneFormatter.formatIsolated(number))
+            }
+        val bigText = context.getString(if (forwarding) R.string.notif_forwarding_held_big_text else R.string.notif_outgoing_held_big_text, reasonText)
         val builder =
             NotificationCompat
                 .Builder(context, CHANNEL_OUTGOING_HOLD)
                 .setSmallIcon(R.drawable.ic_launcher_monochrome)
-                .setContentTitle(context.getString(R.string.notif_outgoing_held_title, PhoneFormatter.formatIsolated(number)))
+                .setContentTitle(title)
                 .setContentText(reasonText)
-                .setStyle(NotificationCompat.BigTextStyle().bigText(context.getString(R.string.notif_outgoing_held_big_text, reasonText)))
+                .setStyle(NotificationCompat.BigTextStyle().bigText(bigText))
                 .setContentIntent(openNumber)
                 .addAction(0, context.getString(R.string.notif_outgoing_call_anyway), callAnyway)
                 .setAutoCancel(true)
