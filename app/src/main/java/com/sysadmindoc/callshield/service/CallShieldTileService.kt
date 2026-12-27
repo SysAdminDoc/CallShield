@@ -42,6 +42,15 @@ class CallShieldTileService : TileService() {
 
     override fun onClick() {
         super.onClick()
+        toggle(unlocked = !isLocked)
+    }
+
+    /**
+     * Turning protection off on a locked phone waits for the unlock, PIN or not,
+     * as the Expecting a call tile does; turning it on never does. [unlocked] is
+     * read on the main thread, where [unlockAndRun] has to be called too.
+     */
+    private fun toggle(unlocked: Boolean) {
         // Run the read-modify-write on the process-wide scope, not the service
         // scope: if the shade is dismissed and the TileService is destroyed
         // mid-toggle, onDestroy cancels `scope` and could persist only one of the
@@ -54,12 +63,17 @@ class CallShieldTileService : TileService() {
             // like the Room corruption recovery).
             try {
                 var needsPin = false
+                var needsUnlock = false
                 val held =
                     toggleMutex.withLock {
                         val repo = SpamRepository.getInstance(applicationContext)
                         val callsEnabled = repo.blockCallsEnabled.first()
                         val smsEnabled = repo.blockSmsEnabled.first()
                         val newState = !(callsEnabled || smsEnabled)
+                        if (!newState && !unlocked) {
+                            needsUnlock = true
+                            return@withLock null
+                        }
                         // With a Settings PIN set, turning protection off asks for it first. Turning it on never does.
                         if (!newState && repo.settingsPinSet.first()) {
                             needsPin = true
@@ -72,6 +86,7 @@ class CallShieldTileService : TileService() {
                             .firstOrNull()
                     }
                 withContext(Dispatchers.Main) {
+                    if (needsUnlock) unlockAndRun { toggle(unlocked = true) }
                     if (needsPin) openPin(PinGateActivity.ACTION_PROTECTION_OFF)
                     held?.let {
                         Toast.makeText(applicationContext, ProtectionHold.heldNotice(applicationContext, it.releaseAt), Toast.LENGTH_LONG).show()

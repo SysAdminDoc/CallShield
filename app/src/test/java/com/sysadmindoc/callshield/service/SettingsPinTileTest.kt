@@ -27,6 +27,8 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadow.api.Shadow
+import org.robolectric.shadows.ShadowTileService
 
 /**
  * The Quick Settings tiles are the quickest way around a Settings PIN, so with
@@ -90,6 +92,33 @@ class SettingsPinTileTest {
         waitFor("protection to come on") { await { repo.blockCallsEnabled.first() && repo.blockSmsEnabled.first() } }
 
         assertNull(asked)
+    }
+
+    @Test
+    fun `on a locked phone the protection tile turns protection off only after the unlock`() {
+        val tile = Robolectric.buildService(CallShieldTileService::class.java).create().get()
+        Shadow.extract<ShadowTileService>(tile).setLocked(true)
+
+        tile.onClick()
+        waitFor("protection to go off") { await { !repo.blockCallsEnabled.first() && !repo.blockSmsEnabled.first() } }
+
+        // Robolectric's unlockAndRun unlocks, then runs; a direct toggle would leave the phone locked.
+        assertFalse(tile.isLocked)
+    }
+
+    @Test
+    fun `with a PIN set a locked tap unlocks first, then asks for the PIN`() {
+        await { repo.setSettingsPin("2468") }
+        val tile = Robolectric.buildService(CallShieldTileService::class.java).create().get()
+        Shadow.extract<ShadowTileService>(tile).setLocked(true)
+        var asked: String? = null
+        tile.openPin = { asked = it }
+
+        tile.onClick()
+        waitFor("the tile to ask for the PIN") { asked != null }
+
+        assertFalse(tile.isLocked)
+        assertTrue(await { repo.blockCallsEnabled.first() })
     }
 
     @Test
