@@ -21,6 +21,17 @@ class RemoteControlAppCheckWorker(
             Result.success()
         } catch (e: IOException) {
             Log.w("RemoteControlAppCheck", "Couldn't look for remote-control apps", e)
-            Result.retry()
+            retryOrGiveUp(runAttemptCount)
         }
+
+    companion object {
+        /**
+         * WorkManager's default backoff puts the last try about 15 minutes
+         * after the first failure, past the 10 minutes after a call that this
+         * watches. The call's end looks again anyway.
+         */
+        internal const val MAX_ATTEMPTS = 6
+
+        internal fun retryOrGiveUp(runAttemptCount: Int): Result = if (runAttemptCount + 1 >= MAX_ATTEMPTS) Result.failure() else Result.retry()
+    }
 }
