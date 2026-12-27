@@ -37,6 +37,7 @@ All notable changes to CallShield will be documented in this file.
 - Restore defaults in the screened-apps and trusted-notification-apps pickers now offers Undo, which puts back the exact per-app choices it cleared.
 - The caller ID overlay and a number's page name only SkipCalls while checking when PhoneBlock is skipped for a number without its country code, and leaving a number's page mid-check no longer marks the check as failed.
 - The background look for remote-control apps after a call stops retrying after about 15 minutes of storage errors, like the other background jobs. The protection hold keeps trying, since nothing else applies the change it holds.
+- With a UK SIM, Block unknown numbers says that from 15 July 2027 UK networks hide the number of some calls from UK mobiles abroad, so a travelling contact can be blocked, and points to Expecting a call.
 - The Flash notifications row opens Android's own flash notifications page on Android 16, and on Android 14 and 15 says where to find it. Flash the light carries a note for people sensitive to flashing light.
 - STIR/SHAKEN shows as unavailable below Android 11, and Home no longer counts it as running there.
 - Apps that aren't installed show as off in the trusted notification sources, screened apps and meeting apps lists, and the counts cover installed apps only. On phones without Google or Samsung Messages, the phone's own texting app is screened by default.

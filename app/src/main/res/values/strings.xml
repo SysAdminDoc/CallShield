@@ -1019,6 +1019,7 @@
     <string name="settings_block_spam_sms_desc">Analyze and log suspected spam texts; delivery stays with your SMS app</string>
     <string name="settings_block_unknown">Block unknown numbers</string>
     <string name="settings_block_unknown_desc">Reject calls with hidden/no caller ID</string>
+    <string name="settings_block_unknown_uk_note">From 15 July 2027, UK networks hide the number of some calls from UK mobiles abroad, so a contact calling from a trip can arrive as a hidden call and be blocked. Expecting one? Turn on Expecting a call.</string>
     <string name="settings_safety">Safety</string>
     <string name="settings_contact_whitelist">Trust contacts</string>
     <string name="settings_contact_whitelist_desc">Your contacts always get through, except a number you blocked yourself</string>

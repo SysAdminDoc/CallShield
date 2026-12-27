@@ -95,6 +95,8 @@ A few things are off by default and worth a look:
 | Contacts-only mode | Only contacts and trusted callers ring | You want strict protection during a spam wave |
 | Check links with PhishTank and OpenPhish | Checks links in texts against phishing lists | You want phishing link detection |
 
+In the UK, from 15 July 2027 networks withhold the number of unverified calls that look like they come from UK mobiles abroad (Ofcom's rules on scam calls from abroad). A contact calling from a trip can then arrive as a hidden call, which Block unknown numbers and the Personal, Sleep, Max and Contacts-only profiles block, and a hidden number can't be matched to a contact. With a UK SIM the switch says so. When you expect a call like that, turn on Expecting a Call.
+
 ## Caller ID overlay
 
 With the Overlay permission granted, a caller ID card appears as the phone rings. It shows the number, where it's from and CallShield's own verdict. For a call that looks suspicious on the phone (heuristic score 30 to 59), the default-off **Live caller enrichment** setting also asks SkipCalls about the number, and PhoneBlock as well when **PhoneBlock lookup** is on. PhoneBlock gets the number with its country code, worked out from the phone's region, and is skipped when that can't be told. Clean calls never trigger either.

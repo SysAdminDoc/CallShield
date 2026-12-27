@@ -983,6 +983,7 @@
     <string name="settings_block_spam_sms_desc">Analisa e registra SMS suspeitos de spam; a entrega continua com o seu app de SMS</string>
     <string name="settings_block_unknown">Bloquear números desconhecidos</string>
     <string name="settings_block_unknown_desc">Rejeitar chamadas ocultas ou sem identificador de chamadas</string>
+    <string name="settings_block_unknown_uk_note">A partir de 15 de julho de 2027, as redes do Reino Unido ocultam o número de algumas ligações de celulares britânicos no exterior, então um contato ligando de viagem pode chegar como ligação oculta e ser bloqueado. Esperando uma ligação? Ative Esperando uma ligação.</string>
     <string name="settings_safety">Segurança</string>
     <string name="settings_contact_whitelist">Confiar nos contatos</string>
     <string name="settings_contact_whitelist_desc">Seus contatos sempre passam, menos um número que você mesmo bloqueou</string>

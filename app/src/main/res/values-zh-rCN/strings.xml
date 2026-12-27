@@ -791,6 +791,7 @@
     <string name="settings_block_spam_sms_desc">过滤来自垃圾号码及内容的短信</string>
     <string name="settings_block_unknown">拦截未知号码</string>
     <string name="settings_block_unknown_desc">拒接隐藏/无主叫号码的来电</string>
+    <string name="settings_block_unknown_uk_note">自 2027 年 7 月 15 日起，英国运营商会隐藏部分来自境外英国手机的来电号码，因此正在旅行的联系人来电可能显示为隐藏号码并被拦截。在等电话？请开启“等待来电”。</string>
     <string name="settings_safety">安全</string>
     <string name="settings_contact_whitelist">联系人白名单</string>
     <string name="settings_contact_whitelist_desc">通讯录联系人始终放行，你亲自拦截的号码除外</string>
