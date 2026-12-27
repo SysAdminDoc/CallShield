@@ -189,6 +189,7 @@ class SmsContentAnalyzer
                 // ── French ──
                 Regex("(?is)(dossier d.infraction|contravention impay|amende impay|avant majoration|poursuites? judiciaire)"),
                 Regex("(?is)crit.?air.{0,100}(contravention|r.cup.rer)"),
+                Regex("(?is)\\b(contravention|amende)s?\\b.{0,160}(https?://|www\\.|via\\s?:|ce lien|cliquez)"),
                 Regex("(?is)colis.{0,80}(aucun affranchissement|frais de douane|d.douanement|frais suppl.mentaires|paiement manquant|r.gler (ces|les) frais)"),
                 Regex("(?is)(livraison|colis).{0,40}(interrompu|suspendu|bloqu).{0,100}(confirm|r.gul|r.sol|v.rifi|frais|adresse|suivez|cliquez)"),
                 Regex("(?is)(compte|carte).{0,50}(suspendu|bloqu|restreint|limit|d.sactiv).{0,90}(v.rifi|confirm|identif|mettre . jour|mettez . jour|connectez|cliquez|suivez|r.activ|d.bloqu|r.gularis)"),
@@ -274,6 +275,8 @@ class SmsContentAnalyzer
                 Regex("(?is)(te felicitan|felicita) por ser.{0,40}ganador|ganador.{0,40}(motocicleta|millones de pesos|iphone)"),
                 Regex("(?is)verificaci[oó]n requerida"),
                 Regex("(?is)puntos.{0,30}(vencer|caducar).{0,40}(canjear|cambiar|efectivo)"),
+                Regex("(?is)multas?\\s+(de (tr[aá]fico|tr[aá]nsito|aparcamiento|estacionamiento)|pendientes?|impagad[ao]s?|no pagad[ao]s?|sin pagar).{0,140}$PAY_PUSH_ES"),
+                Regex("(?is)\\b(dgt|direcci[oó]n general de tr[aá]fico)\\b.{0,140}(multa|sanci[oó]n|infracci[oó]n).{0,140}$PAY_PUSH_ES"),
                 // ── Italian ──
                 Regex("(?is)(carta|conto|account|utenza|app|accesso|utenze).{0,60}(bloccat|sospes|limitat|disabilitat).{0,100}(verific|aggiorn|conferm|clicc|link|https?|accedi|riattiv|segu|ripristin|procedura|sblocc)"),
                 Regex("(?is)(non (sei|è|e) (stato )?(tu|lei)|se non sei tu|disconosc\\w+|non riconosci).{0,60}(clicc|link|segui|blocca|accedi|https?|procedura)"),
@@ -289,6 +292,8 @@ class SmsContentAnalyzer
                 Regex("(?is)pix.{0,60}(bloquead|irregular).{0,60}(clique|link|https?|regulariz)"),
                 Regex("(?is)(correios|cpf).{0,80}(irregular|pendente|bloquead|suspens).{0,80}(clique|link|https?|regulariz)"),
                 Regex("(?is)(n[aã]o foi voc[eê]|n[aã]o reconhece).{0,60}(clique|link|acesse|https?)"),
+                Regex("(?is)multas?\\s+(de tr[aâ]nsito|pendentes?|vencidas?|em aberto|n[aã]o pagas?).{0,140}$PAY_PUSH_PT"),
+                Regex("(?is)\\b(detran|senatran)\\b.{0,140}(multa|infra[cç][aã]o|pend[eê]ncia|d[eé]bito).{0,140}$PAY_PUSH_PT"),
                 // ── Malay ──
                 Regex("(?is)(pakej|bungkusan|parcel).{0,60}(alamat|tidak dapat dihantar|tertahan|ditahan|tertangguh).{0,100}(kemaskini|klik|https?|sila|uruskan|bayar|whatsapp)"),
                 Regex("(?is)(telah|akan) (di)?kredit(kan)?.{0,30}(ewallet|e-dompet|e-wallet)"),
@@ -342,6 +347,14 @@ class SmsContentAnalyzer
                 Regex("(?is)\\b(update|verify|confirm|review)\\b.{0,40}\\b(account|a/c)\\b.{0,40}\\bto avoid\\b.{0,30}\\b(suspension|deactivation|termination|restriction)"),
                 Regex("(?is)\\b(s'?im|m0?obile number)\\b.{0,20}\\bdocu\\w+\\b.{0,50}\\b(pending|expired?|reject\\w*|block\\w*)\\b"),
                 Regex("(?is)\\bdear customer\\b.{0,120}\\b(block\\w*|locked|expired|disconnect\\w*)\\b.{0,120}\\bcall\\b.{0,40}\\b(customer care|immediately|office\\w*)\\b|\\bdear customer\\b.{0,120}\\bcall\\b.{0,60}\\b(block\\w*|locked|disconnect\\w*)\\b"),
+                // Traffic tickets, court hearings and product recalls, which the FTC (2026-04-14)
+                // and PIRG (2026-10) count among the commonest scam texts. Each needs a link, a QR
+                // code or a push to pay now, so a friend's "got a parking ticket" stays clean.
+                Regex("(?is)\\b(traffic|speeding|parking|red[- ]light|camera|moving|toll)\\s+(citation|violation|ticket|fine|infraction|offen[cs]e)s?\\b.{0,160}$PAY_PUSH"),
+                Regex("(?is)\\b(unpaid|outstanding|overdue)\\s+(traffic |parking |speeding )?(ticket|citation|violation|fine)s?\\b.{0,160}$PAY_PUSH"),
+                Regex("(?is)\\b(dmv|department of motor vehicles)\\b.{0,140}\\b(unpaid|outstanding|violation|citation|suspen\\w*|penalt\\w*|fine)\\b.{0,140}$PAY_PUSH"),
+                Regex("(?is)\\b(court (date|hearing|appearance)|hearing date|summons)\\b.{0,160}(scan (the )?qr|qr code|pay (the |your )?(fine|fee|penalty))"),
+                Regex("(?is)\\b(recall(ed)?|safety notice)\\b.{0,100}\\b(refund|compensation|reimburse\\w*|replacement|payout)\\b.{0,100}(https?://|www\\.|click|tap|claim (now|here|your|it)|apply (now|here))"),
                 // Work-from-home job offers (en, es, pt, it). See JOB_OFFER_PATTERN.
                 Regex(JOB_OFFER_PATTERN),
             )
@@ -752,6 +765,13 @@ class SmsContentAnalyzer
 
             // "won" as in a prize, never the start of "won't" or "wont".
             private const val WON = "won(?!['’]?t\\b)"
+
+            // What turns a fine or a ticket into a lure: a link, a QR code, or a push to pay now.
+            private const val PAY_PUSH =
+                "(https?://|www\\.|click|tap (here|the link)|scan (the )?qr|qr code" +
+                    "|pay (it )?(now|today|online|here|at|via|immediately)|to avoid|avoid (a |an |the |additional |further )?(late fee|penalt|surcharge|suspension))"
+            private const val PAY_PUSH_ES = "(https?://|www\\.|haga clic|pulse|enlace|evite|ab[oó]n[ae]|pague|pagar (hoy|ahora|en))"
+            private const val PAY_PUSH_PT = "(https?://|www\\.|clique|acesse|evite|pague|pagar (hoje|agora|em)|regularize|desconto)"
             private const val MAX_VERIFICATION_BODY_LENGTH = 1_024
             private const val MIN_REPORT_DOMAIN_LENGTH = 5
             private const val MAX_REPORT_DOMAIN_LENGTH = 253

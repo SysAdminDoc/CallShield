@@ -1030,6 +1030,18 @@ private object Imc25Sample {
             "tr" to 0.31,
         )
 
+    /**
+     * Held-out recall on the two classes the ticket, court and recall rules
+     * were written for, measured 2026-12-27 with them: government 0.3333 (from
+     * 0.3248 before them) and delivery 0.2018 (unchanged, since the sample has
+     * almost no ticket or recall texts). A floor only moves up.
+     */
+    val heldOutScamTypeFloors =
+        mapOf(
+            "government" to 0.33,
+            "delivery" to 0.20,
+        )
+
     /** Languages with fewer sampled rows are reported together. */
     const val MIN_LANGUAGE_ROWS = 25
     const val OTHER = "other"
@@ -1118,6 +1130,7 @@ private object Imc25Sample {
             byLanguage = byLanguage,
             all = metrics(rows, clean),
             replyBased = metrics(rows.filter(Row::replyBased), emptyList()),
+            byScamType = rows.groupBy { it.scamType }.toSortedMap().mapValues { (_, spam) -> metrics(spam, emptyList()) },
         )
     }
 }
@@ -1126,6 +1139,7 @@ private data class Imc25Report(
     val byLanguage: Map<String, SmsCorpusMetrics>,
     val all: SmsCorpusMetrics,
     val replyBased: SmsCorpusMetrics,
+    val byScamType: Map<String, SmsCorpusMetrics>,
 ) {
     fun format(): String =
         buildString {
@@ -1133,6 +1147,7 @@ private data class Imc25Report(
             line("all", all)
             line("reply-based", replyBased)
             byLanguage.forEach { (language, metrics) -> line("language=$language", metrics) }
+            byScamType.forEach { (type, metrics) -> line("type=$type", metrics) }
         }
 
     private fun StringBuilder.line(
@@ -1423,6 +1438,10 @@ class SmsEvaluationCorpusTest {
             val metrics = if (group == "all") heldOut.all else heldOut.byLanguage.getValue(group)
             val recall = requireNotNull(metrics.recall)
             assertTrue("held-out $group recall $recall fell below its floor $floor", recall >= floor)
+        }
+        Imc25Sample.heldOutScamTypeFloors.forEach { (type, floor) ->
+            val recall = requireNotNull(heldOut.byScamType.getValue(type).recall)
+            assertTrue("held-out $type recall $recall fell below its floor $floor", recall >= floor)
         }
         assertEquals("clean messages flagged", 0, report.all.falsePositives)
     }

@@ -960,6 +960,24 @@ class SmsContentAnalyzerTest {
     }
 
     @Test
+    fun `ticket, court and recall lures need a link or a push to pay, so a friend's ticket stays clean`() {
+        listOf(
+            "You have an unpaid parking ticket. Pay online at https://citypay.example.com/ticket",
+            "Court hearing set for your traffic violation. Scan the QR code to pay the fine before 12 May.",
+            "Your car seat has been recalled. Claim your refund now: https://recall-refund.example.com",
+            "Tiene una multa de tráfico pendiente. Evite el recargo en https://multas.example.com",
+            "Você possui multa de trânsito em aberto. Regularize em https://multas.example.com",
+            "Vous avez une contravention à payer. Réglez-la via : https://amendes.example.com",
+        ).forEach { lure -> assertTrue(lure, "spam_keywords" in SmsContentAnalyzer.analyze(lure).reasons) }
+        listOf(
+            "Got a parking ticket outside the gym, ugh. Have to pay it by Friday",
+            "Reminder: your court date is Tuesday at 9am, Courtroom 4. Bring your summons.",
+            "The library recalled my book, can you drop it off for me?",
+            "J'ai pris une amende en sortant du parking, quelle journée",
+        ).forEach { clean -> assertEquals(clean, 0, SmsContentAnalyzer.analyze(clean).score) }
+    }
+
+    @Test
     fun `a blocked account lure needs a link, and a broken phone needs a new number`() {
         listOf(
             "BMO has suspended your account for security reasons. Visit : https://bmo-secure.example.invalid/a1 to reactivate",
