@@ -35,8 +35,20 @@ import javax.net.ssl.SSLPeerUnverifiedException
 object HttpClient {
     internal val pinnedEndpointPins: Map<String, List<String>> =
         mapOf(
+            // By 2026-12-27 the API host had moved to Let's Encrypt too (YE2,
+            // ISRG Root YE, cross-signed by ISRG Root X2), and none of the three
+            // Sectigo-era pins matched, so every API call failed its pin check.
+            // The ISRG roots lead; the old pins stay for a move back.
             "api.github.com" to
                 listOf(
+                    // ISRG Root X1
+                    "sha256/C5+lpZ7tcVwmwQIMcRtPbsQtWLABXhQzejna0wHFr8M=",
+                    // ISRG Root YR
+                    "sha256/fk6IOKit1ild5647BH06ujSIq5XbCgqlbYl6ANhhi88=",
+                    // ISRG Root X2
+                    "sha256/diGVwiVYbubAI3RW4hB9xU8e/CH2GnkuvVFZE8zmgzI=",
+                    // ISRG Root YE
+                    "sha256/sCkq5UWXjg+7mKu9lMhhYF5bGLsy7VI/UNW3tccdR7w=",
                     "sha256/QVnLDkTvhX8bfBbaP6XeqWLCOja893s79lYfjQc/hWI=",
                     "sha256/ZSagvDzjltLkewXEBuDxIzpW/dpVw1Juvvmd0hhkzdY=",
                     "sha256/sLVjNUaFYfW7n6EtgBeEpjOlcnBdNPMrZDRF36iwBdE=",
@@ -44,7 +56,7 @@ object HttpClient {
             // Let's Encrypt roots, never an LE leaf or intermediate: LE rotates
             // intermediates between renewals, and the 2026 move to its
             // Generation Y hierarchy broke the old leaf + R12 pins on every
-            // device. The Sectigo root GitHub already uses for api.github.com
+            // device. The Sectigo root api.github.com used until late 2026
             // covers a change of CA vendor.
             "raw.githubusercontent.com" to
                 listOf(

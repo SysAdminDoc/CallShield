@@ -111,6 +111,7 @@ All notable changes to CallShield will be documented in this file.
 - A number's page calls your trusted list "trusted numbers", the name the Trusted tab uses, where it said "whitelist". The same goes for Spanish, Portuguese and Chinese.
 - Senior care: Say who's calling and Say the reminder out loud each have a Hear it button. It speaks the sentence a call or a reminder would, with the latest named caller from your call log, through the speech engine and sound settings you have now. A new Speech engine choice lets CallShield use a different installed engine from the phone's default, and a row opens Android's speech settings for voices and languages (#76).
 - PhoneBlock is back as an optional second online source (Advanced, Detection engines, off by default). When it's on, the live check on a suspicious call and Check sources on a number's page also send the number, with its country code, to PhoneBlock's number lookup, which needs no account. A number on PhoneBlock's allow list or rated legitimate is never flagged, and a disputed one isn't either (#77).
+- Update checks work again, and a sync with nothing new stops at its first check instead of downloading the list manifest each time. GitHub's API moved to a Let's Encrypt certificate that CallShield's pins didn't cover, so the app refused every call to it; the lists themselves kept downloading from GitHub's raw host.
 
 ## v1.16.0 (2026-12-12)
 

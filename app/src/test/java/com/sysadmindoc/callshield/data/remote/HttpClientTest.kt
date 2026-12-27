@@ -59,6 +59,14 @@ class HttpClientTest {
         assertFalse(rawPins.contains("sha256/kZwN96eHtZftBWrOZUsd6cA4es80n3NzSk/XtYz2EqQ="))
     }
 
+    /** api.github.com's chain on 2026-12-27: Let's Encrypt YE2 under ISRG Root YE, cross-signed by ISRG Root X2. */
+    @Test
+    fun `the GitHub API host pins the Let's Encrypt roots it moved to`() {
+        val apiPins = HttpClient.pinnedEndpointPins.getValue("api.github.com")
+        assertTrue(apiPins.contains("sha256/sCkq5UWXjg+7mKu9lMhhYF5bGLsy7VI/UNW3tccdR7w="))
+        assertTrue(apiPins.contains("sha256/diGVwiVYbubAI3RW4hB9xU8e/CH2GnkuvVFZE8zmgzI="))
+    }
+
     @Test
     fun `pins use OkHttp sha256 pin format and include backup coverage`() {
         val pinPattern = Regex("""sha256/[A-Za-z0-9+/]{43}=""")
