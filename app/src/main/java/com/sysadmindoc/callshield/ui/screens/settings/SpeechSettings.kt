@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -34,6 +35,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.SoundTuning
+import com.sysadmindoc.callshield.service.senior.SpeechEngine
 import com.sysadmindoc.callshield.service.senior.SpeechEngines
 import com.sysadmindoc.callshield.service.senior.SpeechSample
 import com.sysadmindoc.callshield.service.senior.TtsSpeaker
@@ -114,6 +116,8 @@ internal fun SpeechHearButton(
     val scope = rememberCoroutineScope()
     val id = stringResource(what)
     val playing = preview.playing == id
+    // Says which sample it plays, then Stop while it plays, as the visible text does.
+    val description = if (playing) stringResource(R.string.settings_senior_sound_stop) else id
     TextButton(
         onClick = {
             if (playing) {
@@ -125,7 +129,7 @@ internal fun SpeechHearButton(
                 }
             }
         },
-        modifier = Modifier.semantics { contentDescription = id },
+        modifier = Modifier.semantics { contentDescription = description },
     ) {
         Icon(
             if (playing) Icons.Default.Stop else Icons.Default.PlayArrow,
@@ -149,13 +153,19 @@ internal fun SpeechEngineControls(
     update: ((Aids) -> Aids) -> Unit,
 ) {
     val context = LocalContext.current
-    val engines = remember(context) { SpeechEngines.installed(context) }
-    val picked = engines.indexOfFirst { it.packageName == aids.speechEngine }
-    SettingsChoiceChips(
-        label = stringResource(R.string.settings_senior_speech_engine),
-        options = listOf(-1 to stringResource(R.string.settings_senior_speech_engine_default)) + engines.mapIndexed { i, engine -> i to engine.label },
-        selected = picked,
-    ) { choice -> update { it.copy(speechEngine = engines.getOrNull(choice)?.packageName.orEmpty()) } }
+    // Asking the package manager and loading each label is slow on some phones: not on the main thread.
+    // Until the list is in, no chips: Default would show as picked for a moment.
+    val loaded by produceState<List<SpeechEngine>?>(null, context) {
+        value = withContext(Dispatchers.IO) { SpeechEngines.installed(context.applicationContext) }
+    }
+    loaded?.let { engines ->
+        val picked = engines.indexOfFirst { it.packageName == aids.speechEngine }
+        SettingsChoiceChips(
+            label = stringResource(R.string.settings_senior_speech_engine),
+            options = listOf(-1 to stringResource(R.string.settings_senior_speech_engine_default)) + engines.mapIndexed { i, engine -> i to engine.label },
+            selected = picked,
+        ) { choice -> update { it.copy(speechEngine = engines.getOrNull(choice)?.packageName.orEmpty()) } }
+    }
     SettingsLinkRow(
         title = stringResource(R.string.settings_senior_speech_settings),
         value = stringResource(R.string.settings_senior_speech_settings_where),
