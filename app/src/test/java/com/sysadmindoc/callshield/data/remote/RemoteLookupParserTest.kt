@@ -149,4 +149,13 @@ class RemoteLookupParserTest {
         assertNull(ExternalLookup.phoneBlockNumber("+4912"))
         assertEquals(listOf(ExternalLookup.SpamLookupSource.SKIP_CALLS), ExternalLookup.spamLookupSources())
     }
+
+    @Test
+    fun `the status names PhoneBlock only when PhoneBlock is asked`() {
+        // A national number, and no SIM region to supply its country code.
+        assertFalse(ExternalLookup.asksPhoneBlock(true, "030123456", null))
+        assertTrue(ExternalLookup.asksPhoneBlock(true, "030123456", "+4930123456"))
+        assertTrue(ExternalLookup.asksPhoneBlock(true, "+49 30 123456", null))
+        assertFalse(ExternalLookup.asksPhoneBlock(false, "+49 30 123456", null))
+    }
 }

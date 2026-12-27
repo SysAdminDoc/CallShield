@@ -1427,7 +1427,7 @@ class CallerIdOverlayService : Service() {
             serviceScope.launch {
                 val phoneBlock = runCatching { SpamRepository.readPhoneBlockLookup(appContext) }.getOrDefault(false)
                 val international = if (phoneBlock) PhoneIdentityCanonicalizer.fromContext(appContext).canonicalizePhone(number) else null
-                if (phoneBlock) {
+                if (ExternalLookup.asksPhoneBlock(phoneBlock, number, international)) {
                     handler.post {
                         if (isCurrentSession(sessionId)) statusText?.text = getString(R.string.overlay_status_querying_both)
                     }

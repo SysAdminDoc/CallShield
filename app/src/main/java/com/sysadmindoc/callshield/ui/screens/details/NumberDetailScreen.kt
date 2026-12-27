@@ -219,6 +219,12 @@ fun NumberDetailScreen(
     var webLoading by remember(number) { mutableStateOf(false) }
     var webFailed by remember(number) { mutableStateOf(false) }
     val phoneBlock by viewModel.phoneBlockLookupEnabled.collectAsStateWithLifecycle()
+    // PhoneBlock wants the country code, which the phone's region supplies (#77).
+    val international =
+        remember(number, phoneBlock) {
+            if (phoneBlock) PhoneIdentityCanonicalizer.fromContext(context).canonicalizePhone(number) else null
+        }
+    val asksPhoneBlock = ExternalLookup.asksPhoneBlock(phoneBlock, number, international)
     val coroutineScope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val undoLabel = stringResource(R.string.detail_undo)
@@ -633,16 +639,11 @@ fun NumberDetailScreen(
                                         webLoading = true
                                         webFailed = false
                                         coroutineScope.launch {
-                                            try {
-                                                // PhoneBlock wants the country code, which the phone's region supplies (#77).
-                                                val international =
-                                                    if (phoneBlock) PhoneIdentityCanonicalizer.fromContext(context).canonicalizePhone(number) else null
-                                                webResult = ExternalLookup.lookupAll(number, phoneBlock, international)
-                                            } catch (_: Exception) {
-                                                // Offline / DNS failure used to leave the
-                                                // card looking like it had never run.
-                                                webFailed = true
-                                            }
+                                            // Leaving the page cancels this, and that ends it here: it isn't a failure to show.
+                                            val result = lookupIoOrNull { ExternalLookup.lookupAll(number, phoneBlock, international) }
+                                            // Offline / DNS failure used to leave the
+                                            // card looking like it had never run.
+                                            if (result == null) webFailed = true else webResult = result
                                             webLoading = false
                                         }
                                     },
@@ -666,7 +667,7 @@ fun NumberDetailScreen(
                                 CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = CatBlue)
                                 Spacer(Modifier.width(8.dp))
                                 Text(
-                                    stringResource(if (phoneBlock) R.string.detail_checking_sources_both else R.string.detail_checking_sources),
+                                    stringResource(if (asksPhoneBlock) R.string.detail_checking_sources_both else R.string.detail_checking_sources),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = CatSubtext,
                                 )
@@ -1142,7 +1143,8 @@ fun TimelineRow(
     }
 }
 
-private suspend inline fun <T> lookupIoOrNull(crossinline block: suspend () -> T): T? =
+/** [block]'s result off the main thread, or null when it failed. Cancellation isn't a failure: it's passed on. */
+internal suspend inline fun <T> lookupIoOrNull(crossinline block: suspend () -> T): T? =
     try {
         withContext(Dispatchers.IO) { block() }
     } catch (e: CancellationException) {

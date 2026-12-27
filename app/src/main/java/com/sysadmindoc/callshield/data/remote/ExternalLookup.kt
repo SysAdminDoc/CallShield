@@ -102,6 +102,17 @@ object ExternalLookup {
     }
 
     /**
+     * Whether a lookup of [number] asks PhoneBlock too: the switch is on and
+     * the number carries its country code, itself or as [international].
+     * When it doesn't, only SkipCalls is asked, and the status says so.
+     */
+    fun asksPhoneBlock(
+        phoneBlock: Boolean,
+        number: String,
+        international: String?,
+    ): Boolean = phoneBlock && phoneBlockNumber(international ?: number) != null
+
+    /**
      * The number as PhoneBlock reads it, `+` and the country code, or null.
      * PhoneBlock takes a number without one as German, so a national number
      * from anywhere else would be looked up as the wrong line.
