@@ -16,6 +16,7 @@ import com.sysadmindoc.callshield.data.NightHours
 import com.sysadmindoc.callshield.data.SeniorCareSettings
 import com.sysadmindoc.callshield.data.SpamRepository
 import com.sysadmindoc.callshield.data.TrustedMedia
+import com.sysadmindoc.callshield.service.SoundHold
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -38,6 +39,9 @@ internal object SeniorCare {
 
     /** How long a night ring waits to hear who's calling before it goes on as it would by day. */
     private const val NIGHT_WAIT_MS = 5_000L
+
+    /** How long screening's sound hold waits for the ring to take it over. A loaded phone can send the ring broadcast late. */
+    private const val SCREENING_HOLD_MS = 60_000L
 
     /** When to look in the call log after a call ends: Telecom writes the row a moment later. */
     private val SCAN_DELAYS_MS = listOf(1_500L, 4_000L)
@@ -248,8 +252,9 @@ internal object SeniorCare {
     ) {
         if (!settings.keepCallVolume || callVolume?.isStopped == false) return
         guarded("call volume") {
-            val floor = CallVolumeFloor(MainScheduler(), SystemCallAudio(app), settings.callVolumePercent)
+            val floor = CallVolumeFloor(MainScheduler(), SystemCallAudio(app), settings.callVolumePercent) { SoundHold.release(SoundHold.CALL_VOLUME) }
             callVolume = floor
+            SoundHold.hold(app, SoundHold.CALL_VOLUME)
             floor.start()
         }
     }
@@ -344,6 +349,11 @@ internal object SeniorCare {
         if (!ask && settings.keepRingerAudible) RingerFloor.apply(app, settings.ringerFloorPercent, unmute = !night)
         nightAsked = false
         val started = startSession(app, settings, key, ask)
+        // Android 17 drops the floor and the sounds of an app with no foreground service.
+        SoundHold.hold(app, SoundHold.RING) {
+            if (session === started && !ask && settings.keepRingerAudible) RingerFloor.apply(app, settings.ringerFloorPercent, unmute = !night)
+        }
+        SoundHold.release(SoundHold.SCREENING)
         if (ask) main.postDelayed({ guarded("night wait") { settleNight(app, settings, started, false) } }, NIGHT_WAIT_MS)
         return started
     }
@@ -405,6 +415,23 @@ internal object SeniorCare {
         return started
     }
 
+    /**
+     * From call screening, for a call it lets ring. Android lets CallShield start
+     * a foreground service while Telecom binds the screening service, which it
+     * may refuse once the ring broadcast comes. The ring takes the hold over; if
+     * no ring comes, it goes after [SCREENING_HOLD_MS]. Any thread.
+     */
+    fun holdSoundForRing(context: Context) {
+        val known = cached ?: return
+        if (!known.actsOnRing && !known.keepCallVolume) return
+        SoundHold.hold(context, SoundHold.SCREENING)
+        // A second call within the minute keeps the hold for its own full minute.
+        main.removeCallbacks(releaseScreening)
+        main.postDelayed(releaseScreening, SCREENING_HOLD_MS)
+    }
+
+    private val releaseScreening = Runnable { SoundHold.release(SoundHold.SCREENING) }
+
     /** Puts back what the ringer floor raised, unless the floor is on again by now. */
     fun releaseFloor(app: Context) {
         if (cached?.keepRingerAudible == false) RingerFloor.release(app)
@@ -421,6 +448,7 @@ internal object SeniorCare {
                 sessionKey = null
                 announced = false
                 releaseFloor(app)
+                SoundHold.release(SoundHold.RING)
             }
 
             // A ring volume moved by a process that died mid-ring, or a floor that couldn't be let go while the phone was muted.

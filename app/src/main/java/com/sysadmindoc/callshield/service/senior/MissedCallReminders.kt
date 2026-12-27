@@ -26,6 +26,7 @@ import com.sysadmindoc.callshield.data.SoundTuning
 import com.sysadmindoc.callshield.data.TrustedMedia
 import com.sysadmindoc.callshield.permissions.CallShieldPermissions
 import com.sysadmindoc.callshield.service.NotificationHelper
+import com.sysadmindoc.callshield.service.SoundHold
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -370,9 +371,13 @@ internal object ReminderAlert {
                     // The floor may have been turned off meanwhile, and waited for this.
                     SeniorCare.releaseFloor(context)
                 }
+                SoundHold.release(SoundHold.REMINDER)
                 finished()
             }
         }
+        // Android 17 silences a reminder without a foreground service. The alarm's
+        // receiver took the hold already, when Android allows starting one.
+        SoundHold.hold(context, SoundHold.REMINDER)
         main.postDelayed(finish, GIVE_UP_MS)
         try {
             if (settings.keepRingerAudible) {

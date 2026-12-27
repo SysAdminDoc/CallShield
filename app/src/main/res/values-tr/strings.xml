@@ -2721,6 +2721,9 @@
     <string name="settings_two_g_call_notice_needs_phone">CallShield\'da henüz olmayan Telefon iznine ihtiyaç duyar.</string>
     <string name="notif_channel_two_g_call">2G üzerindeki aramalar</string>
     <string name="notif_channel_two_g_call_desc">Bir arama 2G üzerinden bağlandığında sessiz bir uyarı</string>
+    <string name="notif_channel_sound_hold">Arama sesleri</string>
+    <string name="notif_channel_sound_hold_desc">CallShield hiçbir ekran açık değilken bir zil sesini, okunan bir adı, bir hatırlatmayı veya arama ses düzeyini sürdürürken görünür. Android 17 buna yalnızca bu bildirim görünürken izin verir.</string>
+    <string name="sound_hold_notice">Arama sesleri duyulur tutuluyor</string>
     <string name="two_g_call_notice_title">Bu arama 2G üzerinde</string>
     <string name="two_g_call_notice_text">2G\'nin şifrelemesi zayıftır, bu yüzden bu arama daha kolay dinlenebilir. Bu aramada kod, şifre veya kart numarası paylaşma.</string>
     <string name="settings_call_log_access">Arama kaydını ve mesajlarını hangi uygulamaların okuyabildiğini kontrol et</string>

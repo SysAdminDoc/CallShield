@@ -2575,6 +2575,9 @@
     <string name="settings_two_g_call_notice_needs_phone">需要“电话”权限，CallShield 还没有获得这个权限。</string>
     <string name="notif_channel_two_g_call">2G 通话</string>
     <string name="notif_channel_two_g_call_desc">通话通过 2G 接通时的静默提醒</string>
+    <string name="notif_channel_sound_hold">通话声音</string>
+    <string name="notif_channel_sound_hold_desc">CallShield 在没有打开任何界面时保持铃声、语音播报姓名、提醒或通话音量时显示。Android 17 只在显示此通知时允许这样做。</string>
+    <string name="sound_hold_notice">正在保持通话声音可闻</string>
     <string name="two_g_call_notice_title">这通电话正在使用 2G</string>
     <string name="two_g_call_notice_text">2G 加密很弱，这通电话更容易被监听。不要在这通电话里说验证码、密码或银行卡号。</string>
     <string name="settings_call_log_access">查看哪些应用可以读取你的通话记录和短信</string>

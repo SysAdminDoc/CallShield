@@ -2825,6 +2825,9 @@
     <string name="settings_two_g_call_notice_needs_phone">Needs the Phone permission, which CallShield doesn\'t have yet.</string>
     <string name="notif_channel_two_g_call">Calls on 2G</string>
     <string name="notif_channel_two_g_call_desc">A quiet notice when a call connects over 2G</string>
+    <string name="notif_channel_sound_hold">Call sounds</string>
+    <string name="notif_channel_sound_hold_desc">Shows while CallShield keeps a ring, a spoken name, a reminder or a call\'s volume going with no screen open. Android 17 allows that only while this notice shows.</string>
+    <string name="sound_hold_notice">Keeping call sounds audible</string>
     <string name="two_g_call_notice_title">This call is on 2G</string>
     <string name="two_g_call_notice_text">2G has weak encryption, so this call is easier to listen in on. Avoid sharing codes, passwords or card numbers on it.</string>
     <string name="settings_call_log_access">Check which apps can read your call log and texts</string>

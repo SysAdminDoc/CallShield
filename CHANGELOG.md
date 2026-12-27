@@ -25,6 +25,7 @@ All notable changes to CallShield will be documented in this file.
 - Senior care: the louder ring stays up until the call really ends on dual SIM phones running Android 10, the spoken caller name is boosted over the ringtone, and the ring wait moves one second at a time.
 - Senior care: the spoken missed call reminder says "a number ending in 45 89" for a trusted number with no name, never the whole number.
 - Senior care can keep the call volume from dropping below a level you pick during a call (off by default).
+- Senior care prepares for Android 17, which ignores volume changes and silences sounds from an app with no screen open unless it shows a notice. While a ring, a spoken name, a reminder or the call volume floor plays, and while the caller ID popup plays its tone, a silent "Call sounds" notice shows and goes away when the sound ends. If the ring stays quiet on Android 17, setting CallShield's battery use to Unrestricted lets the notice start at more moments.
 - The Flash notifications row opens Android's own flash notifications page on Android 16, and on Android 14 and 15 says where to find it. Flash the light carries a note for people sensitive to flashing light.
 - STIR/SHAKEN shows as unavailable below Android 11, and Home no longer counts it as running there.
 - Apps that aren't installed show as off in the trusted notification sources, screened apps and meeting apps lists, and the counts cover installed apps only. On phones without Google or Samsung Messages, the phone's own texting app is screened by default.

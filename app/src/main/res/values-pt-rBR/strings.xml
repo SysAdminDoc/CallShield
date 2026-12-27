@@ -2722,6 +2722,9 @@
     <string name="settings_two_g_call_notice_needs_phone">Precisa da permissão de Telefone, que o CallShield ainda não tem.</string>
     <string name="notif_channel_two_g_call">Chamadas em 2G</string>
     <string name="notif_channel_two_g_call_desc">Um aviso silencioso quando uma chamada se conecta em 2G</string>
+    <string name="notif_channel_sound_hold">Sons de chamada</string>
+    <string name="notif_channel_sound_hold_desc">Aparece enquanto o CallShield mantém um toque, um nome falado, um lembrete ou o volume de uma chamada sem nenhuma tela aberta. O Android 17 só permite isso enquanto este aviso aparece.</string>
+    <string name="sound_hold_notice">Mantendo os sons de chamada audíveis</string>
     <string name="two_g_call_notice_title">Esta chamada está em 2G</string>
     <string name="two_g_call_notice_text">O 2G tem criptografia fraca, então é mais fácil ouvir esta chamada. Evite passar códigos, senhas ou números de cartão nela.</string>
     <string name="settings_call_log_access">Ver quais apps podem ler seu registro de chamadas e suas mensagens</string>

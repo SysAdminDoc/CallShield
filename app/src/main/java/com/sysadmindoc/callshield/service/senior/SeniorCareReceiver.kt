@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import com.sysadmindoc.callshield.CallShieldApp
+import com.sysadmindoc.callshield.service.SoundHold
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -37,6 +38,9 @@ class SeniorCareReceiver : BroadcastReceiver() {
         app: Context,
         pending: PendingResult,
     ) {
+        // An exact alarm may start a foreground service, which Android 17 needs for the
+        // chime and the words; by the time the reminder plays, it's usually up.
+        SoundHold.hold(app, SoundHold.REMINDER)
         CallShieldApp.appScope.launch {
             var handedOff = false
             try {
@@ -54,7 +58,10 @@ class SeniorCareReceiver : BroadcastReceiver() {
             } catch (e: Exception) {
                 Log.w(TAG, "Missed-call reminder failed", e)
             } finally {
-                if (!handedOff) pending.finish()
+                if (!handedOff) {
+                    SoundHold.release(SoundHold.REMINDER)
+                    pending.finish()
+                }
             }
         }
     }

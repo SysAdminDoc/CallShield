@@ -259,6 +259,8 @@ Thirty seconds before the limit a notice counts down and offers Extend 5 min, or
 
 The rows for Do Not Disturb access, Call logs and contacts, Alarms and reminders and Android flash notifications open the matching Android screen. WhatsApp, Telegram and Signal calls count when notification access is on. Do Not Disturb is never turned off. Your own sound files and the reminder's recording stay on the phone and out of backups. A recording plays in place of the chime and the spoken words for up to 9 seconds, and stops for a call or when the phone is unlocked. Turning Senior care off puts the ring and notification volume back, unless you've changed them since.
 
+On Android 17, an app with no screen open may set a volume or play a sound only while it shows a notice. While Senior care holds a ring, a spoken name, a reminder or the call volume, and while the caller ID popup plays its tone, a silent **Call sounds** notice shows and goes away when the sound ends. Android lets CallShield start it while it checks a call, from a reminder's alarm and while the popup shows. If the ring stays quiet on Android 17, set CallShield's battery use to Unrestricted in Android's app settings, which lets the notice start at other moments too.
+
 **Ring time and voicemail** is there whether Senior care is on or off. Your carrier decides how long a call rings before voicemail or its assistant picks up, and these buttons open your phone app with the carrier's code typed in. Nothing changes until you press call.
 
 | Button | Code | What it does |

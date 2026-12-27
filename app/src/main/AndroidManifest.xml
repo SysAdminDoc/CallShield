@@ -16,6 +16,9 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <!-- Android 17 plays and sets volumes in the background only for a foreground service (SoundHold). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- The call time limit's warning and hang-up have to fire on time with the screen off.
          USE_EXACT_ALARM is granted at install on Android 13 and later; Android 12 and 12L
@@ -201,6 +204,12 @@
         <service
             android:name=".service.CallerIdOverlayService"
             android:exported="false" />
+
+        <!-- Held only while a ring, reminder, call volume floor or SIT tone plays with no screen open. -->
+        <service
+            android:name=".service.SoundHoldService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
 
         <!-- Opt-in (call redirection role): holds an outgoing call to a flagged number. -->
         <service

@@ -1797,11 +1797,16 @@ class CallerIdOverlayService : Service() {
     private fun playSitToneFromOverlay() {
         if (SitTonePlayer.isPlaying()) return
         val appContext = applicationContext
-        CallShieldApp.appScope.launch {
-            try {
-                SitTonePlayer.play(appContext)
-            } catch (e: Exception) {
-                android.util.Log.w("CallerIdOverlay", "SIT tone failed", e)
+        // Android 17 silences it without a foreground service; the overlay showing lets one start.
+        SoundHold.hold(appContext, SoundHold.SIT_TONE) {
+            CallShieldApp.appScope.launch {
+                try {
+                    SitTonePlayer.play(appContext)
+                } catch (e: Exception) {
+                    android.util.Log.w("CallerIdOverlay", "SIT tone failed", e)
+                } finally {
+                    SoundHold.release(SoundHold.SIT_TONE)
+                }
             }
         }
     }

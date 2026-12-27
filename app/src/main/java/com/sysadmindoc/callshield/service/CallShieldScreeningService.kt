@@ -33,6 +33,7 @@ import com.sysadmindoc.callshield.domain.model.CallerIdentity
 import com.sysadmindoc.callshield.domain.model.SpamCheckResult
 import com.sysadmindoc.callshield.domain.usecase.CheckSpamUseCase
 import com.sysadmindoc.callshield.permissions.CallShieldPermissions
+import com.sysadmindoc.callshield.service.senior.SeniorCare
 import com.sysadmindoc.callshield.service.senior.SeniorCareCallNotes
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CancellationException
@@ -1174,6 +1175,8 @@ class CallShieldScreeningService : CallScreeningService() {
     }
 
     private fun respondAllow(responseGate: ScreeningResponseGate<CallResponse>) {
+        // Before the response: Telecom unbinds this service once it has it.
+        if (!responseGate.hasResponded) SeniorCare.holdSoundForRing(applicationContext)
         val response =
             CallResponse
                 .Builder()

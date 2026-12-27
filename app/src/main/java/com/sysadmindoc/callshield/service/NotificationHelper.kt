@@ -78,6 +78,7 @@ object NotificationHelper {
     const val CHANNEL_CALL_TIME_LIMIT = "call_time_limit"
     const val CHANNEL_SENIOR_MISSED_CALL = "senior_missed_call"
     const val CHANNEL_TWO_G_CALL = "two_g_call"
+    const val CHANNEL_SOUND_HOLD = "call_sounds"
     const val ACTION_BLOCK = "com.sysadmindoc.callshield.ACTION_BLOCK"
     const val ACTION_REPORT = "com.sysadmindoc.callshield.ACTION_REPORT"
     const val ACTION_SAFE = "com.sysadmindoc.callshield.ACTION_SAFE"
@@ -129,6 +130,7 @@ object NotificationHelper {
     internal const val CALL_AGAIN_NOTIFICATION_ID = 11
     internal const val SETTINGS_DAMAGE_NOTIFICATION_ID = 12
     internal const val CODE_HIDDEN_NOTIFICATION_ID = 13
+    internal const val SOUND_HOLD_NOTIFICATION_ID = 14
 
     /**
      * Notification ID for the after-call "Was this spam?" feedback notice.
@@ -385,6 +387,20 @@ object NotificationHelper {
         return safeNotify(context, TWO_G_CALL_NOTIFICATION_ID, builder)
     }
 
+    /** The foreground notice [SoundHoldService] shows while CallShield plays a sound with no screen open. */
+    fun soundHoldNotification(context: Context): Notification {
+        createChannels(context)
+        return NotificationCompat
+            .Builder(context, CHANNEL_SOUND_HOLD)
+            .setSmallIcon(R.drawable.ic_launcher_monochrome)
+            .setContentTitle(context.getString(R.string.sound_hold_notice))
+            .setCategory(NotificationCompat.CATEGORY_SERVICE)
+            .setPriority(NotificationCompat.PRIORITY_MIN)
+            .setSilent(true)
+            .setOngoing(true)
+            .build()
+    }
+
     fun createChannels(context: Context) {
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         nm.createNotificationChannel(
@@ -508,6 +524,18 @@ object NotificationHelper {
                 NotificationManager.IMPORTANCE_HIGH,
             ).apply {
                 description = context.getString(R.string.notif_channel_senior_missed_call_desc)
+                setSound(null, null)
+                enableVibration(false)
+            },
+        )
+        // Min importance and silent: it only keeps a ring or reminder audible on Android 17.
+        nm.createNotificationChannel(
+            NotificationChannel(
+                CHANNEL_SOUND_HOLD,
+                context.getString(R.string.notif_channel_sound_hold),
+                NotificationManager.IMPORTANCE_MIN,
+            ).apply {
+                description = context.getString(R.string.notif_channel_sound_hold_desc)
                 setSound(null, null)
                 enableVibration(false)
             },

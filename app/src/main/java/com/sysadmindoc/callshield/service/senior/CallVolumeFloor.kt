@@ -17,6 +17,7 @@ internal class CallVolumeFloor(
     private val scheduler: SeniorRingSession.Scheduler,
     private val audio: Audio,
     private val percent: Int,
+    private val onStopped: () -> Unit = {},
 ) {
     internal interface Audio {
         fun inCall(): Boolean
@@ -37,8 +38,10 @@ internal class CallVolumeFloor(
     fun start() = hold()
 
     fun stop() {
+        if (stopped) return
         stopped = true
         scheduler.cancelAll()
+        onStopped()
     }
 
     private fun hold() {
