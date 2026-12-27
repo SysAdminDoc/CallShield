@@ -91,6 +91,19 @@ object HttpClient {
                     // ISRG Root YE
                     "sha256/sCkq5UWXjg+7mKu9lMhhYF5bGLsy7VI/UNW3tccdR7w=",
                 ),
+            // PhishTank's URL lookup, also Let's Encrypt roots only: on 2026-12-27
+            // the chain ran YE2, ISRG Root YE, cross-signed by ISRG Root X2.
+            "checkurl.phishtank.com" to
+                listOf(
+                    // ISRG Root X1
+                    "sha256/C5+lpZ7tcVwmwQIMcRtPbsQtWLABXhQzejna0wHFr8M=",
+                    // ISRG Root YR
+                    "sha256/fk6IOKit1ild5647BH06ujSIq5XbCgqlbYl6ANhhi88=",
+                    // ISRG Root X2
+                    "sha256/diGVwiVYbubAI3RW4hB9xU8e/CH2GnkuvVFZE8zmgzI=",
+                    // ISRG Root YE
+                    "sha256/sCkq5UWXjg+7mKu9lMhhYF5bGLsy7VI/UNW3tccdR7w=",
+                ),
             "spam.skipcalls.app" to
                 listOf(
                     "sha256/eQ8pDLuDDRfLl7eY9WehMyMiIoWDCVCPvCWKe06E1AE=",

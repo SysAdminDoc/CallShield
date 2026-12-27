@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 import java.io.IOException
 import java.net.SocketTimeoutException
 import javax.net.ssl.SSLPeerUnverifiedException
@@ -23,18 +24,41 @@ class HttpClientTest {
         HttpClient.shared.certificatePinner.check("unlisted.example", emptyList())
     }
 
+    /**
+     * Every https host written in the app's code is pinned, or named here with
+     * the reason it isn't, so a new endpoint can't ship unpinned by accident.
+     */
     @Test
-    fun `all network endpoint hosts are pinned`() {
-        assertEquals(
-            setOf(
-                "api.github.com",
-                "raw.githubusercontent.com",
-                "callshield-reports.snafumatthew.workers.dev",
-                "spam.skipcalls.app",
-                "phoneblock.net",
-            ),
-            HttpClient.pinnedEndpointPins.keys,
-        )
+    fun `every https host in the code is pinned or named as not fetched`() {
+        val browserPage = "a page opened in the browser, never fetched by the app"
+        val notPinned =
+            mapOf(
+                "cdn.jsdelivr.net" to "the optional feed mirror the user picks; every feed it serves is signature-checked",
+                "wa.me" to "a chat link handed to WhatsApp",
+                "github.com" to browserPage,
+                "www.google.com" to browserPage,
+                "reportfraud.ftc.gov" to browserPage,
+                "consumercomplaints.fcc.gov" to browserPage,
+                "www.ofcom.org.uk" to browserPage,
+                "www.acma.gov.au" to browserPage,
+                "www.scamwatch.gov.au" to browserPage,
+                "www.bundesnetzagentur.de" to browserPage,
+                "www.arcep.fr" to browserPage,
+                "www.agcom.it" to browserPage,
+            )
+        val hostPattern = Regex("""https://([A-Za-z0-9.-]+)""")
+        val hosts =
+            File("src/main/java")
+                .walkTopDown()
+                .filter { it.extension == "kt" }
+                .flatMap { file -> hostPattern.findAll(file.readText()).map { it.groupValues[1] } }
+                .toSet()
+        val pinned = HttpClient.pinnedEndpointPins.keys
+
+        assertEquals("hosts neither pinned nor named here", emptySet<String>(), hosts - pinned - notPinned.keys)
+        assertEquals("pinned hosts no code contacts", emptySet<String>(), pinned - hosts)
+        assertEquals("named hosts no code uses", emptySet<String>(), notPinned.keys - hosts)
+        assertEquals("hosts both pinned and named here", emptySet<String>(), pinned intersect notPinned.keys)
     }
 
     @Test
