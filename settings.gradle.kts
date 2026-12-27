@@ -38,6 +38,9 @@ val securityFloors =
         "ch.qos.logback:logback-classic" to "1.5.34",
         "io.opentelemetry:opentelemetry-api" to "1.67.0", // GHSA-ccrj-gw8r-854m, GHSA-rcgg-9c38-7xpx
         "io.opentelemetry:opentelemetry-context" to "1.67.0",
+        "org.bitbucket.b_c:jose4j" to "0.9.6", // GHSA-3677-xxcr-wjqv, via AGP's bundletool
+        "org.freemarker:freemarker" to "2.3.35", // GHSA-27j2-h3m2-8237, via Kover's reporter
+        "org.jdom:jdom2" to "2.0.6.1", // GHSA-2363-cqg2-863c, via jetifier-processor
     )
 
 // The org.lz4 line ends at a relocation to at.yawk.lz4, so a floor on its own
