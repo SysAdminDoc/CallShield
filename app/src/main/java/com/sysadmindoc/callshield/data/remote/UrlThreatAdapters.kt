@@ -5,26 +5,19 @@ import kotlinx.coroutines.withContext
 import okhttp3.FormBody
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
-import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.IOException
-import java.time.Instant
 import java.util.concurrent.TimeUnit
 
 private const val URL_THREAT_USER_AGENT = "CallShield/1.0 (URL threat lookup)"
 private const val PHISHTANK_ENDPOINT = "https://checkurl.phishtank.com/checkurl/"
 private const val OPENPHISH_FEED_URL =
     "https://raw.githubusercontent.com/openphish/public_feed/refs/heads/main/feed.txt"
-private const val SAFE_BROWSING_ENDPOINT =
-    "https://safebrowsing.googleapis.com/v4/threatMatches:find"
-private const val WEB_RISK_ENDPOINT = "https://webrisk.googleapis.com/v1/uris:search"
 private const val MAX_URL_LOOKUP_RESPONSE_BYTES = 256L * 1024L
 private const val MAX_OPENPHISH_FEED_BYTES = 16L * 1024L * 1024L
 private const val MAX_OPENPHISH_HOSTS = 250_000
 private const val OPENPHISH_FEED_TTL_MILLIS = 6L * 60L * 60L * 1_000L
-private const val MAX_REMOTE_TTL_MILLIS = 24L * 60L * 60L * 1_000L
 
 private val urlThreatClient: OkHttpClient =
     HttpClient.shared
@@ -34,7 +27,6 @@ private val urlThreatClient: OkHttpClient =
         .build()
 
 internal class PhishTankThreatAdapter(
-    private val appKey: String? = null,
     private val client: OkHttpClient = urlThreatClient,
 ) : UrlThreatAdapter {
     override val source: UrlThreatSource = UrlThreatSource.PHISHTANK
@@ -55,7 +47,6 @@ internal class PhishTankThreatAdapter(
                         .Builder()
                         .add("url", canonicalUrl)
                         .add("format", "json")
-                        .apply { appKey?.takeIf(String::isNotBlank)?.let { add("app_key", it) } }
                         .build()
                 val request =
                     Request
@@ -289,239 +280,10 @@ private fun String.hostsDownTo(registrable: String): Sequence<String> =
         host.takeIf { it != registrable && it.length > registrable.length }?.substringAfter('.', "")?.ifEmpty { null }
     }
 
-internal class SafeBrowsingThreatAdapter(
-    private val apiKey: String? = null,
-    private val client: OkHttpClient = urlThreatClient,
-) : UrlThreatAdapter {
-    override val source: UrlThreatSource = UrlThreatSource.SAFE_BROWSING
-    override val sourceVersion: String = source.defaultVersion
-    override val isConfigured: Boolean
-        get() = !apiKey.isNullOrBlank()
-
-    override suspend fun lookup(
-        canonicalUrl: String,
-        nowMillis: Long,
-    ): UrlThreatResult =
-        withContext(Dispatchers.IO) {
-            if (!isConfigured) {
-                return@withContext UrlThreatResult.unknown(
-                    source,
-                    sourceVersion,
-                    canonicalUrl,
-                    nowMillis,
-                    detail = "api_key_unconfigured",
-                )
-            }
-            if (!canonicalUrl.isSafeLookupUrl()) {
-                return@withContext UrlThreatResult.unknown(source, sourceVersion, canonicalUrl, nowMillis, "invalid_url")
-            }
-            try {
-                val escapedUrl = canonicalUrl.escapeJsonString()
-                val requestBody =
-                    """{"client":{"clientId":"callshield","clientVersion":"url-threat-v1"},"threatInfo":{"threatTypes":["MALWARE","SOCIAL_ENGINEERING","UNWANTED_SOFTWARE"],"platformTypes":["ANY_PLATFORM"],"threatEntryTypes":["URL"],"threatEntries":[{"url":"$escapedUrl"}]}}"""
-                        .toRequestBody(JSON_MEDIA_TYPE)
-                val url =
-                    SAFE_BROWSING_ENDPOINT
-                        .toHttpUrlOrNull()
-                        ?.newBuilder()
-                        ?.addQueryParameter("key", apiKey.orEmpty())
-                        ?.build()
-                        ?: return@withContext UrlThreatResult.unknown(source, sourceVersion, canonicalUrl, nowMillis, "invalid_endpoint")
-                val request =
-                    Request
-                        .Builder()
-                        .url(url)
-                        .post(requestBody)
-                        .header("User-Agent", URL_THREAT_USER_AGENT)
-                        .build()
-                client.newCall(request).execute().use { response ->
-                    if (!response.isSuccessful) {
-                        return@withContext UrlThreatResult.unknown(
-                            source,
-                            sourceVersion,
-                            canonicalUrl,
-                            nowMillis,
-                            detail = "http_${response.code}",
-                        )
-                    }
-                    val body = response.body.readUtf8Bounded(MAX_URL_LOOKUP_RESPONSE_BYTES)
-                    if (body !is BoundedResponseBody.Text) {
-                        return@withContext UrlThreatResult.unknown(source, sourceVersion, canonicalUrl, nowMillis, "empty_body")
-                    }
-                    parseSafeBrowsingResponse(body.value, canonicalUrl, nowMillis)
-                }
-            } catch (_: IOException) {
-                UrlThreatResult.unknown(source, sourceVersion, canonicalUrl, nowMillis, "unavailable")
-            } catch (_: RuntimeException) {
-                UrlThreatResult.unknown(source, sourceVersion, canonicalUrl, nowMillis, "unavailable")
-            }
-        }
-
-    companion object {
-        internal fun parseSafeBrowsingResponse(
-            body: String,
-            canonicalUrl: String,
-            nowMillis: Long,
-        ): UrlThreatResult {
-            val matches =
-                Regex("\\\"matches\\\"\\s*:\\s*\\[([^]]*)]", RegexOption.IGNORE_CASE)
-                    .find(body)
-                    ?.groupValues
-                    ?.getOrNull(1)
-            if (matches.isNullOrBlank()) {
-                return UrlThreatResult.clean(UrlThreatSource.SAFE_BROWSING, UrlThreatSource.SAFE_BROWSING.defaultVersion, canonicalUrl, nowMillis)
-            }
-            val category =
-                if (body.contains("SOCIAL_ENGINEERING", ignoreCase = true)) {
-                    UrlThreatCategory.PHISHING
-                } else {
-                    UrlThreatCategory.MALWARE
-                }
-            val ttlMillis =
-                Regex("\\\"cacheDuration\\\"\\s*:\\s*\\\"([0-9.]+)s\\\"")
-                    .find(body)
-                    ?.groupValues
-                    ?.get(1)
-                    ?.toDoubleOrNull()
-                    ?.times(1_000.0)
-                    ?.toLong()
-                    ?.coerceIn(1L, MAX_REMOTE_TTL_MILLIS)
-                    ?: UrlThreatCache.DEFAULT_TTL_MILLIS
-            return UrlThreatResult.malicious(
-                source = UrlThreatSource.SAFE_BROWSING,
-                sourceVersion = UrlThreatSource.SAFE_BROWSING.defaultVersion,
-                canonicalUrl = canonicalUrl,
-                category = category,
-                nowMillis = nowMillis,
-                detail = "safe_browsing_match",
-                ttlMillis = ttlMillis,
-            )
-        }
-    }
-}
-
-internal class WebRiskThreatAdapter(
-    private val apiKey: String? = null,
-    private val client: OkHttpClient = urlThreatClient,
-) : UrlThreatAdapter {
-    override val source: UrlThreatSource = UrlThreatSource.WEB_RISK
-    override val sourceVersion: String = source.defaultVersion
-    override val isConfigured: Boolean
-        get() = !apiKey.isNullOrBlank()
-
-    override suspend fun lookup(
-        canonicalUrl: String,
-        nowMillis: Long,
-    ): UrlThreatResult =
-        withContext(Dispatchers.IO) {
-            if (!isConfigured) {
-                return@withContext UrlThreatResult.unknown(
-                    source,
-                    sourceVersion,
-                    canonicalUrl,
-                    nowMillis,
-                    detail = "api_key_unconfigured",
-                )
-            }
-            if (!canonicalUrl.isSafeLookupUrl()) {
-                return@withContext UrlThreatResult.unknown(source, sourceVersion, canonicalUrl, nowMillis, "invalid_url")
-            }
-            try {
-                val endpoint =
-                    WEB_RISK_ENDPOINT
-                        .toHttpUrlOrNull()
-                        ?.newBuilder()
-                        ?.addQueryParameter("threatTypes", "MALWARE")
-                        ?.addQueryParameter("threatTypes", "SOCIAL_ENGINEERING")
-                        ?.addQueryParameter("threatTypes", "UNWANTED_SOFTWARE")
-                        ?.addQueryParameter("uri", canonicalUrl)
-                        ?.addQueryParameter("key", apiKey.orEmpty())
-                        ?.build()
-                        ?: return@withContext UrlThreatResult.unknown(source, sourceVersion, canonicalUrl, nowMillis, "invalid_endpoint")
-                val request =
-                    Request
-                        .Builder()
-                        .url(endpoint)
-                        .header("User-Agent", URL_THREAT_USER_AGENT)
-                        .build()
-                client.newCall(request).execute().use { response ->
-                    if (!response.isSuccessful) {
-                        return@withContext UrlThreatResult.unknown(
-                            source,
-                            sourceVersion,
-                            canonicalUrl,
-                            nowMillis,
-                            detail = "http_${response.code}",
-                        )
-                    }
-                    val body = response.body.readUtf8Bounded(MAX_URL_LOOKUP_RESPONSE_BYTES)
-                    if (body !is BoundedResponseBody.Text || body.value.isBlank()) {
-                        return@withContext UrlThreatResult.unknown(source, sourceVersion, canonicalUrl, nowMillis, "empty_body")
-                    }
-                    if (body.value.trim() == "{}") {
-                        return@withContext UrlThreatResult.clean(source, sourceVersion, canonicalUrl, nowMillis)
-                    }
-                    parseWebRiskResponse(body.value, canonicalUrl, nowMillis)
-                }
-            } catch (_: IOException) {
-                UrlThreatResult.unknown(source, sourceVersion, canonicalUrl, nowMillis, "unavailable")
-            } catch (_: RuntimeException) {
-                UrlThreatResult.unknown(source, sourceVersion, canonicalUrl, nowMillis, "unavailable")
-            }
-        }
-
-    companion object {
-        internal fun parseWebRiskResponse(
-            body: String,
-            canonicalUrl: String,
-            nowMillis: Long,
-        ): UrlThreatResult {
-            val threatTypes = jsonStringArray(body, "threatTypes")
-            if (threatTypes.isEmpty()) {
-                return UrlThreatResult.clean(UrlThreatSource.WEB_RISK, UrlThreatSource.WEB_RISK.defaultVersion, canonicalUrl, nowMillis)
-            }
-            val category =
-                if (threatTypes.any { it == "SOCIAL_ENGINEERING" }) {
-                    UrlThreatCategory.PHISHING
-                } else {
-                    UrlThreatCategory.MALWARE
-                }
-            val expiresAt =
-                Regex("\\\"expireTime\\\"\\s*:\\s*\\\"([^\"]+)\\\"")
-                    .find(body)
-                    ?.groupValues
-                    ?.get(1)
-                    ?.let { raw -> runCatching { Instant.parse(raw).toEpochMilli() }.getOrNull() }
-                    ?.takeIf { it > nowMillis }
-                    ?.coerceAtMost(nowMillis + MAX_REMOTE_TTL_MILLIS)
-            val result =
-                UrlThreatResult.malicious(
-                    source = UrlThreatSource.WEB_RISK,
-                    sourceVersion = UrlThreatSource.WEB_RISK.defaultVersion,
-                    canonicalUrl = canonicalUrl,
-                    category = category,
-                    nowMillis = nowMillis,
-                    tags = threatTypes,
-                    detail = "web_risk_match",
-                )
-            return expiresAt?.let { result.copy(expiresAtMillis = it) } ?: result
-        }
-    }
-}
-
-private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
-
 private fun String.isSafeLookupUrl(): Boolean {
     val parsed = toHttpUrlOrNull() ?: return false
     return parsed.scheme == "https" || parsed.scheme == "http"
 }
-
-private fun String.escapeJsonString(): String =
-    replace("\\", "\\\\")
-        .replace("\"", "\\\"")
-        .replace("\n", "\\n")
-        .replace("\r", "\\r")
-        .replace("\t", "\\t")
 
 private fun jsonString(
     body: String,
@@ -553,20 +315,3 @@ private fun jsonTruthy(value: String?): Boolean =
     value.equals("true", ignoreCase = true) ||
         value.equals("y", ignoreCase = true) ||
         value.equals("yes", ignoreCase = true)
-
-private fun jsonStringArray(
-    body: String,
-    key: String,
-): List<String> {
-    val array =
-        Regex("\\\"${Regex.escape(key)}\\\"\\s*:\\s*\\[([^]]*)]", RegexOption.IGNORE_CASE)
-            .find(body)
-            ?.groupValues
-            ?.getOrNull(1)
-            ?: return emptyList()
-    return Regex("\\\"([^\\\"]+)\\\"")
-        .findAll(array)
-        .map { it.groupValues[1] }
-        .take(32)
-        .toList()
-}

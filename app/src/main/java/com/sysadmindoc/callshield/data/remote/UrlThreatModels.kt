@@ -11,8 +11,6 @@ enum class UrlThreatSource(
     LOCAL_SPAM_DOMAINS("local_spam_domains", "hot-domains-v1"),
     PHISHTANK("phishtank", "lookup-api-v1"),
     OPENPHISH("openphish", "public-feed-v1"),
-    SAFE_BROWSING("safe_browsing", "lookup-api-v4"),
-    WEB_RISK("web_risk", "lookup-api-v1"),
 }
 
 enum class UrlThreatVerdict {
@@ -186,7 +184,7 @@ internal object UrlThreatSourceManifest {
         listOf(
             Entry(
                 UrlThreatSource.PHISHTANK,
-                accessMode = "public_low_rate_or_optional_app_key",
+                accessMode = "public_low_rate",
                 privacyMode = "canonical_origin_only",
                 licenseNote = "PhishTank API terms and rate limits apply",
             ),
@@ -196,41 +194,12 @@ internal object UrlThreatSourceManifest {
                 privacyMode = "local_feed_match",
                 licenseNote = "OpenPhish public-feed terms limit use to personal or independent research; do not redistribute the feed",
             ),
-            Entry(
-                UrlThreatSource.SAFE_BROWSING,
-                accessMode = "optional_api_key_non_commercial",
-                privacyMode = "canonical_origin_only",
-                licenseNote = "Google Safe Browsing is non-commercial and requires attribution",
-            ),
-            Entry(
-                UrlThreatSource.WEB_RISK,
-                accessMode = "optional_google_cloud_api_key",
-                privacyMode = "canonical_origin_only",
-                licenseNote = "Google Web Risk terms and billing apply",
-            ),
         )
 }
 
-internal data class UrlThreatAdapterConfig(
-    val phishTankAppKey: String? = null,
-    val safeBrowsingApiKey: String? = null,
-    val webRiskApiKey: String? = null,
-    val commercialUse: Boolean = false,
-)
-
+/** Keyless sources only: CallShield has no place to enter an API key, by design. */
 internal object UrlThreatAdapterCatalog {
-    fun all(config: UrlThreatAdapterConfig = UrlThreatAdapterConfig()): List<UrlThreatAdapter> =
-        buildList {
-            add(PhishTankThreatAdapter(appKey = config.phishTankAppKey))
-            if (!config.commercialUse) add(OpenPhishThreatAdapter())
-            add(
-                if (config.commercialUse) {
-                    WebRiskThreatAdapter(apiKey = config.webRiskApiKey)
-                } else {
-                    SafeBrowsingThreatAdapter(apiKey = config.safeBrowsingApiKey)
-                },
-            )
-        }
+    fun all(): List<UrlThreatAdapter> = listOf(PhishTankThreatAdapter(), OpenPhishThreatAdapter())
 
-    fun enabled(config: UrlThreatAdapterConfig = UrlThreatAdapterConfig()): List<UrlThreatAdapter> = all(config).filter(UrlThreatAdapter::isConfigured)
+    fun enabled(): List<UrlThreatAdapter> = all().filter(UrlThreatAdapter::isConfigured)
 }

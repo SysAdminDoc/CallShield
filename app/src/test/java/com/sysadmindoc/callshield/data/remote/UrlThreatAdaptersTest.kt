@@ -1,12 +1,9 @@
 package com.sysadmindoc.callshield.data.remote
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.Instant
 
 class UrlThreatAdaptersTest {
     private val canonicalUrl = "https://example.test/"
@@ -98,77 +95,19 @@ class UrlThreatAdaptersTest {
     }
 
     @Test
-    fun `safe browsing treats empty matches as clean and social engineering as phishing`() {
-        val nowMillis = 1_000L
-        val match =
-            SafeBrowsingThreatAdapter.parseSafeBrowsingResponse(
-                """{"matches":[{"threatType":"SOCIAL_ENGINEERING"}],"cacheDuration":"120s"}""",
-                canonicalUrl,
-                nowMillis,
-            )
-        val empty =
-            SafeBrowsingThreatAdapter.parseSafeBrowsingResponse(
-                """{"matches":[]}""",
-                canonicalUrl,
-                nowMillis,
-            )
-
-        assertEquals(UrlThreatVerdict.MALICIOUS, match.verdict)
-        assertEquals(UrlThreatCategory.PHISHING, match.category)
-        assertEquals(nowMillis + 120_000L, match.expiresAtMillis)
-        assertEquals(UrlThreatVerdict.CLEAN, empty.verdict)
-    }
-
-    @Test
-    fun `web risk parses threat types and expiry while empty response is clean`() {
-        val nowMillis = Instant.parse("2026-08-10T12:00:00Z").toEpochMilli()
-        val expiry = Instant.ofEpochMilli(nowMillis + 10 * 60 * 1_000L)
-        val match =
-            WebRiskThreatAdapter.parseWebRiskResponse(
-                """{"threat":{"threatTypes":["SOCIAL_ENGINEERING"],"expireTime":"$expiry"}}""",
-                canonicalUrl,
-                nowMillis,
-            )
-        val empty = WebRiskThreatAdapter.parseWebRiskResponse("{}", canonicalUrl, nowMillis)
-
-        assertEquals(UrlThreatVerdict.MALICIOUS, match.verdict)
-        assertEquals(UrlThreatCategory.PHISHING, match.category)
-        assertEquals(listOf("SOCIAL_ENGINEERING"), match.tags)
-        assertEquals(UrlThreatVerdict.CLEAN, empty.verdict)
-    }
-
-    @Test
-    fun `catalog keeps keyed sources disabled and routes commercial use to web risk`() {
-        val defaultAdapters = UrlThreatAdapterCatalog.enabled()
-        val commercialAdapters = UrlThreatAdapterCatalog.enabled(UrlThreatAdapterConfig(commercialUse = true))
-        val defaultSources = defaultAdapters.map { it.source }
-        val commercialSources = commercialAdapters.map { it.source }
-
-        assertTrue(UrlThreatSource.PHISHTANK in defaultSources)
-        assertTrue(UrlThreatSource.OPENPHISH in defaultSources)
-        assertEquals(setOf(UrlThreatSource.PHISHTANK, UrlThreatSource.OPENPHISH), defaultSources.toSet())
-        assertFalse(UrlThreatSource.OPENPHISH in commercialSources)
-        assertTrue(UrlThreatSource.SAFE_BROWSING !in commercialSources)
-        assertTrue(UrlThreatSource.WEB_RISK !in commercialSources)
-
-        val configuredCommercial =
-            UrlThreatAdapterCatalog.enabled(
-                UrlThreatAdapterConfig(
-                    webRiskApiKey = "test-key",
-                    commercialUse = true,
-                ),
-            )
-        assertTrue(configuredCommercial.any { it.source == UrlThreatSource.WEB_RISK })
-        assertFalse(configuredCommercial.any { it.source == UrlThreatSource.SAFE_BROWSING })
+    fun `the catalog lists only keyless sources`() {
+        assertEquals(
+            listOf(UrlThreatSource.PHISHTANK, UrlThreatSource.OPENPHISH),
+            UrlThreatAdapterCatalog.enabled().map { it.source },
+        )
     }
 
     @Test
     fun `source manifest records privacy and access posture for every remote source`() {
         val entries = UrlThreatSourceManifest.entries.associateBy { it.source }
 
-        assertEquals(4, entries.size)
+        assertEquals(2, entries.size)
         assertEquals("canonical_origin_only", entries.getValue(UrlThreatSource.PHISHTANK).privacyMode)
         assertEquals("local_feed_match", entries.getValue(UrlThreatSource.OPENPHISH).privacyMode)
-        assertTrue(entries.getValue(UrlThreatSource.WEB_RISK).accessMode.contains("google_cloud"))
     }
 }
