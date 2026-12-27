@@ -2,6 +2,8 @@ package com.sysadmindoc.callshield.data
 
 import com.sysadmindoc.callshield.data.OutgoingCallGuard.Decision
 import com.sysadmindoc.callshield.data.OutgoingCallGuard.Reason
+import com.sysadmindoc.callshield.data.OutgoingCallGuard.RecentBlock
+import com.sysadmindoc.callshield.domain.model.BlockReasonCode
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -21,6 +23,7 @@ class OutgoingCallGuardTest {
         listed: Reason? = null,
         at: Long = now,
         mentioned: Long? = null,
+        blocked: RecentBlock? = null,
     ): Decision =
         runBlocking {
             OutgoingCallGuard.decide(
@@ -35,6 +38,7 @@ class OutgoingCallGuardTest {
                     listed
                 },
                 mentioned = { mentioned },
+                blocked = { blocked },
             )
         }
 
@@ -75,6 +79,19 @@ class OutgoingCallGuardTest {
     fun `a listed number keeps its own reason and a flagged text outranks a premium code`() {
         assertEquals(Decision.Hold(Reason.DATABASE), decide("+18003451234", listed = Reason.DATABASE, mentioned = SEEN_AT))
         assertEquals(Decision.Hold(Reason.FLAGGED_TEXT, seenAt = SEEN_AT), decide("+19005550123", mentioned = SEEN_AT))
+    }
+
+    @Test
+    fun `a number CallShield blocked lately is held with the date and what blocked it`() {
+        val call = RecentBlock(at = 42L, isCall = true, reason = BlockReasonCode.HEURISTIC)
+        assertEquals(Decision.Hold(Reason.BLOCKED_CALL, seenAt = 42L, blockedBy = BlockReasonCode.HEURISTIC), decide("+12125550101", blocked = call))
+        val text = RecentBlock(at = 43L, isCall = false, reason = BlockReasonCode.SMS_CONTENT)
+        assertEquals(Decision.Hold(Reason.BLOCKED_TEXT, seenAt = 43L, blockedBy = BlockReasonCode.SMS_CONTENT), decide("+12125550102", blocked = text))
+        // The list row and the flagged text say more, and a contact or trusted number still rings.
+        assertEquals(Decision.Hold(Reason.DATABASE), decide("+12125550103", listed = Reason.DATABASE, blocked = call))
+        assertEquals(Decision.Hold(Reason.FLAGGED_TEXT, seenAt = 7L), decide("+12125550104", mentioned = 7L, blocked = call))
+        assertEquals(Decision.Proceed, decide("+12125550105", trusted = true, blocked = call))
+        assertEquals(Decision.Proceed, decide("911", blocked = call))
     }
 
     @Test

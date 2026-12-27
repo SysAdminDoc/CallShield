@@ -590,6 +590,19 @@ interface SpamDao {
         since: Long,
     ): Long?
 
+    // CallShield's latest block of a call or text from one of [numbers], for the outgoing-call hold.
+    // Meeting-mode and quiet-hours silences say the time was wrong, not the caller. A number
+    // on the blocklist now is held as that, and one the user unblocked since shouldn't be.
+    @Query(
+        "SELECT * FROM call_log WHERE number IN (:numbers) AND wasBlocked = 1 AND timestamp > :since " +
+            "AND reasonCode NOT IN ('meeting_mode', 'time_block', 'user_blocklist', 'temporary_block') " +
+            "ORDER BY timestamp DESC LIMIT 1",
+    )
+    suspend fun lastBlockFrom(
+        numbers: List<String>,
+        since: Long,
+    ): BlockedCall?
+
     @Query("DELETE FROM flagged_text_numbers WHERE seenAt <= :before")
     suspend fun deleteFlaggedTextNumbersBefore(before: Long)
 

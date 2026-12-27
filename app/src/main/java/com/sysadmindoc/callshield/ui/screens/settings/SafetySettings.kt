@@ -46,7 +46,6 @@ internal fun SafetySettings(
     val contactGroups by viewModel.contactGroups.collectAsStateWithLifecycle()
     val contactGroupsLoading by viewModel.contactGroupsLoading.collectAsStateWithLifecycle()
     val outgoingRiskWarning by viewModel.outgoingRiskWarningEnabled.collectAsStateWithLifecycle()
-    val outgoingCallHold by viewModel.outgoingCallHoldEnabled.collectAsStateWithLifecycle()
     val remoteControlAppWarning by viewModel.remoteControlAppWarningEnabled.collectAsStateWithLifecycle()
     val regionBlockEnabled by viewModel.regionBlockEnabled.collectAsStateWithLifecycle()
     val allowedRegions by viewModel.allowedRegions.collectAsStateWithLifecycle()
@@ -144,42 +143,7 @@ internal fun SafetySettings(
             )
         }
         GradientDivider()
-        SettingsToggle(
-            stringResource(R.string.settings_outgoing_call_hold),
-            stringResource(
-                if (redirectionRoleAvailable) {
-                    R.string.settings_outgoing_call_hold_desc
-                } else {
-                    R.string.settings_outgoing_call_hold_unavailable
-                },
-            ),
-            Icons.Default.PhonePaused,
-            outgoingCallHold && redirectionRoleHeld,
-            toggleTag = SETTINGS_OUTGOING_CALL_HOLD_TAG,
-            onCheckedChange = { enable ->
-                when {
-                    !enable -> {
-                        viewModel.setOutgoingCallHold(false)
-                    }
-
-                    redirectionRoleHeld -> {
-                        viewModel.setOutgoingCallHold(true)
-                    }
-
-                    redirectionRoleAvailable -> {
-                        onRequestRedirectionRole()
-                    }
-                }
-            },
-        )
-        if (outgoingCallHold && !redirectionRoleHeld && redirectionRoleAvailable) {
-            Text(
-                stringResource(R.string.settings_outgoing_call_hold_role_missing),
-                style = MaterialTheme.typography.labelSmall,
-                color = CatPeach,
-                modifier = Modifier.padding(start = 44.dp, end = 4.dp, bottom = 4.dp),
-            )
-        }
+        OutgoingCallHoldToggle(viewModel, redirectionRoleHeld, redirectionRoleAvailable, onRequestRedirectionRole)
         GradientDivider()
         HideCodesRow(viewModel, notificationAccessGranted, notificationsGranted, onEnableNotifications)
         SettingsToggle(
@@ -234,6 +198,52 @@ internal fun SafetySettings(
             permissionGranted = contactsPermissionGranted,
             onSelectionChange = viewModel::setSelectedContactGroups,
             onDismiss = { showContactGroups = false },
+        )
+    }
+}
+
+/**
+ * Stop calls to flagged numbers, which needs the call redirection role. Senior
+ * care offers it too, with [description] saying what it does for a missed call.
+ */
+@Composable
+internal fun OutgoingCallHoldToggle(
+    viewModel: MainViewModel,
+    redirectionRoleHeld: Boolean,
+    redirectionRoleAvailable: Boolean,
+    onRequestRedirectionRole: () -> Unit,
+    description: String = stringResource(R.string.settings_outgoing_call_hold_desc),
+    toggleTag: String? = SETTINGS_OUTGOING_CALL_HOLD_TAG,
+) {
+    val outgoingCallHold by viewModel.outgoingCallHoldEnabled.collectAsStateWithLifecycle()
+    SettingsToggle(
+        stringResource(R.string.settings_outgoing_call_hold),
+        if (redirectionRoleAvailable) description else stringResource(R.string.settings_outgoing_call_hold_unavailable),
+        Icons.Default.PhonePaused,
+        outgoingCallHold && redirectionRoleHeld,
+        toggleTag = toggleTag,
+        onCheckedChange = { enable ->
+            when {
+                !enable -> {
+                    viewModel.setOutgoingCallHold(false)
+                }
+
+                redirectionRoleHeld -> {
+                    viewModel.setOutgoingCallHold(true)
+                }
+
+                redirectionRoleAvailable -> {
+                    onRequestRedirectionRole()
+                }
+            }
+        },
+    )
+    if (outgoingCallHold && !redirectionRoleHeld && redirectionRoleAvailable) {
+        Text(
+            stringResource(R.string.settings_outgoing_call_hold_role_missing),
+            style = MaterialTheme.typography.labelSmall,
+            color = CatPeach,
+            modifier = Modifier.padding(start = 44.dp, end = 4.dp, bottom = 4.dp),
         )
     }
 }

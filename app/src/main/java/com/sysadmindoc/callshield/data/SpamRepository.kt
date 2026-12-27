@@ -920,6 +920,12 @@ class SpamRepository(
         now: Long = System.currentTimeMillis(),
     ): Long? = blocklistRepository.lastFlaggedTextSighting(lookupForms(normalized), now)
 
+    /** CallShield's latest block of a call or text from [normalized] in the last 30 days, for the outgoing-call hold, or null. */
+    internal suspend fun lastBlockFrom(
+        normalized: String,
+        now: Long = System.currentTimeMillis(),
+    ): BlockedCall? = blocklistRepository.lastBlockFrom(lookupForms(normalized), now)
+
     /** CallShield's blocks since [since], without the meeting and schedule silences that say nothing about the caller. */
     internal suspend fun recentSpamBlocks(since: Long): List<BlockedCall> = spamRepositoryImpl.getRecentBlockedNumbersInternal(since)
 

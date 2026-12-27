@@ -8,6 +8,7 @@ import com.sysadmindoc.callshield.data.EmergencyNumberFloor
 import com.sysadmindoc.callshield.data.IMPORT_TRANSACTION_CHUNK
 import com.sysadmindoc.callshield.data.KeywordPreset
 import com.sysadmindoc.callshield.data.LocalBlocklistEntry
+import com.sysadmindoc.callshield.data.OutgoingCallGuard
 import com.sysadmindoc.callshield.data.PhoneIdentityCanonicalizer
 import com.sysadmindoc.callshield.data.PhoneSubscriptionHelper
 import com.sysadmindoc.callshield.data.PrivateText
@@ -729,6 +730,12 @@ class BlocklistRepository(
         dao.deleteFlaggedTextNumbersBefore(timestamp - FLAGGED_TEXT_NUMBER_TTL_MS)
         dao.trimFlaggedTextNumbers(MAX_FLAGGED_TEXT_NUMBERS)
     }
+
+    /** CallShield's latest block of a call or text from one of [forms], within [OutgoingCallGuard.RECENT_BLOCK_MS] of [now], or null. */
+    suspend fun lastBlockFrom(
+        forms: List<String>,
+        now: Long,
+    ): BlockedCall? = forms.takeIf { it.isNotEmpty() }?.let { dao.lastBlockFrom(it, now - OutgoingCallGuard.RECENT_BLOCK_MS) }
 
     /** When one of [forms] last appeared in a flagged text, within [FLAGGED_TEXT_NUMBER_TTL_MS] of [now], or null. */
     suspend fun lastFlaggedTextSighting(

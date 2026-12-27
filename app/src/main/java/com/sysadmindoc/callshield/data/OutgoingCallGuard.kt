@@ -2,6 +2,7 @@ package com.sysadmindoc.callshield.data
 
 import androidx.annotation.StringRes
 import com.sysadmindoc.callshield.R
+import com.sysadmindoc.callshield.domain.model.BlockReasonCode
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.ConcurrentHashMap
 
@@ -24,6 +25,9 @@ internal object OutgoingCallGuard {
     /** How long a "Call anyway" tap lets the same number through. */
     const val BYPASS_WINDOW_MS = 120_000L
 
+    /** How far back a call or text CallShield blocked holds a call back to its number. */
+    const val RECENT_BLOCK_MS = 30L * 24 * 60 * 60 * 1000
+
     enum class Reason(
         @param:StringRes val textRes: Int,
     ) {
@@ -34,15 +38,30 @@ internal object OutgoingCallGuard {
 
         /** Takes the date of the flagged text, [Decision.Hold.seenAt]. */
         FLAGGED_TEXT(R.string.outgoing_hold_reason_flagged_text),
+
+        /** Takes the date of the blocked call, [Decision.Hold.seenAt], and what blocked it, [Decision.Hold.blockedBy]. */
+        BLOCKED_CALL(R.string.outgoing_hold_reason_blocked_call),
+
+        /** The same for a blocked text from the number. */
+        BLOCKED_TEXT(R.string.outgoing_hold_reason_blocked_text),
     }
+
+    /** CallShield's latest block of a call or text from a number: when, which, and the checker that blocked it. */
+    data class RecentBlock(
+        val at: Long,
+        val isCall: Boolean,
+        val reason: BlockReasonCode,
+    )
 
     sealed interface Decision {
         data object Proceed : Decision
 
         data class Hold(
             val reason: Reason,
-            /** When the flagged text naming the number arrived, for [Reason.FLAGGED_TEXT]. */
+            /** When the flagged text naming the number arrived, or the blocked call or text came in. */
             val seenAt: Long? = null,
+            /** What blocked the call or text, for [Reason.BLOCKED_CALL] and [Reason.BLOCKED_TEXT]. */
+            val blockedBy: BlockReasonCode? = null,
         ) : Decision
     }
 
@@ -59,8 +78,10 @@ internal object OutgoingCallGuard {
     /**
      * [trusted] covers contacts and the user's allow list, which outrank every
      * flag the way they do for incoming calls. [listed] reports a blocklist or
-     * database row, and [mentioned] when the number last appeared in a text
-     * CallShield flagged. All run inside [budgetMs]. Running over places the call,
+     * database row, [mentioned] when the number last appeared in a text
+     * CallShield flagged, and [blocked] CallShield's latest block of a call or
+     * text from it within [RECENT_BLOCK_MS], whatever checker blocked it, so a
+     * missed scam call isn't called back from Recents. All run inside [budgetMs]. Running over places the call,
      * unless the number matches a premium-rate or callback-scam rule: those
      * need no lookup, so a slow contacts query can't wave one through, and
      * the user still has Call anyway. [bypassKey] is where a Call anyway pass
@@ -72,6 +93,7 @@ internal object OutgoingCallGuard {
         trusted: suspend (String) -> Boolean,
         listed: suspend (String) -> Reason?,
         mentioned: suspend (String) -> Long? = { null },
+        blocked: suspend (String) -> RecentBlock? = { null },
         budgetMs: Long = DECISION_BUDGET_MS,
         bypassKey: String = number,
     ): Decision {
@@ -85,6 +107,9 @@ internal object OutgoingCallGuard {
             } else {
                 listed(number)?.let { Decision.Hold(it) }
                     ?: mentioned(number)?.let { Decision.Hold(Reason.FLAGGED_TEXT, seenAt = it) }
+                    ?: blocked(number)?.let {
+                        Decision.Hold(if (it.isCall) Reason.BLOCKED_CALL else Reason.BLOCKED_TEXT, seenAt = it.at, blockedBy = it.reason)
+                    }
                     ?: rule
                     ?: Decision.Proceed
             }

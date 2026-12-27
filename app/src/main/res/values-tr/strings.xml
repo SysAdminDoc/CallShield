@@ -1513,6 +1513,7 @@
     <string name="settings_senior_vibration_silent">Zil sessizde olduğundan telefon titremez.</string>
     <string name="settings_senior_hide_block_buttons">Engelleme düğmelerini gizle</string>
     <string name="settings_senior_hide_block_buttons_desc">Engelle düğmesini bildirimlerden ve arama ekranlarından kaldırır, böylece arayan kişi yanlışlıkla engellenmez. Engeli kaldır ve Spam değil seçenekleri yerinde kalır. Engelleme düğmelerini göster, Engelle düğmesini 30 saniyeliğine geri getirir.</string>
+    <string name="settings_senior_outgoing_hold_desc">CallShield\'ın son 30 günde engellediği ya da işaretlediği bir numarayı aramayı, Yine de ara\'ya dokunana kadar bekletir; böylece cevapsız bir dolandırıcılık araması arama kaydından geri aranmaz.</string>
     <string name="settings_senior_speaker_on_answer">Cevaplayınca hoparlör</string>
     <string name="settings_senior_speaker_on_answer_desc">Bir kişiden veya izin listenizdeki bir numaradan gelen arama cevaplanınca hoparlöre geçer. Kulaklık takılıysa bir şey değişmez, arama ekranındaki hoparlör düğmesiyle geri kapatılır.</string>
     <string name="settings_senior_speaker_needs_android_12">Android 12 veya üstü gerekir.</string>
@@ -2621,6 +2622,8 @@
     <string name="outgoing_hold_reason_premium">Dakikası başına ücretlendirebilecek yüksek tarifeli bir numara.</string>
     <string name="outgoing_hold_reason_wangiri">Kodu, sizi kendi masrafınıza geri aramaya götüren dolandırıcılıklarda yaygın.</string>
     <string name="outgoing_hold_reason_flagged_text">%1$s tarihinde spam olarak işaretlenen bir mesajda geçti.</string>
+    <string name="outgoing_hold_reason_blocked_call">CallShield bu numaradan gelen bir aramayı %1$s tarihinde engelledi (%2$s).</string>
+    <string name="outgoing_hold_reason_blocked_text">CallShield bu numaradan gelen bir mesajı %1$s tarihinde engelledi (%2$s).</string>
     <string name="feedback_title">Bu arama spam mıydı?</string>
     <string name="feedback_text">%s sizi aradı</string>
     <string name="caller_name_with_number">%1$s (%2$s)</string>

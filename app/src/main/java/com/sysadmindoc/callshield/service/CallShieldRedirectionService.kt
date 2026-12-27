@@ -161,6 +161,9 @@ class CallShieldRedirectionService : CallRedirectionService() {
                     }
                 },
                 mentioned = { n -> repository.lastFlaggedTextSighting(n) },
+                blocked = { n ->
+                    repository.lastBlockFrom(n)?.let { OutgoingCallGuard.RecentBlock(it.timestamp, it.isCall, it.reasonCode) }
+                },
             )
         return Outcome(number, decision)
     }
@@ -182,7 +185,7 @@ class CallShieldRedirectionService : CallRedirectionService() {
                 is OutgoingCallGuard.Decision.Hold -> {
                     // Post first: if the notification can't go up after all, the
                     // call goes through rather than vanishing without a word.
-                    if (NotificationHelper.notifyOutgoingCallHeld(context, outcome.number, decision.reason, decision.seenAt)) {
+                    if (NotificationHelper.notifyOutgoingCallHeld(context, outcome.number, decision.reason, decision.seenAt, decision.blockedBy)) {
                         cancelCall()
                     } else {
                         placeCallUnmodified()

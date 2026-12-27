@@ -55,6 +55,10 @@ internal fun SeniorCareSettings(
     notificationAccessGranted: Boolean,
     notificationsGranted: Boolean,
     onEnableNotifications: () -> Unit,
+    // For the call-back hold, which needs the call redirection role (see OutgoingCallHoldToggle).
+    redirectionRoleHeld: Boolean = false,
+    redirectionRoleAvailable: Boolean = false,
+    onRequestRedirectionRole: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val aids by viewModel.seniorCare.collectAsStateWithLifecycle()
@@ -152,6 +156,15 @@ internal fun SeniorCareSettings(
             Icons.Default.VisibilityOff,
             aids.hideBlockButtons,
         ) { on -> if (on) update { it.copy(hideBlockButtons = true) } else pinGuard { update { it.copy(hideBlockButtons = false) } } }
+        // The same switch as under Safety: a missed scam call is easy to call back from Recents.
+        OutgoingCallHoldToggle(
+            viewModel,
+            redirectionRoleHeld,
+            redirectionRoleAvailable,
+            onRequestRedirectionRole,
+            description = stringResource(R.string.settings_senior_outgoing_hold_desc),
+            toggleTag = null,
+        )
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             // Android's own screen and camera flash for notifications, which came
             // with Android 14; older phones don't have it, so the row stays away.

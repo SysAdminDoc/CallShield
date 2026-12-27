@@ -750,6 +750,7 @@
     <string name="settings_senior_vibration_silent">O telefone está no silencioso, então não vai vibrar.</string>
     <string name="settings_senior_hide_block_buttons">Ocultar botões de bloqueio</string>
     <string name="settings_senior_hide_block_buttons_desc">Tira Bloquear das notificações e das telas de chamada, para que ninguém bloqueie quem liga por engano. Desbloquear e Não é spam continuam, e Mostrar botões de bloqueio traz Bloquear de volta por 30 segundos.</string>
+    <string name="settings_senior_outgoing_hold_desc">Segura uma chamada para um número que o CallShield bloqueou nos últimos 30 dias, ou sinalizou, até você tocar em Ligar mesmo assim, para que uma chamada de golpe perdida não seja retornada pelo registro.</string>
     <string name="settings_senior_speaker_on_answer">Viva-voz ao atender</string>
     <string name="settings_senior_speaker_on_answer_desc">Quando uma ligação de um contato ou de um número da sua lista de permitidos é atendida, ela passa para o viva-voz. Com fone conectado nada muda, e o botão de viva-voz na tela da chamada desfaz.</string>
     <string name="settings_senior_speaker_needs_android_12">Precisa do Android 12 ou mais recente.</string>
@@ -2120,6 +2121,8 @@
     <string name="outgoing_hold_reason_premium">É um número de tarifa premium que pode cobrar por minuto.</string>
     <string name="outgoing_hold_reason_wangiri">O código dele é comum em golpes que fazem você ligar de volta por sua conta.</string>
     <string name="outgoing_hold_reason_flagged_text">Apareceu em um SMS sinalizado como spam em %1$s.</string>
+    <string name="outgoing_hold_reason_blocked_call">O CallShield bloqueou uma chamada deste número em %1$s (%2$s).</string>
+    <string name="outgoing_hold_reason_blocked_text">O CallShield bloqueou uma mensagem deste número em %1$s (%2$s).</string>
     <string name="notif_message_screening_title">Possível spam em %1$s</string>
     <string name="notif_message_screening_text">De %1$s · %2$d%% de confiança</string>
     <string name="notif_message_screening_big_text">O CallShield sinalizou uma notificação de %1$s de %2$s com %3$d%% de confiança. Indício: %4$s. A notificação original não foi removida.</string>

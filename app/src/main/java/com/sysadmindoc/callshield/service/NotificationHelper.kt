@@ -573,6 +573,7 @@ object NotificationHelper {
         number: String,
         reason: OutgoingCallGuard.Reason,
         seenAt: Long? = null,
+        blockedBy: BlockReasonCode? = null,
     ): Boolean {
         val notificationId = stableId(number, OUTGOING_HOLD_ID_SALT)
         val callAnyway =
@@ -595,12 +596,20 @@ object NotificationHelper {
                 },
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
+        val date by lazy { DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(seenAt ?: System.currentTimeMillis())) }
         val reasonText =
-            if (reason == OutgoingCallGuard.Reason.FLAGGED_TEXT) {
-                val date = DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(seenAt ?: System.currentTimeMillis()))
-                context.getString(reason.textRes, date)
-            } else {
-                context.getString(reason.textRes)
+            when (reason) {
+                OutgoingCallGuard.Reason.FLAGGED_TEXT -> {
+                    context.getString(reason.textRes, date)
+                }
+
+                OutgoingCallGuard.Reason.BLOCKED_CALL, OutgoingCallGuard.Reason.BLOCKED_TEXT -> {
+                    context.getString(reason.textRes, date, context.getString(reasonLabelRes(blockedBy ?: BlockReasonCode.UNKNOWN)))
+                }
+
+                else -> {
+                    context.getString(reason.textRes)
+                }
             }
         val builder =
             NotificationCompat
@@ -1042,6 +1051,7 @@ object NotificationHelper {
             BlockReasonCode.INBOUND_ONLY -> R.string.lookup_checker_inbound_only
             BlockReasonCode.CATEGORY_POLICY -> R.string.stats_reason_category_policy
             BlockReasonCode.HIDDEN_NUMBER -> R.string.stats_reason_hidden_number
+            BlockReasonCode.CONTACTS_ONLY -> R.string.lookup_checker_contacts_only
             else -> R.string.stats_reason_unknown
         }
 

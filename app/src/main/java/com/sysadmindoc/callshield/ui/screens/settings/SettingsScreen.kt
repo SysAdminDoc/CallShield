@@ -395,6 +395,11 @@ fun SettingsScreen(viewModel: MainViewModel) {
                         notificationAccessGranted = notificationAccessGranted,
                         notificationsGranted = notificationsGranted,
                         onEnableNotifications = ::requestNotifications,
+                        redirectionRoleHeld = redirectionRoleHeld,
+                        redirectionRoleAvailable = redirectionRoleAvailable,
+                        onRequestRedirectionRole = {
+                            roleManager?.let { redirectionRequest(it.createRequestRoleIntent(RoleManager.ROLE_CALL_REDIRECTION)) }
+                        },
                     )
                     AppearanceSettings(viewModel)
                 }
