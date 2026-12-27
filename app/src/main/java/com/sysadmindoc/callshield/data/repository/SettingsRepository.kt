@@ -532,7 +532,11 @@ class SettingsRepository(
             if (enabled) current + packageName else current - packageName
     }
 
-    suspend fun resetNotificationScreeningPackages() = dataStore.edit { it.remove(SpamRepository.KEY_NOTIFICATION_SCREENING_PACKAGES) }
+    /** Puts the picker back to its defaults and returns the choices it held, for an Undo; null when it held none. */
+    suspend fun resetNotificationScreeningPackages(): Set<String>? = clearSet(SpamRepository.KEY_NOTIFICATION_SCREENING_PACKAGES)
+
+    /** Puts back the choices a reset took, as its Undo. */
+    suspend fun restoreNotificationScreeningPackages(packageNames: Set<String>) = dataStore.edit { it[SpamRepository.KEY_NOTIFICATION_SCREENING_PACKAGES] = packageNames }
 
     suspend fun setNotificationScreeningPackages(packageNames: Set<String>) =
         dataStore.edit { prefs ->
@@ -620,7 +624,20 @@ class SettingsRepository(
         }
     }
 
-    suspend fun resetPushAlertPackages() = dataStore.edit { it.remove(SpamRepository.KEY_PUSH_ALERT_DISABLED) }
+    /** Allows every app again and returns the ones that were off, for an Undo; null when none were. */
+    suspend fun resetPushAlertPackages(): Set<String>? = clearSet(SpamRepository.KEY_PUSH_ALERT_DISABLED)
+
+    /** Puts back the apps a reset turned on again, as its Undo. */
+    suspend fun restorePushAlertPackages(disabled: Set<String>) = dataStore.edit { it[SpamRepository.KEY_PUSH_ALERT_DISABLED] = disabled }
+
+    private suspend fun clearSet(key: Preferences.Key<Set<String>>): Set<String>? {
+        var before: Set<String>? = null
+        dataStore.edit {
+            before = it[key]
+            it.remove(key)
+        }
+        return before
+    }
 
     suspend fun dismissRuleConflict(key: String) {
         val sanitized = key.trim().take(256)

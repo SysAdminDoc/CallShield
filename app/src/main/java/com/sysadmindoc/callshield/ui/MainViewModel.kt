@@ -868,7 +868,7 @@ class MainViewModel
             enabled: Boolean,
         ) = settingsDelegate.setNotificationScreeningPackage(packageName, enabled)
 
-        fun resetNotificationScreeningPackages() = settingsDelegate.resetNotificationScreeningPackages()
+        fun resetNotificationScreeningPackages(onReset: (UndoableRemoval) -> Unit) = settingsDelegate.resetNotificationScreeningPackages(onReset)
 
         fun setSilentVoicemail(v: Boolean) = settingsDelegate.setSilentVoicemail(v)
 
@@ -887,7 +887,7 @@ class MainViewModel
             allowed: Boolean,
         ) = settingsDelegate.setPushAlertPackageAllowed(pkg, allowed)
 
-        fun resetPushAlertPackages() = settingsDelegate.resetPushAlertPackages()
+        fun resetPushAlertPackages(onReset: (UndoableRemoval) -> Unit) = settingsDelegate.resetPushAlertPackages(onReset)
 
         // Community contribution, Not spam undo, batch selection, and sharing
         data class ReportOutcome(

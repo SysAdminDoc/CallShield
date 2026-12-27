@@ -1096,6 +1096,7 @@
     <string name="notification_screening_installed">Instalada</string>
     <string name="notification_screening_not_installed">No instalada</string>
     <string name="notification_screening_reset">Restaurar valores predeterminados</string>
+    <string name="picker_reset_done">Se restauraron las apps predeterminadas</string>
     <string name="notification_screening_done">Listo</string>
     <string name="settings_silent_voicemail">Modo buzón de voz silencioso</string>
     <string name="settings_silent_voicemail_desc">Las llamadas bloqueadas van al buzón de voz en silencio. Tu teléfono no suena y quien llama oye el timbre normal.</string>

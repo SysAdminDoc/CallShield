@@ -43,6 +43,9 @@ import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.NotificationScreeningCategory
 import com.sysadmindoc.callshield.data.NotificationScreeningSource
 import com.sysadmindoc.callshield.data.NotificationScreeningSources
+import com.sysadmindoc.callshield.ui.CardSnackbarHost
+import com.sysadmindoc.callshield.ui.UndoableRemoval
+import com.sysadmindoc.callshield.ui.rememberCardUndo
 import com.sysadmindoc.callshield.ui.theme.CatBlue
 import com.sysadmindoc.callshield.ui.theme.CatGreen
 import com.sysadmindoc.callshield.ui.theme.CatOverlay
@@ -67,10 +70,13 @@ private data class ScreenedSourceUi(
 fun NotificationScreeningSourcesSheet(
     enabledPackages: Set<String>,
     onToggle: (packageName: String, enabled: Boolean) -> Unit,
-    onReset: () -> Unit,
+    onReset: (onUndo: (UndoableRemoval) -> Unit) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
+    // The sheet covers the screen, so its Undo shows here, and settles when the sheet closes.
+    val undo = rememberCardUndo()
+    val resetDone = stringResource(R.string.picker_reset_done)
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var sources by remember { mutableStateOf<List<ScreenedSourceUi>>(emptyList()) }
     LaunchedEffect(Unit) {
@@ -145,7 +151,7 @@ fun NotificationScreeningSourcesSheet(
                 label = stringResource(R.string.notification_screening_reset),
                 icon = Icons.Default.Refresh,
                 color = CatBlue,
-                onClick = onReset,
+                onClick = { onReset { undo.offer(resetDone, it) } },
                 modifier = Modifier.weight(1f),
                 outlined = true,
             )
@@ -157,6 +163,7 @@ fun NotificationScreeningSourcesSheet(
                 modifier = Modifier.weight(1f),
             )
         }
+        CardSnackbarHost(undo.host)
     }
 }
 

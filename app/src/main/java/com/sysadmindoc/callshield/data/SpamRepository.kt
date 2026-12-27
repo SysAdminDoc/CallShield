@@ -711,6 +711,8 @@ class SpamRepository(
 
     suspend fun resetNotificationScreeningPackages() = settingsRepository.resetNotificationScreeningPackages()
 
+    suspend fun restoreNotificationScreeningPackages(packageNames: Set<String>) = settingsRepository.restoreNotificationScreeningPackages(packageNames)
+
     suspend fun setNotificationScreeningPackages(packageNames: Set<String>) {
         settingsRepository.setNotificationScreeningPackages(packageNames)
     }
@@ -763,6 +765,8 @@ class SpamRepository(
     ) = settingsRepository.togglePushAlertPackage(pkg, allowed)
 
     suspend fun resetPushAlertPackages() = settingsRepository.resetPushAlertPackages()
+
+    suspend fun restorePushAlertPackages(disabled: Set<String>) = settingsRepository.restorePushAlertPackages(disabled)
 
     suspend fun setOnboardingDone(done: Boolean) = settingsRepository.setOnboardingDone(done)
 

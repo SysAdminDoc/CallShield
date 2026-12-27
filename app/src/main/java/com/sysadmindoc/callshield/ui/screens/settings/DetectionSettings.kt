@@ -321,7 +321,7 @@ internal fun DetectionSettings(viewModel: MainViewModel) {
         PushAlertSourcesSheet(
             disabledPackages = pushAlertDisabledPackages,
             onToggle = { pkg, allowed -> viewModel.setPushAlertPackageAllowed(pkg, allowed) },
-            onReset = { viewModel.resetPushAlertPackages() },
+            onReset = viewModel::resetPushAlertPackages,
             onDismiss = { showPushAlertSources = false },
         )
     }

@@ -1096,6 +1096,7 @@
     <string name="notification_screening_installed">Instalado</string>
     <string name="notification_screening_not_installed">Não instalado</string>
     <string name="notification_screening_reset">Restaurar padrões</string>
+    <string name="picker_reset_done">Apps padrão restaurados</string>
     <string name="notification_screening_done">Concluir</string>
     <string name="settings_silent_voicemail">Modo correio de voz silencioso</string>
     <string name="settings_silent_voicemail_desc">Chamadas bloqueadas vão em silêncio para o correio de voz. O seu telefone fica quieto, enquanto quem liga ouve o toque normal.</string>

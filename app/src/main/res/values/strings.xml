@@ -1132,6 +1132,7 @@
     <string name="notification_screening_installed">Installed</string>
     <string name="notification_screening_not_installed">Not installed</string>
     <string name="notification_screening_reset">Restore defaults</string>
+    <string name="picker_reset_done">Back to the default apps</string>
     <string name="notification_screening_done">Done</string>
     <string name="settings_silent_voicemail">Silent voicemail mode</string>
     <string name="settings_silent_voicemail_desc">Blocked calls go to voicemail silently. Your phone stays quiet while callers hear normal ringing.</string>

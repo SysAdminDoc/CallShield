@@ -175,6 +175,7 @@
     <string name="notification_screening_installed">Kurulu</string>
     <string name="notification_screening_not_installed">Kurulu değil</string>
     <string name="notification_screening_reset">Varsayılanları geri yükle</string>
+    <string name="picker_reset_done">Varsayılan uygulamalara dönüldü</string>
     <string name="notification_screening_done">Tamam</string>
     <string name="recent_heading">Son aramalar</string>
     <string name="recent_intro">Kimin aradığını ve CallShield\'in buna nasıl karşılık verdiğini görün.</string>

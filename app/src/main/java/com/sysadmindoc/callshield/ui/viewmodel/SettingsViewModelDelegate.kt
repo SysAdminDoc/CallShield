@@ -20,6 +20,7 @@ import com.sysadmindoc.callshield.data.SpamRepository
 import com.sysadmindoc.callshield.data.repository.DB_PREFIX_MIN_MATCHES_DEFAULT
 import com.sysadmindoc.callshield.service.AnswerHangUpController
 import com.sysadmindoc.callshield.service.AppUpdateWorker
+import com.sysadmindoc.callshield.ui.UndoableRemoval
 import com.sysadmindoc.callshield.ui.theme.AppThemeMode
 import com.sysadmindoc.callshield.ui.theme.syncApplicationNightMode
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -312,7 +313,8 @@ internal class SettingsViewModelDelegate(
         enabled: Boolean,
     ) = scope.launch(actionFailed) { repo.setNotificationScreeningPackage(packageName, enabled) }
 
-    fun resetNotificationScreeningPackages() = scope.launch(actionFailed) { repo.resetNotificationScreeningPackages() }
+    /** Puts the picker back to its defaults; [onReset] gets the Undo when it held choices of its own. */
+    fun resetNotificationScreeningPackages(onReset: (UndoableRemoval) -> Unit) = resetWithUndo(onReset, { repo.resetNotificationScreeningPackages() }) { repo.restoreNotificationScreeningPackages(it) }
 
     fun setSilentVoicemail(v: Boolean) = scope.launch(actionFailed) { repo.setSilentVoicemail(v) }
 
@@ -333,7 +335,15 @@ internal class SettingsViewModelDelegate(
         scope.launch(actionFailed) { repo.togglePushAlertPackage(pkg, allowed) }
     }
 
-    fun resetPushAlertPackages() {
-        scope.launch(actionFailed) { repo.resetPushAlertPackages() }
+    /** Allows every app again; [onReset] gets the Undo when some were off. */
+    fun resetPushAlertPackages(onReset: (UndoableRemoval) -> Unit) = resetWithUndo(onReset, { repo.resetPushAlertPackages() }) { repo.restorePushAlertPackages(it) }
+
+    private fun resetWithUndo(
+        onReset: (UndoableRemoval) -> Unit,
+        reset: suspend () -> Set<String>?,
+        restore: suspend (Set<String>) -> Unit,
+    ) = scope.launch(actionFailed) {
+        val before = reset() ?: return@launch
+        onReset(UndoableRemoval(undo = { scope.launch(actionFailed) { restore(before) } }, settle = {}))
     }
 }

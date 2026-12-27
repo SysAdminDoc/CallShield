@@ -47,6 +47,9 @@ import androidx.compose.ui.unit.dp
 import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.PushAlertRegistry
 import com.sysadmindoc.callshield.data.pushAlertSourceDisplayName
+import com.sysadmindoc.callshield.ui.CardSnackbarHost
+import com.sysadmindoc.callshield.ui.UndoableRemoval
+import com.sysadmindoc.callshield.ui.rememberCardUndo
 import com.sysadmindoc.callshield.ui.theme.CatBlue
 import com.sysadmindoc.callshield.ui.theme.CatGreen
 import com.sysadmindoc.callshield.ui.theme.CatOverlay
@@ -86,10 +89,13 @@ internal data class PushAlertSource(
 fun PushAlertSourcesSheet(
     disabledPackages: Set<String>,
     onToggle: (pkg: String, allowed: Boolean) -> Unit,
-    onReset: () -> Unit,
+    onReset: (onUndo: (UndoableRemoval) -> Unit) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
+    // The sheet covers the screen, so its Undo shows here, and settles when the sheet closes.
+    val undo = rememberCardUndo()
+    val resetDone = stringResource(R.string.picker_reset_done)
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     // Resolve labels once per sheet open. PackageManager lookups cost
@@ -224,7 +230,7 @@ fun PushAlertSourcesSheet(
                 label = stringResource(R.string.push_alert_sources_reset),
                 icon = Icons.Default.Refresh,
                 color = CatBlue,
-                onClick = onReset,
+                onClick = { onReset { undo.offer(resetDone, it) } },
                 modifier = Modifier.weight(1f),
                 enabled = sources.isNotEmpty(),
                 outlined = true,
@@ -237,6 +243,7 @@ fun PushAlertSourcesSheet(
                 modifier = Modifier.weight(1f),
             )
         }
+        CardSnackbarHost(undo.host)
     }
 }
 

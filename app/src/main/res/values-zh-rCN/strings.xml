@@ -926,6 +926,7 @@
     <string name="notification_screening_installed">已安装</string>
     <string name="notification_screening_not_installed">未安装</string>
     <string name="notification_screening_reset">恢复默认</string>
+    <string name="picker_reset_done">已恢复默认应用</string>
     <string name="notification_screening_done">完成</string>
     <string name="settings_silent_voicemail">静默语音信箱模式</string>
     <string name="settings_silent_voicemail_desc">被拦截的来电静默转入语音信箱。你的手机保持安静，而来电者听到正常响铃。</string>
