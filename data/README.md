@@ -125,6 +125,14 @@ in the `sources` array of the rows you are taking.
 2. [Open an issue](../../issues/new?template=spam_report.yml) to add a public note about a number, like what the caller said. Issues aren't read in automatically. The maintainer may check the number by hand against public complaint sites and list it through `spam_numbers_approved.json`.
 3. A pull request can add an entry to `spam_numbers_approved.json` with the number, a type, the date you checked it and a link to public complaints about it. Don't edit `spam_numbers.json` itself. The import scripts write it, and a row added by hand skips the evidence checks.
 
+### A number listed by mistake
+If CallShield flags or blocks your number and it shouldn't, [open a wrong-listing issue](../../issues/new?template=wrong_listing.yml) with the number, how you're connected to it and what calls it makes. The issue is public, so leave out everything else. The maintainer checks where the listing came from and answers on the issue:
+
+- A listing that comes only from CallShield's anonymous reports can be taken out with the reviewed-corrections step under [Data Sources](#data-sources), and it leaves the database at the next daily data run.
+- A listing from a public complaint source, such as the FTC or FCC data, is checked against that source.
+
+People with CallShield can tap **Not spam** on the number's page; those votes feed the same review.
+
 ### Format
 ```json
 {

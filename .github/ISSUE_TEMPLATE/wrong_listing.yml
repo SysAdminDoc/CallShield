@@ -1,0 +1,41 @@
+name: A number listed by mistake
+description: CallShield flags or blocks your number, or your business's, and it shouldn't.
+title: "[LISTING] "
+labels: ["wrong-listing"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This files a **public** issue under your GitHub account. Post the number and what it's used for, nothing else: no home address, account numbers, ID numbers or other people's details.
+
+        The maintainer checks where the listing came from and answers here. [How removal works](https://github.com/SysAdminDoc/CallShield/blob/master/data/README.md#a-number-listed-by-mistake) explains what happens next.
+  - type: input
+    id: number
+    attributes:
+      label: Phone number
+      description: Include the country code, for example +18005551234.
+    validations:
+      required: true
+  - type: dropdown
+    id: relation
+    attributes:
+      label: How you're connected to the number
+      options:
+        - It's my own number
+        - It's my business's or organization's number
+        - I get calls from it and it isn't spam
+        - Something else (say below)
+    validations:
+      required: true
+  - type: textarea
+    id: calls
+    attributes:
+      label: What calls or texts it makes
+      description: For example appointment reminders, deliveries or calls to existing customers, and roughly how many a day.
+    validations:
+      required: true
+  - type: textarea
+    id: seen
+    attributes:
+      label: What CallShield showed
+      description: Optional. The label or reason on the call screen or the number's page, if you saw it.
