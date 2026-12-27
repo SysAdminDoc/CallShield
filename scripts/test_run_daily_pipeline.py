@@ -32,6 +32,9 @@ MERGE = "merge_community_reports.py"
 SIGN = "feed_signing.py"
 SIGN_TEST = "test_feed_signing.py"
 FULL_ORDER = [IMPORT, HOT_LIST, DOMAINS, MERGE, SIGN, SIGN_TEST]
+PINS = "check_live_pins.py"
+# A run that publishes checks the live certificate pins last.
+RUN_ORDER = [*FULL_ORDER, PINS]
 STOP_NOTE = "callshield-daily-pipeline-stopped.json"
 
 FLOOD_LINES = [
@@ -232,7 +235,7 @@ class DailyRunTest(unittest.TestCase):
         code, log = self.run_daily()
 
         self.assertEqual(0, code, log)
-        self.assertEqual(FULL_ORDER, self.scripts.names)
+        self.assertEqual(RUN_ORDER, self.scripts.names)
         self.assertEqual({sys.executable}, self.scripts.interpreters)
         self.assertEqual(("sign",), dict(self.scripts.calls)[SIGN])
         self.assertEqual(self.head(), self.published())
@@ -278,7 +281,7 @@ class DailyRunTest(unittest.TestCase):
         code, log = self.run_daily("--no-import")
 
         self.assertEqual(0, code, log)
-        self.assertEqual(FULL_ORDER[1:], self.scripts.names)
+        self.assertEqual([*FULL_ORDER[1:], PINS], self.scripts.names)
         self.assertEqual(
             "data: merge the report queue (database v8)", git(self.root, "log", "-1", "--format=%s")
         )
@@ -484,7 +487,7 @@ class DailyRunTest(unittest.TestCase):
         code, log = self.run_daily()
 
         self.assertEqual(0, code, log)
-        self.assertEqual(FULL_ORDER, self.scripts.names)
+        self.assertEqual(RUN_ORDER, self.scripts.names)
         self.assertEqual("data: merge the report queue (database v8)", git(self.root, "log", "-1", "--format=%s"))
 
     def test_a_source_that_did_not_answer_is_named_and_left_out_of_the_subject(self) -> None:
@@ -603,7 +606,7 @@ class DailyRunTest(unittest.TestCase):
         self.assertEqual(0, code, log)
         self.assertIn("arrying on", log)
         self.assertIn(f"{MERGE} ended with exit code 2", log)
-        self.assertEqual(FULL_ORDER, self.scripts.names)
+        self.assertEqual(RUN_ORDER, self.scripts.names)
         self.assertEqual(self.head(), self.published())
         self.assertEqual(before, git(self.root, "rev-parse", "HEAD^"))
         # The stopped run's import counts too: nothing it brought in was published before this.
@@ -746,7 +749,7 @@ class DailyRunTest(unittest.TestCase):
         self.scripts.calls.clear()
         code, log = self.run_daily()
         self.assertEqual(0, code, log)
-        self.assertEqual(FULL_ORDER, self.scripts.names)
+        self.assertEqual(RUN_ORDER, self.scripts.names)
 
     def test_dry_run_prints_the_plan_and_runs_nothing(self) -> None:
         before = self.head()
@@ -758,8 +761,36 @@ class DailyRunTest(unittest.TestCase):
         self.assertEqual(0, code)
         self.assertEqual([], self.scripts.calls)
         self.assert_nothing_committed(before)
-        positions = [printed.getvalue().index(name) for name in FULL_ORDER]
+        positions = [printed.getvalue().index(name) for name in RUN_ORDER]
         self.assertEqual(sorted(positions), positions)
+
+    # The pin check after the publish
+
+    def test_a_stale_pin_fails_the_run_after_the_data_is_published(self) -> None:
+        before = self.head()
+        self.scripts.results[PINS] = (
+            1,
+            [
+                "ok   raw.githubusercontent.com: matches 1 of 2 pins",
+                "FAIL api.github.com: no pin matches the live chain; live keys: abc=",
+            ],
+        )
+        code, log = self.run_daily()
+
+        self.assertEqual(daily.STALE_PINS, code, log)
+        self.assertEqual(RUN_ORDER, self.scripts.names)
+        self.assertEqual(self.head(), self.published())
+        self.assertEqual(before, git(self.root, "rev-parse", "HEAD^"))
+        self.assertIn("the pin check failed (exit 1): api.github.com", log)
+
+    def test_an_unreachable_pinned_host_is_logged_and_the_run_still_succeeds(self) -> None:
+        self.scripts.results[PINS] = (3, ["UNREACHABLE phoneblock.net: could not read the live chain: timed out"])
+        code, log = self.run_daily()
+
+        self.assertEqual(0, code, log)
+        self.assertEqual(self.head(), self.published())
+        self.assertIn("UNREACHABLE phoneblock.net", log)
+        self.assertIn("not a certificate change", log)
 
     # Refusals at the start
 

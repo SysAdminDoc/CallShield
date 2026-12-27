@@ -15,6 +15,8 @@ Scheduler can run it (see register-daily-pipeline.ps1):
   6. test_feed_signing.py
   7. commit data/ with a `data:` subject and push. README.md goes along when the
      database size or version it quotes has changed
+  8. check_live_pins.py, once the data is out: the app's certificate pins
+     against the chain each pinned host serves today
 
     python scripts/run_daily_pipeline.py                # the whole run
     python scripts/run_daily_pipeline.py --dry-run      # print the plan, run nothing
@@ -32,7 +34,14 @@ nothing is committed or pushed, and what the earlier steps wrote stays in data/.
 The next run finds the note the stopped one left in the git folder, carries on
 from those files and goes through every step again. It never passes a flag that
 overrides a check, so it ends at the same flood until a person has dealt with
-it. Changes in data/ without that note are someone's work, and the run refuses
+it.
+
+Step 8 runs only after the push (or the commit, with --no-push), so a stale pin
+never holds the data back. A host whose chain holds none of the app's pins ends
+the run with exit code 3 and the host named in the log: phones on the current
+release can't reach that host until a release carries new pins. A host that
+can't be reached is logged and doesn't change the exit code, since a network
+outage isn't a certificate change. Changes in data/ without that note are someone's work, and the run refuses
 to start.
 
 It never stashes and never resets. The commit goes on top of origin/master the
@@ -57,6 +66,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, timezone
 from pathlib import Path
 
+from check_live_pins import UNREACHABLE_EXIT
 from pipeline_io import atomic_write_json
 from verify_release_drift import database_size, readme_with_database
 
@@ -70,6 +80,9 @@ HOT_LIST = "generate_hot_list.py"
 MERGE = "merge_community_reports.py"
 # Exit code 2 from these is a refusal to publish, not a crash.
 REFUSING_STEPS = frozenset({HOT_LIST, MERGE})
+PINS = "check_live_pins.py"
+# The run's exit code when a pinned host no longer serves any of the app's pins.
+STALE_PINS = 3
 
 SARACROCHE_EVERY_DAYS = 10
 FRESHNESS = "source-freshness.json"
@@ -460,6 +473,7 @@ class DailyRun:
                 self.publish()
             else:
                 self.log.say("Not pushed (--no-push)")
+            self.check_pins()
         finally:
             self.lock.release()
 
@@ -531,6 +545,24 @@ class DailyRun:
                 f"{step.script} failed (exit {code}): {ending}\n"
                 "Nothing was committed. What the run wrote is still in data/, and the next run carries on from it"
             )
+
+    def check_pins(self) -> None:
+        """Compare the app's pins with each host's live chain, once the data is out."""
+        self.log.say(f"Last: {PINS}, the app's certificate pins against each host's chain today")
+        code, lines = self.runner([sys.executable, str(self.root / "scripts" / PINS)], self.root, self.log.raw)
+        if code == 0:
+            return
+        if code == UNREACHABLE_EXIT:
+            self.log.say("Some pinned hosts couldn't be reached, so their pins went unchecked. That's the network, not a certificate change")
+            return
+        stale = [line.split(":", 1)[0].removeprefix("FAIL").strip() for line in lines if line.startswith("FAIL ")]
+        what = ", ".join(stale) if stale else next((line.strip() for line in reversed(lines) if line.strip()), "it printed nothing")
+        raise Stopped(
+            f"The data is out, but the pin check failed (exit {code}): {what}\n"
+            "Phones can't reach a host whose chain holds none of its pins. Put the live keys the log lists into "
+            "HttpClient.pinnedEndpointPins and ship a release",
+            code=STALE_PINS,
+        )
 
     def commit(self, refreshed: list[str]) -> None:
         self.stop_note.at("the commit")
@@ -705,6 +737,7 @@ def main(
             f"  then commit data/, and {README} if the database size it quotes has changed, with a `data:` subject"
             + ("" if args.no_push else f" and push it to {REMOTE}/{BRANCH}")
         )
+        print(f"  last, {PINS}: compare the app's certificate pins with each host's live chain")
         return 0
 
     log = Log(args.log)

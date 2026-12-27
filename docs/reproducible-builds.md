@@ -48,7 +48,9 @@ It needs the network, and "unreachable" counts as a failure. A release whose
 pins do not match downloads nothing on any device, which is how v1.7.36 to
 v1.7.38 shipped after GitHub's certificate moved to Let's Encrypt's
 Generation Y roots. Run `python scripts/check_live_pins.py` on its own to see
-the live keys of a host that fails.
+the live keys of a host that fails. The daily data run runs the same check after
+each publish, so a host that changes its chain between releases shows up the
+next morning (exit code 3, see `data/README.md`).
 
 `verify-release-signing.ps1` is a mandatory release gate. It fails the release
 if the APK is **debug-signed** or carries **more than one signer certificate**.

@@ -13,6 +13,12 @@ This reads the pins straight from HttpClient.kt, fetches each host's chain,
 and exits non-zero when any host has no pinned key in its chain. A host that
 cannot be reached counts as a failure too: a release cut with no evidence that
 its pins work is the failure this gate exists to prevent.
+
+Exit codes: 0 when every host matches, 1 when a host's chain holds none of its
+pins, 3 when the only failures are hosts that couldn't be reached. The release
+gate fails on both. The daily data run (run_daily_pipeline.py) checks again
+after each publish, fails on 1 and only logs 3, since an outage on the morning
+of a run is not a certificate change.
 """
 
 from __future__ import annotations
@@ -31,6 +37,8 @@ from typing import Callable
 ROOT = Path(__file__).resolve().parent.parent
 HTTP_CLIENT = ROOT / "app" / "src" / "main" / "java" / "com" / "sysadmindoc" / "callshield" / "data" / "remote" / "HttpClient.kt"
 FETCH_TIMEOUT_SECONDS = 20
+UNREACHABLE_EXIT = 3
+_UNREACHABLE = "could not read the live chain"
 _TOKEN = re.compile(r'"([A-Za-z0-9.-]+\.[A-Za-z]{2,})"\s+to\b|"sha256/([A-Za-z0-9+/]{43}=)"')
 _PEM = re.compile(rb"-----BEGIN CERTIFICATE-----(.+?)-----END CERTIFICATE-----", re.S)
 _LINE_COMMENT = re.compile(r"//[^\n]*")
@@ -138,7 +146,7 @@ def evaluate(pins: dict[str, list[str]], fetch: Callable[[str], list[bytes]]) ->
         try:
             live = [spki_sha256(der) for der in fetch(host)]
         except (OSError, ssl.SSLError, subprocess.SubprocessError, ValueError, IndexError) as error:
-            results.append((host, False, f"could not read the live chain: {error}"))
+            results.append((host, False, f"{_UNREACHABLE}: {error}"))
             continue
         matched = [pin for pin in host_pins if pin in live]
         if matched:
@@ -148,18 +156,28 @@ def evaluate(pins: dict[str, list[str]], fetch: Callable[[str], list[bytes]]) ->
     return results
 
 
-def main() -> int:
+def main(fetch: Callable[[str], list[bytes]] = fetch_chain) -> int:
     pins = read_pins(HTTP_CLIENT.read_text(encoding="utf-8"))
     if not pins:
         print(f"no pins found in {HTTP_CLIENT}", file=sys.stderr)
         return 1
-    failures = 0
-    for host, ok, detail in evaluate(pins, fetch_chain):
-        print(f"{'ok  ' if ok else 'FAIL'} {host}: {detail}")
-        failures += 0 if ok else 1
-    if failures:
-        print(f"{failures} pinned host(s) would reject the app's connections.", file=sys.stderr)
+    stale = unreachable = 0
+    for host, ok, detail in evaluate(pins, fetch):
+        if ok:
+            label = "ok  "
+        elif detail.startswith(_UNREACHABLE):
+            label = "UNREACHABLE"
+            unreachable += 1
+        else:
+            label = "FAIL"
+            stale += 1
+        print(f"{label} {host}: {detail}")
+    if stale:
+        print(f"{stale} pinned host(s) would reject the app's connections.", file=sys.stderr)
         return 1
+    if unreachable:
+        print(f"{unreachable} pinned host(s) couldn't be reached, so their pins are unchecked.", file=sys.stderr)
+        return UNREACHABLE_EXIT
     print(f"All {len(pins)} pinned hosts serve a chain holding at least one pinned key.")
     return 0
 

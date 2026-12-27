@@ -444,6 +444,13 @@ a `data:` subject and pushes. Reports keep landing on GitHub meanwhile, so it
 puts its commit on top of them and tries the push up to five times. Files you're
 editing outside `data/` are left alone and stay out of the commit.
 
+Last, once the data is out, it runs `scripts/check_live_pins.py`, which
+compares the app's certificate pins with the chain each pinned host serves that
+day. Hosts change certificate authorities between releases, and phones on the
+current release can't reach a host whose chain holds none of its pins, so this
+catches the change the next morning instead of at the next release. A host it
+can't reach is logged and doesn't fail the run.
+
 The project README quotes the database's size and version, and
 `verify_release_drift.py` fails CI when they're wrong, so the run rewrites those
 spots and commits `README.md` along with the data. If you have edits of your own
@@ -470,6 +477,7 @@ the log name the step:
 | 0 | The feeds are published (or committed, with `--no-push`) |
 | 1 | It refused to start, or a step or the push failed |
 | 2 | The hot list or the merge refused to publish: the flood check listed numbers, or a feed would have gone empty |
+| 3 | The data went out, but a pinned host's chain holds none of the app's pins. The log names the host and its live keys: put them in `HttpClient.pinnedEndpointPins` and ship a release |
 
 Exit code 2 means a person has to decide, and every run ends there until someone
 does. If the numbers in the log are a flood, add them to
@@ -508,7 +516,7 @@ push uses the Git sign-in saved in your Windows session, and a run missed while
 the PC was off starts once it's back on. Each run is appended to
 `%LOCALAPPDATA%\CallShield\daily-pipeline.log` (`-LogFile` picks another place).
 Task Scheduler shows the exit code as the task's Last Run Result, so a run that
-stopped reads 0x1 or 0x2 there instead of 0x0, and the log says why.
+stopped reads 0x1, 0x2 or 0x3 there instead of 0x0, and the log says why.
 
 ### Feed signatures
 

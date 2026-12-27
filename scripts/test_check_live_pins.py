@@ -2,7 +2,10 @@
 """Offline tests for check_live_pins.py. The live check itself needs the network."""
 
 import base64
+import contextlib
+import io
 import unittest
+from unittest import mock
 
 import check_live_pins
 
@@ -107,6 +110,33 @@ class EvaluateTest(unittest.TestCase):
         ((_, ok, detail),) = check_live_pins.evaluate({"raw.githubusercontent.com": [ROOT_YR_PIN]}, offline)
         self.assertFalse(ok)
         self.assertIn("network unreachable", detail)
+
+
+
+class MainTest(unittest.TestCase):
+    def run_main(self, pins, fetch):
+        printed = io.StringIO()
+        with mock.patch.object(check_live_pins, "read_pins", return_value=pins):
+            with contextlib.redirect_stdout(printed), contextlib.redirect_stderr(io.StringIO()):
+                code = check_live_pins.main(fetch)
+        return code, printed.getvalue()
+
+    def test_a_stale_chain_and_an_unreachable_host_get_their_own_exit_codes(self):
+        def fetch(host):
+            if host == "offline.example":
+                raise OSError("timed out")
+            return [ROOT_YR_DER]
+
+        code, printed = self.run_main(
+            {"raw.githubusercontent.com": RETIRED_RAW_PINS, "offline.example": [ROOT_YR_PIN]}, fetch
+        )
+        self.assertEqual(1, code)
+        self.assertIn("FAIL raw.githubusercontent.com", printed)
+        self.assertIn("UNREACHABLE offline.example", printed)
+
+        code, printed = self.run_main({"offline.example": [ROOT_YR_PIN]}, fetch)
+        self.assertEqual(check_live_pins.UNREACHABLE_EXIT, code)
+        self.assertNotIn("FAIL", printed)
 
 
 if __name__ == "__main__":
