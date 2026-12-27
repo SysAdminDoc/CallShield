@@ -73,7 +73,7 @@ The v1.15.0 highlights (Caregiver limits, Senior care, the Settings PIN and more
 - Spam database matching, plus a trending feed of numbers and campaign ranges that's refreshed every 30 minutes
 - Heuristics for neighbor spoofing, VoIP ranges, wangiri and premium-rate codes, rapid-fire callers and campaign waves, backed by an on-device ML scorer
 - STIR/SHAKEN on Android 11 and later blocks a failed caller ID check and lets a verified call ring past weaker signals
-- A live [caller ID card](docs/getting-started.md#caller-id-overlay) as the phone rings, with an optional SkipCalls check for suspicious calls and a SIT tone that makes many autodialers drop your number
+- A live [caller ID card](docs/getting-started.md#caller-id-overlay) as the phone rings, with an optional SkipCalls check for suspicious calls (PhoneBlock too, if you turn it on) and a SIT tone that makes many autodialers drop your number
 - Callbacks ring. That covers numbers you called in the last day, callers you keep answering, a second try within five minutes and calls back after an emergency call
 - Expecting a call lets unknown callers ring for an hour, three hours or until midnight
 - Outgoing call check (opt-in) holds a call you start to a known spam number, a premium line or a number from a text CallShield flagged
@@ -153,6 +153,7 @@ Call and text decisions happen on the phone, and no personal data is collected. 
 - The spam database, trending feeds, the new-release notice and the recommended-list catalog, from this repository on GitHub, or from your feed mirror if you set one.
 - Live caller enrichment, which is off by default and runs only for calls that already look suspicious on the phone. The setting names every host before a number is shared.
 - Check sources on a number's page, which sends that number to SkipCalls when you tap it.
+- PhoneBlock lookup, which is off by default. When it's on, those two checks also send the number, with its country code, to phoneblock.net. No account or key is involved.
 - Community reports, sent to a Cloudflare Worker that seals each one before committing it to this repository's `data/reports` folder for the next merge. Only the maintainer's key can open a sealed report, and the number isn't in the file name or the commit message. Inside, a report holds the number, the report type and time, a random report id and two reporter IDs that change every day (keyed HMACs of your network's /48 and /64, so they can't be linked across days or turned back into an address). A text report adds the linked domains and link labels, never the message. Your IP address is never in it. A reported number only becomes public once it passes the review and goes into the database, or once enough people report it to put it on the trending or watch lists.
 
   To stop floods and repeats, the Worker's short-lived store keys a duplicate check on your IPv4 address or IPv6 /64 until midnight UTC, and when Cloudflare's rate limiter is down its fallback counter does the same for one minute. A network that reports a number on hold for scripted reports gets a mark there too, until midnight UTC, and its reports are dropped until then. All of these expire on their own. Daily counts of stored, repeated and dropped reports hold no number or address and are kept 90 days.
@@ -261,7 +262,7 @@ CallShield ships in English, Simplified Chinese, Brazilian Portuguese, Spanish a
 - The database draws on FCC consumer complaints and FTC Do Not Call complaints, and the maintainer can add Saracroche, PhoneBlock, Nomorobo's IRS feed and ToastedSpam. [data/README.md](data/README.md#data-sources) has each source's terms.
 - Saracroche's French range data is published under CC BY-NC-SA 4.0. It keeps its attribution, and those downstream restrictions travel with it.
 - The recommended lists stay with their authors and are never folded into the database: OpenCallShield (Colombia, MIT), SpamChile (Chile, GPL-2.0), Turkish Spam Numbers (Turkey, GPL-3.0) and Lista Hũ (Paraguay, CC BY-NC-SA 4.0).
-- Live caller lookups come from SkipCalls, and link checks use PhishTank and OpenPhish.
+- Live caller lookups come from SkipCalls, and from PhoneBlock when you turn it on, and link checks use PhishTank and OpenPhish.
 - Text screening is measured against reports sampled from the IMC 2025 smishing dataset (Agarwal, Papasavva, Suarez-Tangil and Vasek, "Fishing for Smishing", CC BY 4.0) and Mishra and Soni's SMS Phishing Dataset (Mendeley Data, 2022, CC BY 4.0).
 - The area-code table comes from [NumberResearch.org's NANP dataset](https://github.com/infinitumcom/nanp-data) (CC BY 4.0).
 - Answer and hang up was contributed by tikkamasalla. The Turkish translation is by yucOx, and aixtin filled out the Simplified Chinese one.

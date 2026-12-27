@@ -180,6 +180,7 @@ class SpamRepository(
         val KEY_URL_STRIP_QUERY = booleanPreferencesKey("urlhaus_strip_query_enabled")
         val KEY_REMOTE_URL_LOOKUP = booleanPreferencesKey("urlhaus_remote_lookup_enabled")
         val KEY_LIVE_CALLER_ENRICHMENT = booleanPreferencesKey("live_caller_enrichment_enabled")
+        val KEY_PHONEBLOCK_LOOKUP = booleanPreferencesKey("phoneblock_lookup_enabled")
         val KEY_STRICT_OFFLINE = booleanPreferencesKey("strict_offline_enabled")
 
         // Messenger call buttons (#57): the catalog apps switched off (none means all on),
@@ -504,6 +505,13 @@ class SpamRepository(
                 ).also { instance = it }
             }
 
+        /** Whether an online check also asks PhoneBlock (#77), read once for a call that's ringing. */
+        internal suspend fun readPhoneBlockLookup(context: Context): Boolean =
+            SettingsStores
+                .get(context)
+                .settings.data
+                .first()[KEY_PHONEBLOCK_LOOKUP] ?: false
+
         /**
          * The stored strict offline switch, read straight from the preferences file
          * without building the repository or the database. Throws when it can't be read.
@@ -538,6 +546,7 @@ class SpamRepository(
     val urlStripQueryEnabled: Flow<Boolean> = settingsRepository.urlStripQueryEnabled
     val remoteUrlLookupEnabled: Flow<Boolean> = settingsRepository.remoteUrlLookupEnabled
     val liveCallerEnrichmentEnabled: Flow<Boolean> = settingsRepository.liveCallerEnrichmentEnabled
+    val phoneBlockLookupEnabled: Flow<Boolean> = settingsRepository.phoneBlockLookupEnabled
     val contactWhitelistEnabled: Flow<Boolean> = settingsRepository.contactWhitelistEnabled
     val contactsOnlyEnabled: Flow<Boolean> = settingsRepository.contactsOnlyEnabled
     val selectedContactGroups: Flow<Set<String>> = settingsRepository.selectedContactGroups
@@ -798,6 +807,8 @@ class SpamRepository(
     suspend fun setRemoteUrlLookup(enabled: Boolean) = settingsRepository.setRemoteUrlLookup(enabled)
 
     suspend fun setLiveCallerEnrichment(enabled: Boolean) = settingsRepository.setLiveCallerEnrichment(enabled)
+
+    suspend fun setPhoneBlockLookup(enabled: Boolean) = settingsRepository.setPhoneBlockLookup(enabled)
 
     suspend fun setStrictOffline(enabled: Boolean) = settingsRepository.setStrictOffline(enabled)
 

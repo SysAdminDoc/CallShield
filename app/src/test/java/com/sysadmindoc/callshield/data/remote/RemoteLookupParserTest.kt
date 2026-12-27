@@ -110,4 +110,43 @@ class RemoteLookupParserTest {
         assertEquals(RemoteLookupStatus.HTTP_ERROR, RemoteLookupStatus.fromHttpCode(500))
         assertTrue(RemoteLookupStatus.RATE_LIMITED.isFallback)
     }
+
+    /** #77: the answers PhoneBlock's /num gave on 2026-12-27, a reported ping-call number and Telekom's hotline. */
+    @Test
+    fun `phoneblock flags a reported number and leaves one on its allow list alone`() {
+        val spam =
+            parsePhoneBlockBody(
+                """{"phone":"+49123456789","votes":70,"rating":"C_PING","votesWildcard":0,"whiteListed":false,"blackListed":false,""" +
+                    """"archived":false,"dateAdded":1696434260367,"lastUpdate":1795021919878,"label":"(DE) 0123456789","heat":0.07,"spamConfidence":94,"calls":0}""",
+            )
+        assertTrue(spam.isSpam)
+        assertEquals(70, spam.reports)
+        assertEquals(SpamLookupCategory.SCAM, spam.category)
+        assertEquals(RemoteLookupStatus.FOUND, spam.status)
+
+        val allowed =
+            parsePhoneBlockBody(
+                """{"phone":"+498003301000","votes":12,"rating":"E_ADVERTISING","votesWildcard":0,"whiteListed":true,"blackListed":false,""" +
+                    """"archived":false,"dateAdded":0,"lastUpdate":0,"label":"(DE) 08003301000","heat":0.0,"spamConfidence":80,"calls":0}""",
+            )
+        assertFalse(allowed.isSpam)
+        assertEquals(0, allowed.reports)
+        assertEquals(RemoteLookupStatus.CLEAN, allowed.status)
+
+        // Two votes nobody disputed read low on PhoneBlock's confidence: not enough to flag, nor to count.
+        val disputed = parsePhoneBlockBody("""{"phone":"+4930123","votes":3,"rating":"B_MISSED","whiteListed":false,"spamConfidence":21}""")
+        assertFalse(disputed.isSpam)
+        assertEquals(0, disputed.reports)
+        assertEquals(RemoteLookupStatus.CLEAN, disputed.status)
+        // A login wall or an error page served with 200 is no answer at all.
+        assertEquals(RemoteLookupStatus.UNAVAILABLE, parsePhoneBlockBody("""{"error":"Unauthorized"}""").status)
+    }
+
+    @Test
+    fun `phoneblock is asked only for a number with its country code`() {
+        assertEquals("+4930123456", ExternalLookup.phoneBlockNumber("+49 30 123456"))
+        assertNull(ExternalLookup.phoneBlockNumber("030123456"))
+        assertNull(ExternalLookup.phoneBlockNumber("+4912"))
+        assertEquals(listOf(ExternalLookup.SpamLookupSource.SKIP_CALLS), ExternalLookup.spamLookupSources())
+    }
 }

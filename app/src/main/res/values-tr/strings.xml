@@ -994,6 +994,7 @@
     <string name="overlay_score_loading">Veritabanları kontrol ediliyor…</string>
     <string name="overlay_spam_score">Spam puanı: %%%1$d (%2$s)</string>
     <string name="overlay_status_querying">SkipCalls sorgulanıyor…</string>
+    <string name="overlay_status_querying_both">SkipCalls ve PhoneBlock sorgulanıyor…</string>
     <string name="overlay_status_fast_hit">%1$s kaynaklı hızlı eşleşme; diğer kaynaklar kontrol ediliyor…</string>
     <string name="overlay_status_complete">Tüm kaynaklar kontrol edildi</string>
     <string name="overlay_status_failed">Sorgulama başarısız</string>
@@ -1268,6 +1269,7 @@
     <string name="detail_online_lookup">Çevrimiçi sorgulama</string>
     <string name="detail_check_sources">Spam kaynaklarını kontrol et</string>
     <string name="detail_checking_sources">SkipCalls kontrol ediliyor…</string>
+    <string name="detail_checking_sources_both">SkipCalls ve PhoneBlock kontrol ediliyor…</string>
     <string name="detail_check_sources_failed">Sorgulama kaynaklarına ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.</string>
     <string name="detail_reports_across_sources">%2$s üzerinde %1$s</string>
     <string name="detail_clean_all_sources">Kullanılabilir kaynaklarda rapor yok</string>
@@ -1858,6 +1860,8 @@
     <string name="settings_quiet_period_duration">Sessiz dönem: %1$s</string>
     <string name="settings_live_caller_enrichment">Anlık arayan zenginleştirme</string>
     <string name="settings_live_caller_enrichment_desc">İsteğe bağlıdır. Yalnızca yerel olarak şüpheli aramalar için numara, spam raporlarıyla kontrol edilmek üzere SkipCalls\'a gönderilir</string>
+    <string name="settings_phoneblock_lookup">PhoneBlock sorgusu</string>
+    <string name="settings_phoneblock_lookup_desc">İsteğe bağlıdır. CallShield bir numarayı çevrim içi kontrol ettiğinde numarayı ülke koduyla birlikte, en iyi Almanya\'yı kapsayan topluluk spam veritabanı PhoneBlock.net\'e de gönderir. Hesap gerekmez</string>
     <string name="settings_strict_offline">Katı çevrimdışı mod</string>
     <string name="settings_strict_offline_desc">İnternet kullanan her şeyi duraklatır: eşitleme, güncelleme kontrolleri, anlık sorgulamalar ve topluluk raporları. Koruma, bu telefonda zaten bulunan veriyi kullanmaya devam eder</string>
     <string name="settings_feed_mirror_offline">Çevrimdışı mod açık olduğundan adres kontrol edilemedi ve kaydedilemedi.</string>

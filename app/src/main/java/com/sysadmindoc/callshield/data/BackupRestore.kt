@@ -214,6 +214,8 @@ object BackupRestore {
         val urlhausStripQueryEnabled: Boolean = true,
         val urlhausRemoteLookupEnabled: Boolean = false,
         val liveCallerEnrichmentEnabled: Boolean = false,
+        // A backup from before #77 restores the PhoneBlock check off: it sends numbers out, so it stays a choice made on this phone.
+        val phoneBlockLookupEnabled: Boolean = false,
         val contactWhitelistEnabled: Boolean = true,
         val contactsOnlyEnabled: Boolean = false,
         val dbPrefixExpansionEnabled: Boolean = false,

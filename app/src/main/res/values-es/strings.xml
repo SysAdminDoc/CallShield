@@ -642,6 +642,7 @@
     <string name="overlay_score_loading">Revisando bases de datos…</string>
     <string name="overlay_spam_score">Puntuación de spam: %1$d%% (%2$s)</string>
     <string name="overlay_status_querying">Consultando SkipCalls…</string>
+    <string name="overlay_status_querying_both">Consultando SkipCalls y PhoneBlock…</string>
     <string name="overlay_status_fast_hit">Coincidencia rápida en %1$s; revisando las demás fuentes…</string>
     <string name="overlay_status_complete">Todas las fuentes revisadas</string>
     <string name="overlay_status_failed">Falló la consulta</string>
@@ -1871,6 +1872,7 @@
     <string name="detail_online_lookup">Consulta en línea</string>
     <string name="detail_check_sources">Consultar fuentes de spam</string>
     <string name="detail_checking_sources">Consultando SkipCalls…</string>
+    <string name="detail_checking_sources_both">Consultando SkipCalls y PhoneBlock…</string>
     <string name="detail_check_sources_failed">No se pudo acceder a las fuentes de consulta. Revisa tu conexión e inténtalo de nuevo.</string>
     <string name="detail_reports_across_sources">%1$s en %2$s</string>
     <string name="detail_clean_all_sources">Sin reportes en las fuentes disponibles</string>
@@ -2632,6 +2634,8 @@
     <string name="model_health_loading_detail">Aún no se completa ninguna carga del modelo.</string>
     <string name="settings_live_caller_enrichment">Información de quien llama en tiempo real</string>
     <string name="settings_live_caller_enrichment_desc">Opcional. Solo en llamadas sospechosas según las comprobaciones locales, el número se envía a SkipCalls para compararlo con sus reportes de spam</string>
+    <string name="settings_phoneblock_lookup">Consulta a PhoneBlock</string>
+    <string name="settings_phoneblock_lookup_desc">Opcional. Cuando CallShield comprueba un número en línea, también envía el número, con su prefijo de país, a PhoneBlock.net, una base de datos comunitaria de spam que cubre mejor Alemania. No hace falta cuenta</string>
     <string name="overlay_score_local_clear">Comprobaciones locales sin problemas</string>
     <string name="overlay_status_local_only">Basado en comprobaciones del dispositivo; la información en tiempo real está desactivada</string>
     <string name="blocklist_sort_newest">Más recientes primero</string>

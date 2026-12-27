@@ -165,6 +165,8 @@ class SettingsRepository(
         dataStore.data.map { it[SpamRepository.KEY_REMOTE_URL_LOOKUP] ?: false }
     val liveCallerEnrichmentEnabled: Flow<Boolean> =
         dataStore.data.map { it[SpamRepository.KEY_LIVE_CALLER_ENRICHMENT] ?: false }
+    val phoneBlockLookupEnabled: Flow<Boolean> =
+        dataStore.data.map { it[SpamRepository.KEY_PHONEBLOCK_LOOKUP] ?: false }
     val contactWhitelistEnabled: Flow<Boolean> =
         dataStore.data.map { it[SpamRepository.KEY_CONTACT_WHITELIST] ?: true }
     val contactsOnlyEnabled: Flow<Boolean> =
@@ -734,6 +736,8 @@ class SettingsRepository(
     suspend fun setRemoteUrlLookup(enabled: Boolean) = dataStore.edit { it[SpamRepository.KEY_REMOTE_URL_LOOKUP] = enabled }
 
     suspend fun setLiveCallerEnrichment(enabled: Boolean) = dataStore.edit { it[SpamRepository.KEY_LIVE_CALLER_ENRICHMENT] = enabled }
+
+    suspend fun setPhoneBlockLookup(enabled: Boolean) = dataStore.edit { it[SpamRepository.KEY_PHONEBLOCK_LOOKUP] = enabled }
 
     suspend fun setStrictOffline(enabled: Boolean) = dataStore.edit { it[SpamRepository.KEY_STRICT_OFFLINE] = enabled }
 

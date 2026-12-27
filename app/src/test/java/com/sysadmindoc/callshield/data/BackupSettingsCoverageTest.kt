@@ -155,6 +155,7 @@ class BackupSettingsCoverageTest {
                 urlhausStripQueryEnabled = false,
                 urlhausRemoteLookupEnabled = true,
                 liveCallerEnrichmentEnabled = true,
+                phoneBlockLookupEnabled = true,
                 contactWhitelistEnabled = false,
                 contactsOnlyEnabled = true,
                 dbPrefixExpansionEnabled = true,

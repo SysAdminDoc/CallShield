@@ -31,6 +31,7 @@ class HttpClientTest {
                 "raw.githubusercontent.com",
                 "callshield-reports.snafumatthew.workers.dev",
                 "spam.skipcalls.app",
+                "phoneblock.net",
             ),
             HttpClient.pinnedEndpointPins.keys,
         )

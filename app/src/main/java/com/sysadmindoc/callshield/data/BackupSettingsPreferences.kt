@@ -81,6 +81,7 @@ internal fun Preferences.toBackupSettings(): BackupSettings =
         urlhausStripQueryEnabled = valueOr(SpamRepository.KEY_URL_STRIP_QUERY, true),
         urlhausRemoteLookupEnabled = valueOr(SpamRepository.KEY_REMOTE_URL_LOOKUP, false),
         liveCallerEnrichmentEnabled = valueOr(SpamRepository.KEY_LIVE_CALLER_ENRICHMENT, false),
+        phoneBlockLookupEnabled = valueOr(SpamRepository.KEY_PHONEBLOCK_LOOKUP, false),
         contactWhitelistEnabled = valueOr(SpamRepository.KEY_CONTACT_WHITELIST, true),
         contactsOnlyEnabled = valueOr(SpamRepository.KEY_CONTACTS_ONLY, false),
         dbPrefixExpansionEnabled = valueOr(SpamRepository.KEY_DB_PREFIX_EXPANSION, false),
@@ -388,6 +389,7 @@ internal fun BackupSettings.writeTo(preferences: MutablePreferences) {
     preferences[SpamRepository.KEY_URL_STRIP_QUERY] = urlhausStripQueryEnabled
     preferences[SpamRepository.KEY_REMOTE_URL_LOOKUP] = urlhausRemoteLookupEnabled
     preferences[SpamRepository.KEY_LIVE_CALLER_ENRICHMENT] = liveCallerEnrichmentEnabled
+    preferences[SpamRepository.KEY_PHONEBLOCK_LOOKUP] = phoneBlockLookupEnabled
     preferences[SpamRepository.KEY_CONTACT_WHITELIST] = contactWhitelistEnabled
     preferences[SpamRepository.KEY_CONTACTS_ONLY] = contactsOnlyEnabled
     preferences[SpamRepository.KEY_OUTGOING_RISK_WARNING] = outgoingRiskWarningEnabled

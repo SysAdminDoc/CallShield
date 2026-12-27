@@ -392,6 +392,7 @@ internal object SettingsSearchIndex {
             advanced("KEY_SMS_CONTENT", listOf("KEY_SMS_CONTENT"), R.string.settings_sms_content, R.string.settings_sms_content_desc, R.string.settings_detection_engines),
             advanced("KEY_REMOTE_URL_LOOKUP", listOf("KEY_REMOTE_URL_LOOKUP"), R.string.settings_remote_url_lookup, R.string.settings_remote_url_lookup_desc, R.string.settings_detection_engines),
             advanced("KEY_LIVE_CALLER_ENRICHMENT", listOf("KEY_LIVE_CALLER_ENRICHMENT"), R.string.settings_live_caller_enrichment, R.string.settings_live_caller_enrichment_desc, R.string.settings_detection_engines),
+            advanced("KEY_PHONEBLOCK_LOOKUP", listOf("KEY_PHONEBLOCK_LOOKUP"), R.string.settings_phoneblock_lookup, R.string.settings_phoneblock_lookup_desc, R.string.settings_detection_engines),
             // Update lists once sits right under the switch, and only while it's on.
             advanced(
                 "KEY_STRICT_OFFLINE",

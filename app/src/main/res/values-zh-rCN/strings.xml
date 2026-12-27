@@ -440,6 +440,7 @@
     <string name="overlay_score_loading">正在查询数据库…</string>
     <string name="overlay_spam_score">垃圾评分：%1$d%%（%2$s）</string>
     <string name="overlay_status_querying">正在查询 SkipCalls…</string>
+    <string name="overlay_status_querying_both">正在查询 SkipCalls 和 PhoneBlock…</string>
     <string name="overlay_status_fast_hit">来自 %1$s 的快速命中；正在核查其余来源…</string>
     <string name="overlay_status_complete">已核查全部来源</string>
     <string name="overlay_status_failed">查询失败</string>
@@ -1528,6 +1529,7 @@
     <string name="detail_online_lookup">在线查询</string>
     <string name="detail_check_sources">查询骚扰来源</string>
     <string name="detail_checking_sources">正在查询 SkipCalls…</string>
+    <string name="detail_checking_sources_both">正在查询 SkipCalls 和 PhoneBlock…</string>
     <string name="detail_reports_across_sources">%2$s 中 %1$s</string>
     <string name="detail_clean_all_sources">可用来源中无举报</string>
     <string name="detail_no_definitive_source_result">无来源返回明确结果</string>
@@ -2412,6 +2414,8 @@
     <string name="settings_export_redress_csv_desc">仅包含日期、时间、来电号码和原因。不含消息正文或联系人。</string>
     <string name="settings_live_caller_enrichment">实时来电者信息增强</string>
     <string name="settings_live_caller_enrichment_desc">可选。仅针对本地可疑的来电，号码会发送给 SkipCalls 以对照其垃圾举报记录。</string>
+    <string name="settings_phoneblock_lookup">PhoneBlock 查询</string>
+    <string name="settings_phoneblock_lookup_desc">可选。CallShield 在线核查号码时，也会把带国家代码的号码发送给 PhoneBlock.net。这是一个社区垃圾号码数据库，对德国号码覆盖最好。无需账号。</string>
     <string name="settings_notification_capability_status">通知证据</string>
     <string name="settings_remote_url_lookup">使用 PhishTank 和 OpenPhish 检查链接</string>
     <string name="settings_remote_url_lookup_desc">PhishTank 获取域名。OpenPhish 在本地检查。消息文本保持私密。</string>

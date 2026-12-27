@@ -60,6 +60,7 @@ internal fun DetectionSettings(viewModel: MainViewModel) {
     val smsBurst by viewModel.smsBurstEnabled.collectAsStateWithLifecycle()
     val remoteUrlLookup by viewModel.remoteUrlLookupEnabled.collectAsStateWithLifecycle()
     val liveCallerEnrichment by viewModel.liveCallerEnrichmentEnabled.collectAsStateWithLifecycle()
+    val phoneBlockLookup by viewModel.phoneBlockLookupEnabled.collectAsStateWithLifecycle()
     val strictOffline by viewModel.strictOfflineEnabled.collectAsStateWithLifecycle()
     val freqEscalation by viewModel.freqEscalationEnabled.collectAsStateWithLifecycle()
     val freqThreshold by viewModel.freqThreshold.collectAsStateWithLifecycle()
@@ -155,6 +156,13 @@ internal fun DetectionSettings(viewModel: MainViewModel) {
             Icons.Default.TravelExplore,
             liveCallerEnrichment,
         ) { viewModel.setLiveCallerEnrichment(it) }
+        // #77: a second source, asked by the live check above and by Check sources on a number's page.
+        SettingsToggle(
+            stringResource(R.string.settings_phoneblock_lookup),
+            stringResource(R.string.settings_phoneblock_lookup_desc),
+            Icons.Default.Public,
+            phoneBlockLookup,
+        ) { viewModel.setPhoneBlockLookup(it) }
         GradientDivider()
         SettingsToggle(
             stringResource(R.string.settings_strict_offline),

@@ -681,6 +681,7 @@ class MainViewModel
         /** "Hide codes during calls" (#75). */
         val hideCodesDuringCalls get() = settingsDelegate.hideCodesDuringCalls
         val liveCallerEnrichmentEnabled get() = settingsDelegate.liveCallerEnrichmentEnabled
+        val phoneBlockLookupEnabled get() = settingsDelegate.phoneBlockLookupEnabled
         val contactWhitelistEnabled get() = settingsDelegate.contactWhitelistEnabled
         val contactsOnlyEnabled get() = settingsDelegate.contactsOnlyEnabled
         val selectedContactGroups get() = settingsDelegate.selectedContactGroups
@@ -776,6 +777,8 @@ class MainViewModel
         fun setHideCodesDuringCalls(v: Boolean) = settingsDelegate.setHideCodesDuringCalls(v)
 
         fun setLiveCallerEnrichment(v: Boolean) = settingsDelegate.setLiveCallerEnrichment(v)
+
+        fun setPhoneBlockLookup(v: Boolean) = settingsDelegate.setPhoneBlockLookup(v)
 
         fun setContactWhitelist(v: Boolean) = settingsDelegate.setContactWhitelist(v)
 

@@ -8,19 +8,24 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import okhttp3.Request.Builder
 import java.io.IOException
+import java.net.URLEncoder
 import java.util.concurrent.TimeUnit
 
 /**
  * External spam lookup through free services that need no key.
  *
- * Only SkipCalls is left. PhoneBlock's hash endpoint and OpenCNAM now require
- * accounts, which CallShield never takes, and WhoCalledMe's domain is parked;
- * all three were removed on 2026-09-21 after a probe showed them dead.
+ * SkipCalls is always asked. PhoneBlock's number lookup, which needs no
+ * account, is asked too when its own switch is on (#77); its hash endpoints
+ * and OpenCNAM require accounts, which CallShield never takes, and
+ * WhoCalledMe's domain is parked, so those were removed on 2026-09-21.
  * `scripts/probe_live_sources.py` checks what remains.
  */
 object ExternalLookup {
     enum class SpamLookupSource {
         SKIP_CALLS,
+
+        /** German-centred community reports; needs the number with its country code. */
+        PHONE_BLOCK,
     }
 
     data class MultiLookupResult(
@@ -39,6 +44,11 @@ object ExternalLookup {
     )
 
     private const val JSON_RESPONSE_LIMIT_BYTES = 64L * 1024L
+    internal const val PHONEBLOCK = "PhoneBlock"
+
+    // GET /num/{num} in PhoneBlock's API 1.7.0, where authentication is optional.
+    private const val PHONEBLOCK_NUMBER_URL = "https://phoneblock.net/phoneblock/api/num/"
+    private val E164_DIGITS = 8..15
 
     private val client =
         HttpClient.shared
@@ -47,16 +57,22 @@ object ExternalLookup {
             .readTimeout(8, TimeUnit.SECONDS)
             .build()
 
-    fun spamLookupSources(): List<SpamLookupSource> = SpamLookupSource.entries
+    /** The sources an online check asks: PhoneBlock only when its switch is on. */
+    fun spamLookupSources(phoneBlock: Boolean = false): List<SpamLookupSource> = SpamLookupSource.entries.filter { it != SpamLookupSource.PHONE_BLOCK || phoneBlock }
 
-    suspend fun lookupAll(number: String): MultiLookupResult =
+    /** [international] is the number as `+` and its country code, when the phone could tell; PhoneBlock is skipped without it. */
+    suspend fun lookupAll(
+        number: String,
+        phoneBlock: Boolean = false,
+        international: String? = null,
+    ): MultiLookupResult =
         coroutineScope {
             val digits = filterAsciiDigits(number)
             if (digits.length < 7) return@coroutineScope MultiLookupResult()
 
             combine(
-                spamLookupSources()
-                    .map { source -> async { lookupSpamSource(number, source) } }
+                spamLookupSources(phoneBlock)
+                    .map { source -> async { lookupSpamSource(number, source, international) } }
                     .awaitAll()
                     .filterNotNull(),
             )
@@ -75,13 +91,48 @@ object ExternalLookup {
     suspend fun lookupSpamSource(
         numberOrDigits: String,
         source: SpamLookupSource,
+        international: String? = null,
     ): SourceResult? {
         val digits = filterAsciiDigits(numberOrDigits)
         if (digits.length < 7) return null
         return when (source) {
             SpamLookupSource.SKIP_CALLS -> checkSkipCalls(digits)
+            SpamLookupSource.PHONE_BLOCK -> phoneBlockNumber(international ?: numberOrDigits)?.let { checkPhoneBlock(it) }
         }
     }
+
+    /**
+     * The number as PhoneBlock reads it, `+` and the country code, or null.
+     * PhoneBlock takes a number without one as German, so a national number
+     * from anywhere else would be looked up as the wrong line.
+     */
+    internal fun phoneBlockNumber(number: String): String? {
+        val digits = filterAsciiDigits(number)
+        return "+$digits".takeIf { number.trimStart().startsWith("+") && digits.length in E164_DIGITS }
+    }
+
+    private suspend fun checkPhoneBlock(international: String): SourceResult? =
+        withContext(Dispatchers.IO) {
+            try {
+                val request =
+                    Builder()
+                        .url(PHONEBLOCK_NUMBER_URL + URLEncoder.encode(international, Charsets.UTF_8.name()))
+                        .header("User-Agent", "CallShield/1.0")
+                        .header("Accept", "application/json")
+                        .build()
+                client.newCall(request).execute().use { response ->
+                    if (!response.isSuccessful) {
+                        return@withContext sourceFallback(PHONEBLOCK, RemoteLookupStatus.fromHttpCode(response.code))
+                    }
+                    when (val body = response.body.readUtf8Bounded(JSON_RESPONSE_LIMIT_BYTES)) {
+                        is BoundedResponseBody.Text -> parsePhoneBlockBody(body.value)
+                        else -> sourceFallback(PHONEBLOCK, body.status())
+                    }
+                }
+            } catch (exception: IOException) {
+                sourceFallback(PHONEBLOCK, exception.toRemoteLookupStatus())
+            }
+        }
 
     private suspend fun checkSkipCalls(digits: String): SourceResult? =
         withContext(Dispatchers.IO) {

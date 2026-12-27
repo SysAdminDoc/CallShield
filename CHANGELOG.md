@@ -110,6 +110,7 @@ All notable changes to CallShield will be documented in this file.
 - The build checks the SHA-256 of every file Gradle downloads, including Gradle plugins and the tools tasks fetch, against `gradle/verification-metadata.xml`, and stops on a mismatch. `docs/reproducible-builds.md` explains how to update the file from an empty Gradle cache, since a filled one leaves out BOM files a fresh download reads, and how to add the aapt2 jars for Linux and macOS that a Windows run cannot record.
 - A number's page calls your trusted list "trusted numbers", the name the Trusted tab uses, where it said "whitelist". The same goes for Spanish, Portuguese and Chinese.
 - Senior care: Say who's calling and Say the reminder out loud each have a Hear it button. It speaks the sentence a call or a reminder would, with the latest named caller from your call log, through the speech engine and sound settings you have now. A new Speech engine choice lets CallShield use a different installed engine from the phone's default, and a row opens Android's speech settings for voices and languages (#76).
+- PhoneBlock is back as an optional second online source (Advanced, Detection engines, off by default). When it's on, the live check on a suspicious call and Check sources on a number's page also send the number, with its country code, to PhoneBlock's number lookup, which needs no account. A number on PhoneBlock's allow list or rated legitimate is never flagged, and a disputed one isn't either (#77).
 
 ## v1.16.0 (2026-12-12)
 

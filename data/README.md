@@ -173,10 +173,11 @@ The app reads two more kinds of source at runtime, and none of them feeds the da
 | Source | What it returns | When |
 |---|---|---|
 | **SkipCalls** | Spam flag and category, no account | Live caller enrichment for a suspicious call, and Check sources on a number's page |
+| **PhoneBlock** | Votes, a rating and a spam confidence from its community, strongest for Germany. Its `/num` lookup needs no account | The same two checks, only when PhoneBlock lookup is on (off by default) |
 | **PhishTank** | Whether a link's site is a known phishing site. It receives only the base domain | Optional link checks |
 | **OpenPhish** | A phishing feed, checked for updates after six hours of use. Matches stay on the phone | Optional link checks |
 
-`scripts/probe_live_sources.py` checks that SkipCalls still answers the way the app reads it. PhoneBlock, OpenCNAM and WhoCalledMe were dropped as live sources in September 2026. PhoneBlock and OpenCNAM now require accounts, which CallShield never asks for, and WhoCalledMe's domain is parked.
+`scripts/probe_live_sources.py` checks that SkipCalls and PhoneBlock still answer the way the app reads them. OpenCNAM and WhoCalledMe were dropped as live sources in September 2026, along with PhoneBlock's hash lookup: those two PhoneBlock endpoints and OpenCNAM require accounts, which CallShield never asks for, and WhoCalledMe's domain is parked. PhoneBlock came back in December 2026 through its number lookup, which doesn't (#77).
 
 ### Deploying the report Worker
 

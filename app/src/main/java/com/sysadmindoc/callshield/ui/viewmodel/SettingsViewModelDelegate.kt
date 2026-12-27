@@ -61,6 +61,7 @@ internal class SettingsViewModelDelegate(
     val twoGCallNotice = repo.twoGCallNotice.screenState(scope, false)
     val hideCodesDuringCalls = repo.hideCodesDuringCalls.screenState(scope, false)
     val liveCallerEnrichmentEnabled = repo.liveCallerEnrichmentEnabled.screenState(scope, false)
+    val phoneBlockLookupEnabled = repo.phoneBlockLookupEnabled.screenState(scope, false)
     val contactWhitelistEnabled = repo.contactWhitelistEnabled.screenState(scope, true)
     val contactsOnlyEnabled = repo.contactsOnlyEnabled.screenState(scope, false)
     val selectedContactGroups = repo.selectedContactGroups.screenState(scope, emptySet())
@@ -194,6 +195,8 @@ internal class SettingsViewModelDelegate(
     fun setHideCodesDuringCalls(v: Boolean) = scope.launch(actionFailed) { repo.setHideCodesDuringCalls(v) }
 
     fun setLiveCallerEnrichment(v: Boolean) = scope.launch(actionFailed) { repo.setLiveCallerEnrichment(v) }
+
+    fun setPhoneBlockLookup(v: Boolean) = scope.launch(actionFailed) { repo.setPhoneBlockLookup(v) }
 
     fun setContactWhitelist(v: Boolean) = scope.launch(actionFailed) { repo.setContactWhitelist(v) }
 

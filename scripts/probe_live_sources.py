@@ -69,6 +69,20 @@ SOURCES = (
             re.IGNORECASE | re.DOTALL,
         ),
     ),
+    # Asked only when its switch is on (#77). The number goes with its country
+    # code, "+" encoded. Deutsche Telekom's hotline is on PhoneBlock's allow
+    # list; +49 123456789, the API's own example, is a reported ping-call number.
+    Source(
+        name="PhoneBlock",
+        url_prefix="https://phoneblock.net/phoneblock/api/num/",
+        sample_digits="%2B498003301000",
+        marker=re.compile(r'"votes"\s*:\s*\d+'),
+        spam_sample_digits="%2B49123456789",
+        spam_marker=re.compile(
+            r'(?=.*"spamConfidence"\s*:\s*(?:[5-9]\d|100)\b)(?=.*"whiteListed"\s*:\s*false)',
+            re.DOTALL,
+        ),
+    ),
 )
 
 Fetch = Callable[[str], tuple[int, str]]

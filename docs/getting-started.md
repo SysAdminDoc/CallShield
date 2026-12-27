@@ -89,7 +89,7 @@ A few things are off by default and worth a look:
 
 ## Caller ID overlay
 
-With the Overlay permission granted, a caller ID card appears as the phone rings. It shows the number, where it's from and CallShield's own verdict. For a call that looks suspicious on the phone (heuristic score 30 to 59), the default-off **Live caller enrichment** setting also asks SkipCalls about the number. Clean calls never trigger it.
+With the Overlay permission granted, a caller ID card appears as the phone rings. It shows the number, where it's from and CallShield's own verdict. For a call that looks suspicious on the phone (heuristic score 30 to 59), the default-off **Live caller enrichment** setting also asks SkipCalls about the number, and PhoneBlock as well when **PhoneBlock lookup** is on. PhoneBlock gets the number with its country code, worked out from the phone's region, and is skipped when that can't be told. Clean calls never trigger either.
 
 - The card appears at once with the local verdict, which names its reason (for example "50% risk: High-risk VoIP range"), and updates when SkipCalls answers. A scam, robocall, telemarketer or fraud category flags the call. An answer without one of those categories reads "Reported, no category" and leaves CallShield's own warning in place. SkipCalls gives no report count.
 - If SkipCalls can't answer, the card keeps CallShield's own warning and says no source returned a definitive result. With enrichment off it says the verdict came from on-device checks.
@@ -152,7 +152,7 @@ Calls are different from messages here, and the table above is about verdicts, n
 
 ### More layers
 
-- **Live caller enrichment.** Suspicious calls (heuristic score 30 to 59) can use an explicit, default-off option that checks SkipCalls. Clean calls never trigger it. [Caller ID overlay](#caller-id-overlay) has the details.
+- **Live caller enrichment.** Suspicious calls (heuristic score 30 to 59) can use an explicit, default-off option that checks SkipCalls. Clean calls never trigger it. **PhoneBlock lookup**, also off by default, adds PhoneBlock's community reports to this check and to Check sources, with no account. [Caller ID overlay](#caller-id-overlay) has the details.
 - **Region and caller-name rules.** Opt-in offline blocking outside the US states, Canadian provinces, area codes (`+1809`) and country calling codes (`+39`) you allow, plus bounded `*`/`?` trust and block patterns for carrier-presented caller names. Explicit number, system, prefix and wildcard blocks, and all allow layers, keep priority. Area codes absent from the pinned NANP table pass through this regional rule.
 - **Message notification screening.** Once Notification Access is on, Google Messages and Samsung Messages are screened by default. AOSP Messages, SMS Organizer, Signal, WhatsApp, WhatsApp Business, Gmail, Outlook and Thunderbird can each be turned on. A match in a private messenger or an email app shows a separate warning and leaves the original notification alone.
 - **URL safety.** Local spam-domain checks stay on the phone. Optional link checks use PhishTank and a six-hour OpenPhish feed. PhishTank receives only the site's base domain, and never sees links from chat or email apps, which are matched on the phone only.

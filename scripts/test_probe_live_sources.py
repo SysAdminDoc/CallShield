@@ -22,6 +22,12 @@ class ConfiguredSourcesTest(unittest.TestCase):
         field = re.search(r'"(\w+)"', SKIPCALLS.marker.pattern).group(1)
         self.assertIn(f'""""{field}"', PARSER_KT.read_text(encoding="utf-8"))
 
+    def test_every_source_probes_the_field_its_kotlin_parser_keys_on(self):
+        parser = PARSER_KT.read_text(encoding="utf-8")
+        for source in probe_live_sources.SOURCES:
+            field = re.search(r'"(\w+)"', source.marker.pattern).group(1)
+            self.assertIn(f'""""{field}"', parser, source.name)
+
 
 CLEAN_ANSWER = '{"number":"8443218090","is_spam":false,"response_time_ms":0.01}'
 SPAM_ANSWER = '{"number":"8333041447","is_spam":true,"status_code":110,"status_description":"scam"}'

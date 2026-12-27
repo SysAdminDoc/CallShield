@@ -1412,13 +1412,38 @@ class CallerIdOverlayService : Service() {
         callStateWatchers.clear()
     }
 
-    /** Query all sources in parallel and update the overlay as each responds. */
+    /**
+     * Reads whether PhoneBlock is asked too (#77), then queries every source.
+     * PhoneBlock gets the number with its country code, worked out here from
+     * the phone's region, or it's skipped.
+     */
     private fun runLiveLookups(
         number: String,
         sessionId: Long,
         palette: CallerIdOverlayPalette,
     ) {
-        val spamSources = ExternalLookup.spamLookupSources()
+        val appContext = applicationContext
+        lookupJob =
+            serviceScope.launch {
+                val phoneBlock = runCatching { SpamRepository.readPhoneBlockLookup(appContext) }.getOrDefault(false)
+                val international = if (phoneBlock) PhoneIdentityCanonicalizer.fromContext(appContext).canonicalizePhone(number) else null
+                if (phoneBlock) {
+                    handler.post {
+                        if (isCurrentSession(sessionId)) statusText?.text = getString(R.string.overlay_status_querying_both)
+                    }
+                }
+                queryLiveSources(number, sessionId, palette, ExternalLookup.spamLookupSources(phoneBlock), international)
+            }
+    }
+
+    /** Query all sources in parallel and update the overlay as each responds. */
+    private suspend fun queryLiveSources(
+        number: String,
+        sessionId: Long,
+        palette: CallerIdOverlayPalette,
+        spamSources: List<ExternalLookup.SpamLookupSource>,
+        international: String?,
+    ) {
         val totalSources = spamSources.size
         val tally = LiveLookupTally()
 
@@ -1518,57 +1543,54 @@ class CallerIdOverlayService : Service() {
             }
         }
 
-        lookupJob =
-            serviceScope.launch {
-                try {
-                    coroutineScope {
-                        val spamJobs =
-                            spamSources.map { source ->
-                                async { ExternalLookup.lookupSpamSource(number, source) }
-                            }
-
-                        launch {
-                            val firstHit: ExternalLookup.SourceResult? =
-                                race(
-                                    competitors = spamJobs,
-                                    timeoutMillis = FAST_SPAM_HIT_TIMEOUT_MS,
-                                    decisive = { result ->
-                                        result != null && (result.isSpam || result.reports >= 3)
-                                    },
-                                    onTimeout = null,
-                                ) { job ->
-                                    job.await()
-                                }
-                            if (firstHit != null) {
-                                publishWarmHit(firstHit)
-                            }
-                        }
-
-                        spamJobs.forEach { job ->
-                            launch {
-                                val result = job.await()
-                                if (result != null) {
-                                    addSourceResult(result)
-                                } else {
-                                    markSourceFinished()
-                                }
-                            }
-                        }
+        try {
+            coroutineScope {
+                val spamJobs =
+                    spamSources.map { source ->
+                        async { ExternalLookup.lookupSpamSource(number, source, international) }
                     }
-                } catch (_: CancellationException) {
-                    // A newer overlay session replaced this one.
-                } catch (_: Exception) {
-                    handler.post {
-                        if (!isCurrentSession(sessionId)) return@post
-                        statusText?.text = this@CallerIdOverlayService.getString(R.string.overlay_status_failed)
-                        progressBar?.visibility = android.view.View.GONE
+
+                launch {
+                    val firstHit: ExternalLookup.SourceResult? =
+                        race(
+                            competitors = spamJobs,
+                            timeoutMillis = FAST_SPAM_HIT_TIMEOUT_MS,
+                            decisive = { result ->
+                                result != null && (result.isSpam || result.reports >= 3)
+                            },
+                            onTimeout = null,
+                        ) { job ->
+                            job.await()
+                        }
+                    if (firstHit != null) {
+                        publishWarmHit(firstHit)
                     }
-                } finally {
-                    if (activeSessionId == sessionId) {
-                        lookupJob = null
+                }
+
+                spamJobs.forEach { job ->
+                    launch {
+                        val result = job.await()
+                        if (result != null) {
+                            addSourceResult(result)
+                        } else {
+                            markSourceFinished()
+                        }
                     }
                 }
             }
+        } catch (_: CancellationException) {
+            // A newer overlay session replaced this one.
+        } catch (_: Exception) {
+            handler.post {
+                if (!isCurrentSession(sessionId)) return@post
+                statusText?.text = this@CallerIdOverlayService.getString(R.string.overlay_status_failed)
+                progressBar?.visibility = android.view.View.GONE
+            }
+        } finally {
+            if (activeSessionId == sessionId) {
+                lookupJob = null
+            }
+        }
     }
 
     private fun formatReports(reports: Int): String {
