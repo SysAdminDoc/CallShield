@@ -45,7 +45,9 @@ class ReleaseDriftTest(unittest.TestCase):
         """The released app carried kotlinx-serialization 1.7.3 while every test ran on 1.13.0.
 
         A debugImplementation line raised the debug and test classpaths only, so
-        the version that shipped was one nothing had exercised.
+        the version that shipped was one nothing had exercised. concurrent-futures
+        drifted the same way: WorkManager brought 1.1.0 to the release, the test
+        libraries 1.2.0 to the unit tests.
         """
         classpaths: dict[str, dict[str, str]] = {
             "releaseRuntimeClasspath": {},
@@ -62,11 +64,12 @@ class ReleaseDriftTest(unittest.TestCase):
         release = classpaths["releaseRuntimeClasspath"]
         debug = classpaths["debugRuntimeClasspath"]
         tests = classpaths["debugUnitTestRuntimeClasspath"]
-        serialization = {module for module in release if module.startswith("org.jetbrains.kotlinx:kotlinx-serialization-")}
+        pinned = {module for module in release if module.startswith(("org.jetbrains.kotlinx:kotlinx-serialization-", "androidx.concurrent:concurrent-futures"))}
 
-        self.assertIn("org.jetbrains.kotlinx:kotlinx-serialization-core", serialization)
+        self.assertIn("org.jetbrains.kotlinx:kotlinx-serialization-core", pinned)
+        self.assertIn("androidx.concurrent:concurrent-futures", pinned)
         self.assertEqual({}, {m: (v, debug[m]) for m, v in release.items() if debug.get(m, v) != v})
-        self.assertEqual({}, {m: (release[m], tests.get(m)) for m in serialization if tests.get(m) != release[m]})
+        self.assertEqual({}, {m: (release[m], tests.get(m)) for m in pinned if tests.get(m) != release[m]})
 
     def test_readme_resource_counts_must_match_the_resource_file(self) -> None:
         """A stale translation-readiness claim must fail the release gate.

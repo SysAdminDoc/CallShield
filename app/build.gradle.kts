@@ -345,6 +345,10 @@ dependencies {
         // No app code calls it: Lifecycle, Navigation and SavedState bring it in at
         // 1.7.3. The release has to carry the version the tests run.
         implementation(libs.kotlinx.serialization.core)
+        // The same gap: WorkManager and ProfileInstaller bring 1.1.0 to the
+        // release, the test libraries 1.2.0 to the unit tests.
+        implementation(libs.androidx.concurrent.futures)
+        implementation(libs.androidx.concurrent.futures.ktx)
     }
     debugImplementation(libs.androidx.ui.tooling)
     testImplementation(libs.junit4)
