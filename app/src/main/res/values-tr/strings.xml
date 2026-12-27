@@ -1611,6 +1611,14 @@
     <string name="settings_senior_night_call_log">Arama günlükleri</string>
     <string name="settings_senior_night_call_log_note">Arayanın kim olduğunu anlamak için gerekir. İzin verilene kadar tüm aramalar her zamanki sesle çalar.</string>
     <string name="settings_senior_sound_stop">Durdur</string>
+    <string name="settings_senior_speech_engine">Konuşma motoru</string>
+    <string name="settings_senior_speech_engine_default">Telefonun varsayılanı</string>
+    <string name="settings_senior_speech_settings">Telefonun konuşma ayarları</string>
+    <string name="settings_senior_speech_settings_where">Sesler, diller ve varsayılan motor</string>
+    <string name="settings_senior_speech_failed">Bu konuşma motoru başlamadı. Başka birini veya telefonun varsayılanını deneyin.</string>
+    <string name="settings_senior_speech_sample_name">Ayşe</string>
+    <string name="settings_senior_hear_caller">Bir aramanın nasıl duyurulduğunu dinle</string>
+    <string name="settings_senior_hear_reminder">Sesli hatırlatıcıyı dinle</string>
     <plurals name="settings_senior_reminder_minutes">
         <item quantity="one">%d dakika</item>
         <item quantity="other">%d dakika</item>

@@ -54,6 +54,8 @@ data class SeniorCareSettings(
     // How loud CallShield's own sounds play next to the ringtone, and their shape (#53).
     val soundGainDb: Int = SoundTuning.DEFAULT_GAIN_DB,
     val soundShape: SoundShape = SoundShape.AS_RECORDED,
+    // The speech engine that says the caller and the reminder, by package; empty is the phone's default (#76).
+    val speechEngine: String = "",
     // Between these hours a ring stays at or under a cap, with nothing flashing (#53). It blocks nothing.
     val softerAtNight: Boolean = false,
     val nightStartMinutes: Int = DEFAULT_NIGHT_START_MINUTES,
@@ -105,6 +107,7 @@ data class SeniorCareSettings(
             ownSounds = ownSounds.distinctBy { it.file }.take(OwnSound.MAX_SOUNDS),
             attentionSince = attentionSince.coerceAtLeast(0),
             soundGainDb = soundGainDb.coerceIn(SoundTuning.MIN_GAIN_DB, SoundTuning.MAX_GAIN_DB),
+            speechEngine = speechEngine.trim().takeIf { it.length <= MAX_PACKAGE_LENGTH && PACKAGE_NAME.matches(it) }.orEmpty(),
             nightStartMinutes = nightStartMinutes.coerceIn(0, NightHours.MINUTES_PER_DAY - 1),
             nightEndMinutes = nightEndMinutes.coerceIn(0, NightHours.MINUTES_PER_DAY - 1),
             nightCapPercent = nightCapPercent.coerceIn(MIN_NIGHT_CAP_PERCENT, MAX_NIGHT_CAP_PERCENT),
@@ -146,6 +149,7 @@ data class SeniorCareSettings(
         preferences[SpamRepository.KEY_SENIOR_VIBRATION_PATTERN] = clean.vibrationPattern.id
         preferences[SpamRepository.KEY_SENIOR_SOUND_GAIN_DB] = clean.soundGainDb
         preferences[SpamRepository.KEY_SENIOR_SOUND_SHAPE] = clean.soundShape.id
+        preferences[SpamRepository.KEY_SENIOR_SPEECH_ENGINE] = clean.speechEngine
         preferences[SpamRepository.KEY_SENIOR_SOFTER_AT_NIGHT] = clean.softerAtNight
         preferences[SpamRepository.KEY_SENIOR_NIGHT_START] = clean.nightStartMinutes
         preferences[SpamRepository.KEY_SENIOR_NIGHT_END] = clean.nightEndMinutes
@@ -165,6 +169,10 @@ data class SeniorCareSettings(
         const val DEFAULT_CALL_VOLUME_PERCENT = 70
         const val DEFAULT_REMINDER_MINUTES = 2
         val REMINDER_MINUTE_CHOICES = listOf(1, 2, 5)
+
+        /** A speech engine is named by its app's package; anything else a backup carries is dropped. */
+        private val PACKAGE_NAME = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+")
+        private const val MAX_PACKAGE_LENGTH = 255
 
         /** 10:00 PM to 7:00 AM. */
         const val DEFAULT_NIGHT_START_MINUTES = 22 * NightHours.MINUTES_PER_HOUR
@@ -232,6 +240,7 @@ data class SeniorCareSettings(
                 vibrationPattern = VibrationPattern.of(preferences[SpamRepository.KEY_SENIOR_VIBRATION_PATTERN]),
                 soundGainDb = preferences[SpamRepository.KEY_SENIOR_SOUND_GAIN_DB] ?: SoundTuning.DEFAULT_GAIN_DB,
                 soundShape = SoundShape.of(preferences[SpamRepository.KEY_SENIOR_SOUND_SHAPE]),
+                speechEngine = preferences[SpamRepository.KEY_SENIOR_SPEECH_ENGINE].orEmpty(),
                 softerAtNight = preferences[SpamRepository.KEY_SENIOR_SOFTER_AT_NIGHT] ?: false,
                 nightStartMinutes = preferences[SpamRepository.KEY_SENIOR_NIGHT_START] ?: DEFAULT_NIGHT_START_MINUTES,
                 nightEndMinutes = preferences[SpamRepository.KEY_SENIOR_NIGHT_END] ?: DEFAULT_NIGHT_END_MINUTES,

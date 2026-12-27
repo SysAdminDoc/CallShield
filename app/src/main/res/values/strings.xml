@@ -878,6 +878,14 @@
     <string name="settings_senior_night_call_log">Call logs</string>
     <string name="settings_senior_night_call_log_note">Needed to tell who\'s calling. Until it\'s allowed, every call rings at its usual volume.</string>
     <string name="settings_senior_sound_stop">Stop</string>
+    <string name="settings_senior_speech_engine">Speech engine</string>
+    <string name="settings_senior_speech_engine_default">Phone\'s default</string>
+    <string name="settings_senior_speech_settings">Phone\'s speech settings</string>
+    <string name="settings_senior_speech_settings_where">Voices, languages and the default engine</string>
+    <string name="settings_senior_speech_failed">That speech engine didn\'t start. Try another one, or the phone\'s default.</string>
+    <string name="settings_senior_speech_sample_name">Anna</string>
+    <string name="settings_senior_hear_caller">Hear how a call is announced</string>
+    <string name="settings_senior_hear_reminder">Hear the spoken reminder</string>
     <plurals name="settings_senior_reminder_minutes">
         <item quantity="one">%d minute</item>
         <item quantity="other">%d minutes</item>

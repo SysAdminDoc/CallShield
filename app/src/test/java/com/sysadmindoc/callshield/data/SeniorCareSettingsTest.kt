@@ -136,6 +136,7 @@ class SeniorCareSettingsTest {
                 vibrationPattern = VibrationPattern.SOS,
                 soundGainDb = -4,
                 soundShape = SoundShape.THROUGH_WALLS,
+                speechEngine = "com.github.olga_yakovleva.rhvoice.android",
                 softerAtNight = true,
                 nightStartMinutes = 1_290,
                 nightEndMinutes = 390,
@@ -148,7 +149,16 @@ class SeniorCareSettingsTest {
         settings.writeTo(prefs)
 
         assertEquals(settings, SeniorCareSettings.from(prefs))
-        assertEquals(31, prefs.asMap().size)
+        assertEquals(32, prefs.asMap().size)
+    }
+
+    /** #76: the engine is an app's package; a backup carrying anything else falls back to the phone's default. */
+    @Test
+    fun `a speech engine that isn't a package name is dropped`() {
+        assertEquals("", SeniorCareSettings(speechEngine = "rm -rf /").sanitized().speechEngine)
+        assertEquals("", SeniorCareSettings(speechEngine = "notapackage").sanitized().speechEngine)
+        assertEquals("", SeniorCareSettings(speechEngine = "a." + "b".repeat(300)).sanitized().speechEngine)
+        assertEquals("com.google.android.tts", SeniorCareSettings(speechEngine = " com.google.android.tts ").sanitized().speechEngine)
     }
 
     /** #53: a choice of its own, like the flash, and it has to have something to play. */

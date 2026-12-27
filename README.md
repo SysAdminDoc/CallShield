@@ -102,7 +102,7 @@ The v1.15.0 highlights (Caregiver limits, Senior care, the Settings PIN and more
 **Caregiver and senior care**
 - A call time limit of 5 to 60 minutes for strangers or for every call, with a one-tap call to a trusted person when it ends
 - A 4 to 8 digit Settings PIN in front of anything that lowers protection
-- Senior care keeps the ringer loud enough and rings louder when nobody answers. It can say who's calling and flash the camera light, and a missed call from a contact chimes until someone sees it
+- Senior care keeps the ringer loud enough and rings louder when nobody answers. It can say who's calling, with a Hear it button and any installed speech engine, and flash the camera light, and a missed call from a contact chimes until someone sees it
 - Five attention sounds made to be noticed, three vibration rhythms, and a softer ring at night
 - Speaker on answer for contacts and trusted numbers (Android 12 and later need a one-time `adb` command, which Settings shows and copies)
 - Hide block buttons, so nobody blocks family by mistake

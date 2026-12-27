@@ -108,7 +108,7 @@ internal data class SettingsSearchEntry(
                 "KEY_SENIOR_VARY_REMINDERS", "KEY_SENIOR_SPOKEN_REMINDER", "KEY_SENIOR_REMINDER_RECORDING" -> listOf(R.string.settings_senior_missed_call_reminders, R.string.settings_senior_care_toggle)
 
                 // Any sound turned on shows these; the spoken caller is the plainest one.
-                "KEY_SENIOR_SOUND_GAIN_DB", "KEY_SENIOR_SOUND_SHAPE" -> listOf(R.string.settings_senior_speak_caller, R.string.settings_senior_care_toggle)
+                "KEY_SENIOR_SOUND_GAIN_DB", "KEY_SENIOR_SOUND_SHAPE", "KEY_SENIOR_SPEECH_ENGINE" -> listOf(R.string.settings_senior_speak_caller, R.string.settings_senior_care_toggle)
 
                 else -> if (card == R.string.settings_senior_care) listOf(R.string.settings_senior_care_toggle) else emptyList()
             }
@@ -285,6 +285,14 @@ internal object SettingsSearchIndex {
                     R.string.settings_senior_sound_shape_walls,
                     R.string.settings_senior_sound_shape_soft,
                 ),
+            ),
+            basic(
+                "KEY_SENIOR_SPEECH_ENGINE",
+                listOf("KEY_SENIOR_SPEECH_ENGINE"),
+                R.string.settings_senior_speech_engine,
+                null,
+                R.string.settings_senior_care,
+                listOf(R.string.settings_senior_speech_engine_default, R.string.settings_senior_speech_settings),
             ),
             basic(
                 "KEY_SENIOR_SOFTER_AT_NIGHT",

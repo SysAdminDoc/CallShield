@@ -849,6 +849,14 @@
     <string name="settings_senior_night_call_log">Registros de llamadas</string>
     <string name="settings_senior_night_call_log_note">Necesario para saber quién llama. Hasta que lo permitas, todas las llamadas suenan a su volumen de siempre.</string>
     <string name="settings_senior_sound_stop">Detener</string>
+    <string name="settings_senior_speech_engine">Motor de voz</string>
+    <string name="settings_senior_speech_engine_default">El predeterminado del teléfono</string>
+    <string name="settings_senior_speech_settings">Ajustes de voz del teléfono</string>
+    <string name="settings_senior_speech_settings_where">Voces, idiomas y el motor predeterminado</string>
+    <string name="settings_senior_speech_failed">Ese motor de voz no arrancó. Prueba otro o el predeterminado del teléfono.</string>
+    <string name="settings_senior_speech_sample_name">Ana</string>
+    <string name="settings_senior_hear_caller">Escuchar cómo se anuncia una llamada</string>
+    <string name="settings_senior_hear_reminder">Escuchar el recordatorio hablado</string>
     <plurals name="settings_senior_reminder_minutes">
         <item quantity="one">%d minuto</item>
         <item quantity="other">%d minutos</item>

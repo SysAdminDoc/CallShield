@@ -30,6 +30,10 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.permissions.CallShieldPermissions
+import com.sysadmindoc.callshield.service.senior.MissedCall
+import com.sysadmindoc.callshield.service.senior.ReminderAlert
+import com.sysadmindoc.callshield.service.senior.SeniorCaller
+import com.sysadmindoc.callshield.service.senior.SeniorCallers
 import com.sysadmindoc.callshield.service.senior.SpeakerAccess
 import com.sysadmindoc.callshield.ui.MainViewModel
 import com.sysadmindoc.callshield.ui.rememberPermissionRequest
@@ -71,6 +75,7 @@ internal fun SeniorCareSettings(
     // whether that's this switch or the master switch while it's on.
     val pinGuard = rememberSettingsPinGuard(viewModel)
     var showGuide by rememberSaveable { mutableStateOf(false) }
+    val speech = rememberSpeechPreview()
 
     SettingsCard(stringResource(R.string.settings_senior_care)) {
         SettingsToggle(
@@ -100,6 +105,11 @@ internal fun SeniorCareSettings(
             Icons.Default.RecordVoiceOver,
             aids.speakCaller,
         ) { on -> update { it.copy(speakCaller = on) } }
+        if (aids.speakCaller) {
+            SpeechHearButton(speech, aids, R.string.settings_senior_hear_caller) { context, name ->
+                SeniorCallers.announcement(context, SeniorCaller.Named(name))
+            }
+        }
         AttentionSoundControls(aids, viewModel, update)
         StrongVibrationControls(aids, update)
         SettingsToggle(
@@ -158,6 +168,7 @@ internal fun SeniorCareSettings(
             access = access,
             notificationsGranted = notificationsGranted,
             viewModel = viewModel,
+            speech = speech,
             update = update,
             onEnableNotifications = onEnableNotifications,
         )
@@ -178,6 +189,9 @@ internal fun SeniorCareSettings(
         if (aids.actsOnRing || aids.remindMissedCalls) {
             GradientDivider()
             SoundTuningControls(aids, update)
+        }
+        if (aids.announceCaller || (aids.speakReminder && aids.reminderRecording.isEmpty())) {
+            SpeechEngineControls(aids, update)
         }
         GradientDivider()
         NightModeControls(
@@ -254,6 +268,7 @@ private fun ReminderControls(
     access: SeniorAccess,
     notificationsGranted: Boolean,
     viewModel: MainViewModel,
+    speech: SpeechPreviewState,
     update: ((Aids) -> Aids) -> Unit,
     onEnableNotifications: () -> Unit,
 ) {
@@ -287,6 +302,12 @@ private fun ReminderControls(
         aids.spokenReminder,
         note = if (aids.reminderRecording.isEmpty()) null else stringResource(R.string.settings_senior_spoken_reminder_recording),
     ) { on -> update { it.copy(spokenReminder = on) } }
+    // A recording takes the words' place, and has its own Play button.
+    if (aids.spokenReminder && aids.reminderRecording.isEmpty()) {
+        SpeechHearButton(speech, aids, R.string.settings_senior_hear_reminder) { context, name ->
+            ReminderAlert.spokenText(context, listOf(MissedCall(number = "", name = name, missedAt = System.currentTimeMillis())))
+        }
+    }
     ReminderRecordingControls(aids, viewModel)
     if (!notificationsGranted) {
         SeniorAccessRow(

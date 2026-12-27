@@ -284,6 +284,7 @@ class SpamRepository(
         /** Senior care: how many dB CallShield's own sounds are raised or lowered, and their SoundShape.id (#53). */
         val KEY_SENIOR_SOUND_GAIN_DB = intPreferencesKey("senior_sound_gain_db")
         val KEY_SENIOR_SOUND_SHAPE = stringPreferencesKey("senior_sound_shape")
+        val KEY_SENIOR_SPEECH_ENGINE = stringPreferencesKey("senior_speech_engine")
 
         /** Senior care: a ring stays at or under a cap between two times, in minutes since midnight (#53). Blocks nothing. */
         val KEY_SENIOR_SOFTER_AT_NIGHT = booleanPreferencesKey("senior_softer_at_night")

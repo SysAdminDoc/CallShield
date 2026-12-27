@@ -166,16 +166,24 @@ internal class PrefsFloorMemory(
  * so no volume can lift one above the other (#67). It gets an audio session of
  * its own with a loudness boost on it instead (see [TunedSession]); the
  * ringtone keeps its level.
+ *
+ * [engine] is the package of the speech engine picked in Settings (#76), for
+ * people whose phone-wide engine is a heavy one for reading books. Android
+ * falls back to the phone's default engine when that one is gone.
  */
 internal class TtsSpeaker(
     context: Context,
     private val tuning: SoundTuning = SoundTuning(),
     private val attributes: AudioAttributes = SeniorAudioAttributes.speech,
+    engine: String = "",
 ) : SeniorRingSession.Speaker {
     private val main = Handler(Looper.getMainLooper())
     private val done = mutableMapOf<String, () -> Unit>()
     private var ready = false
-    private var failed = false
+
+    /** The engine didn't start, so nothing it was given was said. */
+    var failed = false
+        private set
     private var released = false
     private var waiting: Pair<String, () -> Unit>? = null
 
@@ -183,7 +191,7 @@ internal class TtsSpeaker(
     @VisibleForTesting
     internal val tuned: TunedSession? = TunedSession.open(context, tuning)
     private val tts: TextToSpeech =
-        TextToSpeech(context.applicationContext) { status -> main.post { onInit(status) } }
+        TextToSpeech(context.applicationContext, { status -> main.post { onInit(status) } }, engine.ifBlank { null })
 
     override fun speak(
         text: String,

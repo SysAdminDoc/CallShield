@@ -673,6 +673,14 @@
     <string name="settings_senior_night_call_log">通话记录</string>
     <string name="settings_senior_night_call_log_note">用于判断是谁来电。在允许之前，所有来电都按平时的音量响铃。</string>
     <string name="settings_senior_sound_stop">停止</string>
+    <string name="settings_senior_speech_engine">语音引擎</string>
+    <string name="settings_senior_speech_engine_default">手机默认</string>
+    <string name="settings_senior_speech_settings">手机的语音设置</string>
+    <string name="settings_senior_speech_settings_where">语音、语言和默认引擎</string>
+    <string name="settings_senior_speech_failed">该语音引擎未能启动。请换一个，或使用手机默认引擎。</string>
+    <string name="settings_senior_speech_sample_name">王芳</string>
+    <string name="settings_senior_hear_caller">试听来电播报</string>
+    <string name="settings_senior_hear_reminder">试听语音提醒</string>
     <plurals name="settings_senior_reminder_minutes">
         <item quantity="other">%d 分钟</item>
     </plurals>

@@ -849,6 +849,14 @@
     <string name="settings_senior_night_call_log">Registros de chamadas</string>
     <string name="settings_senior_night_call_log_note">Necessário para saber quem está ligando. Até você permitir, todas as chamadas tocam no volume de sempre.</string>
     <string name="settings_senior_sound_stop">Parar</string>
+    <string name="settings_senior_speech_engine">Mecanismo de voz</string>
+    <string name="settings_senior_speech_engine_default">Padrão do telefone</string>
+    <string name="settings_senior_speech_settings">Configurações de voz do telefone</string>
+    <string name="settings_senior_speech_settings_where">Vozes, idiomas e o mecanismo padrão</string>
+    <string name="settings_senior_speech_failed">Esse mecanismo de voz não iniciou. Tente outro ou o padrão do telefone.</string>
+    <string name="settings_senior_speech_sample_name">Ana</string>
+    <string name="settings_senior_hear_caller">Ouvir como uma chamada é anunciada</string>
+    <string name="settings_senior_hear_reminder">Ouvir o lembrete falado</string>
     <plurals name="settings_senior_reminder_minutes">
         <item quantity="one">%d minuto</item>
         <item quantity="other">%d minutos</item>

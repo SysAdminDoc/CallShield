@@ -395,7 +395,7 @@ internal object ReminderAlert {
             val chimeAndWords: () -> Unit = {
                 chime(context, settings.soundTuning.chime)
                 // The speech engine starts up during the chime, so the words follow it closely.
-                val voice = if (settings.speakReminder) TtsSpeaker(context, settings.soundTuning).also { speaker = it } else null
+                val voice = if (settings.speakReminder) TtsSpeaker(context, settings.soundTuning, engine = settings.speechEngine).also { speaker = it } else null
                 main.postDelayed({
                     if (voice != null && !once.get()) voice.speak(spokenText(context, calls), finish) else finish()
                 }, CHIME_MS)

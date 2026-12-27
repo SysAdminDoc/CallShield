@@ -391,7 +391,7 @@ internal object SeniorCare {
                 clock = SystemClock::elapsedRealtime,
                 audio = SystemRingAudio(app),
                 memory = PrefsVolumeMemory(app),
-                speaker = if (settings.announceCaller) TtsSpeaker(app, settings.soundTuning) else null,
+                speaker = if (settings.announceCaller) TtsSpeaker(app, settings.soundTuning, engine = settings.speechEngine) else null,
                 torch = if (settings.flash) TorchBlinker.forCall(app) else null,
                 haptics = if (settings.vibrateStrongly) StrongVibration(app, settings.vibrationPattern) else null,
                 screen = if (settings.screenPulse) ScreenPulse(app) else null,
