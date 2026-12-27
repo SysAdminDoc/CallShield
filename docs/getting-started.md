@@ -2,7 +2,7 @@
 
 ## Install
 
-Download the APK from the [latest GitHub release](https://github.com/SysAdminDoc/CallShield/releases/latest) and install it. Android will ask to allow installs from this source if you haven't already.
+Download `CallShield-vX.Y.Z.apk` from the Assets of the [latest GitHub release](https://github.com/SysAdminDoc/CallShield/releases/latest) and install it. The Source code (zip) and (tar.gz) files listed beside it are the code, not the app, and can't be installed. Android will ask to allow installs from this source if you haven't already.
 
 ### Upgrading from before v1.7.37
 

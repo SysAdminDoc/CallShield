@@ -49,7 +49,7 @@ The database comes from FCC consumer complaints, FTC Do Not Call complaints, num
 
 ## Getting Started
 
-1. **Install the APK** from the [latest release](https://github.com/SysAdminDoc/CallShield/releases/latest). [Installing](#installing) has the signature details. If a sideloaded install won't take its permissions, see [Permissions look granted but nothing works](#permissions-look-granted-but-nothing-works). A phone in Brazil, Indonesia, Singapore or Thailand may hold the install back, and [Phones that block apps from unregistered developers](#phones-that-block-apps-from-unregistered-developers) has the way around it.
+1. **Install the APK.** On the [latest release](https://github.com/SysAdminDoc/CallShield/releases/latest), open Assets and download `CallShield-vX.Y.Z.apk`. The two Source code archives under it are the code, not the app. [Installing](#installing) has the signature details. If a sideloaded install won't take its permissions, see [Permissions look granted but nothing works](#permissions-look-granted-but-nothing-works). A phone in Brazil, Indonesia, Singapore or Thailand may hold the install back, and [Phones that block apps from unregistered developers](#phones-that-block-apps-from-unregistered-developers) has the way around it.
 2. **Run the setup wizard.** Phone and SMS access and the Call Screening role are required. Notifications, Notification Access and Overlay are optional. Notification Access powers the RCS filter, push-alert caller trust and meeting mode, and Overlay shows live caller ID. The review at the end says what each skipped grant turns off.
 3. **Pick a protection level.** Recommended keeps the default call and text controls. Strict adds aggressive call checks, blocks hidden callers and turns on quiet hours. Contacts only lets contacts and trusted numbers ring. You can switch later from Home or Settings, with Undo, and **Run setup again** in Settings walks through it all once more.
 4. **Let it sync.** Home runs the first database sync by itself. After that the database is checked every six hours and the trending feeds every 30 minutes.
@@ -175,7 +175,7 @@ No API keys, required or optional, and nowhere in the app to enter one. No accou
 
 ## Installing
 
-Download `CallShield-vX.Y.Z.apk` from the [latest release](https://github.com/SysAdminDoc/CallShield/releases/latest). CallShield ships from GitHub Releases only, with no Google Play or F-Droid listing, and Obtainium can follow the releases for you. Verify the APK before installing it:
+Download `CallShield-vX.Y.Z.apk` from the Assets of the [latest release](https://github.com/SysAdminDoc/CallShield/releases/latest); the Source code (zip) and (tar.gz) files there are the code, not the app. CallShield ships from GitHub Releases only, with no Google Play or F-Droid listing, and Obtainium can follow the releases for you. Verify the APK before installing it:
 
 ```bash
 apksigner verify --print-certs CallShield-vX.Y.Z.apk
