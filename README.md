@@ -253,7 +253,7 @@ CallShield ships in English, Simplified Chinese, Brazilian Portuguese, Spanish a
 | ML | Pure Kotlin gradient-boosted tree (20 features) |
 | Community API | Cloudflare Workers |
 | Tests | 3394 JVM unit tests (JUnit) |
-| Strings | 2382 string resources and 91 plural groups (translation-ready) |
+| Strings | 2394 string resources and 91 plural groups (translation-ready) |
 | SDK | Min 29 (Android 10), target 36 |
 
 ## Credits
