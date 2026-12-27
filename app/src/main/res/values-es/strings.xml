@@ -2155,6 +2155,8 @@
     <string name="notif_role_lost_title">El filtrado de llamadas está desactivado</string>
     <string name="notif_role_lost_text">Android ya no envía las llamadas entrantes a CallShield. Restaura el filtrado de llamadas para retomar la protección.</string>
     <string name="notif_role_lost_action">Restaurar protección</string>
+    <string name="notif_listener_lost_title">El acceso a notificaciones está desactivado</string>
+    <string name="notif_listener_lost_text">Modo reunión y Ocultar códigos durante las llamadas no funcionan sin él. Toca para volver a permitirlo.</string>
     <string name="notif_settings_restored_title">Se restauraron tus ajustes</string>
     <string name="notif_settings_restored_text">El archivo de ajustes estaba dañado, así que CallShield recuperó su última copia. Si cambiaste un ajuste justo antes, revísalo.</string>
     <string name="notif_settings_reset_title">Revisa los ajustes de CallShield</string>

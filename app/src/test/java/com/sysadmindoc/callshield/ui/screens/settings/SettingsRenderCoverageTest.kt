@@ -191,6 +191,7 @@ class SettingsRenderCoverageTest {
             "KEY_SETTINGS_PIN_FAILURES" to "the wrong-PIN lockout, not a setting",
             "KEY_SETTINGS_PIN_LOCKED_UNTIL" to "the wrong-PIN lockout, not a setting",
             "KEY_PROTECTION_ROLE_LOSS_NOTICE_SHOWN" to "a notice this phone already showed",
+            "KEY_LISTENER_LOSS_NOTICE_SHOWN" to "a notice this phone already showed",
             "KEY_CNAP_SCREENED_WITH" to "a counter of this phone's calls",
             "KEY_CNAP_SCREENED_WITHOUT" to "a counter of this phone's calls",
             "KEY_SMS_CAPABILITY_STATE" to "a measurement of this phone",

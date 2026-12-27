@@ -109,12 +109,12 @@ class WorkerScheduleTest {
     }
 
     @Test
-    fun protectionHealthUsesDailyChecksAndAnImmediateRecoveryRequest() {
+    fun protectionHealthChecksEverySixHoursAndHasAnImmediateRecoveryRequest() {
         val periodic = ProtectionHealthWorker.periodicRequest().workSpec
         val immediate = ProtectionHealthWorker.immediateRequest().workSpec
 
-        assertEquals(TimeUnit.HOURS.toMillis(24), periodic.intervalDuration)
-        assertEquals(TimeUnit.HOURS.toMillis(24), periodic.initialDelay)
+        assertEquals(TimeUnit.HOURS.toMillis(6), periodic.intervalDuration)
+        assertEquals(TimeUnit.HOURS.toMillis(6), periodic.initialDelay)
         assertEquals(NetworkType.NOT_REQUIRED, periodic.constraints.requiredNetworkType)
         assertEquals(0L, immediate.initialDelay)
         assertEquals(NetworkType.NOT_REQUIRED, immediate.constraints.requiredNetworkType)

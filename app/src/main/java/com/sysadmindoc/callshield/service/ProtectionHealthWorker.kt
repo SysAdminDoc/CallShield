@@ -34,6 +34,32 @@ internal enum class ProtectionHealthAction {
     CLEAR_ROLE_LOSS_NOTICE,
 }
 
+/**
+ * Whether Android still lets CallShield read notifications, asked only for the
+ * features that do nothing without it and are off unless someone turns them on.
+ */
+internal data class ListenerHealthSnapshot(
+    val meetingModeOn: Boolean,
+    val hideCodesOn: Boolean,
+    val accessGranted: Boolean,
+    val lossNoticeShown: Boolean,
+)
+
+internal enum class ListenerHealthAction {
+    NONE,
+    NOTIFY_ACCESS_LOST,
+    CLEAR_ACCESS_LOSS_NOTICE,
+}
+
+internal fun evaluateListenerHealth(snapshot: ListenerHealthSnapshot): ListenerHealthAction {
+    val needed = snapshot.meetingModeOn || snapshot.hideCodesOn
+    return when {
+        needed && !snapshot.accessGranted && !snapshot.lossNoticeShown -> ListenerHealthAction.NOTIFY_ACCESS_LOST
+        (!needed || snapshot.accessGranted) && snapshot.lossNoticeShown -> ListenerHealthAction.CLEAR_ACCESS_LOSS_NOTICE
+        else -> ListenerHealthAction.NONE
+    }
+}
+
 internal fun evaluateProtectionHealth(snapshot: ProtectionHealthSnapshot): ProtectionHealthAction {
     val shouldProtectCalls =
         snapshot.onboardingDone &&
@@ -60,7 +86,11 @@ internal fun evaluateProtectionHealth(snapshot: ProtectionHealthSnapshot): Prote
     }
 }
 
-/** Periodically verifies that Android is still routing incoming calls through CallShield. */
+/**
+ * Periodically verifies that Android is still routing incoming calls through
+ * CallShield, and that Meeting mode and Hide codes during calls still have the
+ * notification access they need.
+ */
 @HiltWorker
 class ProtectionHealthWorker
     @AssistedInject
@@ -88,6 +118,7 @@ class ProtectionHealthWorker
                     ),
                 )
 
+            checkListener()
             when (action) {
                 ProtectionHealthAction.NONE -> {
                     Unit
@@ -107,10 +138,40 @@ class ProtectionHealthWorker
             return Result.success()
         }
 
+        private suspend fun checkListener() {
+            val action =
+                evaluateListenerHealth(
+                    ListenerHealthSnapshot(
+                        meetingModeOn = repository.meetingModeEnabled.first(),
+                        hideCodesOn = repository.hideCodesDuringCalls.first(),
+                        accessGranted = CallShieldPermissions.hasNotificationListenerAccess(applicationContext),
+                        lossNoticeShown = repository.listenerLossNoticeShown.first(),
+                    ),
+                )
+            when (action) {
+                ListenerHealthAction.NONE -> {
+                    Unit
+                }
+
+                ListenerHealthAction.CLEAR_ACCESS_LOSS_NOTICE -> {
+                    repository.setListenerLossNoticeShown(false)
+                    NotificationHelper.dismissNotificationAccessLost(applicationContext)
+                }
+
+                ListenerHealthAction.NOTIFY_ACCESS_LOST -> {
+                    if (NotificationHelper.notifyNotificationAccessLost(applicationContext)) {
+                        repository.setListenerLossNoticeShown(true)
+                    }
+                }
+            }
+        }
+
         companion object {
             private const val PERIODIC_WORK_NAME = BackgroundWorkNames.PROTECTION_HEALTH
             private const val IMMEDIATE_WORK_NAME = "callshield_protection_health_now"
-            private const val CHECK_INTERVAL_HOURS = 24L
+
+            // A Family Link change can take the role away at any hour, and a day unscreened is too long.
+            private const val CHECK_INTERVAL_HOURS = 6L
 
             fun schedule(context: Context) {
                 WorkManager.getInstance(context).enqueueUniquePeriodicWork(

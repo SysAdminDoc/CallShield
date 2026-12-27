@@ -416,6 +416,8 @@ class RcsNotificationListener : NotificationListenerService() {
         MeetingModeRegistry.clear()
         CodeHiding.onListenerChanged(this)
         endSeniorCareRing()
+        // If the user or Android took notification access away, say so now, not at the next 6 h check.
+        ProtectionHealthWorker.checkNow(applicationContext)
         try {
             requestRebind(ComponentName(this, RcsNotificationListener::class.java))
         } catch (_: Exception) {
@@ -432,6 +434,8 @@ class RcsNotificationListener : NotificationListenerService() {
     override fun onListenerConnected() {
         super.onListenerConnected()
         CodeHiding.onListenerChanged(this)
+        // Access may be back after a loss notice: the check clears it.
+        ProtectionHealthWorker.checkNow(applicationContext)
         val active =
             try {
                 activeNotifications.orEmpty()

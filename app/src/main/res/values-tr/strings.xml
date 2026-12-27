@@ -361,6 +361,8 @@
     <string name="notif_role_lost_title">Arama filtreleme kapalı</string>
     <string name="notif_role_lost_text">Android artık gelen aramaları CallShield\'e göndermiyor. Korumayı sürdürmek için arama filtreleyiciyi geri yükleyin.</string>
     <string name="notif_role_lost_action">Korumayı geri yükle</string>
+    <string name="notif_listener_lost_title">Bildirim erişimi kapalı</string>
+    <string name="notif_listener_lost_text">Toplantı modu ve Aramalar sırasında kodları gizle onsuz çalışmaz. Yeniden izin vermek için dokunun.</string>
     <string name="notif_settings_restored_title">Ayarlarınız geri yüklendi</string>
     <string name="notif_settings_restored_text">Ayar dosyanız hasar görmüştü, bu yüzden CallShield son kopyasını geri koydu. Bundan hemen önce bir ayarı değiştirdiyseniz kontrol edin.</string>
     <string name="notif_settings_reset_title">CallShield ayarlarınızı kontrol edin</string>

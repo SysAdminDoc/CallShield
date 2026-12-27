@@ -5,6 +5,25 @@ import org.junit.Test
 
 class ProtectionHealthWorkerTest {
     @Test
+    fun `lost notification access is reported once, only while a feature needs it, and cleared when it returns`() {
+        fun listener(
+            meeting: Boolean = false,
+            codes: Boolean = false,
+            granted: Boolean = false,
+            shown: Boolean = false,
+        ) = evaluateListenerHealth(ListenerHealthSnapshot(meeting, codes, granted, shown))
+
+        assertEquals(ListenerHealthAction.NOTIFY_ACCESS_LOST, listener(meeting = true))
+        assertEquals(ListenerHealthAction.NOTIFY_ACCESS_LOST, listener(codes = true))
+        assertEquals(ListenerHealthAction.NONE, listener(meeting = true, shown = true))
+        // Nothing needs it, so declining access is fine and nothing is posted.
+        assertEquals(ListenerHealthAction.NONE, listener())
+        assertEquals(ListenerHealthAction.NONE, listener(codes = true, granted = true))
+        assertEquals(ListenerHealthAction.CLEAR_ACCESS_LOSS_NOTICE, listener(codes = true, granted = true, shown = true))
+        assertEquals(ListenerHealthAction.CLEAR_ACCESS_LOSS_NOTICE, listener(shown = true))
+    }
+
+    @Test
     fun `configured call protection notifies when the screening role is lost`() {
         assertEquals(
             ProtectionHealthAction.NOTIFY_ROLE_LOST,

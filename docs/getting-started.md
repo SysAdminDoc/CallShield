@@ -54,6 +54,14 @@ Since September 30, 2026, certified Android phones in Brazil, Indonesia, Singapo
 
 It isn't confirmed yet whether a phone in those countries refuses a downloaded APK outright or warns first. If you're there and run into either, an issue with your phone model and Android version would help pin it down.
 
+### Phones supervised with Family Link
+
+On a child's phone managed with Google Family Link, a parent's change can take CallShield's caller ID and spam role away. People using another open-source call blocker report the role reset when a parent changed the daily screen time, when Family Link switched to a bedtime or school-time schedule, and when an app was installed or updated ([Saracroche #49](https://codeberg.org/cbouvat/saracroche-android/issues/49)).
+
+What has worked for them: in Family Link, the parent allows CallShield, gives it unlimited time and allows changing default apps. Then set CallShield as the caller ID and spam app on the child's phone.
+
+CallShield checks every 6 hours and posts "Call screening is off" when the role is gone. The same change can turn CallShield's notifications off too, so open CallShield now and then: Home shows when calls aren't being screened.
+
 ## First run
 
 The setup wizard walks through five Android permissions, one screen each. The first two are required. The other three can be skipped and turned on later from Settings.
@@ -183,7 +191,7 @@ Recommended, Strict or Contacts only (`active_profile_name`, Recommended after s
 
 ### Access status
 
-Shows whether Phone & messages, Call screening, the caller ID overlay, notifications and notification access are granted, with a Grant or Enable button for each one that isn't. Advanced always shows it. Basic shows it only while something required is missing.
+Shows whether Phone & messages, Call screening, the caller ID overlay, notifications and notification access are granted, with a Grant or Enable button for each one that isn't. Advanced always shows it. Basic shows it only while something required is missing. In the background CallShield checks every 6 hours: it posts a notice if Android stops sending it calls, and, while Meeting mode or Hide codes during calls is on, if its notification access was taken away. Each notice clears once the access is back.
 
 ### Blocking
 

@@ -131,6 +131,7 @@ object NotificationHelper {
     internal const val SETTINGS_DAMAGE_NOTIFICATION_ID = 12
     internal const val CODE_HIDDEN_NOTIFICATION_ID = 13
     internal const val SOUND_HOLD_NOTIFICATION_ID = 14
+    internal const val LISTENER_LOST_NOTIFICATION_ID = 15
 
     /**
      * Notification ID for the after-call "Was this spam?" feedback notice.
@@ -777,6 +778,35 @@ object NotificationHelper {
     fun dismissCallScreeningRoleLost(context: Context) {
         val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         notificationManager.cancel(PROTECTION_HEALTH_NOTIFICATION_ID)
+    }
+
+    /** Meeting mode or Hide codes during calls is on, and Android took CallShield's notification access away. */
+    fun notifyNotificationAccessLost(context: Context): Boolean {
+        val openIntent =
+            PendingIntent.getActivity(
+                context,
+                LISTENER_LOST_NOTIFICATION_ID,
+                CallShieldPermissions.notificationAccessIntent(context).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+        val builder =
+            NotificationCompat
+                .Builder(context, CHANNEL_PROTECTION_HEALTH)
+                .setSmallIcon(R.drawable.ic_launcher_monochrome)
+                .setContentTitle(context.getString(R.string.notif_listener_lost_title))
+                .setContentText(context.getString(R.string.notif_listener_lost_text))
+                .setStyle(NotificationCompat.BigTextStyle().bigText(context.getString(R.string.notif_listener_lost_text)))
+                .setContentIntent(openIntent)
+                .addAction(0, context.getString(R.string.dashboard_enable_notification_access), openIntent)
+                .setCategory(NotificationCompat.CATEGORY_ERROR)
+                .setAutoCancel(true)
+                .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+        return safeNotify(context, LISTENER_LOST_NOTIFICATION_ID, builder)
+    }
+
+    fun dismissNotificationAccessLost(context: Context) {
+        val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        notificationManager.cancel(LISTENER_LOST_NOTIFICATION_ID)
     }
 
     /** A call is blocked. A text still reaches the messages app, so it's only flagged. */
