@@ -379,11 +379,13 @@ class RcsNotificationListener : NotificationListenerService() {
                 val malicious = urlCheck(body, stripQuery, allowRemoteLookup, onDeviceOnly)
                 if (malicious.isNotEmpty()) {
                     // A texted number gets the SMS alert that opens its screen; any other sender gets one naming the app.
-                    val isTextedNumber = source.category == NotificationScreeningCategory.RCS && filterAsciiDigits(sender).length >= 7
+                    val isText = source.category == NotificationScreeningCategory.RCS
+                    val isTextedNumber = isText && filterAsciiDigits(sender).length >= 7
                     NotificationHelper.notifyPhishingUrl(
                         applicationContext,
                         sender,
                         urlThreatLabels(applicationContext, malicious),
+                        links = if (isText) malicious.map { it.url } else emptyList(),
                         sourceName = source.stableName.takeUnless { isTextedNumber },
                     )
                 }

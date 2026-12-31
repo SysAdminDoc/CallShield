@@ -203,7 +203,12 @@ class SmsReceiver : BroadcastReceiver() {
                             allowRemoteLookup = remoteUrlLookupEnabled,
                         )
                     if (maliciousUrls.isNotEmpty()) {
-                        NotificationHelper.notifyPhishingUrl(appContext, sender, urlThreatLabels(appContext, maliciousUrls))
+                        NotificationHelper.notifyPhishingUrl(
+                            appContext,
+                            sender,
+                            urlThreatLabels(appContext, maliciousUrls),
+                            links = maliciousUrls.map { it.url },
+                        )
                     }
                 } catch (_: Exception) {
                     // URL check is best-effort

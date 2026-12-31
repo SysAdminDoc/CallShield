@@ -1314,14 +1314,24 @@ object NotificationHelper {
      * [sourceName] names the chat or email app a flagged message came from. Its
      * [sender] is a name rather than a texted number, so the alert says which
      * app and opens CallShield instead of a number's screen.
+     *
+     * A text's flagged [links] give the alert its id: the SMS receiver and the
+     * notification listener both read a text, name its sender differently, and
+     * still post one alert.
      */
     fun notifyPhishingUrl(
         context: Context,
         sender: String,
         threats: String,
+        links: List<String> = emptyList(),
         sourceName: String? = null,
     ) {
-        val identity = if (sourceName == null) sender else "$sourceName|$sender"
+        val identity =
+            when {
+                links.isNotEmpty() -> links.distinct().sorted().joinToString("|")
+                sourceName == null -> sender
+                else -> "$sourceName|$sender"
+            }
         val nid = stableId(identity, 50)
 
         val openIntent =
@@ -1358,6 +1368,7 @@ object NotificationHelper {
                 .setContentText(text)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(bigText + "\n\n" + alreadyOpened))
                 .setContentIntent(openIntent)
+                .setOnlyAlertOnce(true)
                 .setAutoCancel(true)
 
         safeNotify(context, nid, builder)

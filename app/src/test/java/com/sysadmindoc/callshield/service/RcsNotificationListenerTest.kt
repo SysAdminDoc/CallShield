@@ -306,6 +306,21 @@ class RcsNotificationListenerTest {
         }
     }
 
+    /** Google Messages shows a texted number formatted, and a contact by name; the SMS receiver has the bare number. */
+    @Test
+    fun `a flagged text the SMS receiver already reported posts no second alert`() {
+        withFlaggingLinkCheck()
+        val label = urlThreatLabels(context, listOf(PHISHING_LINK))
+        try {
+            NotificationHelper.notifyPhishingUrl(context, "5550177300", "from the receiver", links = listOf(PHISHING_LINK.url))
+            postUntil(chatNotification(NOTES, sender = "Dana")) { phishingAlerts().any { label in it.extras.getString(Notification.EXTRA_TEXT).orEmpty() } }
+
+            assertEquals(1, phishingAlerts().size)
+        } finally {
+            RcsNotificationListener.urlCheck = realUrlCheck
+        }
+    }
+
     @Test
     fun `a meeting app's background Connected notification doesn't start meeting mode, its call does`() {
         MeetingModeRegistry.clear()
