@@ -691,8 +691,8 @@ fun NumberDetailScreen(
                                 val sourceCount =
                                     pluralStringResource(
                                         R.plurals.detail_sources_count_plural,
-                                        wr.sources.size,
-                                        wr.sources.size,
+                                        wr.reportingSources,
+                                        wr.reportingSources,
                                     )
                                 Text(
                                     stringResource(R.string.detail_reports_across_sources, reportCount, sourceCount),

@@ -32,7 +32,10 @@ object ExternalLookup {
         val isSpam: Boolean = false,
         val totalReports: Int = 0,
         val sources: List<SourceResult> = emptyList(),
-    )
+    ) {
+        /** How many sources [totalReports] came from: one that found nothing isn't counted. */
+        val reportingSources: Int get() = sources.count { it.reports > 0 }
+    }
 
     data class SourceResult(
         val source: String,

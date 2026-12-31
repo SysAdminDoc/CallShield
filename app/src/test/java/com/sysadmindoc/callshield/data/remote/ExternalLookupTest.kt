@@ -35,6 +35,15 @@ class ExternalLookupTest {
             assertFalse(ExternalLookup.lookupAll("+4930123456", phoneBlock = true).isSpam)
         }
 
+    @Test
+    fun `reports are counted across the sources that have some, not every source asked`() {
+        val clean = ExternalLookup.SourceResult(SKIP_CALLS, isSpam = false)
+        val flagged = ExternalLookup.SourceResult(ExternalLookup.PHONEBLOCK, isSpam = true, reports = 68)
+
+        assertEquals(1, ExternalLookup.MultiLookupResult(true, 68, listOf(clean, flagged)).reportingSources)
+        assertEquals(2, ExternalLookup.MultiLookupResult(true, 71, listOf(clean.copy(reports = 3), flagged)).reportingSources)
+    }
+
     private suspend fun asked(
         number: String,
         phoneBlock: Boolean,
