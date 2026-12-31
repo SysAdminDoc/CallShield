@@ -316,6 +316,8 @@ class SeniorCareControlsTest {
 
     @Test
     fun `a new reminder recording takes the old one's place, and the old file goes`() {
+        // With nothing on screen, each waitForIdle below waits seconds for a screen to appear.
+        show()
         viewModel.setReminderRecording(sound("first"))
         awaitSettings { it.reminderRecording.isNotEmpty() }
         val first = settings().reminderRecording
