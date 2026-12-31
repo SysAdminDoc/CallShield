@@ -66,7 +66,9 @@ class MeetingModeSettingsTest {
             )
         }
 
-        composeRule.onNodeWithText("Pick at least one app. Meeting mode does nothing until you do.").assertIsDisplayed()
+        composeRule
+            .onNodeWithText("Pick at least one app, or turn on calendar events below. Meeting mode does nothing until you do.")
+            .assertIsDisplayed()
         composeRule.onNodeWithText("Meeting mode needs notification access to see when a meeting starts.").assertIsDisplayed()
         composeRule.onNodeWithText("Choose meeting apps").performClick()
         composeRule.onNodeWithText("Grant notification access").performClick()

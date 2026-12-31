@@ -14,10 +14,13 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.tryPerformAccessibilityChecks
 import com.google.android.apps.common.testing.accessibility.framework.AccessibilityCheckResult
+import com.google.android.apps.common.testing.accessibility.framework.AccessibilityViewCheckResult
 import com.google.android.apps.common.testing.accessibility.framework.integrations.espresso.AccessibilityValidator
 import com.sysadmindoc.callshield.ui.theme.AppThemeMode
 import com.sysadmindoc.callshield.ui.theme.Black
 import com.sysadmindoc.callshield.ui.theme.CallShieldTheme
+import org.hamcrest.CustomTypeSafeMatcher
+import java.util.Locale
 
 /** Tag on the root [setThemedContent] draws. */
 const val THEMED_TEST_ROOT_TAG = "callshield_themed_test_root"
@@ -53,9 +56,20 @@ fun ComposeTestRule.runStrictAccessibilityChecks() {
     onNodeWithTag(THEMED_TEST_ROOT_TAG, useUnmergedTree = true)
         .assertExists("Render the content with setThemedContent before running the strict accessibility checks.")
     enableAccessibilityChecks(
-        AccessibilityValidator().setThrowExceptionFor(
-            AccessibilityCheckResult.AccessibilityCheckResultType.WARNING,
-        ),
+        AccessibilityValidator()
+            .setThrowExceptionFor(AccessibilityCheckResult.AccessibilityCheckResultType.WARNING)
+            .setSuppressingResultMatcher(cutOffByScrolling),
     )
     onRoot().tryPerformAccessibilityChecks()
 }
+
+/**
+ * A row cut off by the edge of its list. Which row that is depends on the screen
+ * height, and a contrast ratio read from the few pixels still showing is wrong
+ * (3.39 for a color pair that measures over 4.5 in full). Rows in full view are
+ * still checked.
+ */
+private val cutOffByScrolling =
+    object : CustomTypeSafeMatcher<AccessibilityViewCheckResult>("a row cut off by the edge of its list") {
+        override fun matchesSafely(result: AccessibilityViewCheckResult): Boolean = result.getMessage(Locale.ENGLISH).contains("partially visible within a scrollable container")
+    }

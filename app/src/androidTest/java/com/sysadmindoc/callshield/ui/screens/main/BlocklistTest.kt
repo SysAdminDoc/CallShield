@@ -49,12 +49,12 @@ class BlocklistTest {
             }
         }
 
-        composeRule.onNodeWithText("Phone number").performTextInput("(212) 555-0101")
+        composeRule.onNodeWithText("Phone number").performTextInput("+1 (212) 555-0101")
         composeRule.onNodeWithText("Description (optional)").performTextInput("Persistent scam")
         composeRule.onNodeWithText("Block").assertIsEnabled().performClick()
 
         composeRule.runOnIdle {
-            assertEquals("2125550101", submittedNumber)
+            assertEquals("+12125550101", submittedNumber)
             assertEquals("Persistent scam", submittedDescription)
         }
     }
