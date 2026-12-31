@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="98"
+    android:viewportHeight="98">
+    <!-- The launcher's one-color shield, cropped to tile size. A tile keeps only an icon's transparency, so the full-color artwork came out as a plain square. -->
+    <group
+        android:translateX="-5"
+        android:translateY="-6.5">
+        <path
+            android:fillColor="#00000000"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeLineJoin="round"
+            android:strokeWidth="7"
+            android:pathData="M54,18 C46,25 37,29 26,32 L26,56 C27,73 36,84 54,93 C72,84 81,73 82,56 L82,32 C71,29 62,25 54,18 Z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M37,37 C33,40 33,45 34,50 C37,62 45,72 57,79 C62,82 66,81 70,77 L74,73 C76,71 76,68 73,66 L67,61 C65,59 62,59 60,61 L55,64 C49,60 45,55 42,49 L45,45 C47,43 47,40 45,38 L43,36 C41,35 39,35 37,37 Z" />
+        <path
+            android:fillColor="#00000000"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="5"
+            android:pathData="M79,40 A11,11 0,1 1 57,40 A11,11 0,1 1 79,40" />
+        <path
+            android:fillColor="#00000000"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeLineCap="round"
+            android:strokeWidth="5"
+            android:pathData="M60,48 L76,32" />
+    </group>
+</vector>
