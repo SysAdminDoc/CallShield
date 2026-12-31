@@ -1,5 +1,11 @@
 package com.sysadmindoc.callshield.data.remote
 
+import kotlinx.coroutines.runBlocking
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -93,6 +99,49 @@ class UrlThreatAdaptersTest {
         assertEquals(UrlThreatVerdict.UNKNOWN, unverified.verdict)
         assertEquals(UrlThreatVerdict.CLEAN, absent.verdict)
     }
+
+    // PhishTank's own answer for a confirmed page on 2026-12-31: bare true and false, never "yes".
+    @Test
+    fun `phishtank's bare true and false are read as answers`() {
+        fun verdict(
+            verified: Boolean,
+            valid: Boolean,
+        ) = PhishTankThreatAdapter
+            .parsePhishTankResponse(
+                """{"meta":{"status":"success"},"results":{"url":"https:\/\/example.test\/","in_database":true,"phish_id":9582947,""" +
+                    """"verified":$verified,"verified_at":"2026-12-31T22:31:41+00:00","valid":$valid}}""",
+                canonicalUrl,
+                1_000L,
+            ).verdict
+
+        assertEquals(UrlThreatVerdict.MALICIOUS, verdict(verified = true, valid = true))
+        assertEquals(UrlThreatVerdict.UNKNOWN, verdict(verified = false, valid = true))
+        assertEquals(UrlThreatVerdict.UNKNOWN, verdict(verified = true, valid = false))
+    }
+
+    // PhishTank's docs require "phishtank/<name>"; any other name got HTTP 403 and a Cloudflare page.
+    @Test
+    fun `phishtank lookups name themselves the way PhishTank requires`() =
+        runBlocking {
+            var userAgent: String? = null
+            val client =
+                OkHttpClient
+                    .Builder()
+                    .addInterceptor { chain ->
+                        userAgent = chain.request().header("User-Agent")
+                        Response
+                            .Builder()
+                            .request(chain.request())
+                            .protocol(Protocol.HTTP_1_1)
+                            .code(200)
+                            .message("OK")
+                            .body("""{"results":{"in_database":false}}""".toResponseBody("application/json".toMediaType()))
+                            .build()
+                    }.build()
+
+            assertEquals(UrlThreatVerdict.CLEAN, PhishTankThreatAdapter(client).lookup(canonicalUrl, 1_000L).verdict)
+            assertEquals("phishtank/callshield", userAgent)
+        }
 
     @Test
     fun `the catalog lists only keyless sources`() {

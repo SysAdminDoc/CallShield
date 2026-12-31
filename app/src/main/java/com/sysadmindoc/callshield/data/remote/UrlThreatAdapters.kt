@@ -11,6 +11,9 @@ import java.io.IOException
 import java.util.concurrent.TimeUnit
 
 private const val URL_THREAT_USER_AGENT = "CallShield/1.0 (URL threat lookup)"
+
+// PhishTank requires "phishtank/<name>" and answers any other name with HTTP 403 and a browser check.
+private const val PHISHTANK_USER_AGENT = "phishtank/callshield"
 private const val PHISHTANK_ENDPOINT = "https://checkurl.phishtank.com/checkurl/"
 private const val OPENPHISH_FEED_URL =
     "https://raw.githubusercontent.com/openphish/public_feed/refs/heads/main/feed.txt"
@@ -53,7 +56,7 @@ internal class PhishTankThreatAdapter(
                         .Builder()
                         .url(PHISHTANK_ENDPOINT)
                         .post(form)
-                        .header("User-Agent", URL_THREAT_USER_AGENT)
+                        .header("User-Agent", PHISHTANK_USER_AGENT)
                         .build()
                 client.newCall(request).execute().use { response ->
                     if (!response.isSuccessful) {
@@ -103,9 +106,9 @@ internal class PhishTankThreatAdapter(
                     )
                 }
             }
-            val verified = jsonTruthy(jsonString(body, "verified"))
-            val valid = jsonTruthy(jsonString(body, "valid"))
-            return if (verified && valid) {
+            val verified = jsonBoolean(body, "verified")
+            val valid = jsonBoolean(body, "valid")
+            return if (verified == true && valid == true) {
                 UrlThreatResult.malicious(
                     source = UrlThreatSource.PHISHTANK,
                     sourceVersion = UrlThreatSource.PHISHTANK.defaultVersion,
@@ -285,33 +288,19 @@ private fun String.isSafeLookupUrl(): Boolean {
     return parsed.scheme == "https" || parsed.scheme == "http"
 }
 
-private fun jsonString(
-    body: String,
-    key: String,
-): String? =
-    Regex("\\\"${Regex.escape(key)}\\\"\\s*:\\s*\\\"([^\\\"]*)\\\"")
-        .find(body)
-        ?.groupValues
-        ?.getOrNull(1)
-
 private fun jsonBoolean(
     body: String,
     key: String,
 ): Boolean? =
-    Regex("\\\"${Regex.escape(key)}\\\"\\s*:\\s*(true|false|\\\"(?:true|false|y|n)\\\")", RegexOption.IGNORE_CASE)
+    Regex("\\\"${Regex.escape(key)}\\\"\\s*:\\s*(true|false|\\\"(?:true|false|yes|no|y|n)\\\")", RegexOption.IGNORE_CASE)
         .find(body)
         ?.groupValues
         ?.getOrNull(1)
         ?.trim('"')
         ?.let { value ->
             when (value.lowercase()) {
-                "true", "y" -> true
-                "false", "n" -> false
+                "true", "yes", "y" -> true
+                "false", "no", "n" -> false
                 else -> null
             }
         }
-
-private fun jsonTruthy(value: String?): Boolean =
-    value.equals("true", ignoreCase = true) ||
-        value.equals("y", ignoreCase = true) ||
-        value.equals("yes", ignoreCase = true)
