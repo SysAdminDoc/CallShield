@@ -1,6 +1,7 @@
 package com.sysadmindoc.callshield.permissions
 
 import android.Manifest
+import android.app.NotificationManager
 import android.app.role.RoleManager
 import android.content.ComponentName
 import android.content.Context
@@ -312,16 +313,16 @@ object CallShieldPermissions {
         roleManager: RoleManager?,
     ): Boolean = roleManager?.isRoleAvailable(RoleManager.ROLE_CALL_REDIRECTION) == true
 
+    /**
+     * Asks Android directly. The `enabled_notification_listeners` setting, which
+     * NotificationManagerCompat reads, is written about a quarter of a second
+     * after the change, so a check run from the listener's own connect or
+     * disconnect callback read the state from before it.
+     */
     fun hasNotificationListenerAccess(context: Context): Boolean =
-        // Compare unflattened package names, not a substring of the whole
-        // setting. The value is a ':'-separated list of flattened
-        // ComponentNames, so `contains(packageName)` also matched any other
-        // enabled listener whose package merely contains ours as a substring
-        // (a fork, a debug variant) — reporting access as granted while
-        // RcsNotificationListener was never bound.
-        NotificationManagerCompat
-            .getEnabledListenerPackages(context)
-            .contains(context.packageName)
+        context
+            .getSystemService(NotificationManager::class.java)
+            ?.isNotificationListenerAccessGranted(ComponentName(context, RcsNotificationListener::class.java)) == true
 
     /** Whether Android holds code texts back here, so only notification access shows them in time. */
     fun codeTextsHeld(apiLevel: Int = Build.VERSION.SDK_INT): Boolean = apiLevel >= CODE_TEXTS_HELD_API
