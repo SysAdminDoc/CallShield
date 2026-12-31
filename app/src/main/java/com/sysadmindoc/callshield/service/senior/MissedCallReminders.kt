@@ -174,8 +174,9 @@ internal object MissedCallReminders {
         // reminder keeps it sealed, as the trusted list does.
         val sealed = call.copy(name = sealedName(call.name))
         val calls = change(context) { ReminderBook.add(it, sealed) }
-        noteLock(context)
-        notify(context, call)
+        val locked = noteLock(context)
+        // The notice pops up over the card and hides who called, so with the card there it only goes to the shade.
+        notify(context, call, quiet = settings.showReminderCard && !locked && MissedCallCard.canShow(context))
         schedule(context, ReminderBook.nextAlarmAt(calls, System.currentTimeMillis(), settings.reminderMinutes, settings.gapSource()))
         if (settings.showReminderCard) {
             MissedCallCard.add(context, call.copy(count = calls.firstOrNull { ReminderBook.sameNumber(it.number, call.number) }?.count ?: call.count))
@@ -329,6 +330,7 @@ internal object MissedCallReminders {
     private fun notify(
         context: Context,
         call: MissedCall,
+        quiet: Boolean,
     ) {
         if (!CallShieldPermissions.hasNotificationPermission(context)) return
         val id = ReminderBook.notificationId(call.number)
@@ -363,6 +365,7 @@ internal object MissedCallReminders {
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setWhen(call.missedAt)
                 .setShowWhen(true)
+                .setSilent(quiet)
         try {
             NotificationManagerCompat.from(context).notify(id, builder.build())
         } catch (e: SecurityException) {

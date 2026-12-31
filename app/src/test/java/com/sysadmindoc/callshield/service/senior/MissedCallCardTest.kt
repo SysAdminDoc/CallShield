@@ -2,6 +2,8 @@ package com.sysadmindoc.callshield.service.senior
 
 import android.Manifest
 import android.app.Application
+import android.app.KeyguardManager
+import android.app.Notification
 import android.app.NotificationManager
 import android.content.Intent
 import android.media.AudioManager
@@ -161,6 +163,23 @@ class MissedCallCardTest {
     }
 
     @Test
+    fun `with the card up the notification goes in without popping up over it`() {
+        miss(DAUGHTER, "Daughter")
+        assertEquals(Notification.GROUP_ALERT_SUMMARY, notice().groupAlertBehavior)
+
+        MissedCallReminders.clear(context)
+        shadowOf(context.getSystemService(KeyguardManager::class.java)).setKeyguardLocked(true)
+        miss(DAUGHTER, "Daughter")
+        assertEquals("a locked phone shows no card yet", Notification.GROUP_ALERT_ALL, notice().groupAlertBehavior)
+
+        MissedCallReminders.clear(context)
+        shadowOf(context.getSystemService(KeyguardManager::class.java)).setKeyguardLocked(false)
+        MissedCallReminders.add(context, call(DAUGHTER, "Daughter"), settings.copy(reminderCard = false))
+        idle()
+        assertEquals(Notification.GROUP_ALERT_ALL, notice().groupAlertBehavior)
+    }
+
+    @Test
     fun `no card without its switch or without display over other apps`() {
         MissedCallReminders.add(context, call(DAUGHTER, "Daughter"), settings.copy(reminderCard = false))
         idle()
@@ -183,6 +202,13 @@ class MissedCallCardTest {
             assertFalse("$label isn't shouted", button.isAllCaps)
         }
     }
+
+    private fun notice(): Notification =
+        context
+            .getSystemService(NotificationManager::class.java)
+            .activeNotifications
+            .single()
+            .notification
 
     private fun miss(
         number: String,

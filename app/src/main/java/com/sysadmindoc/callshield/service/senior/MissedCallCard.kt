@@ -5,6 +5,7 @@ import android.content.res.Configuration
 import android.graphics.PixelFormat
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
@@ -231,7 +232,9 @@ internal object MissedCallCard {
         val content =
             LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
-                setPadding(context.dp(20f).toInt(), context.dp(44f).toInt(), context.dp(20f).toInt(), context.dp(20f).toInt())
+                // Android 11 and later put the card under the status bar; before that it starts behind it.
+                val top = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) 20f else 44f
+                setPadding(context.dp(20f).toInt(), context.dp(top).toInt(), context.dp(20f).toInt(), context.dp(20f).toInt())
                 addView(
                     TextView(context).apply {
                         text = call.name
