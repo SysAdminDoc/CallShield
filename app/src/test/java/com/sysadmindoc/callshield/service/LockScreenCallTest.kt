@@ -119,19 +119,20 @@ class LockScreenCallTest {
     }
 
     @Test
-    fun `without Android's Phone permission a button opens the screen behind the notification`() {
+    fun `without Android's Phone permission a button opens the phone app with that number`() {
         shadowOf(context).denyPermissions(Manifest.permission.CALL_PHONE)
-        on(ANN)
+        on(ANN, BEN)
         val row = shown()!!.contentView.apply(context, FrameLayout(context))
 
-        buttons(row).single().performClick()
-
-        assertEquals(LockScreenCallActivity::class.java.name, shadowOf(context).nextStartedActivity.component?.className)
+        listOf(ANN, BEN).forEachIndexed { index, person ->
+            buttons(row)[index].performClick()
+            assertDials(person)
+        }
         assertEquals(emptyList<String>(), called())
     }
 
     @Test
-    fun `a permission taken away since says so and turns the buttons into the screen's`() {
+    fun `a permission taken away since says so, and the buttons open the phone app from then on`() {
         on(ANN)
         shadowOf(context).denyPermissions(Manifest.permission.CALL_PHONE)
 
@@ -140,7 +141,7 @@ class LockScreenCallTest {
         assertEquals(context.getString(R.string.lock_screen_call_failed), ShadowToast.getTextOfLatestToast())
         val row = shown()!!.contentView.apply(context, FrameLayout(context))
         buttons(row).single().performClick()
-        assertEquals(LockScreenCallActivity::class.java.name, shadowOf(context).nextStartedActivity.component?.className)
+        assertDials(ANN)
     }
 
     @Test
@@ -336,6 +337,12 @@ class LockScreenCallTest {
         )
 
     private fun shown(): Notification? = shadowOf(notifications).getNotification(NotificationHelper.LOCK_SCREEN_CALL_NOTIFICATION_ID)
+
+    private fun assertDials(person: TrustedPerson) {
+        val started = shadowOf(context).nextStartedActivity
+        assertEquals(Intent.ACTION_DIAL, started.action)
+        assertEquals(person.number, started.data?.schemeSpecificPart)
+    }
 
     private fun text(notification: Notification?): String? = notification?.extras?.getCharSequence(Notification.EXTRA_TEXT)?.toString()
 

@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.SystemClock
 import android.util.Log
@@ -190,8 +191,8 @@ internal object LockScreenCall {
                 // The buttons are in the notification's own row, because a lock screen
                 // shows actions only once the notification is pulled open.
                 .setStyle(NotificationCompat.DecoratedCustomViewStyle())
-                .setCustomContentView(buttons(context, R.layout.notification_lock_screen_call, people, open))
-                .setCustomBigContentView(buttons(context, R.layout.notification_lock_screen_call_big, people, open))
+                .setCustomContentView(buttons(context, R.layout.notification_lock_screen_call, people))
+                .setCustomBigContentView(buttons(context, R.layout.notification_lock_screen_call_big, people))
                 .setContentIntent(open)
                 // Android 14 and later let an ongoing notification be swiped away.
                 .setDeleteIntent(broadcast(context, people.size, Intent(ACTION_RESTORE)))
@@ -213,7 +214,6 @@ internal object LockScreenCall {
         context: Context,
         layout: Int,
         people: List<TrustedPerson>,
-        open: PendingIntent,
     ): RemoteViews =
         RemoteViews(context.packageName, layout).apply {
             val canCall = CallPlacer.canPlace(context)
@@ -225,8 +225,8 @@ internal object LockScreenCall {
                 }
                 setTextViewText(view, label(context, person))
                 setContentDescription(view, label(context, person))
-                // Without the Phone permission the screen behind the notification offers the dialer.
-                val tap = if (canCall) broadcast(context, index, Intent(ACTION_CALL).putExtra(EXTRA_NUMBER, person.number)) else open
+                // Without the Phone permission Android asks for the unlock, then opens the dialer with the number.
+                val tap = if (canCall) broadcast(context, index, Intent(ACTION_CALL).putExtra(EXTRA_NUMBER, person.number)) else dialer(context, index, person)
                 setOnClickPendingIntent(view, tap)
             }
         }
@@ -236,6 +236,18 @@ internal object LockScreenCall {
         context: Context,
         person: TrustedPerson,
     ): String = context.getString(R.string.lock_screen_call_button, person.name.ifBlank { PhoneFormatter.formatIsolated(person.number) })
+
+    private fun dialer(
+        context: Context,
+        request: Int,
+        person: TrustedPerson,
+    ): PendingIntent =
+        PendingIntent.getActivity(
+            context,
+            request,
+            Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", person.number, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
 
     private fun broadcast(
         context: Context,

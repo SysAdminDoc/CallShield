@@ -22,7 +22,7 @@ class LockScreenCallReceiver : BroadcastReceiver() {
                 val number = intent.getStringExtra(LockScreenCall.EXTRA_NUMBER) ?: return
                 if (!LockScreenCall.call(app, number)) {
                     Toast.makeText(app, app.getString(R.string.lock_screen_call_failed), Toast.LENGTH_LONG).show()
-                    // Without the permission the buttons have to open the screen instead.
+                    // Without the permission the buttons have to open the phone app instead.
                     LockScreenCall.refresh(app)
                 }
             }
