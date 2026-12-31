@@ -15,6 +15,8 @@
     <string name="dashboard_turn_on_protection_hint">Taramaya başlamak için arama veya SMS korumasını açın.</string>
     <string name="dashboard_finish_permissions_hint">Korumayı etkinleştirmek için gereken izinleri tamamlayın.</string>
     <string name="dashboard_finish_setup_hint">Spam kalkanını etkinleştirmek için kurulumu tamamlayın.</string>
+    <string name="dashboard_database_waiting">Spam veritabanı bekleniyor</string>
+    <string name="dashboard_database_waiting_hint">Bilinen spam numaralar, veritabanı gelir gelmez engellenir.</string>
     <string name="dashboard_call_screener_missing_hint">Spam aramaların engellenebilmesi için arama filtreleyiciyi açın.</string>
     <string name="dashboard_background_restricted_title">Arka plan etkinliği kısıtlanmış</string>
     <string name="dashboard_background_restricted_body">Sistem arka plan etkinliğini sınırlarken CallShield anlık koruma güncellemelerini kaçırebilir. Ayarlar\'dan arka plan etkinliğine ve pile izin verin.</string>

@@ -25,6 +25,8 @@
     <string name="dashboard_turn_on_protection_hint">Ative a proteção de chamadas ou de SMS para começar a filtrar.</string>
     <string name="dashboard_finish_permissions_hint">Conclua as permissões necessárias para ativar a proteção.</string>
     <string name="dashboard_finish_setup_hint">Conclua a configuração inicial para ativar o escudo contra spam.</string>
+    <string name="dashboard_database_waiting">Aguardando o banco de dados de spam</string>
+    <string name="dashboard_database_waiting_hint">Os números de spam conhecidos são bloqueados assim que ele chegar.</string>
     <string name="dashboard_call_screener_missing_hint">Ative o filtro de chamadas para que chamadas de spam possam ser bloqueadas.</string>
     <string name="dashboard_background_restricted_title">A atividade em segundo plano está restrita</string>
     <string name="dashboard_background_restricted_body">O CallShield pode perder atualizações da proteção em tempo real enquanto o sistema limitar a atividade em segundo plano. Permita a atividade em segundo plano e o acesso à bateria nas Configurações.</string>

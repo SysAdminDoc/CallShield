@@ -21,6 +21,8 @@
     <string name="dashboard_turn_on_protection_hint">开启通话或短信拦截即可开始筛查。</string>
     <string name="dashboard_finish_permissions_hint">完成所需权限授予以激活防护。</string>
     <string name="dashboard_finish_setup_hint">完成设置以激活垃圾电话防护盾。</string>
+    <string name="dashboard_database_waiting">正在等待垃圾号码库</string>
+    <string name="dashboard_database_waiting_hint">号码库就绪后，已知的垃圾号码会立即被拦截。</string>
     <string name="dashboard_call_screener_missing_hint">开启来电筛查功能，以便拦截垃圾电话。</string>
     <string name="dashboard_sync_database">同步号码库</string>
     <string name="dashboard_metric_core_setup">核心设置</string>

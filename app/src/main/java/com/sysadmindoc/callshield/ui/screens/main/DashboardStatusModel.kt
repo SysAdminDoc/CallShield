@@ -117,6 +117,27 @@ internal fun notificationAccessNeeded(
     codeTextsHeld: Boolean = false,
 ): Boolean = !notificationAccessGranted && ((rcsFilter && (blockSmsEnabled || codeTextsHeld)) || pushAlert || meetingMode)
 
+/**
+ * Home's headline. With every setup step done and only the database still to
+ * come, as in the first moments after setup, it doesn't ask for setup again.
+ */
+@StringRes
+internal fun dashboardHeroTitle(
+    status: DashboardStatusModel,
+    spamDatabaseReady: Boolean,
+): Int =
+    when (status.heroMode) {
+        DashboardHeroMode.Active -> R.string.dashboard_protection_active
+        DashboardHeroMode.SetupNeeded -> if (waitsForDatabase(status, spamDatabaseReady)) R.string.dashboard_database_waiting else R.string.dashboard_setup_needed
+        DashboardHeroMode.Disabled -> R.string.dashboard_protection_disabled
+    }
+
+/** Every setup step is done, and only the spam database isn't there yet. */
+internal fun waitsForDatabase(
+    status: DashboardStatusModel,
+    spamDatabaseReady: Boolean,
+): Boolean = status.protectionEnabled && status.requiredSetupComplete == status.requiredSetupTotal && !spamDatabaseReady
+
 /** Why Home asks for notification access. The missed codes come first: they're what a scam call is after. */
 @StringRes
 internal fun notificationAccessNeededDetail(

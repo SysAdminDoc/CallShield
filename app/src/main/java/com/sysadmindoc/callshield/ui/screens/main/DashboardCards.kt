@@ -263,7 +263,7 @@ internal fun DashboardHeroCard(
     syncState: SyncState,
     heroAction: HeroAction?,
     strictOffline: Boolean = false,
-    databaseCount: Int = 0,
+    databaseCount: Int? = 0,
     onSyncDatabase: () -> Unit = {},
 ) {
     val numberFormatter = remember { NumberFormat.getIntegerInstance() }
@@ -293,7 +293,7 @@ internal fun DashboardHeroCard(
     val syncLabel = if (strictOffline) stringResource(R.string.dashboard_sync_offline, syncAge) else syncAge
     // Offline, a sync can only load the copy that came with the app, so the
     // button stays only while the database is empty (#62).
-    val showSyncButton = !strictOffline || databaseCount <= 0
+    val showSyncButton = !strictOffline || databaseCount == 0
     Column(
         modifier = modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -395,7 +395,7 @@ internal fun DashboardHeroCard(
         )
         GradientDivider()
         val databaseValue =
-            if (databaseCount > 0) {
+            if (databaseCount != null && databaseCount > 0) {
                 numberFormatter.format(databaseCount)
             } else {
                 "—"
@@ -521,7 +521,7 @@ internal fun DashboardSetupChecklistCard(
     corePermissionsReady: Boolean,
     syncState: SyncState,
     spamDatabaseReady: Boolean,
-    spamCount: Int,
+    spamCount: Int?,
     blockCallsEnabled: Boolean,
     callScreenerReady: Boolean,
     overlayGranted: Boolean,
@@ -590,11 +590,7 @@ internal fun DashboardSetupChecklistCard(
                     }
 
                     spamDatabaseReady -> {
-                        pluralStringResource(
-                            R.plurals.dashboard_database_ready_detail,
-                            spamCount,
-                            numberFormatter.format(spamCount),
-                        )
+                        spamCount?.let { pluralStringResource(R.plurals.dashboard_database_ready_detail, it, numberFormatter.format(it)) }.orEmpty()
                     }
 
                     else -> {

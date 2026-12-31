@@ -42,8 +42,9 @@ internal class SyncViewModelDelegate(
 
     // Observe the row count directly from Room so it stays correct after any
     // mutation (sync, import, restore, manual block/unblock) without manual
-    // refresh calls that were easy to forget on new write paths.
-    val spamCount: StateFlow<Int> = repo.observeSpamCount().screenState(scope, 0)
+    // refresh calls that were easy to forget on new write paths. Null until it's
+    // been read: a 0 there made Home say "Setup needed" for a moment on every start.
+    val spamCount: StateFlow<Int?> = repo.observeSpamCount().screenState(scope, null)
 
     private val _scanResult = MutableStateFlow<CallLogScanner.ScanResult?>(null)
     val scanResult: StateFlow<CallLogScanner.ScanResult?> = _scanResult

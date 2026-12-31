@@ -253,7 +253,7 @@ class MainViewModel
         val listCatalog: StateFlow<List<ListCatalogEntry>> get() = syncDelegate.listCatalog
         val feedMirrorUrl: StateFlow<String?> get() = syncDelegate.feedMirrorUrl
         val syncState: StateFlow<SyncState> get() = syncDelegate.syncState
-        val spamCount: StateFlow<Int> get() = syncDelegate.spamCount
+        val spamCount: StateFlow<Int?> get() = syncDelegate.spamCount
         val scanResult: StateFlow<CallLogScanner.ScanResult?> get() = syncDelegate.scanResult
         val smsScanResult: StateFlow<SmsInboxScanner.ScanResult?> get() = syncDelegate.smsScanResult
         val scanningCalls: StateFlow<Boolean> get() = syncDelegate.scanningCalls

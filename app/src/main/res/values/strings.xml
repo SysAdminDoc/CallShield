@@ -27,6 +27,8 @@
     <string name="dashboard_turn_on_protection_hint">Turn on call or SMS protection to start screening.</string>
     <string name="dashboard_finish_permissions_hint">Finish required permissions to activate protection.</string>
     <string name="dashboard_finish_setup_hint">Finish setup to activate the spam shield.</string>
+    <string name="dashboard_database_waiting">Waiting for the spam database</string>
+    <string name="dashboard_database_waiting_hint">Known spam numbers are blocked as soon as it\'s in.</string>
     <string name="dashboard_call_screener_missing_hint">Enable the call screener so spam calls can be blocked.</string>
     <string name="dashboard_background_restricted_title">Background activity is restricted</string>
     <string name="dashboard_background_restricted_body">CallShield may miss live protection updates while the system limits background activity. Allow background activity and battery access in Settings.</string>

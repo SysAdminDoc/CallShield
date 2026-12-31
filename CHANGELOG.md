@@ -135,6 +135,7 @@ All notable changes to CallShield will be documented in this file.
 - SMS keywords can ignore accents. Turn on Ignore accents when you add one, and "alfândega" also catches "alfandega". Keywords you already have work as before (#79).
 - Import and export SMS keywords as TXT, CSV or JSON from the Keywords tab, with their descriptions, case and accent choices in CSV and JSON. Keywords you already have stay as they are, and Undo takes out only what the import added (#79).
 - An SMS keyword made only of invisible characters no longer matches every text.
+- Home no longer says "Setup needed" while the spam database is still being read. It did for a moment at every start, and for longer while the first download was being saved.
 
 ## v1.16.0 (2026-12-12)
 

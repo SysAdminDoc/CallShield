@@ -461,7 +461,7 @@ fun BlocklistScreen(
                 BlocklistWorkspaceModel(
                     title = stringResource(R.string.blocklist_overview_database_title),
                     subtitle = stringResource(R.string.blocklist_overview_database_subtitle),
-                    count = spamCount,
+                    count = spamCount ?: 0,
                     accentColor = CatBlue,
                     icon = Icons.Default.Storage,
                 )

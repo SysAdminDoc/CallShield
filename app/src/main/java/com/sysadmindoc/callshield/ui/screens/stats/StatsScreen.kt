@@ -212,7 +212,7 @@ fun StatsScreen(viewModel: MainViewModel) {
         ) {
             MiniStat(Modifier.weight(1f), stringResource(R.string.stats_calls), logCallCount?.let(numberFormatter::format).orEmpty(), CatRed)
             MiniStat(Modifier.weight(1f), stringResource(R.string.stats_sms), logSmsCount?.let(numberFormatter::format).orEmpty(), CatMauve)
-            MiniStat(Modifier.weight(1f), stringResource(R.string.stats_db_size), numberFormatter.format(spamCount), CatGreen)
+            MiniStat(Modifier.weight(1f), stringResource(R.string.stats_db_size), spamCount?.let(numberFormatter::format).orEmpty(), CatGreen)
         }
 
         if (view == StatsView.LOADING) {

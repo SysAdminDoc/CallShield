@@ -143,7 +143,7 @@ fun MoreHub(
     val appVersion = "v${BuildConfig.VERSION_NAME}"
     val localizedSpamCount =
         remember(spamCount) {
-            NumberFormat.getIntegerInstance().format(spamCount)
+            spamCount?.let(NumberFormat.getIntegerInstance()::format) ?: "—"
         }
     val localizedBlockedToday =
         remember(blockedToday) {

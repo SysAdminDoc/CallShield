@@ -89,6 +89,25 @@ class DashboardStatusModelTest {
         assertEquals(2, status.requiredSetupComplete)
         assertFalse(status.setupComplete)
         assertEquals(DashboardHeroMode.SetupNeeded, status.heroMode)
+        assertEquals("right after setup, the database is all that's missing", R.string.dashboard_database_waiting, dashboardHeroTitle(status, spamDatabaseReady = false))
+    }
+
+    @Test
+    fun `a missing grant comes before a missing database`() {
+        val status =
+            buildDashboardStatusModel(
+                blockCallsEnabled = true,
+                blockSmsEnabled = true,
+                callPermissionsReady = true,
+                smsPermissionsReady = true,
+                permissionsReady = true,
+                spamDatabaseReady = false,
+                callScreenerReady = false,
+                overlayGranted = true,
+                notificationsGranted = true,
+            )
+
+        assertEquals(R.string.dashboard_setup_needed, dashboardHeroTitle(status, spamDatabaseReady = false))
     }
 
     private val allOn =

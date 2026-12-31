@@ -118,9 +118,13 @@ import com.sysadmindoc.callshield.ui.theme.SectionHeader
 import com.sysadmindoc.callshield.ui.theme.hapticTick
 import com.sysadmindoc.callshield.util.startActivitySafely
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.NumberFormat
+
+/** How long Home's headline waits for the database count, which takes a moment on a cold start. */
+private const val HERO_WAIT_MS = 1_000L
 
 @Composable
 fun DashboardScreen(
@@ -292,7 +296,8 @@ fun DashboardScreen(
         remember(context, permissionRefreshTick) {
             CallShieldPermissions.canReadSmsInbox(context)
         }
-    val spamDatabaseReady = spamCount > 0
+    // Not read yet isn't the same as empty.
+    val spamDatabaseReady = spamCount != 0
     val callScreenerReady =
         remember(roleManager, permissionRefreshTick) {
             CallShieldPermissions.hasCallScreeningRole(roleManager)
@@ -387,17 +392,10 @@ fun DashboardScreen(
             )
         }
     val protectionEnabled = dashboardStatus.protectionEnabled
-    val callProtectionReady = dashboardStatus.callProtectionReady
-    val smsProtectionReady = dashboardStatus.smsProtectionReady
     val shieldActive = dashboardStatus.shieldActive
     val requiredSetupComplete = dashboardStatus.requiredSetupComplete
     val requiredSetupTotal = dashboardStatus.requiredSetupTotal
-    val heroTitle =
-        when (dashboardStatus.heroMode) {
-            DashboardHeroMode.Active -> stringResource(R.string.dashboard_protection_active)
-            DashboardHeroMode.SetupNeeded -> stringResource(R.string.dashboard_setup_needed)
-            DashboardHeroMode.Disabled -> stringResource(R.string.dashboard_protection_disabled)
-        }
+    val heroTitle = stringResource(dashboardHeroTitle(dashboardStatus, spamDatabaseReady))
     val heroSubtitle =
         when {
             dashboardStatus.heroMode == DashboardHeroMode.SetupNeeded && requiredSetupComplete < requiredSetupTotal -> {
@@ -426,6 +424,10 @@ fun DashboardScreen(
 
             !corePermissionsReady -> {
                 stringResource(R.string.dashboard_finish_permissions_hint)
+            }
+
+            waitsForDatabase(dashboardStatus, spamDatabaseReady) -> {
+                stringResource(R.string.dashboard_database_waiting_hint)
             }
 
             !spamDatabaseReady -> {
@@ -483,7 +485,12 @@ fun DashboardScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         var heroVisible by remember { mutableStateOf(false) }
-        LaunchedEffect(Unit) { heroVisible = true }
+        // It fades in once the database count is known, so it never says one thing
+        // and then another. A count that can't be read doesn't keep it away.
+        LaunchedEffect(spamCount == null) {
+            if (spamCount == null) delay(HERO_WAIT_MS)
+            heroVisible = true
+        }
         val heroAlpha by animateFloatAsState(
             targetValue = if (heroVisible) 1f else 0f,
             animationSpec = tween(600, easing = FastOutSlowInEasing),
@@ -554,8 +561,9 @@ fun DashboardScreen(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            val callsActive = blockCallsEnabled && callProtectionReady
-            val textsActive = blockSmsEnabled && smsProtectionReady
+            // These open the permissions, so they answer for those; the headline speaks for the database.
+            val callsActive = blockCallsEnabled && callPermissionsReady && callScreenerReady
+            val textsActive = blockSmsEnabled && smsPermissionsReady
             PremiumCard(
                 modifier = Modifier.weight(1f),
                 onClick = openPermissions,
@@ -858,15 +866,9 @@ fun DashboardScreen(
                         icon = Icons.Default.Sync,
                         title = stringResource(R.string.dashboard_sync_database),
                         subtitle =
-                            if (spamDatabaseReady) {
-                                pluralStringResource(
-                                    R.plurals.dashboard_action_sync_subtitle_ready,
-                                    spamCount,
-                                    numberFormatter.format(spamCount),
-                                )
-                            } else {
-                                stringResource(R.string.dashboard_action_sync_subtitle)
-                            },
+                            spamCount?.takeIf { it > 0 }?.let {
+                                pluralStringResource(R.plurals.dashboard_action_sync_subtitle_ready, it, numberFormatter.format(it))
+                            } ?: stringResource(R.string.dashboard_action_sync_subtitle),
                         accentColor = CatGreen,
                         actionLabel = stringResource(R.string.dashboard_sync),
                         loading = syncState is SyncState.Syncing,
