@@ -17,4 +17,6 @@
     <color name="lock_screen_call_button">#FF1B7F4B</color>
     <color name="lock_screen_call_text">#FFFFFFFF</color>
     <color name="lock_screen_call_ripple">#40FFFFFF</color>
+    <!-- Behind the buttons on Android 16 and later: the button on it is 3:1. -->
+    <color name="lock_screen_call_background">#FF14231C</color>
 </resources>

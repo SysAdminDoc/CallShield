@@ -23,6 +23,8 @@
     <!-- Android 17 plays and sets volumes in the background only for a foreground service (SoundHold). -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <!-- Android 16 and later leave the emergency contacts' buttons on the lock screen only for a foreground service (LockScreenCallService). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- The call time limit's warning and hang-up have to fire on time with the screen off.
          USE_EXACT_ALARM is granted at install on Android 13 and later; Android 12 and 12L
@@ -214,6 +216,17 @@
             android:name=".service.SoundHoldService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
+
+        <!-- Only while the emergency contacts are on: holds their notification on the lock screen, also before the first unlock. -->
+        <service
+            android:name=".service.LockScreenCallService"
+            android:directBootAware="true"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keeps the buttons that call the user's emergency contacts on the lock screen" />
+        </service>
 
         <!-- Opt-in (call redirection role): holds an outgoing call to a flagged number. -->
         <service

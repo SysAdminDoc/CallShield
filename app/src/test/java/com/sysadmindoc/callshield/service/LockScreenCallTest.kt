@@ -4,7 +4,10 @@ import android.Manifest
 import android.app.Application
 import android.app.Notification
 import android.app.NotificationManager
+import android.app.Service
+import android.content.ComponentName
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.os.SystemClock
 import android.telecom.TelecomManager
@@ -51,6 +54,7 @@ class LockScreenCallTest {
     @After
     fun tearDown() {
         LockScreenCall.apply(context, LockScreenCallSettings())
+        LockScreenCallService.resetForTest()
         LockScreenCall.clock = SystemClock::elapsedRealtime
         OutgoingCallGuard.resetForTests()
     }
@@ -198,7 +202,7 @@ class LockScreenCallTest {
 
         LockScreenCallReceiver().onReceive(context, swipe)
 
-        assertEquals("Ann", shown()!!.extras.getCharSequence(Notification.EXTRA_TEXT).toString())
+        assertEquals("Ann", text(shown()))
     }
 
     @Test
@@ -216,7 +220,76 @@ class LockScreenCallTest {
 
         BootReceiver().onReceive(context, Intent(Intent.ACTION_LOCKED_BOOT_COMPLETED))
 
-        assertEquals(ANN.name, shown()!!.extras.getCharSequence(Notification.EXTRA_TEXT).toString())
+        assertEquals(ANN.name, text(shown()))
+    }
+
+    @Test
+    @Config(sdk = [36])
+    fun `on Android 16 a service in its own color holds the buttons, or a lock screen seen once folds them away`() {
+        on(ANN)
+
+        val asked = shadowOf(context).nextStartedService
+        assertEquals(LockScreenCallService::class.java.name, asked.component?.className)
+        assertEquals("the notification is there before the service", "Ann", text(shown()))
+        on(ANN)
+        assertNull("asked for once", shadowOf(context).nextStartedService)
+
+        val service = Robolectric.buildService(LockScreenCallService::class.java).create()
+        assertEquals(Service.START_STICKY, service.get().onStartCommand(asked, 0, 1))
+        val held = shadowOf(service.get())
+        assertEquals(NotificationHelper.LOCK_SCREEN_CALL_NOTIFICATION_ID, held.lastForegroundNotificationId)
+        assertTrue(held.lastForegroundNotification.extras.getBoolean(Notification.EXTRA_COLORIZED))
+
+        on(ANN, BEN)
+        assertNull("a running one only gets the new notification", shadowOf(context).nextStartedService)
+        assertEquals("Ann, Ben", text(shown()))
+
+        on()
+        assertTrue(held.isStoppedBySelf)
+        assertNull(shown())
+    }
+
+    @Test
+    @Config(sdk = [36])
+    fun `turned off before the service started, it goes into the foreground once and stops`() {
+        on(ANN)
+        on()
+
+        val service = Robolectric.buildService(LockScreenCallService::class.java).create()
+        assertEquals(Service.START_NOT_STICKY, service.get().onStartCommand(null, 0, 1))
+        val held = shadowOf(service.get())
+        assertEquals(NotificationHelper.LOCK_SCREEN_CALL_NOTIFICATION_ID, held.lastForegroundNotificationId)
+        assertTrue(held.isStoppedBySelf)
+        assertNull(shown())
+    }
+
+    @Test
+    @Config(sdk = [36])
+    fun `when Android refuses the service the plain notification stays, and the next chance asks again`() {
+        var refused = 0
+        val background =
+            object : ContextWrapper(context) {
+                override fun getApplicationContext(): Context = this
+
+                override fun startForegroundService(service: Intent): ComponentName? {
+                    refused++
+                    error("not allowed from the background")
+                }
+            }
+
+        LockScreenCall.apply(background, LockScreenCallSettings(enabled = true, people = listOf(ANN)))
+        assertEquals("Ann", text(shown()))
+        LockScreenCall.refresh(background)
+        assertEquals(2, refused)
+    }
+
+    @Test
+    @Config(sdk = [35])
+    fun `up to Android 15 the notification needs no service`() {
+        on(ANN)
+
+        assertNull(shadowOf(context).nextStartedService)
+        assertFalse(shown()!!.extras.getBoolean(Notification.EXTRA_COLORIZED))
     }
 
     @Test
@@ -263,6 +336,8 @@ class LockScreenCallTest {
         )
 
     private fun shown(): Notification? = shadowOf(notifications).getNotification(NotificationHelper.LOCK_SCREEN_CALL_NOTIFICATION_ID)
+
+    private fun text(notification: Notification?): String? = notification?.extras?.getCharSequence(Notification.EXTRA_TEXT)?.toString()
 
     private fun called(): List<String> = shadowOf(telecom).allOutgoingCalls.map { "tel:" + it.address.schemeSpecificPart }
 
