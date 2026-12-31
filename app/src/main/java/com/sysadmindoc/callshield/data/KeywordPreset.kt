@@ -49,7 +49,7 @@ enum class KeywordPreset(
      * unique) along with its description, switch and schedule.
      */
     fun missingFrom(existing: Collection<String>): List<String> {
-        val have = existing.mapTo(HashSet()) { it.trim().lowercase() }
+        val have = existing.mapTo(HashSet()) { SmsKeywordRule.listKey(it) }
         return phrases.filterNot { it in have }
     }
 

@@ -185,6 +185,42 @@ A keyword on the Rules tab, under **Keywords**, flags every text that has it in 
 
 Ignore accents covers Latin, Greek and Cyrillic letters, along with ones like `ı`, `ł`, `đ` and `ø`. `ß` reads as `ss`, `æ` as `ae` and `œ` as `oe`. Korean, Japanese, Hindi, Arabic, Hebrew and Thai are matched as written. Leave it off for a short word that means something else with an accent, or `ano` will catch `año`.
 
+#### Import and export
+
+**Import** on the Keywords tab adds a whole list at once from a `.txt`, `.csv` or `.json` file. A keyword you already have stays exactly as it is, and a message says how many were added, how many you already had and how many rows were skipped. **Undo** takes out only what that import added. **Export** writes your list as any of the three, so you can back it up, edit it on a computer or share it.
+
+Plain text has one keyword per line. Blank lines and lines starting with `#` are skipped. For a keyword that starts with `#` itself, write `\#`.
+
+```text
+# Parcel scams, Portugal
+alfândega
+taxa de entrega
+```
+
+CSV can carry the rest too. The header is optional, and the columns are read in this order without one. Semicolons work as well as commas, and `yes`, `1` or `sim` as well as `true`.
+
+```csv
+keyword,description,case_sensitive,ignore_accents
+alfândega,Fake customs fee,false,true
+MB WAY,Payment scam,true,false
+```
+
+JSON uses the same names. A plain array of keywords, `["alfândega", "taxa de entrega"]`, works too.
+
+```json
+{
+  "format": "callshield-keywords",
+  "version": 1,
+  "entries": [
+    { "keyword": "alfândega", "description": "Fake customs fee", "case_sensitive": false, "ignore_accents": true }
+  ]
+}
+```
+
+When a file doesn't say whether to ignore accents, CallShield turns it on for a keyword written with accents and leaves it off for one without. A keyword of a single character is skipped, since it would flag almost every text, and so is one over 200 characters. One file can hold up to 5,000 keywords. Save it as UTF-8 if you can. A file Excel saved in the Western European encoding is read as well.
+
+Whether a rule is switched on and its schedule aren't in these files. A [backup](#backup--restore) carries those.
+
 ### Rule schedules
 
 Any wildcard, range or SMS keyword rule can be limited to certain days of the week and an hour window. The hour picker supports a window that runs past midnight. `daysMask = 0` means no limit, so rules created before v1.6 behave exactly as they did.

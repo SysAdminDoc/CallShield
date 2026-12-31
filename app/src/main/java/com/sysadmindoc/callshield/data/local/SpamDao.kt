@@ -892,9 +892,12 @@ interface SpamDao {
     @Query("SELECT keyword FROM sms_keyword_rules")
     suspend fun getAllKeywords(): List<String>
 
-    /** Adds [rules] in one transaction, leaving any keyword already stored as it is. */
+    /** Adds [rules] in one transaction, leaving any keyword already stored as it is. Returns the new ids, -1 for one left out. */
     @Insert(onConflict = OnConflictStrategy.IGNORE)
-    suspend fun insertKeywordRulesIfAbsent(rules: List<SmsKeywordRule>)
+    suspend fun insertKeywordRulesIfAbsent(rules: List<SmsKeywordRule>): List<Long>
+
+    @Query("DELETE FROM sms_keyword_rules WHERE id IN (:ids)")
+    suspend fun deleteKeywordRules(ids: List<Long>)
 
     @Query("DELETE FROM sms_keyword_rules")
     suspend fun clearKeywordRules()

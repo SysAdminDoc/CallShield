@@ -22,6 +22,7 @@ import com.sysadmindoc.callshield.data.DatabaseTypeFilter
 import com.sysadmindoc.callshield.data.ExpectingCall
 import com.sysadmindoc.callshield.data.HardBlockStyle
 import com.sysadmindoc.callshield.data.KeepPrivate
+import com.sysadmindoc.callshield.data.KeywordImportOutcome
 import com.sysadmindoc.callshield.data.KeywordPreset
 import com.sysadmindoc.callshield.data.LockScreenCallSettings
 import com.sysadmindoc.callshield.data.RegulatoryPrefix
@@ -315,11 +316,14 @@ class MainViewModel
 
         // Backup, restore, import, and export
         val importResult: StateFlow<String?> get() = backupExportDelegate.importResult
+        val keywordImport: StateFlow<KeywordImportOutcome?> get() = backupExportDelegate.keywordImport
         val restoreResult: StateFlow<StatusMessage?> get() = backupExportDelegate.restoreResult
         val restoreUndo: StateFlow<BackupRestore.RestoreUndo?> get() = backupExportDelegate.restoreUndo
         val restorePreview: StateFlow<BackupRestore.RestorePreview?> get() = backupExportDelegate.restorePreview
 
         fun clearImportResult() = backupExportDelegate.clearImportResult()
+
+        fun clearKeywordImport() = backupExportDelegate.clearKeywordImport()
 
         fun clearRestoreResult() = backupExportDelegate.clearRestoreResult()
 
@@ -328,6 +332,12 @@ class MainViewModel
         fun exportTrusted(format: String) = backupExportDelegate.exportTrusted(format)
 
         fun importTrusted(uri: Uri) = backupExportDelegate.importTrusted(uri)
+
+        fun exportKeywords(format: String) = backupExportDelegate.exportKeywords(format)
+
+        fun importKeywords(uri: Uri) = backupExportDelegate.importKeywords(uri)
+
+        fun undoKeywordImport(addedIds: List<Long>) = backupExportDelegate.undoKeywordImport(addedIds)
 
         fun exportBlocklist() = backupExportDelegate.exportBlocklist()
 

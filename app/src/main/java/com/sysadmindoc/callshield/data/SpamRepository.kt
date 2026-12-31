@@ -1669,6 +1669,11 @@ class SpamRepository(
 
     suspend fun addKeywordPreset(preset: KeywordPreset): Int = blocklistRepository.addKeywordPreset(preset)
 
+    /** Adds the [entries] the list doesn't have yet and returns the new rules' ids. */
+    suspend fun importKeywordRules(entries: List<KeywordTransferEntry>): List<Long> = blocklistRepository.importKeywordRules(entries)
+
+    suspend fun removeKeywordRules(ids: List<Long>) = blocklistRepository.removeKeywordRules(ids)
+
     suspend fun deleteKeywordRule(rule: SmsKeywordRule) = blocklistRepository.deleteKeywordRule(rule)
 
     suspend fun toggleKeywordRule(

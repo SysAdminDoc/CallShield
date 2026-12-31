@@ -59,6 +59,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sysadmindoc.callshield.R
+import com.sysadmindoc.callshield.data.KeywordListTransfer
 import com.sysadmindoc.callshield.data.KeywordPreset
 import com.sysadmindoc.callshield.data.PhoneFormatter
 import com.sysadmindoc.callshield.data.StandingRuleConflictKind
@@ -137,6 +138,7 @@ fun BlocklistScreen(
     val ruleConflicts by viewModel.ruleConflicts.collectAsStateWithLifecycle()
     val keywordRules by viewModel.keywordRules.collectAsStateWithLifecycle()
     val importResult by viewModel.importResult.collectAsStateWithLifecycle()
+    val keywordImport by viewModel.keywordImport.collectAsStateWithLifecycle()
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
     var showWildcardDialog by rememberSaveable { mutableStateOf(false) }
     var showRangeDialog by rememberSaveable { mutableStateOf(false) }
@@ -187,6 +189,10 @@ fun BlocklistScreen(
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             uri?.let { viewModel.importTrusted(it) }
         }
+    val keywordImportLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            uri?.let { viewModel.importKeywords(it) }
+        }
     // The trusted entry whose name is being edited, by id so a rotation keeps the dialog.
     var renamingTrustedId by rememberSaveable { mutableStateOf<Long?>(null) }
 
@@ -200,6 +206,19 @@ fun BlocklistScreen(
     val numberRemovedMessage = stringResource(R.string.blocklist_number_removed)
     val ruleRemovedMessage = stringResource(R.string.blocklist_rule_removed)
     val undoLabel = stringResource(R.string.blocklist_undo)
+
+    LaunchedEffect(keywordImport) {
+        val outcome = keywordImport ?: return@LaunchedEffect
+        snackbarHost.currentSnackbarData?.dismiss()
+        val result =
+            snackbarHost.showSnackbar(
+                message = outcome.message,
+                actionLabel = undoLabel.takeIf { outcome.addedIds.isNotEmpty() },
+                duration = SnackbarDuration.Long,
+            )
+        if (result == SnackbarResult.ActionPerformed) viewModel.undoKeywordImport(outcome.addedIds)
+        viewModel.clearKeywordImport()
+    }
 
     // The question to ask, the photo and the ring sound are how the user tells a
     // trusted caller is real, so taking one away or changing it, the whole entry
@@ -401,6 +420,18 @@ fun BlocklistScreen(
                     accentColor = CatMauve,
                     icon = Icons.Default.TextFields,
                     addActionLabel = stringResource(R.string.blocklist_action_add_keyword),
+                    primaryUtilityLabel = stringResource(R.string.blocklist_action_import),
+                    onPrimaryUtility = { keywordImportLauncher.launch(KeywordListTransfer.importMimeTypes) },
+                    secondaryUtilityLabel =
+                        keywordRules.takeIf { it.isNotEmpty() }?.let {
+                            stringResource(R.string.blocklist_action_export)
+                        },
+                    secondaryUtilityOptions =
+                        listOf(
+                            stringResource(R.string.trusted_export_csv) to { viewModel.exportKeywords(KeywordListTransfer.FORMAT_CSV) },
+                            stringResource(R.string.trusted_export_json) to { viewModel.exportKeywords(KeywordListTransfer.FORMAT_JSON) },
+                            stringResource(R.string.keyword_export_txt) to { viewModel.exportKeywords(KeywordListTransfer.FORMAT_TXT) },
+                        ),
                 )
             }
 

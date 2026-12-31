@@ -449,6 +449,25 @@
         <item quantity="one">%d número confiável adicionado ou renomeado</item>
         <item quantity="other">%d números confiáveis adicionados ou renomeados</item>
     </plurals>
+    <string name="keyword_export_subject">Palavras-chave de SMS do CallShield</string>
+    <string name="keyword_export_chooser_title">Compartilhar palavras-chave de SMS</string>
+    <string name="keyword_export_txt">Como texto, só as palavras-chave</string>
+    <string name="keyword_import_empty">Esse arquivo não tem palavras-chave</string>
+    <string name="keyword_import_unreadable">Esse arquivo não é uma lista de palavras-chave em TXT, CSV ou JSON</string>
+    <string name="keyword_import_too_many">Esse arquivo tem mais de 5.000 palavras-chave, o máximo por importação</string>
+    <string name="keyword_import_nothing_new">Nenhuma palavra-chave nova</string>
+    <plurals name="keyword_import_added">
+        <item quantity="one">%d palavra-chave adicionada</item>
+        <item quantity="other">%d palavras-chave adicionadas</item>
+    </plurals>
+    <plurals name="keyword_import_already">
+        <item quantity="one">%d já estava na sua lista</item>
+        <item quantity="other">%d já estavam na sua lista</item>
+    </plurals>
+    <plurals name="keyword_import_skipped">
+        <item quantity="one">%d linha ignorada</item>
+        <item quantity="other">%d linhas ignoradas</item>
+    </plurals>
     <string name="dialog_block_number">Bloquear número</string>
     <string name="rule_conflict_warning">Conflito: %1$s tem prioridade sobre %2$s para %3$s. A regra de menor prioridade não decidirá sobre este número.</string>
     <string name="rule_conflict_emergency_allow">Permissão de emergência</string>

@@ -84,6 +84,20 @@ internal object SmsTextNormalizer {
         return Normalizer.normalize(plain, Normalizer.Form.NFC)
     }
 
+    /**
+     * True when [text] has an accent people leave out when they type fast.
+     * Cyrillic doesn't count, though [foldAccents] folds it too: й and ї are
+     * letters there, and dropping their marks spells other words.
+     */
+    fun hasAccents(text: String): Boolean {
+        var letter = 0
+        return Normalizer.normalize(text, Normalizer.Form.NFKD).any { char ->
+            val accent = char.code in COMBINING_ACCENTS
+            if (!accent) letter = char.code
+            char in PLAIN_LETTERS || (accent && Character.isLetter(letter) && letter !in CYRILLIC_START..CYRILLIC_END)
+        }
+    }
+
     private fun token(
         raw: String,
         foldAll: Boolean,

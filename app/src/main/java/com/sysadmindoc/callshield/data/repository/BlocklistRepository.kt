@@ -7,6 +7,7 @@ import com.sysadmindoc.callshield.data.CallerDisplayName
 import com.sysadmindoc.callshield.data.EmergencyNumberFloor
 import com.sysadmindoc.callshield.data.IMPORT_TRANSACTION_CHUNK
 import com.sysadmindoc.callshield.data.KeywordPreset
+import com.sysadmindoc.callshield.data.KeywordTransferEntry
 import com.sysadmindoc.callshield.data.LocalBlocklistEntry
 import com.sysadmindoc.callshield.data.OutgoingCallGuard
 import com.sysadmindoc.callshield.data.PhoneIdentityCanonicalizer
@@ -122,6 +123,7 @@ class BlocklistRepository(
         // One SQL variable each, and older Android allows 999; the published hot
         // list stops at 500.
         const val MAX_TRENDING_FILTER = 900
+        const val MAX_KEYWORD_IDS = 900
     }
 
     /** @return true when the number is blocked afterwards; false when refused (invalid input or a permanent allow wins). */
@@ -1587,6 +1589,37 @@ class BlocklistRepository(
         dao.insertKeywordRulesIfAbsent(preset.newRules(missing))
         invalidateKeywordCache()
         return missing.size
+    }
+
+    /**
+     * Adds the [entries] the list doesn't have yet, all of them or none, and
+     * returns the new rules' ids. A keyword already in the list
+     * ([SmsKeywordRule.listKey]) keeps its rule, switch and schedule.
+     */
+    suspend fun importKeywordRules(entries: List<KeywordTransferEntry>): List<Long> {
+        var added = emptyList<Long>()
+        runInTransaction {
+            val have = dao.getAllKeywords().mapTo(HashSet()) { SmsKeywordRule.listKey(it) }
+            val rules =
+                entries.filter { have.add(SmsKeywordRule.listKey(it.keyword)) }.map {
+                    SmsKeywordRule(
+                        keyword = it.keyword.trim(),
+                        caseSensitive = it.caseSensitive,
+                        description = it.description.trim(),
+                        ignoreAccents = it.ignoreAccents,
+                    )
+                }
+            // The Keywords tab lists the newest first, so the file's first line goes in last.
+            added = dao.insertKeywordRulesIfAbsent(rules.asReversed()).filter { it > 0 }
+        }
+        invalidateKeywordCache()
+        return added
+    }
+
+    /** Takes an import back: the rules with these [ids] and no others. */
+    suspend fun removeKeywordRules(ids: List<Long>) {
+        runInTransaction { ids.chunked(MAX_KEYWORD_IDS).forEach { dao.deleteKeywordRules(it) } }
+        invalidateKeywordCache()
     }
 
     suspend fun deleteKeywordRule(rule: SmsKeywordRule) {

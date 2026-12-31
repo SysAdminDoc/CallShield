@@ -449,6 +449,25 @@
         <item quantity="one">Se agregó o renombró %d número de confianza</item>
         <item quantity="other">Se agregaron o renombraron %d números de confianza</item>
     </plurals>
+    <string name="keyword_export_subject">Palabras clave de SMS de CallShield</string>
+    <string name="keyword_export_chooser_title">Compartir palabras clave de SMS</string>
+    <string name="keyword_export_txt">Como texto, solo las palabras clave</string>
+    <string name="keyword_import_empty">Ese archivo no tiene palabras clave</string>
+    <string name="keyword_import_unreadable">Ese archivo no es una lista de palabras clave en TXT, CSV o JSON</string>
+    <string name="keyword_import_too_many">Ese archivo tiene más de 5.000 palabras clave, el máximo por importación</string>
+    <string name="keyword_import_nothing_new">Ninguna palabra clave nueva</string>
+    <plurals name="keyword_import_added">
+        <item quantity="one">Se agregó %d palabra clave</item>
+        <item quantity="other">Se agregaron %d palabras clave</item>
+    </plurals>
+    <plurals name="keyword_import_already">
+        <item quantity="one">%d ya estaba en tu lista</item>
+        <item quantity="other">%d ya estaban en tu lista</item>
+    </plurals>
+    <plurals name="keyword_import_skipped">
+        <item quantity="one">%d fila omitida</item>
+        <item quantity="other">%d filas omitidas</item>
+    </plurals>
     <string name="dialog_block_number">Bloquear número</string>
     <string name="rule_conflict_warning">Conflicto: %1$s se impone a %2$s para %3$s. La regla de menor prioridad no decidirá sobre este número.</string>
     <string name="rule_conflict_emergency_allow">Permiso de emergencia</string>

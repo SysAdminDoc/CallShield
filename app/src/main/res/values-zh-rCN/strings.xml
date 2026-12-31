@@ -344,6 +344,22 @@
     <plurals name="trusted_import_result">
         <item quantity="other">已添加或重命名 %d 个可信号码</item>
     </plurals>
+    <string name="keyword_export_subject">CallShield 短信关键词</string>
+    <string name="keyword_export_chooser_title">分享短信关键词</string>
+    <string name="keyword_export_txt">纯文本格式，仅含关键词</string>
+    <string name="keyword_import_empty">该文件中没有关键词</string>
+    <string name="keyword_import_unreadable">该文件不是 TXT、CSV 或 JSON 格式的关键词列表</string>
+    <string name="keyword_import_too_many">该文件的关键词超过 5,000 个，这是一次导入的上限</string>
+    <string name="keyword_import_nothing_new">没有新的关键词</string>
+    <plurals name="keyword_import_added">
+        <item quantity="other">已添加 %d 个关键词</item>
+    </plurals>
+    <plurals name="keyword_import_already">
+        <item quantity="other">%d 个已在列表中</item>
+    </plurals>
+    <plurals name="keyword_import_skipped">
+        <item quantity="other">已跳过 %d 行</item>
+    </plurals>
     <string name="dialog_block_number">拦截号码</string>
     <string name="rule_conflict_warning">冲突：%1$s 优先于 %2$s（针对 %3$s）。较低优先级的规则将不对此号码生效。</string>
     <string name="rule_conflict_emergency_allow">紧急放行</string>

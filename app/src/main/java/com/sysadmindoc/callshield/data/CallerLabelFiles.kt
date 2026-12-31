@@ -115,7 +115,7 @@ internal object CallerLabelFiles {
             -1L
         }
 
-    private fun displayName(
+    internal fun displayName(
         context: Context,
         uri: Uri,
     ): String {

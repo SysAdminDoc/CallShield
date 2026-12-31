@@ -6,6 +6,8 @@ import android.widget.Toast
 import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.BackupRestore
 import com.sysadmindoc.callshield.data.BlocklistExporter
+import com.sysadmindoc.callshield.data.KeywordImportOutcome
+import com.sysadmindoc.callshield.data.KeywordListTransfer
 import com.sysadmindoc.callshield.data.SpamRepository
 import com.sysadmindoc.callshield.data.TrustedListTransfer
 import com.sysadmindoc.callshield.data.model.SpamNumber
@@ -17,6 +19,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 internal class BackupExportViewModelDelegate(
@@ -35,6 +38,9 @@ internal class BackupExportViewModelDelegate(
     private val _importResult = MutableStateFlow<String?>(null)
     val importResult: StateFlow<String?> = _importResult
 
+    private val _keywordImport = MutableStateFlow<KeywordImportOutcome?>(null)
+    val keywordImport: StateFlow<KeywordImportOutcome?> = _keywordImport
+
     private val _restoreResult = MutableStateFlow<StatusMessage?>(null)
     val restoreResult: StateFlow<StatusMessage?> = _restoreResult
 
@@ -47,6 +53,10 @@ internal class BackupExportViewModelDelegate(
 
     fun clearImportResult() {
         _importResult.value = null
+    }
+
+    fun clearKeywordImport() {
+        _keywordImport.value = null
     }
 
     fun clearRestoreResult() {
@@ -81,6 +91,22 @@ internal class BackupExportViewModelDelegate(
         scope.launch(actionFailed) {
             _importResult.value = TrustedListTransfer.importFromUri(appContext, repo, uri)
         }
+    }
+
+    fun exportKeywords(format: String) {
+        launchExportAction(scope, actionFailed, appContext) {
+            KeywordListTransfer.exportAndShare(appContext, repo.getAllKeywordRules().first(), format)
+        }
+    }
+
+    fun importKeywords(uri: Uri) {
+        scope.launch(actionFailed) {
+            _keywordImport.value = KeywordListTransfer.importFromUri(appContext, repo, uri)
+        }
+    }
+
+    fun undoKeywordImport(addedIds: List<Long>) {
+        launchUndoAction(scope, actionFailed, appContext, "a keyword import") { repo.removeKeywordRules(addedIds) }
     }
 
     fun exportBlocklist() {

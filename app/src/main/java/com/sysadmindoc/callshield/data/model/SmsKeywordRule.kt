@@ -74,4 +74,14 @@ data class SmsKeywordRule(
     }
 
     private fun String.hasKeyword(keyword: String): Boolean = if (caseSensitive) contains(keyword) else lowercase().contains(keyword.lowercase())
+
+    companion object {
+        /**
+         * Two keywords with the same key are one entry in the list, so a preset
+         * or an import leaves the rule that's there alone. Accents do count: the
+         * rule there may take them as written, and a second one that catches the
+         * same texts does no harm.
+         */
+        fun listKey(keyword: String): String = keyword.trim().lowercase()
+    }
 }

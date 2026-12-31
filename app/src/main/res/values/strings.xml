@@ -459,6 +459,25 @@
         <item quantity="one">Added or renamed %d trusted number</item>
         <item quantity="other">Added or renamed %d trusted numbers</item>
     </plurals>
+    <string name="keyword_export_subject">CallShield SMS keywords</string>
+    <string name="keyword_export_chooser_title">Share SMS keywords</string>
+    <string name="keyword_export_txt">As plain text, keywords only</string>
+    <string name="keyword_import_empty">That file has no keywords in it</string>
+    <string name="keyword_import_unreadable">That file isn\'t a TXT, CSV or JSON list of keywords</string>
+    <string name="keyword_import_too_many">That file has more than 5,000 keywords, the most one import can add</string>
+    <string name="keyword_import_nothing_new">No new keywords</string>
+    <plurals name="keyword_import_added">
+        <item quantity="one">Added %d keyword</item>
+        <item quantity="other">Added %d keywords</item>
+    </plurals>
+    <plurals name="keyword_import_already">
+        <item quantity="one">%d already in your list</item>
+        <item quantity="other">%d already in your list</item>
+    </plurals>
+    <plurals name="keyword_import_skipped">
+        <item quantity="one">%d row skipped</item>
+        <item quantity="other">%d rows skipped</item>
+    </plurals>
 
     <!-- Add Number Dialog -->
     <string name="dialog_block_number">Block number</string>

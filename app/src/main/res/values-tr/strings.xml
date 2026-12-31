@@ -605,6 +605,25 @@
         <item quantity="one">%d güvenilir numara eklendi veya yeniden adlandırıldı</item>
         <item quantity="other">%d güvenilir numara eklendi veya yeniden adlandırıldı</item>
     </plurals>
+    <string name="keyword_export_subject">CallShield SMS anahtar kelimeleri</string>
+    <string name="keyword_export_chooser_title">SMS anahtar kelimelerini paylaş</string>
+    <string name="keyword_export_txt">Düz metin olarak, yalnızca anahtar kelimeler</string>
+    <string name="keyword_import_empty">Bu dosyada anahtar kelime yok</string>
+    <string name="keyword_import_unreadable">Bu dosya TXT, CSV veya JSON biçiminde bir anahtar kelime listesi değil</string>
+    <string name="keyword_import_too_many">Bu dosyada 5.000\'den fazla anahtar kelime var. Bir içe aktarma en fazla bu kadarını ekleyebilir.</string>
+    <string name="keyword_import_nothing_new">Yeni anahtar kelime yok</string>
+    <plurals name="keyword_import_added">
+        <item quantity="one">%d anahtar kelime eklendi</item>
+        <item quantity="other">%d anahtar kelime eklendi</item>
+    </plurals>
+    <plurals name="keyword_import_already">
+        <item quantity="one">%d tanesi zaten listenizde</item>
+        <item quantity="other">%d tanesi zaten listenizde</item>
+    </plurals>
+    <plurals name="keyword_import_skipped">
+        <item quantity="one">%d satır atlandı</item>
+        <item quantity="other">%d satır atlandı</item>
+    </plurals>
     <string name="blocklist_sort_newest">En yeniler önce</string>
     <string name="blocklist_sort_number">Numaraya göre</string>
     <string name="blocklist_sort_most_blocked">En çok engellenen</string>
