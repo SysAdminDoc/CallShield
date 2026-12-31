@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://github.com/SysAdminDoc/CallShield/releases/latest"><img src="https://img.shields.io/github/v/release/SysAdminDoc/CallShield?style=flat-square&color=a6e3a1" alt="Release"></a>
   <img src="https://img.shields.io/badge/Spam%20Numbers-51%2C722-f38ba8?style=flat-square" alt="51,722 Numbers">
-  <img src="https://img.shields.io/badge/JVM%20unit%20tests-3414-94e2d5?style=flat-square" alt="3414 JVM unit tests">
+  <img src="https://img.shields.io/badge/JVM%20unit%20tests-3530-94e2d5?style=flat-square" alt="3530 JVM unit tests">
   <img src="https://img.shields.io/badge/Android-10%2B-89b4fa?style=flat-square" alt="Android 10+">
   <img src="https://img.shields.io/badge/License-MIT-cba6f7?style=flat-square" alt="MIT License">
   <img src="https://img.shields.io/badge/API%20Keys-None-fab387?style=flat-square" alt="No required API keys">
@@ -92,7 +92,7 @@ The v1.15.0 highlights (Caregiver limits, Senior care, the Settings PIN and more
 - Lookup checks a pasted number, or a whole text, the same way an incoming one is checked
 
 **Rules and lists**
-- Six rule tabs: exact blocks, wildcards and regex, `#` range patterns, SMS keywords, trusted numbers and the database, with day and hour schedules on patterns
+- Six rule tabs: exact blocks, wildcards and regex, `#` range patterns, SMS keywords, trusted numbers and the database, with day and hour schedules on patterns. Keyword lists import and export as TXT, CSV or JSON, and a keyword can ignore accents
 - Trusted numbers can carry a private name (encrypted on the phone), copied from a contact with Keep private if you like, cover an office's number block like `(555) 234-56XX`, and export as CSV or JSON
 - Smart suggestions spot an area code that keeps calling or a campaign cycling through one exchange, and block it in one tap
 - Subscribe to outside blocklists and caller label lists, YACB's sia.zip included, or add a recommended list for a country the database barely covers
@@ -231,11 +231,11 @@ Where things live:
 ## Testing
 
 ```bash
-./gradlew testDebugUnitTest   # 3414 tests
+./gradlew testDebugUnitTest   # 3530 tests
 ./gradlew verifyPipelineTests # Cloudflare Worker (node) + data-pipeline and translation checks (python)
 ```
 
-The suite is **3414 total JVM unit tests**, run with Robolectric wherever a screen, a service or the database is involved. The Validation workflow runs the Worker and pipeline suites on every push, and a weekly liveness run catches stale reports and sources ([details](data/README.md#checks-on-github)).
+The suite is **3530 total JVM unit tests**, run with Robolectric wherever a screen, a service or the database is involved. The Validation workflow runs the Worker and pipeline suites on every push, and a weekly liveness run catches stale reports and sources ([details](data/README.md#checks-on-github)).
 
 ## Translations
 
@@ -254,8 +254,8 @@ CallShield ships in English, Simplified Chinese, Brazilian Portuguese, Spanish a
 | Background | WorkManager 2.12.0 |
 | ML | Pure Kotlin gradient-boosted tree (20 features) |
 | Community API | Cloudflare Workers |
-| Tests | 3414 JVM unit tests (JUnit) |
-| Strings | 2414 string resources and 92 plural groups (translation-ready) |
+| Tests | 3530 JVM unit tests (JUnit) |
+| Strings | 2455 string resources and 98 plural groups (translation-ready) |
 | SDK | Min 29 (Android 10), target 36 |
 
 ## Credits

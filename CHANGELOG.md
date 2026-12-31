@@ -132,6 +132,9 @@ All notable changes to CallShield will be documented in this file.
 - The daily data run checks the app's certificate pins against each pinned host's live chain after it publishes. A host that no longer serves any pinned key ends the run with exit code 3 and is named in the log; a host it can't reach is only logged, so an outage doesn't read as a certificate change. `check_live_pins.py` exits 3 when the only failures are unreachable hosts, and the release check still fails on that.
 - Senior care: the spoken missed call reminder says how long ago the call was. The reminders end once you've called that person back or picked up their next call, on this phone or another device, and they no longer carry on after the phone was unlocked while Android had CallShield stopped. Two switches, both off by default: opening Recent calls can end them too, and a large card can stay on the screen with who called, how long ago, and Call back and Close buttons (#78).
 - Emergency contacts on the lock screen (Caregiver card, off by default): a notification there has a button for one or two people you pick, and a tap calls them right away with no PIN or pattern. It works before the first unlock after a restart, comes back when it's swiped away, and neither the call time limit nor the limit on calls nobody answers hangs up such a call. It needs Android's Phone permission, asked for when you turn it on (#80).
+- SMS keywords can ignore accents. Turn on Ignore accents when you add one, and "alfândega" also catches "alfandega". Keywords you already have work as before (#79).
+- Import and export SMS keywords as TXT, CSV or JSON from the Keywords tab, with their descriptions, case and accent choices in CSV and JSON. Keywords you already have stay as they are, and Undo takes out only what the import added (#79).
+- An SMS keyword made only of invisible characters no longer matches every text.
 
 ## v1.16.0 (2026-12-12)
 
