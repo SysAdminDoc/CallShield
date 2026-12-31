@@ -1664,7 +1664,8 @@ class SpamRepository(
         caseSensitive: Boolean = false,
         description: String = "",
         schedule: TimeSchedule = TimeSchedule(),
-    ) = blocklistRepository.addKeywordRule(keyword, caseSensitive, description, schedule)
+        ignoreAccents: Boolean = false,
+    ) = blocklistRepository.addKeywordRule(keyword, caseSensitive, description, schedule, ignoreAccents)
 
     suspend fun addKeywordPreset(preset: KeywordPreset): Int = blocklistRepository.addKeywordPreset(preset)
 

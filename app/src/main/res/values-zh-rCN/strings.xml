@@ -323,6 +323,7 @@
     <string name="blocklist_wildcard">通配符</string>
     <string name="blocklist_case_sensitive">区分大小写</string>
     <string name="blocklist_case_insensitive">不区分大小写</string>
+    <string name="blocklist_ignores_accents">忽略变音符号</string>
     <string name="blocklist_manual_badge">手动拦截</string>
     <string name="blocklist_export_subject">CallShield 拦截列表</string>
     <string name="blocklist_export_chooser_title">分享拦截列表</string>
@@ -373,6 +374,8 @@
     <string name="dialog_block_sms_keyword">拦截短信关键词</string>
     <string name="dialog_keyword">关键词</string>
     <string name="dialog_keyword_placeholder">例如：免费礼品卡</string>
+    <string name="blocklist_ignore_accents">忽略变音符号</string>
+    <string name="dialog_keyword_accents_example">“café”也会匹配“cafe”</string>
     <string name="dialog_keyword_note">任何包含此关键词的短信都将被拦截。</string>
     <string name="lookup_page_title">查询号码</string>
     <string name="lookup_page_intro">拨打电话或发送短信前先检查号码，也可以粘贴短信看看是否为诈骗。</string>

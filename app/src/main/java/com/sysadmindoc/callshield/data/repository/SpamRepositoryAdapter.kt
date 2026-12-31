@@ -137,8 +137,9 @@ class SpamRepositoryAdapter(
         caseSensitive: Boolean,
         description: String,
         schedule: TimeSchedule,
+        ignoreAccents: Boolean,
     ) {
-        repository.addKeywordRule(keyword, caseSensitive, description, schedule)
+        repository.addKeywordRule(keyword, caseSensitive, description, schedule, ignoreAccents)
     }
 
     override suspend fun addKeywordPreset(preset: KeywordPreset): Int = repository.addKeywordPreset(preset)

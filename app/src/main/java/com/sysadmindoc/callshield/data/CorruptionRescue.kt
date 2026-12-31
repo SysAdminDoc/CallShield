@@ -115,7 +115,7 @@ internal object CorruptionRescue {
                 readRows(
                     db,
                     "SELECT number, description, isEmergency, expiresAt, rangeDigits, " +
-                        "${whitelistColumn(db, "name")}, ${whitelistColumn(db, "reminder")} FROM whitelist",
+                        "${laterColumn(db, "whitelist", "name", "''")}, ${laterColumn(db, "whitelist", "reminder", "''")} FROM whitelist",
                 ) {
                     BackupWhitelist(
                         it.getString(0),
@@ -137,9 +137,19 @@ internal object CorruptionRescue {
             keywordRules =
                 readRows(
                     db,
-                    "SELECT keyword, caseSensitive, description, enabled, scheduleDays, scheduleStartHour, scheduleEndHour FROM sms_keyword_rules",
+                    "SELECT keyword, caseSensitive, description, enabled, scheduleDays, scheduleStartHour, scheduleEndHour, " +
+                        "${laterColumn(db, "sms_keyword_rules", "ignoreAccents", "0")} FROM sms_keyword_rules",
                 ) {
-                    BackupKeyword(it.getString(0), it.getInt(1) != 0, it.getString(2), it.getInt(3) != 0, it.getInt(4), it.getInt(5), it.getInt(6))
+                    BackupKeyword(
+                        it.getString(0),
+                        it.getInt(1) != 0,
+                        it.getString(2),
+                        it.getInt(3) != 0,
+                        it.getInt(4),
+                        it.getInt(5),
+                        it.getInt(6),
+                        it.getInt(7) != 0,
+                    )
                 },
             rangeRules =
                 readRows(
@@ -172,17 +182,20 @@ internal object CorruptionRescue {
     private fun Cursor.longOrNull(column: Int): Long? = if (isNull(column)) null else getLong(column)
 
     /**
-     * A whitelist column added after v22 (the private name in v23, the
-     * reminder in v26), or an empty literal for a database too old to have it.
+     * A column added after v22 (the trusted caller's private name in v23 and
+     * reminder in v26, the keyword's ignoreAccents in v28), or the literal
+     * [missing] for a database too old to have it.
      */
-    private fun whitelistColumn(
+    private fun laterColumn(
         db: SupportSQLiteDatabase,
+        table: String,
         column: String,
+        missing: String,
     ): String {
         val present =
-            readRows(db, "PRAGMA table_info(whitelist)") { it.getString(it.getColumnIndexOrThrow("name")) }
+            readRows(db, "PRAGMA table_info($table)") { it.getString(it.getColumnIndexOrThrow("name")) }
                 .contains(column)
-        return if (present) column else "''"
+        return if (present) column else missing
     }
 
     private fun merge(

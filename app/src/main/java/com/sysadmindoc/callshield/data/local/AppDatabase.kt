@@ -13,7 +13,7 @@ import com.sysadmindoc.callshield.data.PhoneIdentityCanonicalizer
 import com.sysadmindoc.callshield.data.model.*
 
 /** Single source of truth for the Room database version. */
-const val DB_VERSION = 27
+const val DB_VERSION = 28
 private const val DB_VERSION_9 = 9
 private const val DB_VERSION_10 = 10
 private const val DB_VERSION_11 = 11
@@ -32,6 +32,7 @@ private const val DB_VERSION_23 = 23
 private const val DB_VERSION_24 = 24
 private const val DB_VERSION_25 = 25
 private const val DB_VERSION_26 = 26
+private const val DB_VERSION_27 = 27
 
 /**
  * v5 → v6: Add `isEmergency INTEGER NOT NULL DEFAULT 0` to the whitelist
@@ -381,10 +382,18 @@ val MIGRATION_25_26 =
 
 /** v26 -> v27: remember which SIM a logged call came in on. */
 val MIGRATION_26_27 =
-    object : Migration(DB_VERSION_26, DB_VERSION) {
+    object : Migration(DB_VERSION_26, DB_VERSION_27) {
         override fun migrate(db: SupportSQLiteDatabase) {
             db.execSQL("ALTER TABLE call_log ADD COLUMN simLabel TEXT")
             db.execSQL("ALTER TABLE pending_blocked_call_logs ADD COLUMN simLabel TEXT")
+        }
+    }
+
+/** v27 -> v28: a keyword rule can ignore accents. Off for the rules already there, so none starts catching more. */
+val MIGRATION_27_28 =
+    object : Migration(DB_VERSION_27, DB_VERSION) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE sms_keyword_rules ADD COLUMN ignoreAccents INTEGER NOT NULL DEFAULT 0")
         }
     }
 
@@ -507,6 +516,7 @@ abstract class AppDatabase : RoomDatabase() {
                     MIGRATION_24_25,
                     MIGRATION_25_26,
                     MIGRATION_26_27,
+                    MIGRATION_27_28,
                 )
 
         /** SQLite corruption messages that a rebuild can recover from. */

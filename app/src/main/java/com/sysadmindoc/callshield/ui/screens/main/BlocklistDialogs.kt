@@ -597,11 +597,12 @@ internal fun EditTrustedNameDialog(
 @Composable
 fun AddKeywordDialog(
     onDismiss: () -> Unit,
-    onAdd: (String, Boolean, String, TimeSchedule) -> Unit,
+    onAdd: (keyword: String, caseSensitive: Boolean, ignoreAccents: Boolean, description: String, schedule: TimeSchedule) -> Unit,
 ) {
     var keyword by rememberSaveable { mutableStateOf("") }
     var description by rememberSaveable { mutableStateOf("") }
     var caseSensitive by rememberSaveable { mutableStateOf(false) }
+    var ignoreAccents by rememberSaveable { mutableStateOf(false) }
     var scheduleState by rememberSaveable(stateSaver = ScheduleUiState.Saver) { mutableStateOf(ScheduleUiState()) }
     val trimmedKeyword = keyword.trim()
 
@@ -610,7 +611,10 @@ fun AddKeywordDialog(
         containerColor = com.sysadmindoc.callshield.ui.theme.SurfaceBright,
         title = { Text(stringResource(R.string.dialog_block_sms_keyword)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
                 androidx.compose.material3.OutlinedTextField(
                     value = keyword,
                     onValueChange = { keyword = it },
@@ -634,23 +638,12 @@ fun AddKeywordDialog(
                             cursorColor = CatMauve,
                         ),
                 )
-                Row(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 48.dp)
-                            .toggleable(value = caseSensitive, role = Role.Checkbox, onValueChange = { caseSensitive = it }),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    androidx.compose.material3.Checkbox(
-                        checked = caseSensitive,
-                        onCheckedChange = null,
-                        colors =
-                            androidx.compose.material3.CheckboxDefaults
-                                .colors(checkedColor = CatMauve),
-                    )
-                    Text(stringResource(R.string.blocklist_case_sensitive), style = MaterialTheme.typography.bodySmall)
-                }
+                KeywordOption(checked = caseSensitive, label = stringResource(R.string.blocklist_case_sensitive)) { caseSensitive = it }
+                KeywordOption(
+                    checked = ignoreAccents,
+                    label = stringResource(R.string.blocklist_ignore_accents),
+                    example = stringResource(R.string.dialog_keyword_accents_example),
+                ) { ignoreAccents = it }
                 Text(stringResource(R.string.dialog_keyword_note), style = MaterialTheme.typography.labelSmall, color = CatSubtext)
                 GradientDivider(color = CatMauve)
                 ScheduleSection(scheduleState) { scheduleState = it }
@@ -662,7 +655,7 @@ fun AddKeywordDialog(
                 icon = Icons.Default.TextFields,
                 color = CatMauve,
                 onClick = {
-                    onAdd(trimmedKeyword, caseSensitive, description.trim(), scheduleState.toSchedule())
+                    onAdd(trimmedKeyword, caseSensitive, ignoreAccents, description.trim(), scheduleState.toSchedule())
                 },
                 enabled = trimmedKeyword.isNotBlank() && !scheduleState.needsDaySelection,
             )
@@ -673,6 +666,35 @@ fun AddKeywordDialog(
             }
         },
     )
+}
+
+@Composable
+private fun KeywordOption(
+    checked: Boolean,
+    label: String,
+    example: String? = null,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .toggleable(value = checked, role = Role.Checkbox, onValueChange = onCheckedChange),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        androidx.compose.material3.Checkbox(
+            checked = checked,
+            onCheckedChange = null,
+            colors =
+                androidx.compose.material3.CheckboxDefaults
+                    .colors(checkedColor = CatMauve),
+        )
+        Column {
+            Text(label, style = MaterialTheme.typography.bodySmall)
+            if (example != null) Text(example, style = MaterialTheme.typography.labelSmall, color = CatSubtext)
+        }
+    }
 }
 
 /** The rule-conflict warning's tint. Warning text on a 12% tint over the dialog fell to 4.44:1 in Light. */

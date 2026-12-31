@@ -73,7 +73,9 @@ import java.util.UUID
  *   A list's `minReports` is the fewest reports its rows need; an older reader
  *   ignores it and uses every row.
  *   A log entry may also carry `simLabel`, the SIM a call came in on; an
- *   older reader ignores it.
+ *   older reader ignores it. A keyword rule may also carry `ignoreAccents`;
+ *   an older reader ignores it and matches accents as written, and a backup
+ *   without it restores the rule with it off.
  *   The reader accepts v1-v9; the writer emits v9.
  *   Older backups that don't carry schedule fields are restored with
  *   all-zeros — the Kotlin defaults on [WildcardRule] and
@@ -186,6 +188,7 @@ object BackupRestore {
         val scheduleDays: Int = 0,
         val scheduleStartHour: Int = 0,
         val scheduleEndHour: Int = 0,
+        val ignoreAccents: Boolean = false,
     )
 
     @JsonClass(generateAdapter = true)
@@ -652,6 +655,7 @@ object BackupRestore {
                         scheduleDays = it.scheduleDays,
                         scheduleStartHour = it.scheduleStartHour,
                         scheduleEndHour = it.scheduleEndHour,
+                        ignoreAccents = it.ignoreAccents,
                     )
                 }
             } else {
@@ -1169,6 +1173,7 @@ object BackupRestore {
                                 scheduleDays = k.scheduleDays,
                                 scheduleStartHour = k.scheduleStartHour,
                                 scheduleEndHour = k.scheduleEndHour,
+                                ignoreAccents = k.ignoreAccents,
                             ),
                         )
                         keywordsRestored++
@@ -1464,6 +1469,7 @@ object BackupRestore {
                             scheduleDays = sanitizeScheduleDays(rule.scheduleDays),
                             scheduleStartHour = sanitizeScheduleHour(rule.scheduleStartHour),
                             scheduleEndHour = sanitizeScheduleHour(rule.scheduleEndHour),
+                            ignoreAccents = rule.ignoreAccents,
                         )
                     }
                 } else {

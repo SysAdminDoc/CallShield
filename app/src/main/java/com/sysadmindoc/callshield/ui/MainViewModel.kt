@@ -456,7 +456,8 @@ class MainViewModel
             caseSensitive: Boolean = false,
             description: String = "",
             schedule: TimeSchedule = TimeSchedule(),
-        ) = rulesDelegate.addKeywordRule(keyword, caseSensitive, description, schedule)
+            ignoreAccents: Boolean = false,
+        ) = rulesDelegate.addKeywordRule(keyword, caseSensitive, description, schedule, ignoreAccents)
 
         fun addKeywordPreset(
             preset: KeywordPreset,

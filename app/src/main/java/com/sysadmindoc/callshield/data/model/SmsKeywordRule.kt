@@ -13,6 +13,9 @@ import java.util.Calendar
  *
  * A7 (v8→v9): carries an optional schedule. `scheduleDays == 0` means
  * "always active". See [com.sysadmindoc.callshield.data.TimeSchedule].
+ *
+ * [ignoreAccents] (v28) also matches the message and the keyword with their
+ * accents gone, so "alfândega" catches "alfandega" and the other way round.
  */
 @Entity(
     tableName = "sms_keyword_rules",
@@ -27,6 +30,7 @@ data class SmsKeywordRule(
     val scheduleDays: Int = 0,
     val scheduleStartHour: Int = 0,
     val scheduleEndHour: Int = 0,
+    val ignoreAccents: Boolean = false,
 ) {
     val schedule: TimeSchedule
         get() = TimeSchedule(scheduleDays, scheduleStartHour, scheduleEndHour)
@@ -39,28 +43,35 @@ data class SmsKeywordRule(
         text: String,
         calendar: Calendar = Calendar.getInstance(),
         foldedText: String = SmsTextNormalizer.fold(text),
+        unaccentedText: () -> String = { SmsTextNormalizer.foldAccents(foldedText) },
     ): Boolean {
         if (!schedule.isActiveAt(calendar)) return false
-        return matches(text, foldedText)
+        return matches(text, foldedText, unaccentedText)
     }
 
     /**
      * Matches the message as written, or with fullwidth, invisible and
      * look-alike characters undone on both sides ([SmsTextNormalizer]).
      * Checkers fold the message once and pass [foldedText] to every rule.
+     * [unaccentedText] is that text without accents; it's asked for only when
+     * [ignoreAccents] is on and nothing matched before, so a checker can hand
+     * every rule the same one and work it out at most once.
      */
     fun matches(
         text: String,
         foldedText: String = SmsTextNormalizer.fold(text),
+        unaccentedText: () -> String = { SmsTextNormalizer.foldAccents(foldedText) },
     ): Boolean {
         val normalizedKeyword = keyword.trim()
         if (!enabled || normalizedKeyword.isBlank()) return false
         val foldedKeyword = SmsTextNormalizer.fold(normalizedKeyword)
-        return if (caseSensitive) {
-            text.contains(normalizedKeyword) || foldedText.contains(foldedKeyword)
-        } else {
-            text.lowercase().contains(normalizedKeyword.lowercase()) ||
-                foldedText.lowercase().contains(foldedKeyword.lowercase())
-        }
+        // A keyword of invisible characters folds to nothing, and every message contains nothing.
+        if (foldedKeyword.isBlank()) return false
+        if (text.hasKeyword(normalizedKeyword) || foldedText.hasKeyword(foldedKeyword)) return true
+        if (!ignoreAccents) return false
+        val unaccentedKeyword = SmsTextNormalizer.foldAccents(foldedKeyword)
+        return unaccentedKeyword.isNotBlank() && unaccentedText().hasKeyword(unaccentedKeyword)
     }
+
+    private fun String.hasKeyword(keyword: String): Boolean = if (caseSensitive) contains(keyword) else lowercase().contains(keyword.lowercase())
 }

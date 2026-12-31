@@ -198,6 +198,26 @@ class ExportedSchemaMigrationTest {
         }
     }
 
+    /** #79: a rule from before the choice must not start catching more after the update. */
+    @Test
+    fun `v28 keeps keyword rules with accents still counting`() {
+        val before = KEYWORD_ACCENTS_VERSION - 1
+        context.deleteDatabase(TEST_DB)
+        createFromSchema(before, exportedSchemas().getValue(before))
+        val database =
+            AppDatabase
+                .builder(context, TEST_DB)
+                .setJournalMode(RoomDatabase.JournalMode.TRUNCATE)
+                .build()
+        try {
+            val sqlite = database.openHelper.writableDatabase
+            assertEquals("3", sqlite.single("SELECT COUNT(*) FROM sms_keyword_rules WHERE ignoreAccents = 0"))
+            assertEquals("seed", sqlite.single("SELECT keyword FROM sms_keyword_rules WHERE id = 1"))
+        } finally {
+            database.close()
+        }
+    }
+
     private fun migrateFrom(
         version: Int,
         schema: JsonObject,
@@ -455,6 +475,9 @@ class ExportedSchemaMigrationTest {
 
         /** MIGRATION_26_27 adds the SIM to logged and queued calls. */
         const val CALL_SIM_VERSION = 27
+
+        /** MIGRATION_27_28 lets a keyword rule ignore accents. */
+        const val KEYWORD_ACCENTS_VERSION = 28
         const val LABEL_SOURCE_A = "subscription:0123456789abcdef"
         const val LABEL_SOURCE_B = "subscription:fedcba9876543210"
 

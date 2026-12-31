@@ -415,6 +415,7 @@
     <string name="blocklist_wildcard">Curinga</string>
     <string name="blocklist_case_sensitive">Diferencia maiúsculas e minúsculas</string>
     <string name="blocklist_case_insensitive">Ignora maiúsculas e minúsculas</string>
+    <string name="blocklist_ignores_accents">Ignora acentos</string>
     <plurals name="blocklist_reports">
         <item quantity="one">Denúncia: %d</item>
         <item quantity="other">Denúncias: %d</item>
@@ -489,6 +490,8 @@
     <string name="dialog_block_sms_keyword">Sinalizar palavra-chave de SMS</string>
     <string name="dialog_keyword">Palavra-chave</string>
     <string name="dialog_keyword_placeholder">ex.: vale-presente grátis</string>
+    <string name="blocklist_ignore_accents">Ignorar acentos</string>
+    <string name="dialog_keyword_accents_example">“operação” também pega “operacao”</string>
     <string name="dialog_keyword_note">SMS que contenham esta palavra-chave serão sinalizados no registro do CallShield.</string>
     <string name="lookup_page_title">Consultar um número</string>
     <string name="lookup_page_intro">Verifique um número de telefone antes de ligar ou enviar SMS, ou cole uma mensagem para ver se é golpe.</string>

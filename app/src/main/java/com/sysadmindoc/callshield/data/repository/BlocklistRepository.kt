@@ -1558,6 +1558,7 @@ class BlocklistRepository(
         caseSensitive: Boolean = false,
         description: String = "",
         schedule: TimeSchedule = TimeSchedule(),
+        ignoreAccents: Boolean = false,
     ) {
         val trimmedKeyword = keyword.trim()
         if (trimmedKeyword.isBlank()) return
@@ -1569,6 +1570,7 @@ class BlocklistRepository(
                 scheduleDays = schedule.daysMask,
                 scheduleStartHour = schedule.startHour.coerceIn(0, MAX_SCHEDULE_HOUR),
                 scheduleEndHour = schedule.endHour.coerceIn(0, MAX_SCHEDULE_HOUR),
+                ignoreAccents = ignoreAccents,
             ),
         )
         invalidateKeywordCache()

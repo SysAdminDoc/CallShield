@@ -623,6 +623,15 @@ fun KeywordRuleItem(
                     verticalPadding = 4.dp,
                     textStyle = MaterialTheme.typography.labelSmall,
                 )
+                if (rule.ignoreAccents) {
+                    StatusPill(
+                        text = stringResource(R.string.blocklist_ignores_accents),
+                        color = CatMauve,
+                        horizontalPadding = 8.dp,
+                        verticalPadding = 4.dp,
+                        textStyle = MaterialTheme.typography.labelSmall,
+                    )
+                }
                 SchedulePill(rule.schedule)
             }
             androidx.compose.material3.Switch(

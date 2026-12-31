@@ -68,6 +68,7 @@ class AppDatabaseMigrationTest {
                 MIGRATION_24_25,
                 MIGRATION_25_26,
                 MIGRATION_26_27,
+                MIGRATION_27_28,
             )
 
         db.assertSingleInt("SELECT COUNT(*) FROM spam_numbers", 1)
@@ -122,6 +123,7 @@ class AppDatabaseMigrationTest {
                 MIGRATION_24_25,
                 MIGRATION_25_26,
                 MIGRATION_26_27,
+                MIGRATION_27_28,
             )
 
         db.assertSingleInt("SELECT isEmergency FROM whitelist WHERE number = '+15550000003'", 1)
@@ -158,6 +160,7 @@ class AppDatabaseMigrationTest {
                 MIGRATION_24_25,
                 MIGRATION_25_26,
                 MIGRATION_26_27,
+                MIGRATION_27_28,
             )
 
         db.assertSingleInt(
@@ -199,6 +202,7 @@ class AppDatabaseMigrationTest {
                 MIGRATION_24_25,
                 MIGRATION_25_26,
                 MIGRATION_26_27,
+                MIGRATION_27_28,
             )
 
         db.assertSingleInt("SELECT scheduleDays FROM wildcard_rules WHERE pattern = '+1666*'", 0)
@@ -238,6 +242,7 @@ class AppDatabaseMigrationTest {
                 MIGRATION_24_25,
                 MIGRATION_25_26,
                 MIGRATION_26_27,
+                MIGRATION_27_28,
             )
 
         db.assertSingleInt("SELECT COUNT(*) FROM call_log WHERE number = '+17770000001'", 1)
@@ -308,6 +313,7 @@ class AppDatabaseMigrationTest {
                 MIGRATION_24_25,
                 MIGRATION_25_26,
                 MIGRATION_26_27,
+                MIGRATION_27_28,
             )
 
         db.assertSingleInt("SELECT COUNT(*) FROM spam_numbers WHERE number = '+12125551234'", 1)
@@ -330,6 +336,7 @@ class AppDatabaseMigrationTest {
         db.assertHasColumn("pending_blocked_call_logs", "pipelineDiagnostic")
         db.assertHasColumn("call_log", "simLabel")
         db.assertHasColumn("pending_blocked_call_logs", "simLabel")
+        db.assertHasColumn("sms_keyword_rules", "ignoreAccents")
         db.close()
     }
 

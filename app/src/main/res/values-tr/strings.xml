@@ -165,6 +165,8 @@
     <string name="dialog_block_sms_keyword">SMS anahtar kelimesini işaretle</string>
     <string name="dialog_keyword">Anahtar kelime</string>
     <string name="dialog_keyword_placeholder">ör. ücretsiz hediye kartı</string>
+    <string name="blocklist_ignore_accents">Aksanları yok say</string>
+    <string name="dialog_keyword_accents_example">“şifre” kuralı “sifre” yazımını da yakalar</string>
     <string name="dialog_keyword_note">Bu anahtar kelimeyi içeren SMS\'ler CallShield günlüğünde işaretlenir.</string>
     <string name="notification_screening_sources_title">Taranan mesaj kaynakları</string>
     <string name="notification_screening_privacy">CallShield, burada etkinleştirdiğiniz uygulamalar için yalnızca bildirimdeki göndereni ve metni okur. Analiz cihazda kalır. Özel mesajlaşma ve e-posta bildirimleri asla kaldırılmaz; CallShield mesaj metnini kopyalamadan ayrı bir uyarı gösterir.</string>
@@ -569,6 +571,7 @@
     <string name="blocklist_wildcard">Joker</string>
     <string name="blocklist_case_sensitive">Büyük/küçük harfe duyarlı</string>
     <string name="blocklist_case_insensitive">Büyük/küçük harfe duyarlı değil</string>
+    <string name="blocklist_ignores_accents">Aksanları yok sayar</string>
     <plurals name="blocklist_reports">
         <item quantity="one">Rapor: %d</item>
         <item quantity="other">Rapor: %d</item>

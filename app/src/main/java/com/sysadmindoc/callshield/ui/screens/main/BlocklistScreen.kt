@@ -1017,8 +1017,8 @@ fun BlocklistScreen(
         }
     }
     if (showKeywordDialog) {
-        AddKeywordDialog(onDismiss = { showKeywordDialog = false }) { keyword, caseSensitive, description, schedule ->
-            viewModel.addKeywordRule(keyword, caseSensitive, description, schedule)
+        AddKeywordDialog(onDismiss = { showKeywordDialog = false }) { keyword, caseSensitive, ignoreAccents, description, schedule ->
+            viewModel.addKeywordRule(keyword, caseSensitive, description, schedule, ignoreAccents)
             showKeywordDialog = false
             hapticTick(context)
             scope.launch {

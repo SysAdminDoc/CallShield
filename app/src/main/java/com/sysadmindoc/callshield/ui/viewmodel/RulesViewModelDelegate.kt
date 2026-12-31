@@ -292,8 +292,9 @@ internal class RulesViewModelDelegate(
         caseSensitive: Boolean = false,
         description: String = "",
         schedule: TimeSchedule = TimeSchedule(),
+        ignoreAccents: Boolean = false,
     ) {
-        scope.launch(actionFailed) { manageBlocklist.addKeywordRule(keyword, caseSensitive, description, schedule) }
+        scope.launch(actionFailed) { manageBlocklist.addKeywordRule(keyword, caseSensitive, description, schedule, ignoreAccents) }
     }
 
     fun addKeywordPreset(

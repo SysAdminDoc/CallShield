@@ -179,6 +179,12 @@ Calls are different from messages here, and the table above is about verdicts, n
 - **After-call feedback.** A "Was this spam?" notification after suspicious calls, plus an optional Android 11+ post-call screen with block, report, call back and save contact.
 - **RTT calls.** RTT calls get an immediate allow from the screening service. CallShield doesn't reject or silence them or open the caller ID overlay over an active RTT session.
 
+### SMS keywords
+
+A keyword on the Rules tab, under **Keywords**, flags every text that has it in it. Upper and lower case count the same unless you turn on **Case-sensitive**. Turn on **Ignore accents** and accents stop counting too: `alfândega` also catches `alfandega`, and `operacao` also catches `operação`. It's off for the keywords you had before.
+
+Ignore accents covers Latin, Greek and Cyrillic letters, along with ones like `ı`, `ł`, `đ` and `ø`. `ß` reads as `ss`, `æ` as `ae` and `œ` as `oe`. Korean, Japanese, Hindi, Arabic, Hebrew and Thai are matched as written. Leave it off for a short word that means something else with an accent, or `ano` will catch `año`.
+
 ### Rule schedules
 
 Any wildcard, range or SMS keyword rule can be limited to certain days of the week and an hour window. The hour picker supports a window that runs past midnight. `daysMask = 0` means no limit, so rules created before v1.6 behave exactly as they did.

@@ -425,6 +425,7 @@
     <string name="blocklist_wildcard">Wildcard</string>
     <string name="blocklist_case_sensitive">Case-sensitive</string>
     <string name="blocklist_case_insensitive">Case-insensitive</string>
+    <string name="blocklist_ignores_accents">Ignores accents</string>
     <plurals name="blocklist_reports">
         <item quantity="one">Report: %d</item>
         <item quantity="other">Reports: %d</item>
@@ -507,6 +508,8 @@
     <string name="dialog_block_sms_keyword">Flag SMS keyword</string>
     <string name="dialog_keyword">Keyword</string>
     <string name="dialog_keyword_placeholder">e.g., free gift card</string>
+    <string name="blocklist_ignore_accents">Ignore accents</string>
+    <string name="dialog_keyword_accents_example">“café” also catches “cafe”</string>
     <string name="dialog_keyword_note">SMS containing this keyword will be flagged in the CallShield log.</string>
 
     <!-- Lookup Screen -->

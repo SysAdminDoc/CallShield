@@ -58,6 +58,32 @@ internal object SmsTextNormalizer {
     /** [normalize]'s folded text alone, for a keyword the user typed. */
     fun fold(text: String): String = normalize(text).folded
 
+    /**
+     * [text] with its accents gone, so "operação" and "operacao" come out the
+     * same. Only U+0300 to U+036F are dropped, and the rest is put back
+     * together, so Hangul, Japanese voiced kana and Indian vowel signs stay as
+     * they were. Latin letters Unicode doesn't split are mapped by hand: ı, ł,
+     * đ and ø lose their stroke, and ß, æ, œ and þ become two letters. Case is
+     * kept, and nothing depends on the phone's language.
+     *
+     * Give it [fold]'s result, and change case only afterwards: the lowercase
+     * of the Turkish İ is an i with a dot of its own.
+     */
+    fun foldAccents(text: String): String {
+        if (text.all { it.code < ASCII_LIMIT }) return text
+        val split = Normalizer.normalize(text, Normalizer.Form.NFD)
+        val plain = StringBuilder(split.length)
+        for (char in split) {
+            val letters = PLAIN_LETTERS[char]
+            when {
+                char.code in COMBINING_ACCENTS -> Unit
+                letters != null -> plain.append(letters)
+                else -> plain.append(char)
+            }
+        }
+        return Normalizer.normalize(plain, Normalizer.Form.NFC)
+    }
+
     private fun token(
         raw: String,
         foldAll: Boolean,
@@ -180,6 +206,7 @@ internal object SmsTextNormalizer {
     private const val CYRILLIC_START = 0x0400
     private const val CYRILLIC_END = 0x052F
     private const val MIN_CONTAINED_BRAND = 4
+    private val COMBINING_ACCENTS = 0x0300..0x036F
     private val VARIATION_SELECTORS = 0xFE00..0xFE0F
     private val VARIATION_SELECTORS_SUPPLEMENT = 0xE0100..0xE01EF
     private val BLANK_LOOKING = setOf(0x034F, 0x115F, 0x1160, 0x17B4, 0x17B5, 0x180E, 0x2800, 0x3164, 0xFFA0)
@@ -219,6 +246,32 @@ internal object SmsTextNormalizer {
             "att",
             "walmart",
             "costco",
+        )
+
+    /** Latin letters with a mark that isn't a combining accent, so NFD leaves them whole. */
+    private val PLAIN_LETTERS: Map<Char, String> =
+        mapOf(
+            'ı' to "i",
+            'ł' to "l",
+            'Ł' to "L",
+            'đ' to "d",
+            'Đ' to "D",
+            'ð' to "d",
+            'Ð' to "D",
+            'ø' to "o",
+            'Ø' to "O",
+            'ħ' to "h",
+            'Ħ' to "H",
+            'ŧ' to "t",
+            'Ŧ' to "T",
+            'ß' to "ss",
+            'ẞ' to "SS",
+            'æ' to "ae",
+            'Æ' to "AE",
+            'œ' to "oe",
+            'Œ' to "OE",
+            'þ' to "th",
+            'Þ' to "TH",
         )
 
     /** Cyrillic, Greek and IPA letters that render like a Latin letter. */

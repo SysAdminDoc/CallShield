@@ -415,6 +415,7 @@
     <string name="blocklist_wildcard">Comodín</string>
     <string name="blocklist_case_sensitive">Distingue mayúsculas</string>
     <string name="blocklist_case_insensitive">No distingue mayúsculas</string>
+    <string name="blocklist_ignores_accents">Ignora acentos</string>
     <plurals name="blocklist_reports">
         <item quantity="one">Reporte: %d</item>
         <item quantity="other">Reportes: %d</item>
@@ -489,6 +490,8 @@
     <string name="dialog_block_sms_keyword">Marcar palabra clave en SMS</string>
     <string name="dialog_keyword">Palabra clave</string>
     <string name="dialog_keyword_placeholder">p. ej., tarjeta de regalo gratis</string>
+    <string name="blocklist_ignore_accents">Ignorar acentos</string>
+    <string name="dialog_keyword_accents_example">“operación” también atrapa “operacion”</string>
     <string name="dialog_keyword_note">Los SMS que contengan esta palabra clave se marcarán en el registro de CallShield.</string>
     <string name="lookup_page_title">Consultar un número</string>
     <string name="lookup_page_intro">Revisa un número de teléfono antes de llamar o enviar un mensaje, o pega un mensaje para ver si es una estafa.</string>

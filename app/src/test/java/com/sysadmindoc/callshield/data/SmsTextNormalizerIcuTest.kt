@@ -46,6 +46,19 @@ class SmsTextNormalizerIcuTest {
         assertEquals(emptyList<String>(), disagreements.take(SHOWN).map(::hex))
     }
 
+    /** Accent folding takes letters apart with NFD and puts what's left back together with NFC. */
+    @Test
+    fun `NFD and NFC match ICU for every code point`() {
+        val forms = listOf(Normalizer.Form.NFD to Normalizer2.getNFDInstance(), Normalizer.Form.NFC to Normalizer2.getNFCInstance())
+        val disagreements =
+            knownToBoth().filter { cp ->
+                val text = String(Character.toChars(cp))
+                forms.any { (form, icu) -> icu.normalize(text) != Normalizer.normalize(text, form) }
+            }
+
+        assertEquals(emptyList<String>(), disagreements.take(SHOWN).map(::hex))
+    }
+
     @Test
     fun `format characters are the same set in ICU`() {
         val disagreements =

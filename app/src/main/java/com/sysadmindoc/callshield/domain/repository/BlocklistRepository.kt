@@ -63,6 +63,7 @@ interface BlocklistRepository {
         caseSensitive: Boolean,
         description: String,
         schedule: TimeSchedule,
+        ignoreAccents: Boolean,
     )
 
     /** Adds the phrases of [preset] the list doesn't have yet and returns how many it added. */

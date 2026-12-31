@@ -191,7 +191,9 @@ class SpamRepositoryImpl(
         val rules = getActiveKeywordsCachedInternal()
         if (rules.isEmpty()) return null
         val folded = SmsTextNormalizer.fold(body)
-        return rules.firstOrNull { it.matchesNow(body, now, folded) }
+        // Worked out for the first active rule that ignores accents and shared with the rest.
+        val unaccented = lazy(LazyThreadSafetyMode.NONE) { SmsTextNormalizer.foldAccents(folded) }
+        return rules.firstOrNull { it.matchesNow(body, now, folded, unaccented::value) }
     }
 
     internal suspend fun getActiveHashWildcardsCachedInternal(): List<HashWildcardRule> {

@@ -69,7 +69,8 @@ class ManageBlocklistUseCase
             caseSensitive: Boolean = false,
             description: String = "",
             schedule: TimeSchedule = TimeSchedule(),
-        ) = repository.addKeywordRule(keyword, caseSensitive, description, schedule)
+            ignoreAccents: Boolean = false,
+        ) = repository.addKeywordRule(keyword, caseSensitive, description, schedule, ignoreAccents)
 
         suspend fun addKeywordPreset(preset: KeywordPreset) = repository.addKeywordPreset(preset)
 
