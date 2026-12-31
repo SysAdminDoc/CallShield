@@ -272,6 +272,8 @@ fun RecentCallsScreen(
                             context.applicationContext,
                             Manifest.permission.READ_CALL_LOG,
                         )
+                    // Without the permission there are no calls here to have looked at.
+                    if (hasCallLogPermission) viewModel.recentCallsOpened()
                 }
                 if (event == Lifecycle.Event.ON_RESUME && initialLoadCompleted && hasCallLogPermission) {
                     refreshRecentCallsState.value(false)

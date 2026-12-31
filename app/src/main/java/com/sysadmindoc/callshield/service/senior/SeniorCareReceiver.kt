@@ -45,8 +45,13 @@ class SeniorCareReceiver : BroadcastReceiver() {
             var handedOff = false
             try {
                 val settings = SeniorCare.settings(app)
+                // What a stopped process missed (#78): the person called back or picked up, or unlocked the phone.
+                MissedCallReminders.settleFromCallLog(app)
+                if (MissedCallReminders.unlockedSince(app)) MissedCallReminders.userPresent(app)
                 val due = MissedCallReminders.due(app, settings)
-                if (due.isNotEmpty()) {
+                MissedCallReminders.restoreCard(app, settings)
+                // During a call the reminder waits for the next one: its voice would talk over the conversation.
+                if (due.isNotEmpty() && !SeniorCare.callOn(app)) {
                     val named = MissedCallReminders.withNames(app, due)
                     // One caller who rings as usual at night is reason enough for the usual chime.
                     val soft = due.all { NightRules.softensCall(app, settings, it.number) }

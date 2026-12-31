@@ -7,6 +7,10 @@
     <!-- Answer and hang up mutes the microphone while a spam call is connected. -->
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
+    <!-- For a button that calls someone: Call back on the missed-call card (#78) and the
+         emergency contacts on the lock screen (#80). Asked for only where one of those is
+         turned on, never during setup. -->
+    <uses-permission android:name="android.permission.CALL_PHONE" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <!-- Asked for only by meeting mode's "During calendar events" switch, which is off by default. -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
@@ -231,6 +235,14 @@
 
         <activity
             android:name=".ui.CallInsteadActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay" />
+
+        <activity
+            android:name=".ui.CallBackActivity"
             android:excludeFromRecents="true"
             android:exported="false"
             android:noHistory="true"

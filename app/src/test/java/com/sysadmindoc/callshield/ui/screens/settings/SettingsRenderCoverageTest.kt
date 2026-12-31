@@ -99,6 +99,8 @@ class SettingsRenderCoverageTest {
             "KEY_SENIOR_SPOKEN_REMINDER" to Control(Tab.BASIC, R.string.settings_senior_spoken_reminder),
             "KEY_SENIOR_REMINDER_RECORDING" to Control(Tab.BASIC, R.string.settings_senior_reminder_recording),
             "KEY_SENIOR_VARY_REMINDERS" to Control(Tab.BASIC, R.string.settings_senior_vary_reminders),
+            "KEY_SENIOR_REMINDER_CARD" to Control(Tab.BASIC, R.string.settings_senior_reminder_card),
+            "KEY_SENIOR_RECENTS_END_REMINDERS" to Control(Tab.BASIC, R.string.settings_senior_recents_end_reminders),
             "KEY_SENIOR_FLASH" to Control(Tab.BASIC, R.string.settings_senior_flash),
             "KEY_SENIOR_PULSE_SCREEN" to Control(Tab.BASIC, R.string.settings_senior_pulse_screen),
             "KEY_SENIOR_SPEAK_CALLER" to Control(Tab.BASIC, R.string.settings_senior_speak_caller),

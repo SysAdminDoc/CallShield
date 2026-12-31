@@ -634,7 +634,7 @@
     <string name="feature_guide_flash_in_the_way">在暗的房间里会打扰别人，有些人对闪烁的光会不适。屏幕边框闪动需要显示在其他应用上层的权限。</string>
     <string name="feature_guide_missed_calls_for">错过联系人或允许名单中号码的来电后，手机会再次发出提示音，直到有人看到通知。</string>
     <string name="feature_guide_missed_calls_helps">家人打来的未接电话不会一下午都没人注意到。</string>
-    <string name="feature_guide_missed_calls_in_the_way">手机旁没人时，提示音最多会响一个小时。点按或滑走通知，或解锁手机，就会停止。</string>
+    <string name="feature_guide_missed_calls_in_the_way">手机旁没人时，提示音最多会响一个小时。点按或滑走通知、解锁手机、回拨，或在对方再次来电时接听，就会停止。</string>
     <string name="feature_guide_sounds_title">更响、更轻或更清晰的声音</string>
     <string name="feature_guide_sounds_for">设置 CallShield 自己的声音相对铃声有多响，以及突出哪些音高。</string>
     <string name="feature_guide_sounds_helps">适合铃声太响盖过了朗读的名字，或觉得高音刺耳的人。手机在另一个房间响铃时，可选“隔墙也能听到”。</string>
@@ -653,7 +653,7 @@
     <string name="settings_senior_flash_notifications_where">这是 Android 自带的设置，不属于 CallShield。每条通知都会让屏幕或闪光灯闪烁。上方的“闪光灯提醒”可单独使用，不需要任何无障碍服务。</string>
     <string name="settings_senior_flash_notifications_find">请在这里找到“闪光通知”。</string>
     <string name="settings_senior_missed_call_reminders">提醒未接来电</string>
-    <string name="settings_senior_missed_call_reminders_desc">错过联系人或白名单号码的来电后，手机会再次发出提示音，直到你点按或滑走通知，或解锁手机为止。一小时后不再提醒。</string>
+    <string name="settings_senior_missed_call_reminders_desc">错过联系人或白名单号码的来电后，手机会再次发出提示音，直到你点按或滑走通知、解锁手机，或者你已回拨、接听了对方的下一次来电为止。一小时后不再提醒。</string>
     <string name="settings_senior_reminder_every">提醒间隔</string>
     <string name="settings_senior_vary_reminders">提醒间隔时长时短</string>
     <string name="settings_senior_vary_reminders_desc">总按同一节奏响起的提示音很容易被忽略。开启后，每次等待都会比上面所选的时间略短或略长，但不会少于 45 秒。</string>
@@ -688,7 +688,15 @@
         <item quantity="other">%d 分钟</item>
     </plurals>
     <string name="settings_senior_spoken_reminder">语音播报提醒</string>
-    <string name="settings_senior_spoken_reminder_desc">每次提示音后还会说出是谁打来的。没有名字的号码会读出最后四位数字。</string>
+    <string name="settings_senior_spoken_reminder_desc">每次提示音后还会说出是谁打来的、过去了多久。没有名字的号码会读出最后四位数字。</string>
+    <string name="settings_senior_reminder_card">用大卡片显示未接来电</string>
+    <string name="settings_senior_reminder_card_desc">屏幕上层的卡片用大字显示谁打来、过去了多久，并有“回拨”和“知道了”两个按钮。点按其中一个，或你已回拨、接听了对方的下一次来电，卡片才会消失。手机锁定时，解锁后就能看到。</string>
+    <string name="settings_senior_card_overlay_note">卡片需要显示在其他应用上层，因此需要此权限。</string>
+    <string name="settings_senior_card_call_access">点一下就回拨</string>
+    <string name="settings_senior_card_call_note">没有 Android 的“电话”权限时，“回拨”会打开电话应用并填好号码，还需要有人按下拨打键。</string>
+    <string name="settings_phone_in_app_info">请在应用信息的“权限”中开启“电话”。</string>
+    <string name="settings_senior_recents_end_reminders">打开“最近通话”就停止提醒</string>
+    <string name="settings_senior_recents_end_reminders_desc">在 CallShield 中查看最近通话，就算看过未接来电了，相关的提醒、通知和卡片都会消失。</string>
     <string name="settings_senior_spoken_reminder_recording">将改为播放你的录音。</string>
     <string name="settings_senior_reminder_recording">用熟悉的声音提醒</string>
     <string name="settings_senior_reminder_recording_desc">选择音频文件，或录下家人说“你有一个未接来电”。提醒时会播放它，代替提示音和语音播报，最长 9 秒。只保存在本机，不包含在备份中。</string>
@@ -714,8 +722,22 @@
     <plurals name="senior_say_missed_calls_ending">
         <item quantity="other">你错过了 %1$d 个来电，最近一个来自尾号为 %2$s 的号码</item>
     </plurals>
+    <plurals name="senior_say_minutes_ago">
+        <item quantity="other">%1$s，已经过去 %2$d 分钟了。</item>
+    </plurals>
     <string name="senior_missed_call_title">%1$s 的未接来电</string>
     <string name="senior_missed_call_text">点按即可回拨。</string>
+    <string name="senior_card_just_now">刚刚</string>
+    <string name="senior_card_missed_call">未接来电，%1$s</string>
+    <plurals name="senior_card_missed_calls">
+        <item quantity="other">%1$d 个未接来电，最近一个在%2$s</item>
+    </plurals>
+    <plurals name="senior_card_more_callers">
+        <item quantity="other">还有 %1$d 个人打来过</item>
+    </plurals>
+    <string name="senior_card_ok">知道了</string>
+    <string name="senior_card_call_back_to">回拨 %1$s</string>
+    <string name="senior_card_ok_for">知道了，已看到 %1$s 的未接来电</string>
     <string name="settings_appearance">外观</string>
     <string name="settings_theme">主题</string>
     <string name="settings_theme_dialog_title">选择主题</string>

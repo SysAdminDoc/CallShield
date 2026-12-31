@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -43,6 +44,9 @@ internal object SeniorCare {
     /** How long screening's sound hold waits for the ring to take it over. A loaded phone can send the ring broadcast late. */
     private const val SCREENING_HOLD_MS = 60_000L
 
+    /** How the phone's audio is set while a call rings or is on. */
+    private val CALL_MODES = setOf(AudioManager.MODE_RINGTONE, AudioManager.MODE_IN_CALL, AudioManager.MODE_IN_COMMUNICATION)
+
     /** When to look in the call log after a call ends: Telecom writes the row a moment later. */
     private val SCAN_DELAYS_MS = listOf(1_500L, 4_000L)
 
@@ -54,6 +58,9 @@ internal object SeniorCare {
     private var announced = false
     private var nightAsked = false
     private var cellularState: String? = null
+
+    /** A second call rang while one was on, so off-hook broadcasts no longer say who the person is talking to. */
+    private var rangDuringCall = false
     private var phoneStates = 0
     private var callVolume: CallVolumeFloor? = null
     private var userPresentReceiver: BroadcastReceiver? = null
@@ -81,6 +88,9 @@ internal object SeniorCare {
         guarded("ringer check") { if (settings.keepRingerAudible) SeniorCareWorker.schedule(app) else SeniorCareWorker.cancel(app) }
         checkRinger(app, settings)
         guarded("reminders") { if (!settings.remindMissedCalls) MissedCallReminders.clear(app) }
+        if (settings.remindMissedCalls && MissedCallReminders.hasOpen(app)) {
+            CallShieldApp.appScope.launch { guardedSuspend("missed call card") { MissedCallReminders.restoreCard(app, settings) } }
+        }
         main.post { guarded("unlock watch") { watchUnlocks(app, settings.remindMissedCalls) } }
     }
 
@@ -122,8 +132,11 @@ internal object SeniorCare {
     ) {
         val app = context.applicationContext
         val seen = ++phoneStates
-        // A reminder's recording (#65) gives way to a call, ringing or answered.
-        if (state == TelephonyManager.EXTRA_STATE_RINGING || state == TelephonyManager.EXTRA_STATE_OFFHOOK) ReminderAlert.stopRecording()
+        // A reminder's voice (#65) and card (#78) give way to a call, ringing or answered.
+        if (state == TelephonyManager.EXTRA_STATE_RINGING || state == TelephonyManager.EXTRA_STATE_OFFHOOK) {
+            ReminderAlert.stop()
+            MissedCallCard.pause()
+        }
         val ending = state == TelephonyManager.EXTRA_STATE_OFFHOOK || state == TelephonyManager.EXTRA_STATE_IDLE
         if (ending && sessionKey == CELLULAR && telecomRinging(app)) {
             // #67: an answer or hang-up while Telecom still has the call ringing is
@@ -133,11 +146,19 @@ internal object SeniorCare {
             recheckLater(app, state, number, hasNumber, seen)
             return
         }
+        if (state == TelephonyManager.EXTRA_STATE_RINGING && cellularState == TelephonyManager.EXTRA_STATE_OFFHOOK) rangDuringCall = true
         cellularState = state
         if (ending) endRing(app, CELLULAR)
-        // What screening noted belongs to the calls that just ended, never to the next one.
-        if (state == TelephonyManager.EXTRA_STATE_IDLE) SeniorCareCallNotes.clear()
+        if (state == TelephonyManager.EXTRA_STATE_IDLE) {
+            // What screening noted belongs to the calls that just ended, never to the next one.
+            SeniorCareCallNotes.clear()
+            rangDuringCall = false
+            MissedCallCard.resume(app)
+        }
         if (state == TelephonyManager.EXTRA_STATE_OFFHOOK) {
+            // Off hook names the person on the line, for a call placed or answered. After a second
+            // call rang in, it names that one, answered or not, so then the call log decides.
+            if (!number.isNullOrBlank() && !rangDuringCall) talkedTo(app, number, goAsync)
             // It stops by itself once Telecom has no call, not on a broadcast that may be another SIM's.
             holdCallVolume(app)
             return
@@ -173,6 +194,34 @@ internal object SeniorCare {
         }
     }
 
+    /** The person is on the phone with [number], so a missed call from them needs no reminder (#78). */
+    private fun talkedTo(
+        app: Context,
+        number: String,
+        goAsync: () -> BroadcastReceiver.PendingResult?,
+    ) {
+        if (!MissedCallReminders.hasOpen(app)) return
+        val pending = goAsync()
+        CallShieldApp.appScope.launch {
+            try {
+                guardedSuspend("missed call reminder") { MissedCallReminders.talkedTo(app, number) }
+            } finally {
+                pending?.finish()
+            }
+        }
+    }
+
+    /** Whether the phone is on a call or one is ringing, a messenger's included. */
+    @Suppress("DEPRECATION")
+    fun callOn(context: Context): Boolean {
+        if (ringing || context.getSystemService(AudioManager::class.java)?.mode in CALL_MODES) return true
+        return try {
+            (context.getSystemService(TelephonyManager::class.java)?.callState ?: TelephonyManager.CALL_STATE_IDLE) != TelephonyManager.CALL_STATE_IDLE
+        } catch (_: SecurityException) {
+            false
+        }
+    }
+
     fun onCallNotification(
         context: Context,
         sbn: StatusBarNotification,
@@ -183,7 +232,10 @@ internal object SeniorCare {
         // first unlock); a ring before then goes by as it would without senior care.
         val settings = cached ?: return
         val rings = SeniorVoipCalls.isRinging(sbn)
-        if (rings) ReminderAlert.stopRecording()
+        if (rings) {
+            ReminderAlert.stop()
+            MissedCallCard.pause()
+        }
         if (!settings.actsOnRing) return
         if (!rings) {
             endRing(app, sbn.key)
@@ -199,10 +251,14 @@ internal object SeniorCare {
     fun onCallNotificationRemoved(
         context: Context,
         key: String,
-    ) = endRing(context.applicationContext, key)
+    ) {
+        endRing(context.applicationContext, key)
+        if (SeniorVoipCalls.APPS.any { "|$it|" in key }) MissedCallCard.resume(context)
+    }
 
     /** The listener lost its connection, so a VoIP call's end can't reach us. */
     fun onListenerDisconnected(context: Context) {
+        MissedCallCard.resume(context)
         val key = sessionKey ?: return
         if (key != CELLULAR) endRing(context.applicationContext, key)
     }

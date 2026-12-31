@@ -11,6 +11,7 @@ import com.sysadmindoc.callshield.data.SettingsPin
 import com.sysadmindoc.callshield.data.SpamRepository
 import com.sysadmindoc.callshield.service.ExpectingCallController
 import com.sysadmindoc.callshield.service.ProtectionHold
+import com.sysadmindoc.callshield.service.senior.MissedCallReminders
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -84,6 +85,9 @@ internal class CaregiverViewModelDelegate(
     fun setSeniorCare(enabled: Boolean) = scope.launch(actionFailed) { repo.setSeniorCareEnabled(enabled) }
 
     fun updateSeniorCare(change: (SeniorCareSettings) -> SeniorCareSettings) = scope.launch(actionFailed) { repo.updateSeniorCare(change) }
+
+    /** Recent calls is on the screen, which can end missed-call reminders (#78). */
+    fun recentCallsOpened() = scope.launch(actionFailed) { MissedCallReminders.callsLookedAt(appContext) }
 
     fun setCallTimeLimitEnabled(v: Boolean) = scope.launch(actionFailed) { repo.setCallTimeLimitEnabled(v) }
 

@@ -78,6 +78,7 @@ class SeniorCareRingTest {
         SeniorCare.onPhoneState(application, TelephonyManager.EXTRA_STATE_IDLE, null, false) { null }
         SeniorCare.onSettings(application, SeniorCareSettings())
         SeniorCareCallNotes.clear()
+        MissedCallReminders.clear(application)
         idle()
         scope.cancel()
         appScope.set(null, scopeBefore)
@@ -361,6 +362,49 @@ class SeniorCareRingTest {
         idle()
 
         assertEquals(max(), audio.getStreamVolume(AudioManager.STREAM_RING))
+    }
+
+    /** #78: the person called back or picked up, so the reminder and its notification have nothing left to say. */
+    @Test
+    fun `a call with the person ends the reminder for the one missed from them`() {
+        val reminding = SeniorCareSettings(enabled = true, missedCallReminders = true)
+        SeniorCare.onSettings(application, reminding)
+        MissedCallReminders.add(application, MissedCall("+15551234567", "Daughter", System.currentTimeMillis() - 60_000L), reminding)
+        MissedCallReminders.add(application, MissedCall("+15559876543", "Son", System.currentTimeMillis() - 50_000L), reminding)
+
+        shadowOf(phone).setCallState(TelephonyManager.CALL_STATE_OFFHOOK)
+        SeniorCare.onPhoneState(application, TelephonyManager.EXTRA_STATE_OFFHOOK, null, false) { null }
+        SeniorCare.onPhoneState(application, TelephonyManager.EXTRA_STATE_OFFHOOK, "5551234567", true) { null }
+
+        awaitOpen("+15559876543")
+    }
+
+    /** Off hook names the call that was just turned down or let ring, not the one still going on. */
+    @Test
+    fun `a second call let ring during a call doesn't pass for one with that person`() {
+        val reminding = SeniorCareSettings(enabled = true, missedCallReminders = true)
+        SeniorCare.onSettings(application, reminding)
+        MissedCallReminders.add(application, MissedCall("+15551234567", "Daughter", System.currentTimeMillis() - 60_000L), reminding)
+
+        shadowOf(phone).setCallState(TelephonyManager.CALL_STATE_OFFHOOK)
+        SeniorCare.onPhoneState(application, TelephonyManager.EXTRA_STATE_OFFHOOK, "5550001111", true) { null }
+        shadowOf(phone).setCallState(TelephonyManager.CALL_STATE_RINGING)
+        SeniorCare.onPhoneState(application, TelephonyManager.EXTRA_STATE_RINGING, "5551234567", true) { null }
+        shadowOf(phone).setCallState(TelephonyManager.CALL_STATE_OFFHOOK)
+        SeniorCare.onPhoneState(application, TelephonyManager.EXTRA_STATE_OFFHOOK, "5551234567", true) { null }
+        Thread.sleep(200)
+        idle()
+
+        assertEquals(listOf("+15551234567"), MissedCallReminders.open(application).map { it.number })
+    }
+
+    private fun awaitOpen(vararg numbers: String) {
+        val deadline = System.currentTimeMillis() + 20_000L
+        while (MissedCallReminders.open(application).map { it.number } != numbers.toList() && System.currentTimeMillis() < deadline) {
+            idle()
+            Thread.sleep(5)
+        }
+        assertEquals(numbers.toList(), MissedCallReminders.open(application).map { it.number })
     }
 
     private fun softAllDay() {

@@ -588,6 +588,8 @@ class MainViewModel
 
         fun updateSeniorCare(change: (SeniorCareSettings) -> SeniorCareSettings) = caregiverDelegate.updateSeniorCare(change)
 
+        fun recentCallsOpened() = caregiverDelegate.recentCallsOpened()
+
         /** Copies the sound at [uri] into the app as one more attention sound (#53). */
         fun addAttentionSound(uri: Uri) = attentionSoundDelegate.add(uri)
 

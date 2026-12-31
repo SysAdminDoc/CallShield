@@ -843,7 +843,7 @@
     <string name="feature_guide_flash_in_the_way">It bothers other people in a dark room, and some people react badly to flashing light. The screen pulse needs Display over other apps.</string>
     <string name="feature_guide_missed_calls_for">After a missed call from a contact or a number on the allow list, the phone chimes again until someone sees the notice.</string>
     <string name="feature_guide_missed_calls_helps">A missed call from family doesn\'t sit unnoticed all afternoon.</string>
-    <string name="feature_guide_missed_calls_in_the_way">With nobody near the phone it keeps chiming for up to an hour. Tapping or swiping the notice, or unlocking the phone, stops it.</string>
+    <string name="feature_guide_missed_calls_in_the_way">With nobody near the phone it keeps chiming for up to an hour. Tapping or swiping the notice, unlocking the phone, calling back or picking up when they ring again stops it.</string>
     <string name="feature_guide_sounds_title">Louder, softer or clearer sounds</string>
     <string name="feature_guide_sounds_for">Sets how loud CallShield\'s own sounds are next to the ringtone, and which pitches stand out in them.</string>
     <string name="feature_guide_sounds_helps">For a loud ringtone that drowns out the spoken name, or ears that find high notes harsh. Through walls helps when the phone rings in another room.</string>
@@ -862,7 +862,7 @@
     <string name="settings_senior_flash_notifications_where">Android\'s own setting, not CallShield\'s. It flashes the screen or light for every notification. Flash the light above works on its own and needs no accessibility service.</string>
     <string name="settings_senior_flash_notifications_find">Look for Flash notifications here.</string>
     <string name="settings_senior_missed_call_reminders">Remind about missed calls</string>
-    <string name="settings_senior_missed_call_reminders_desc">After a missed call from a contact or a number on your allow list, the phone chimes again until the notice is tapped or swiped away or the phone is unlocked. Reminders stop after an hour.</string>
+    <string name="settings_senior_missed_call_reminders_desc">After a missed call from a contact or a number on your allow list, the phone chimes again until the notice is tapped or swiped away, the phone is unlocked, or you\'ve called back or picked up their next call. Reminders stop after an hour.</string>
     <string name="settings_senior_reminder_every">Remind every</string>
     <string name="settings_senior_vary_reminders">Vary the time between reminders</string>
     <string name="settings_senior_vary_reminders_desc">A chime that always comes back on the same beat is easy to stop hearing. This makes each wait a little shorter or longer than the one picked above, never under 45 seconds.</string>
@@ -898,7 +898,15 @@
         <item quantity="other">%d minutes</item>
     </plurals>
     <string name="settings_senior_spoken_reminder">Say the reminder out loud</string>
-    <string name="settings_senior_spoken_reminder_desc">Each chime also says who called. A number with no name is read as its last four digits.</string>
+    <string name="settings_senior_spoken_reminder_desc">Each chime also says who called and how long ago. A number with no name is read as its last four digits.</string>
+    <string name="settings_senior_reminder_card">Show missed calls on a large card</string>
+    <string name="settings_senior_reminder_card_desc">A card over the screen says who called and how long ago in large text, with Call back and OK buttons. It stays until one of them is tapped, or you\'ve called back or picked up their next call. On a locked phone it\'s there once the phone is unlocked.</string>
+    <string name="settings_senior_card_overlay_note">The card is drawn over other apps, so it needs this.</string>
+    <string name="settings_senior_card_call_access">Call back with one tap</string>
+    <string name="settings_senior_card_call_note">Without Android\'s Phone permission, Call back opens the phone app with the number typed in, and someone still has to press call.</string>
+    <string name="settings_phone_in_app_info">Turn on Phone in App info, under Permissions.</string>
+    <string name="settings_senior_recents_end_reminders">Opening Recent calls ends reminders</string>
+    <string name="settings_senior_recents_end_reminders_desc">Looking at Recent calls in CallShield counts as having seen the missed calls, so their reminders, notices and card go away.</string>
     <string name="settings_senior_spoken_reminder_recording">Your own recording plays instead.</string>
     <string name="settings_senior_reminder_recording">Remind in a familiar voice</string>
     <string name="settings_senior_reminder_recording_desc">Pick a sound file, or record someone saying “You missed a call”. It plays in place of the chime and the spoken words, for up to 9 seconds. It stays on this phone and isn\'t in backups.</string>
@@ -926,8 +934,25 @@
         <item quantity="one">You missed %1$d call. The latest was from a number ending in %2$s</item>
         <item quantity="other">You missed %1$d calls. The latest was from a number ending in %2$s</item>
     </plurals>
+    <plurals name="senior_say_minutes_ago">
+        <item quantity="one">%1$s. That was %2$d minute ago.</item>
+        <item quantity="other">%1$s. That was %2$d minutes ago.</item>
+    </plurals>
     <string name="senior_missed_call_title">Missed call from %1$s</string>
     <string name="senior_missed_call_text">Tap to call back.</string>
+    <string name="senior_card_just_now">just now</string>
+    <string name="senior_card_missed_call">Missed call, %1$s</string>
+    <plurals name="senior_card_missed_calls">
+        <item quantity="one">%1$d missed call, the last %2$s</item>
+        <item quantity="other">%1$d missed calls, the last %2$s</item>
+    </plurals>
+    <plurals name="senior_card_more_callers">
+        <item quantity="one">and %1$d more caller</item>
+        <item quantity="other">and %1$d more callers</item>
+    </plurals>
+    <string name="senior_card_ok">OK</string>
+    <string name="senior_card_call_back_to">Call %1$s back</string>
+    <string name="senior_card_ok_for">OK, I\'ve seen the missed call from %1$s</string>
     <string name="settings_appearance">Appearance</string>
     <string name="settings_theme">Theme</string>
     <string name="settings_theme_dialog_title">Choose theme</string>

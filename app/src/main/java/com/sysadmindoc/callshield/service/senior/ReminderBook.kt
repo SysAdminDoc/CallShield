@@ -5,13 +5,16 @@ import kotlin.random.Random
 
 /**
  * A caller whose missed call a reminder repeats. [missedAt] is wall-clock time,
- * from the call log; [count] is how many of their calls it stands for.
+ * from the call log; [count] is how many of their calls it stands for. [seen]
+ * is set once the phone was unlocked: it makes no more sound, but its notice
+ * and card stay until the call is dealt with.
  */
 internal data class MissedCall(
     val number: String,
     val name: String,
     val missedAt: Long,
     val count: Int = 1,
+    val seen: Boolean = false,
 )
 
 /** The bookkeeping behind missed-call reminders, free of Android so it can be tested on its own. */
@@ -29,16 +32,17 @@ internal object ReminderBook {
     const val MIN_GAP_MS = 45_000L
     private const val MATCH_DIGITS = 10
     private const val SPOKEN_DIGITS = 4
+    private const val SEEN = "seen"
     private val FIELD = Char(0x1F)
     private val RECORD = Char(0x1E)
 
-    /** A newer missed call from the same number replaces the older one and counts both. */
+    /** A newer missed call from the same number replaces the older one and counts both, unless the older one was seen. */
     fun add(
         calls: List<MissedCall>,
         call: MissedCall,
     ): List<MissedCall> {
         val (earlier, others) = calls.partition { sameNumber(it.number, call.number) }
-        return (others + call.copy(count = call.count + earlier.sumOf { it.count }))
+        return (others + call.copy(count = call.count + earlier.filterNot { it.seen }.sumOf { it.count }))
             .sortedBy { it.missedAt }
             .takeLast(MAX_CALLS)
     }
@@ -48,12 +52,22 @@ internal object ReminderBook {
         number: String,
     ): List<MissedCall> = calls.filterNot { sameNumber(it.number, number) }
 
-    /** The calls still to remind about: inside the hour, with their notification still up. */
+    /** [calls] without the ones a later call to or from their number has dealt with (#78). */
+    fun unsettled(
+        calls: List<MissedCall>,
+        later: List<MissedCallFinder.Row>,
+        same: (String, String) -> Boolean = ::sameNumber,
+    ): List<MissedCall> =
+        calls.filterNot { call ->
+            later.any { row -> row.type in MissedCallFinder.TALKED_TYPES && row.date > call.missedAt && same(row.number, call.number) }
+        }
+
+    /** The calls still to remind about: not seen, inside the hour, with their notification still up. */
     fun stillDue(
         calls: List<MissedCall>,
         now: Long,
         shown: (MissedCall) -> Boolean,
-    ): List<MissedCall> = calls.filter { now - it.missedAt < CAP_MS && shown(it) }
+    ): List<MissedCall> = calls.filter { !it.seen && now - it.missedAt < CAP_MS && shown(it) }
 
     /**
      * When the next reminder goes off, or null when none of [calls] would still
@@ -68,13 +82,19 @@ internal object ReminderBook {
     ): Long? {
         val interval = intervalMinutes.coerceAtLeast(1) * MINUTE_MS
         val next = now + if (vary == null) interval else variedGap(interval, vary)
-        return next.takeIf { calls.any { next - it.missedAt < CAP_MS } }
+        return next.takeIf { calls.any { !it.seen && next - it.missedAt < CAP_MS } }
     }
 
     private fun variedGap(
         interval: Long,
         random: Random,
     ): Long = (interval * random.nextDouble(MIN_VARY, MAX_VARY)).toLong().coerceAtLeast(MIN_GAP_MS)
+
+    /** Whole minutes since [missedAt], and 0 for a clock that was set back since. */
+    fun minutesAgo(
+        missedAt: Long,
+        now: Long,
+    ): Int = ((now - missedAt) / MINUTE_MS).coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
 
     fun notificationId(number: String): Int = ("senior-missed:" + digits(number)).hashCode() and Int.MAX_VALUE
 
@@ -95,7 +115,7 @@ internal object ReminderBook {
 
     fun encode(calls: List<MissedCall>): String =
         calls.joinToString(RECORD.toString()) { call ->
-            listOf(call.number, call.name, call.missedAt.toString(), call.count.toString()).joinToString(FIELD.toString()) { field ->
+            listOf(call.number, call.name, call.missedAt.toString(), call.count.toString(), if (call.seen) SEEN else "").joinToString(FIELD.toString()) { field ->
                 field.replace(FIELD, ' ').replace(RECORD, ' ')
             }
         }
@@ -109,12 +129,12 @@ internal object ReminderBook {
                 val missedAt = fields.getOrNull(2)?.toLongOrNull() ?: return@mapNotNull null
                 // Reminders stored before the count was kept have none.
                 val count = fields.getOrNull(3)?.toIntOrNull()?.coerceAtLeast(1) ?: 1
-                MissedCall(fields[0], fields[1], missedAt, count).takeIf { it.number.isNotBlank() }
+                MissedCall(fields[0], fields[1], missedAt, count, seen = fields.getOrNull(4) == SEEN).takeIf { it.number.isNotBlank() }
             }
 
     private fun digits(number: String): String = number.filter { it in '0'..'9' }.takeLast(MATCH_DIGITS)
 
-    private fun sameNumber(
+    fun sameNumber(
         a: String,
         b: String,
     ): Boolean = digits(a).ifEmpty { a } == digits(b).ifEmpty { b }
@@ -124,6 +144,9 @@ internal object ReminderBook {
 internal object MissedCallFinder {
     /** How far back a missed call still gets a reminder when it's first seen. */
     const val LOOKBACK_MS = 3 * 60_000L
+
+    /** Rows that mean the two of them have been in touch: the phone called, or the call was picked up here or on another device. */
+    val TALKED_TYPES = setOf(CallLog.Calls.OUTGOING_TYPE, CallLog.Calls.INCOMING_TYPE, CallLog.Calls.ANSWERED_EXTERNALLY_TYPE)
 
     data class Row(
         val number: String,

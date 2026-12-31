@@ -133,6 +133,8 @@ class SeniorCareSettingsTest {
                 attentionRotation = AttentionRotation.TWO_WEEKS,
                 attentionSince = 20_000,
                 varyReminders = true,
+                reminderCard = true,
+                recentsEndReminders = true,
                 vibrationPattern = VibrationPattern.SOS,
                 soundGainDb = -4,
                 soundShape = SoundShape.THROUGH_WALLS,
@@ -149,7 +151,7 @@ class SeniorCareSettingsTest {
         settings.writeTo(prefs)
 
         assertEquals(settings, SeniorCareSettings.from(prefs))
-        assertEquals(32, prefs.asMap().size)
+        assertEquals(34, prefs.asMap().size)
     }
 
     /** #76: the engine is an app's package; a backup carrying anything else falls back to the phone's default. */

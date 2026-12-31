@@ -1584,7 +1584,7 @@
     <string name="feature_guide_flash_in_the_way">Karanlık bir odada başkalarını rahatsız eder ve bazı kişiler yanıp sönen ışıktan kötü etkilenir. Ekran çerçevesi için Diğer uygulamaların üzerinde göster izni gerekir.</string>
     <string name="feature_guide_missed_calls_for">Rehberdeki bir kişiden veya izin listesindeki bir numaradan cevapsız arama gelince, biri bildirimi görene kadar telefon yeniden sesli uyarı verir.</string>
     <string name="feature_guide_missed_calls_helps">Aileden gelen cevapsız bir arama bütün öğleden sonra fark edilmeden kalmaz.</string>
-    <string name="feature_guide_missed_calls_in_the_way">Telefonun yanında kimse yoksa bir saate kadar uyarı vermeye devam eder. Bildirime dokunmak, onu kaydırıp kapatmak veya telefonun kilidini açmak durdurur.</string>
+    <string name="feature_guide_missed_calls_in_the_way">Telefonun yanında kimse yoksa bir saate kadar uyarı vermeye devam eder. Bildirime dokunmak, onu kaydırıp kapatmak, telefonun kilidini açmak, geri aramak veya yeniden aradıklarında açmak durdurur.</string>
     <string name="feature_guide_sounds_title">Daha yüksek, daha kısık veya daha net sesler</string>
     <string name="feature_guide_sounds_for">CallShield\'in kendi seslerinin zil sesine göre ne kadar yüksek olacağını ve hangi tonların öne çıkacağını ayarlar.</string>
     <string name="feature_guide_sounds_helps">Yüksek bir zil sesi okunan adı bastırıyorsa ya da tiz sesler kulağı rahatsız ediyorsa işe yarar. Telefon başka bir odada çalarken Duvarların ardından seçeneği yardımcı olur.</string>
@@ -1603,7 +1603,7 @@
     <string name="settings_senior_flash_notifications_where">Android\'in kendi ayarıdır, CallShield\'ın değil. Her bildirimde ekranı veya ışığı yakıp söndürür. Yukarıdaki “Işığı yakıp söndür” tek başına çalışır, erişilebilirlik hizmeti gerektirmez.</string>
     <string name="settings_senior_flash_notifications_find">Flaş bildirimlerini burada arayın.</string>
     <string name="settings_senior_missed_call_reminders">Cevapsız aramaları hatırlat</string>
-    <string name="settings_senior_missed_call_reminders_desc">Rehberdeki bir kişiden veya güvenilir listenizdeki bir numaradan gelen cevapsız aramadan sonra telefon, bildirime dokunulana, bildirim kaydırılıp kapatılana ya da telefonun kilidi açılana kadar yeniden sesli uyarı verir. Hatırlatıcılar bir saat sonra durur.</string>
+    <string name="settings_senior_missed_call_reminders_desc">Rehberdeki bir kişiden veya güvenilir listenizdeki bir numaradan gelen cevapsız aramadan sonra telefon, bildirime dokunulana, bildirim kaydırılıp kapatılana, telefonun kilidi açılana, geri aranana ya da sonraki araması açılana kadar yeniden sesli uyarı verir. Hatırlatıcılar bir saat sonra durur.</string>
     <string name="settings_senior_reminder_every">Hatırlatma aralığı</string>
     <string name="settings_senior_vary_reminders">Hatırlatıcılar arasındaki süreyi değiştir</string>
     <string name="settings_senior_vary_reminders_desc">Hep aynı aralıkla gelen bir ses bir süre sonra duyulmaz olur. Bu seçenek her bekleyişi yukarıda seçilenden biraz daha kısa ya da uzun yapar, ama 45 saniyenin altına inmez.</string>
@@ -1639,7 +1639,15 @@
         <item quantity="other">%d dakika</item>
     </plurals>
     <string name="settings_senior_spoken_reminder">Hatırlatıcıyı sesli söyle</string>
-    <string name="settings_senior_spoken_reminder_desc">Her sesli uyarıda kimin aradığını da söyler. Adı olmayan bir numaranın son dört hanesini okur.</string>
+    <string name="settings_senior_spoken_reminder_desc">Her sesli uyarıda kimin ne kadar önce aradığını da söyler. Adı olmayan bir numaranın son dört hanesini okur.</string>
+    <string name="settings_senior_reminder_card">Cevapsız aramaları büyük bir kartta göster</string>
+    <string name="settings_senior_reminder_card_desc">Ekranın üzerindeki bir kart, kimin ne kadar önce aradığını büyük yazıyla gösterir; Geri ara ve Tamam düğmeleri vardır. Birine dokunulana, geri aranana ya da sonraki araması açılana kadar kalır. Telefon kilitliyse kilit açılınca görünür.</string>
+    <string name="settings_senior_card_overlay_note">Kart diğer uygulamaların üzerine çizildiği için bu izin gerekir.</string>
+    <string name="settings_senior_card_call_access">Tek dokunuşla geri ara</string>
+    <string name="settings_senior_card_call_note">Android\'in Telefon izni olmadan Geri ara, telefon uygulamasını numara yazılı olarak açar ve arama tuşuna yine birinin basması gerekir.</string>
+    <string name="settings_phone_in_app_info">Uygulama bilgisi\'nde, İzinler altından Telefon\'u açın.</string>
+    <string name="settings_senior_recents_end_reminders">Son aramaları açmak hatırlatıcıları bitirir</string>
+    <string name="settings_senior_recents_end_reminders_desc">CallShield\'de son aramalara bakmak cevapsız aramaları görmüş sayılır; hatırlatıcıları, bildirimleri ve kartı kaybolur.</string>
     <string name="settings_senior_spoken_reminder_recording">Bunun yerine kendi kaydınız çalar.</string>
     <string name="settings_senior_reminder_recording">Tanıdık bir sesle hatırlat</string>
     <string name="settings_senior_reminder_recording_desc">Bir ses dosyası seçin ya da birinin “Cevapsız aramanız var” dediğini kaydedin. Uyarı sesinin ve söylenen sözlerin yerine en fazla 9 saniye çalar. Bu telefonda kalır, yedeklere girmez.</string>
@@ -1667,8 +1675,25 @@
         <item quantity="one">%1$d cevapsız aramanız var. Son arayan, sonu %2$s ile biten bir numaraydı</item>
         <item quantity="other">%1$d cevapsız aramanız var. Son arayan, sonu %2$s ile biten bir numaraydı</item>
     </plurals>
+    <plurals name="senior_say_minutes_ago">
+        <item quantity="one">%1$s. %2$d dakika önceydi.</item>
+        <item quantity="other">%1$s. %2$d dakika önceydi.</item>
+    </plurals>
     <string name="senior_missed_call_title">Cevapsız arama: %1$s</string>
     <string name="senior_missed_call_text">Geri aramak için dokunun.</string>
+    <string name="senior_card_just_now">az önce</string>
+    <string name="senior_card_missed_call">Cevapsız arama, %1$s</string>
+    <plurals name="senior_card_missed_calls">
+        <item quantity="one">%1$d cevapsız arama, sonuncusu %2$s</item>
+        <item quantity="other">%1$d cevapsız arama, sonuncusu %2$s</item>
+    </plurals>
+    <plurals name="senior_card_more_callers">
+        <item quantity="one">ve %1$d kişi daha</item>
+        <item quantity="other">ve %1$d kişi daha</item>
+    </plurals>
+    <string name="senior_card_ok">Tamam</string>
+    <string name="senior_card_call_back_to">Geri ara: %1$s</string>
+    <string name="senior_card_ok_for">Tamam, cevapsız aramayı gördüm: %1$s</string>
     <string name="settings_appearance">Görünüm</string>
     <string name="settings_theme">Tema</string>
     <string name="settings_theme_dialog_title">Tema seçin</string>

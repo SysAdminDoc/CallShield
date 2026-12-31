@@ -2,6 +2,7 @@ package com.sysadmindoc.callshield.service.senior
 
 import android.Manifest
 import android.app.AlarmManager
+import android.app.KeyguardManager
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
@@ -27,6 +28,7 @@ import com.sysadmindoc.callshield.data.TrustedMedia
 import com.sysadmindoc.callshield.permissions.CallShieldPermissions
 import com.sysadmindoc.callshield.service.NotificationHelper
 import com.sysadmindoc.callshield.service.SoundHold
+import com.sysadmindoc.callshield.ui.CallBackActivity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -39,7 +41,9 @@ import kotlin.random.Random
  * comes back every 1, 2 or 5 minutes with a chime and, if picked, a spoken
  * reminder, for calls from a contact or a number on the allow list. They stop
  * when the notification is tapped or swiped away, when the phone is unlocked,
- * or an hour after the call.
+ * or an hour after the call. Calling the person back, or picking up when they
+ * ring again, ends them too and takes the notification down (#78).
+ * [MissedCallCard] shows the same calls as a large card, if that's picked.
  *
  * Scheduling: the reminder has to go off every minute or two with the screen
  * off for up to an hour. WorkManager can't (periodic work runs every 15
@@ -61,11 +65,15 @@ internal object MissedCallReminders {
     private const val PREFS = "senior_missed_calls"
     private const val KEY_CALLS = "calls"
     private const val KEY_SCANNED_UNTIL = "scanned_until"
+    private const val KEY_WAS_LOCKED = "was_locked"
     private const val ALARM_REQUEST = 5301
     const val ACTION_REMIND = "com.sysadmindoc.callshield.senior.REMIND"
     const val ACTION_DISMISSED = "com.sysadmindoc.callshield.senior.REMINDER_DISMISSED"
     const val EXTRA_NUMBER = "number"
     private val scanLock = Mutex()
+
+    /** Guards every change to the stored calls: alarms and scans run off the main thread, taps and broadcasts on it. */
+    private val bookLock = Any()
 
     /**
      * Looks in the call log for missed calls since the last look. Returns
@@ -86,7 +94,75 @@ internal object MissedCallReminders {
                 val name = SeniorCallers.forReminder(context, row.number, row.cachedName) ?: return@forEach
                 add(context, MissedCall(row.number, name, row.date), settings)
             }
+            settle(context, rows)
             rows.isNotEmpty()
+        }
+
+    /** Whether any missed call still has its notice up, heard or not. */
+    fun hasOpen(context: Context): Boolean = load(context).isNotEmpty()
+
+    /** The missed calls whose notice is up, oldest first, with their names still sealed (see [withNames]). */
+    fun open(context: Context): List<MissedCall> = load(context)
+
+    /**
+     * Ends the reminders for calls the person has since talked to or called
+     * back, going by the call log (#78). The phone-state broadcast does it
+     * sooner ([talkedTo]), but a phone that kept CallShield from running then
+     * still has the call in its log when the next reminder is due.
+     */
+    suspend fun settleFromCallLog(context: Context) {
+        val oldest = load(context).minOfOrNull { it.missedAt } ?: return
+        settle(context, queryCallLog(context, oldest) ?: return)
+    }
+
+    private suspend fun settle(
+        context: Context,
+        rows: List<MissedCallFinder.Row>,
+    ) {
+        val calls = load(context)
+        val since = calls.minOfOrNull { it.missedAt } ?: return
+        val later = rows.filter { it.type in MissedCallFinder.TALKED_TYPES && it.date > since }
+        if (later.isEmpty()) return
+        val sameContact = SeniorCallers.sameContact(context, calls.map { it.number }, later.map { it.number })
+        val left = ReminderBook.unsettled(calls, later) { logged, missed -> ReminderBook.sameNumber(logged, missed) || missed to logged in sameContact }
+        close(context, calls - left.toSet())
+    }
+
+    /** The person is on a call with [number], placed or answered: what they missed from it, or from the same contact, is done with (#78). */
+    suspend fun talkedTo(
+        context: Context,
+        number: String,
+    ) {
+        val calls = load(context)
+        if (calls.isEmpty()) return
+        val sameContact = SeniorCallers.sameContact(context, calls.map { it.number }, listOf(number))
+        close(context, calls.filter { ReminderBook.sameNumber(it.number, number) || it.number to number in sameContact })
+    }
+
+    /** Takes [done] off the list, with their notifications and card. A newer missed call from one of them stays. */
+    private fun close(
+        context: Context,
+        done: List<MissedCall>,
+    ) {
+        if (done.isEmpty()) return
+        ReminderAlert.stop()
+        val left = change(context) { calls -> calls.filterNot { call -> done.any { it.number == call.number && it.missedAt == call.missedAt } } }
+        val manager = NotificationManagerCompat.from(context)
+        done.filterNot { gone -> left.any { ReminderBook.sameNumber(it.number, gone.number) } }.forEach { manager.cancel(ReminderBook.notificationId(it.number)) }
+        MissedCallCard.keepOnly(left)
+    }
+
+    /** Applies [edit] to the stored calls and stops the alarm once none of them has a reminder left. */
+    private fun change(
+        context: Context,
+        edit: (List<MissedCall>) -> List<MissedCall>,
+    ): List<MissedCall> =
+        synchronized(bookLock) {
+            val before = load(context)
+            val after = edit(before)
+            if (after != before) save(context, after)
+            if (before.any { !it.seen } && after.all { it.seen }) schedule(context, null)
+            after
         }
 
     fun add(
@@ -96,10 +172,34 @@ internal object MissedCallReminders {
     ) {
         // The name can be a trusted caller's private name, so the stored
         // reminder keeps it sealed, as the trusted list does.
-        val calls = ReminderBook.add(load(context), call.copy(name = sealedName(call.name)))
-        save(context, calls)
+        val sealed = call.copy(name = sealedName(call.name))
+        val calls = change(context) { ReminderBook.add(it, sealed) }
+        noteLock(context)
         notify(context, call)
         schedule(context, ReminderBook.nextAlarmAt(calls, System.currentTimeMillis(), settings.reminderMinutes, settings.gapSource()))
+        if (settings.showReminderCard) {
+            MissedCallCard.add(context, call.copy(count = calls.firstOrNull { ReminderBook.sameNumber(it.number, call.number) }?.count ?: call.count))
+        }
+    }
+
+    /**
+     * Whether the phone was unlocked since it was last seen locked with a
+     * reminder running. The unlock broadcast only reaches a running process, and
+     * phones that stop background apps start CallShield again just for the
+     * alarm, so the reminder went on after the phone had been in hand (#78).
+     * A phone with no lock screen is never seen locked, so nothing is read into it.
+     */
+    fun unlockedSince(context: Context): Boolean {
+        val wasLocked = prefs(context).getBoolean(KEY_WAS_LOCKED, false)
+        val locked = noteLock(context)
+        return wasLocked && !locked
+    }
+
+    /** Remembers whether the phone is locked now, and says so. */
+    private fun noteLock(context: Context): Boolean {
+        val locked = context.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == true
+        prefs(context).edit().putBoolean(KEY_WAS_LOCKED, locked).apply()
+        return locked
     }
 
     /**
@@ -132,42 +232,64 @@ internal object MissedCallReminders {
         }
         val shown = shownIds(context)
         val now = System.currentTimeMillis()
-        val due = ReminderBook.stillDue(load(context), now) { ReminderBook.notificationId(it.number) in shown }
-        save(context, due)
+        // The card stands in for a notification the phone won't show.
+        val onCard = settings.showReminderCard && MissedCallCard.canShow(context)
+        val open = change(context) { calls -> calls.filter { onCard || ReminderBook.notificationId(it.number) in shown } }
+        val due = ReminderBook.stillDue(open, now) { true }
         schedule(context, ReminderBook.nextAlarmAt(due, now, settings.reminderMinutes, settings.gapSource()))
+        MissedCallCard.keepOnly(open)
         return due
     }
 
     private fun SeniorCareSettings.gapSource(): Random? = Random.takeIf { varyReminders }
 
-    /** Swiped away: that call's reminders stop. */
+    /** Swiped away, tapped, or answered on the card: that call's reminders stop, and its notification and card go. */
     fun dismissed(
         context: Context,
         number: String,
     ) {
-        ReminderAlert.stopRecording()
-        val left = ReminderBook.remove(load(context), number)
-        save(context, left)
-        if (left.isEmpty()) schedule(context, null)
+        ReminderAlert.stop()
+        val left = change(context) { ReminderBook.remove(it, number) }
+        NotificationManagerCompat.from(context).cancel(ReminderBook.notificationId(number))
+        MissedCallCard.keepOnly(left)
     }
 
-    /** The phone was unlocked, so the person has the phone in hand. The notifications stay; the reminders stop. */
+    /** The phone was unlocked, so the person has the phone in hand. The notifications and the card stay; the reminders stop. */
     fun userPresent(context: Context) {
-        ReminderAlert.stopRecording()
-        if (load(context).isEmpty()) return
-        save(context, emptyList())
-        schedule(context, null)
+        ReminderAlert.stop()
+        change(context) { calls -> calls.map { it.copy(seen = true) } }
+        MissedCallCard.refresh()
     }
 
-    /** Reminders were turned off: the reminders and their notifications go. */
+    /** Reminders were turned off, or the missed calls were looked at: the reminders, their notifications and the card go. */
     fun clear(context: Context) {
-        ReminderAlert.stopRecording()
+        ReminderAlert.stop()
+        MissedCallCard.keepOnly(emptyList())
         val calls = load(context)
         if (calls.isEmpty()) return
-        save(context, emptyList())
-        schedule(context, null)
+        change(context) { emptyList() }
         val manager = NotificationManagerCompat.from(context)
         calls.forEach { manager.cancel(ReminderBook.notificationId(it.number)) }
+    }
+
+    /** CallShield's Recent calls was opened. With that switch on it counts as having seen them all (#78). */
+    suspend fun callsLookedAt(context: Context) {
+        if (hasOpen(context) && SeniorCare.settings(context).endRemindersOnRecents) clear(context)
+    }
+
+    /** Puts the card back for calls still open: after the process was killed, on each reminder, and when the card is turned on. */
+    suspend fun restoreCard(
+        context: Context,
+        settings: SeniorCareSettings,
+    ) {
+        if (settings.showReminderCard) {
+            MissedCallCard.show(context, withNames(context, load(context)))
+            return
+        }
+        MissedCallCard.keepOnly(emptyList())
+        // A restart takes the notifications away, and with no card nothing is left to show for these.
+        val shown = shownIds(context)
+        change(context) { calls -> calls.filter { ReminderBook.notificationId(it.number) in shown } }
     }
 
     fun canScheduleExact(context: Context): Boolean =
@@ -210,11 +332,13 @@ internal object MissedCallReminders {
     ) {
         if (!CallShieldPermissions.hasNotificationPermission(context)) return
         val id = ReminderBook.notificationId(call.number)
+        // A tap takes the notification down without telling anyone, so it goes
+        // through CallShield, which ends the reminder and opens the dialer.
         val callBack =
             PendingIntent.getActivity(
                 context,
                 id,
-                Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", call.number, null)),
+                Intent(context, CallBackActivity::class.java).putExtra(CallBackActivity.EXTRA_NUMBER, call.number),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
         val swiped =
@@ -317,6 +441,13 @@ internal object ReminderAlert {
     private const val CHIME_MS = 2_500L
     private const val GIVE_UP_MS = 9_000L
 
+    /**
+     * The words may run past [GIVE_UP_MS], up to here: "how long ago" (#78)
+     * made them longer, and a slow speech rate stretches them further. The
+     * alarm's broadcast is still let go at [GIVE_UP_MS], which Android times.
+     */
+    private const val SPEECH_GIVE_UP_MS = 15_000L
+
     /** The longest a recording plays; the reminder is over by then. */
     const val MAX_RECORDING_MS = GIVE_UP_MS
 
@@ -324,25 +455,25 @@ internal object ReminderAlert {
     var holdingDown = false
         private set
 
-    /** Ends the alert whose recording is playing now. Main thread. */
-    private var endRecording: (() -> Unit)? = null
+    /** Ends the alert that's playing now. Main thread. */
+    private var endPlaying: (() -> Unit)? = null
 
     /**
-     * Ends an alert that's playing a recording: a call has come in or been
-     * answered, or the person has seen the reminder. A chime is over before
-     * anyone can react to it; a voice that goes on for seconds isn't.
+     * Ends the alert that's playing: a call has come in or been answered, or the
+     * person has seen the reminder. A chime is over before anyone can react to
+     * it; a voice that goes on for seconds, recorded or spoken, isn't.
      */
-    fun stopRecording() {
+    fun stop() {
         if (Looper.myLooper() == Looper.getMainLooper()) {
-            endRecording?.invoke()
+            endPlaying?.invoke()
         } else {
-            Handler(Looper.getMainLooper()).post { endRecording?.invoke() }
+            Handler(Looper.getMainLooper()).post { endPlaying?.invoke() }
         }
     }
 
     /**
      * Plays the alert on the main thread and calls [finished] once, when it's
-     * over or has taken too long. A [soft] one (#53) has no flash, and holds the
+     * over or after [GIVE_UP_MS]. A [soft] one (#53) has no flash, and holds the
      * ring volume, which everything here plays at, to the night's cap until
      * it's over. A ring that's on has the volume to itself.
      */
@@ -355,16 +486,17 @@ internal object ReminderAlert {
     ) {
         val main = Handler(Looper.getMainLooper())
         val once = AtomicBoolean(false)
+        val reported = AtomicBoolean(false)
         var speaker: TtsSpeaker? = null
         var recording: RingClip? = null
         var lowered = false
-        val finish = {
+        val report = { if (reported.compareAndSet(false, true)) finished() }
+        lateinit var finish: () -> Unit
+        finish = {
             if (once.compareAndSet(false, true)) {
+                if (endPlaying === finish) endPlaying = null
                 speaker?.release()
-                recording?.let {
-                    endRecording = null
-                    it.release()
-                }
+                recording?.release()
                 if (lowered) holdingDown = false
                 if (lowered && !SeniorCare.ringing) {
                     SeniorRingSession.restore(SystemRingAudio(context), PrefsVolumeMemory(context))
@@ -372,13 +504,15 @@ internal object ReminderAlert {
                     SeniorCare.releaseFloor(context)
                 }
                 SoundHold.release(SoundHold.REMINDER)
-                finished()
+                report()
             }
         }
+        endPlaying = finish
         // Android 17 silences a reminder without a foreground service. The alarm's
         // receiver took the hold already, when Android allows starting one.
         SoundHold.hold(context, SoundHold.REMINDER)
-        main.postDelayed(finish, GIVE_UP_MS)
+        main.postDelayed({ if (speaker == null) finish() else report() }, GIVE_UP_MS)
+        main.postDelayed(finish, SPEECH_GIVE_UP_MS)
         try {
             if (settings.keepRingerAudible) {
                 // At night a phone on vibrate or silent stays there, whoever called.
@@ -411,12 +545,10 @@ internal object ReminderAlert {
                 return
             }
             recording = clip
-            endRecording = finish
             clip.play { played ->
                 if (played) {
                     finish()
                 } else if (!once.get()) {
-                    endRecording = null
                     try {
                         chimeAndWords()
                     } catch (e: RuntimeException) {
@@ -496,16 +628,28 @@ internal object ReminderAlert {
     }
 
     /**
-     * "You missed a call from Daughter", or for a number with no name, only how
-     * it ends (#70). Several calls are said as a count and the latest caller:
-     * the chime and the words have to finish inside [GIVE_UP_MS], and one
-     * sentence per call ran past it from the third call on.
+     * "You missed a call from Daughter. That was 5 minutes ago." (#78), so the
+     * same call said again isn't taken for a new one. A number with no name is
+     * said by how it ends (#70). Several calls are said as a count and the
+     * latest caller: the chime and the words have to finish inside
+     * [SPEECH_GIVE_UP_MS], and one sentence per call ran on from the third call.
      */
     internal fun spokenText(
         context: Context,
         calls: List<MissedCall>,
+        now: Long = System.currentTimeMillis(),
     ): String {
         val latest = calls.maxByOrNull { it.missedAt } ?: return ""
+        val who = spokenCaller(context, calls, latest)
+        val minutes = ReminderBook.minutesAgo(latest.missedAt, now)
+        return if (minutes < 1) who else context.resources.getQuantityString(R.plurals.senior_say_minutes_ago, minutes, who, minutes)
+    }
+
+    private fun spokenCaller(
+        context: Context,
+        calls: List<MissedCall>,
+        latest: MissedCall,
+    ): String {
         // A number shown wrapped in direction marks is read without them.
         val name = latest.name.filterNot { Character.getType(it) == Character.FORMAT.toInt() }
         val ending = ReminderBook.spokenEnding(name, latest.number)

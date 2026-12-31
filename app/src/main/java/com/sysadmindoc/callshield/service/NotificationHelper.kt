@@ -312,7 +312,7 @@ object NotificationHelper {
     /**
      * "No answer from Ana" after the ring limit hung up a placed call (#53).
      * A tap or "Call again" opens the dialer with the number filled in, so
-     * each try is the user's own and CallShield never places a call.
+     * each try is the user's own and CallShield never calls again by itself.
      */
     fun showCallAgain(
         context: Context,

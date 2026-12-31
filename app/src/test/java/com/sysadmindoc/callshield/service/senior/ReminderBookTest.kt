@@ -2,6 +2,7 @@ package com.sysadmindoc.callshield.service.senior
 
 import android.provider.CallLog
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -20,6 +21,47 @@ class ReminderBookTest {
         assertEquals(listOf(start + minute), calls.map { it.missedAt })
         assertEquals(listOf(2), calls.map { it.count })
         assertEquals(3, ReminderBook.add(calls, MissedCall("+15551234567", "Daughter", start + 2 * minute)).single().count)
+    }
+
+    /** #78 */
+    @Test
+    fun `a call that was seen makes no more sound, and a new one after it counts by itself`() {
+        val seen = daughter.copy(count = 3, seen = true)
+
+        assertEquals(emptyList<MissedCall>(), ReminderBook.stillDue(listOf(seen), start + minute) { true })
+        assertNull(ReminderBook.nextAlarmAt(listOf(seen), start + minute, 2))
+
+        val again = ReminderBook.add(listOf(seen), daughter.copy(missedAt = start + 5 * minute)).single()
+        assertEquals(1, again.count)
+        assertFalse(again.seen)
+        assertEquals(start + 7 * minute, ReminderBook.nextAlarmAt(listOf(again), start + 5 * minute, 2))
+    }
+
+    /** #78 */
+    @Test
+    fun `calling back or picking up a later call settles the missed one`() {
+        fun settled(
+            type: Int,
+            at: Long = start + minute,
+            number: String = "555-123-4567",
+        ) = ReminderBook.unsettled(listOf(daughter), listOf(MissedCallFinder.Row(number, at, type, null))).isEmpty()
+
+        assertTrue(settled(CallLog.Calls.OUTGOING_TYPE))
+        assertTrue(settled(CallLog.Calls.INCOMING_TYPE))
+        assertTrue(settled(CallLog.Calls.ANSWERED_EXTERNALLY_TYPE))
+        assertFalse(settled(CallLog.Calls.MISSED_TYPE))
+        assertFalse(settled(CallLog.Calls.VOICEMAIL_TYPE))
+        assertFalse(settled(CallLog.Calls.BLOCKED_TYPE))
+        assertFalse("before the missed call", settled(CallLog.Calls.OUTGOING_TYPE, at = start - minute))
+        assertFalse("the missed call's own row", settled(CallLog.Calls.INCOMING_TYPE, at = start))
+        assertFalse(settled(CallLog.Calls.OUTGOING_TYPE, number = "5559876543"))
+    }
+
+    @Test
+    fun `minutes ago are whole, and a clock set back never makes them negative`() {
+        assertEquals(0, ReminderBook.minutesAgo(start, start + minute - 1))
+        assertEquals(5, ReminderBook.minutesAgo(start, start + 5 * minute + 30_000))
+        assertEquals(0, ReminderBook.minutesAgo(start, start - 60 * minute))
     }
 
     @Test
@@ -89,7 +131,7 @@ class ReminderBookTest {
 
     @Test
     fun `the store round-trips names with any characters`() {
-        val calls = listOf(daughter, MissedCall("5559876543", "Dr. Smith's office, 2nd floor", start + minute, count = 3))
+        val calls = listOf(daughter, MissedCall("5559876543", "Dr. Smith's office, 2nd floor", start + minute, count = 3), daughter.copy(number = "5550001111", seen = true))
 
         assertEquals(calls, ReminderBook.decode(ReminderBook.encode(calls)))
         assertEquals(emptyList<MissedCall>(), ReminderBook.decode(null))

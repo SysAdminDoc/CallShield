@@ -105,13 +105,24 @@ internal data class SettingsSearchEntry(
 
                 "KEY_SENIOR_CARE" -> emptyList()
 
-                "KEY_SENIOR_VARY_REMINDERS", "KEY_SENIOR_SPOKEN_REMINDER", "KEY_SENIOR_REMINDER_RECORDING" -> listOf(R.string.settings_senior_missed_call_reminders, R.string.settings_senior_care_toggle)
+                in MISSED_CALL_REMINDER_ROWS -> listOf(R.string.settings_senior_missed_call_reminders, R.string.settings_senior_care_toggle)
 
                 // Any sound turned on shows these; the spoken caller is the plainest one.
                 "KEY_SENIOR_SOUND_GAIN_DB", "KEY_SENIOR_SOUND_SHAPE", "KEY_SENIOR_SPEECH_ENGINE" -> listOf(R.string.settings_senior_speak_caller, R.string.settings_senior_care_toggle)
 
                 else -> if (card == R.string.settings_senior_care) listOf(R.string.settings_senior_care_toggle) else emptyList()
             }
+
+    private companion object {
+        val MISSED_CALL_REMINDER_ROWS =
+            setOf(
+                "KEY_SENIOR_VARY_REMINDERS",
+                "KEY_SENIOR_SPOKEN_REMINDER",
+                "KEY_SENIOR_REMINDER_RECORDING",
+                "KEY_SENIOR_REMINDER_CARD",
+                "KEY_SENIOR_RECENTS_END_REMINDERS",
+            )
+    }
 }
 
 internal object SettingsSearchIndex {
@@ -231,6 +242,14 @@ internal object SettingsSearchIndex {
                 listOf("KEY_SENIOR_REMINDER_RECORDING"),
                 R.string.settings_senior_reminder_recording,
                 R.string.settings_senior_reminder_recording_desc,
+                R.string.settings_senior_care,
+            ),
+            basic("KEY_SENIOR_REMINDER_CARD", listOf("KEY_SENIOR_REMINDER_CARD"), R.string.settings_senior_reminder_card, R.string.settings_senior_reminder_card_desc, R.string.settings_senior_care),
+            basic(
+                "KEY_SENIOR_RECENTS_END_REMINDERS",
+                listOf("KEY_SENIOR_RECENTS_END_REMINDERS"),
+                R.string.settings_senior_recents_end_reminders,
+                R.string.settings_senior_recents_end_reminders_desc,
                 R.string.settings_senior_care,
             ),
             basic("KEY_SENIOR_FLASH", listOf("KEY_SENIOR_FLASH"), R.string.settings_senior_flash, R.string.settings_senior_flash_desc, R.string.settings_senior_care),

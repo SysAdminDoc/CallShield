@@ -1,5 +1,6 @@
 package com.sysadmindoc.callshield.ui.screens.settings
 
+import android.Manifest
 import android.app.Application
 import android.content.Context
 import android.content.Intent
@@ -55,6 +56,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Before
@@ -65,6 +67,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowMediaPlayer
+import org.robolectric.shadows.ShadowSettings
 import org.robolectric.shadows.ShadowToast
 import java.io.ByteArrayInputStream
 import java.time.Duration
@@ -278,6 +281,37 @@ class SeniorCareControlsTest {
         assertNotNull("Undo still needs it", TrustedMedia.file(context, file))
         composeRule.mainClock.advanceTimeBy(UNDO_OVER_MS)
         awaitGone(file)
+    }
+
+    /** #78: the card asks for what it needs only once it's on, and only for what's missing. */
+    @Test
+    fun `the missed-call card shows what it still needs, and only while it's on`() {
+        show()
+        assertFalse(settings().reminderCard)
+        assertEquals(0, count(R.string.settings_senior_card_overlay_note))
+        assertEquals(0, count(R.string.settings_senior_card_call_note))
+
+        toggle(R.string.settings_senior_reminder_card)
+
+        awaitSettings { it.reminderCard }
+        waitFor(R.string.settings_senior_card_overlay_note)
+        waitFor(R.string.settings_senior_card_call_note)
+    }
+
+    @Test
+    fun `with both already allowed the card has nothing to ask for`() {
+        ShadowSettings.setCanDrawOverlays(true)
+        shadowOf(application).grantPermissions(Manifest.permission.CALL_PHONE)
+        try {
+            await { fixture.repository.updateSeniorCare { it.copy(reminderCard = true) } }
+            show()
+
+            assertEquals(1, count(R.string.settings_senior_reminder_card))
+            assertEquals(0, count(R.string.settings_senior_card_overlay_note))
+            assertEquals(0, count(R.string.settings_senior_card_call_note))
+        } finally {
+            ShadowSettings.setCanDrawOverlays(false)
+        }
     }
 
     @Test

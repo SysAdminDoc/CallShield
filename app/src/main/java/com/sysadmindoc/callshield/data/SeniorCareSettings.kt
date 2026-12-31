@@ -49,6 +49,10 @@ data class SeniorCareSettings(
     val attentionSince: Int = 0,
     // Each gap between reminders a little shorter or longer than picked (#53).
     val varyReminders: Boolean = false,
+    // The missed calls as a large card over the screen too (#78); needs "Display over other apps".
+    val reminderCard: Boolean = false,
+    // Opening CallShield's Recent calls counts as having seen the missed calls (#78).
+    val recentsEndReminders: Boolean = false,
     // The strong vibration's rhythm (#53).
     val vibrationPattern: VibrationPattern = VibrationPattern.LONG_PULSES,
     // How loud CallShield's own sounds play next to the ringtone, and their shape (#53).
@@ -68,6 +72,8 @@ data class SeniorCareSettings(
     val ringLouder: Boolean get() = enabled && escalatingRing
     val remindMissedCalls: Boolean get() = enabled && missedCallReminders
     val speakReminder: Boolean get() = remindMissedCalls && spokenReminder
+    val showReminderCard: Boolean get() = remindMissedCalls && reminderCard
+    val endRemindersOnRecents: Boolean get() = remindMissedCalls && recentsEndReminders
     val flash: Boolean get() = enabled && flashAlerts
     val screenPulse: Boolean get() = enabled && pulseScreen
     val announceCaller: Boolean get() = enabled && speakCaller
@@ -146,6 +152,8 @@ data class SeniorCareSettings(
         preferences[SpamRepository.KEY_SENIOR_ATTENTION_ROTATION] = clean.attentionRotation.id
         preferences[SpamRepository.KEY_SENIOR_ATTENTION_SINCE] = clean.attentionSince
         preferences[SpamRepository.KEY_SENIOR_VARY_REMINDERS] = clean.varyReminders
+        preferences[SpamRepository.KEY_SENIOR_REMINDER_CARD] = clean.reminderCard
+        preferences[SpamRepository.KEY_SENIOR_RECENTS_END_REMINDERS] = clean.recentsEndReminders
         preferences[SpamRepository.KEY_SENIOR_VIBRATION_PATTERN] = clean.vibrationPattern.id
         preferences[SpamRepository.KEY_SENIOR_SOUND_GAIN_DB] = clean.soundGainDb
         preferences[SpamRepository.KEY_SENIOR_SOUND_SHAPE] = clean.soundShape.id
@@ -237,6 +245,8 @@ data class SeniorCareSettings(
                 attentionRotation = AttentionRotation.of(preferences[SpamRepository.KEY_SENIOR_ATTENTION_ROTATION]),
                 attentionSince = preferences[SpamRepository.KEY_SENIOR_ATTENTION_SINCE] ?: 0,
                 varyReminders = preferences[SpamRepository.KEY_SENIOR_VARY_REMINDERS] ?: false,
+                reminderCard = preferences[SpamRepository.KEY_SENIOR_REMINDER_CARD] ?: false,
+                recentsEndReminders = preferences[SpamRepository.KEY_SENIOR_RECENTS_END_REMINDERS] ?: false,
                 vibrationPattern = VibrationPattern.of(preferences[SpamRepository.KEY_SENIOR_VIBRATION_PATTERN]),
                 soundGainDb = preferences[SpamRepository.KEY_SENIOR_SOUND_GAIN_DB] ?: SoundTuning.DEFAULT_GAIN_DB,
                 soundShape = SoundShape.of(preferences[SpamRepository.KEY_SENIOR_SOUND_SHAPE]),

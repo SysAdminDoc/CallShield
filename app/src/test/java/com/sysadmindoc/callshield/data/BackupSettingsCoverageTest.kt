@@ -238,6 +238,8 @@ class BackupSettingsCoverageTest {
                         attentionRotation = "week",
                         attentionSince = 20_000,
                         varyReminders = true,
+                        reminderCard = true,
+                        recentsEndReminders = true,
                         vibrationPattern = "sos",
                         soundGainDb = -4,
                         soundShape = "walls",

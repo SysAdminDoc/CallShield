@@ -30,6 +30,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.permissions.CallShieldPermissions
+import com.sysadmindoc.callshield.service.CallPlacer
 import com.sysadmindoc.callshield.service.senior.MissedCall
 import com.sysadmindoc.callshield.service.senior.ReminderAlert
 import com.sysadmindoc.callshield.service.senior.SeniorCaller
@@ -133,11 +134,7 @@ internal fun SeniorCareSettings(
                 title = stringResource(R.string.settings_senior_overlay_access),
                 note = stringResource(R.string.settings_senior_pulse_overlay_note),
                 icon = Icons.Default.Layers,
-            ) {
-                context.startActivitySafely(
-                    Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}")),
-                )
-            }
+            ) { context.openOverlayAccess() }
         }
         // #53: the blink and the pulse are once a second (TorchBlinker, ScreenPulse), under
         // the rate photosensitivity guidance warns about, but some people react to any
@@ -184,6 +181,7 @@ internal fun SeniorCareSettings(
             speech = speech,
             update = update,
             onEnableNotifications = onEnableNotifications,
+            onAccessChanged = { access = SeniorAccess.read(context) },
         )
         if (aids.actsOnRing && !notificationAccessGranted) {
             SeniorAccessRow(
@@ -284,6 +282,7 @@ private fun ReminderControls(
     speech: SpeechPreviewState,
     update: ((Aids) -> Aids) -> Unit,
     onEnableNotifications: () -> Unit,
+    onAccessChanged: () -> Unit,
 ) {
     val context = LocalContext.current
     SettingsToggle(
@@ -318,10 +317,19 @@ private fun ReminderControls(
     // A recording takes the words' place, and has its own Play button.
     if (aids.spokenReminder && aids.reminderRecording.isEmpty()) {
         SpeechHearButton(speech, aids, R.string.settings_senior_hear_reminder) { context, name ->
-            ReminderAlert.spokenText(context, listOf(MissedCall(number = "", name = name, missedAt = System.currentTimeMillis())))
+            // A few minutes back, so the preview says how long ago too (#78).
+            val now = System.currentTimeMillis()
+            ReminderAlert.spokenText(context, listOf(MissedCall(number = "", name = name, missedAt = now - PREVIEW_MISSED_AGO_MS)), now)
         }
     }
     ReminderRecordingControls(aids, viewModel)
+    ReminderCardControls(aids, access, update, onAccessChanged)
+    SettingsToggle(
+        stringResource(R.string.settings_senior_recents_end_reminders),
+        stringResource(R.string.settings_senior_recents_end_reminders_desc),
+        Icons.Default.History,
+        aids.recentsEndReminders,
+    ) { on -> update { it.copy(recentsEndReminders = on) } }
     if (!notificationsGranted) {
         SeniorAccessRow(
             title = stringResource(R.string.settings_notifications),
@@ -342,6 +350,42 @@ private fun ReminderControls(
         }
     }
 }
+
+/** The missed calls as a large card (#78), with the access it needs and the one that lets Call back call right away. */
+@Composable
+private fun ReminderCardControls(
+    aids: Aids,
+    access: SeniorAccess,
+    update: ((Aids) -> Aids) -> Unit,
+    onAccessChanged: () -> Unit,
+) {
+    val context = LocalContext.current
+    val requestCall = rememberPermissionRequest(R.string.settings_phone_in_app_info) { onAccessChanged() }
+    SettingsToggle(
+        stringResource(R.string.settings_senior_reminder_card),
+        stringResource(R.string.settings_senior_reminder_card_desc),
+        Icons.Default.ContactPhone,
+        aids.reminderCard,
+    ) { on -> update { it.copy(reminderCard = on) } }
+    if (!aids.reminderCard) return
+    if (!access.overlay) {
+        SeniorAccessRow(
+            title = stringResource(R.string.settings_senior_overlay_access),
+            note = stringResource(R.string.settings_senior_card_overlay_note),
+            icon = Icons.Default.Layers,
+        ) { context.openOverlayAccess() }
+    }
+    if (!access.placeCalls) {
+        SeniorAccessRow(
+            title = stringResource(R.string.settings_senior_card_call_access),
+            note = stringResource(R.string.settings_senior_card_call_note),
+            icon = Icons.Default.Call,
+        ) { requestCall(listOf(Manifest.permission.CALL_PHONE)) }
+    }
+}
+
+/** How long ago the call in "Hear a reminder" was missed. */
+private const val PREVIEW_MISSED_AGO_MS = 5 * 60_000L
 
 /**
  * Speaker on answer. Its grant has no screen on the phone, so the access row
@@ -428,6 +472,10 @@ private fun Context.openSeniorAccess(action: String) {
     startActivitySafely(Intent(action))
 }
 
+private fun Context.openOverlayAccess() {
+    startActivitySafely(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+}
+
 /**
  * #58: Android's own flash notifications page. Android 16 opens it by an action
  * of its own (FlashNotificationsActivity in AOSP Settings, with no constant in
@@ -451,6 +499,7 @@ private data class SeniorAccess(
     val callLog: Boolean,
     val speaker: Boolean,
     val overlay: Boolean,
+    val placeCalls: Boolean,
 ) {
     companion object {
         val CALLER_PERMISSIONS = listOf(Manifest.permission.READ_CALL_LOG, Manifest.permission.READ_CONTACTS)
@@ -465,6 +514,7 @@ private data class SeniorAccess(
                 callLog = CallShieldPermissions.isPermissionGranted(context, Manifest.permission.READ_CALL_LOG),
                 speaker = SpeakerAccess.granted(context),
                 overlay = Settings.canDrawOverlays(context),
+                placeCalls = CallPlacer.canPlace(context),
             )
     }
 }

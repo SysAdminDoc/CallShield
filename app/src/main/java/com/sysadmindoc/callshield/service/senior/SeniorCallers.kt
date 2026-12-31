@@ -130,6 +130,43 @@ internal object SeniorCallers {
     }
 
     /**
+     * The pairs of [first] and [second] that one contact has both numbers of, so
+     * calling Daughter's work number back counts for the call missed from her
+     * mobile (#78). Empty without contacts access.
+     */
+    suspend fun sameContact(
+        context: Context,
+        first: Collection<String>,
+        second: Collection<String>,
+    ): Set<Pair<String, String>> {
+        if (!CallShieldPermissions.isPermissionGranted(context, Manifest.permission.READ_CONTACTS)) return emptySet()
+        val keys = (first + second).filter { it.isNotBlank() }.distinct().associateWith { contactKeys(context, it) }
+        return first
+            .flatMap { a -> second.map { b -> a to b } }
+            .filterTo(mutableSetOf()) { (a, b) -> keys[a].orEmpty().any { it in keys[b].orEmpty() } }
+    }
+
+    private suspend fun contactKeys(
+        context: Context,
+        number: String,
+    ): Set<String> =
+        withContext(Dispatchers.IO) {
+            try {
+                val uri = Uri.withAppendedPath(ContactsContract.PhoneLookup.CONTENT_FILTER_URI, Uri.encode(number))
+                val keys = mutableSetOf<String>()
+                context.contentResolver
+                    .query(uri, arrayOf(ContactsContract.PhoneLookup.LOOKUP_KEY), null, null, null)
+                    ?.use { cursor -> while (cursor.moveToNext()) cursor.getString(0)?.takeIf { it.isNotBlank() }?.let { keys += it } }
+                keys
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: RuntimeException) {
+                Log.w(TAG, "Couldn't look up the contact's key", e)
+                emptySet()
+            }
+        }
+
+    /**
      * Whether an app's caller shown as [name] is on the allow list: by the
      * private name an entry has, or by one of that contact's numbers. Those apps
      * post no number with a call.

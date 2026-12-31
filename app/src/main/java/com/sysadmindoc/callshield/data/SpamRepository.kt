@@ -279,6 +279,10 @@ class SpamRepository(
         /** Senior care: the gap between missed-call reminders is a little different each time (#53). */
         val KEY_SENIOR_VARY_REMINDERS = booleanPreferencesKey("senior_vary_reminders")
 
+        /** Senior care: missed calls also as a large card, and whether opening Recent calls ends their reminders (#78). */
+        val KEY_SENIOR_REMINDER_CARD = booleanPreferencesKey("senior_reminder_card")
+        val KEY_SENIOR_RECENTS_END_REMINDERS = booleanPreferencesKey("senior_recents_end_reminders")
+
         /** Senior care: the file a reminder plays in place of its chime and words (#65); it stays on this phone, so this isn't backed up. */
         val KEY_SENIOR_REMINDER_RECORDING = stringPreferencesKey("senior_reminder_recording")
 

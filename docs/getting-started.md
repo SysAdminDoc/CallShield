@@ -261,6 +261,8 @@ Thirty seconds before the limit a notice counts down and offers Extend 5 min, or
 | Vary the time between reminders | `senior_vary_reminders` | off |
 | Say the reminder out loud | `senior_spoken_reminder` | off |
 | Remind in a familiar voice | `senior_reminder_recording` | none (the reminder chimes) |
+| Show missed calls on a large card | `senior_reminder_card` | off (needs Display over other apps) |
+| Opening Recent calls ends reminders | `senior_recents_end_reminders` | off |
 | Softer at night | `senior_softer_at_night`, `senior_night_start_minutes`, `senior_night_end_minutes` | off, 10:00 PM to 7:00 AM |
 | Ring no louder than | `senior_night_cap_percent` | 40% |
 | Trusted callers ring as usual | `senior_night_trusted_exempt` | on |
@@ -268,7 +270,7 @@ Thirty seconds before the limit a notice counts down and offers Extend 5 min, or
 | Keep the call volume up | `senior_call_volume_floor`, `senior_call_volume_percent` | off, 70% |
 | Hide block buttons | `senior_hide_block_buttons` | off |
 
-The rows for Do Not Disturb access, Call logs and contacts, Alarms and reminders and Android flash notifications open the matching Android screen. WhatsApp, Telegram and Signal calls count when notification access is on. Do Not Disturb is never turned off. Your own sound files and the reminder's recording stay on the phone and out of backups. A recording plays in place of the chime and the spoken words for up to 9 seconds, and stops for a call or when the phone is unlocked. Turning Senior care off puts the ring and notification volume back, unless you've changed them since.
+The rows for Do Not Disturb access, Call logs and contacts, Alarms and reminders and Android flash notifications open the matching Android screen. WhatsApp, Telegram and Signal calls count when notification access is on. Do Not Disturb is never turned off. Your own sound files and the reminder's recording stay on the phone and out of backups. A recording plays in place of the chime and the spoken words for up to 9 seconds, and stops for a call or when the phone is unlocked. A missed call's reminders end when its notice is tapped or swiped away, when the phone is unlocked, and when you call the person back or pick up their next call, from any number that contact has. The large card's **Call back** calls right away if you allow Android's Phone permission next to the switch; without it, the phone app opens with the number typed in. Turning Senior care off puts the ring and notification volume back, unless you've changed them since.
 
 On Android 17, an app with no screen open may set a volume or play a sound only while it shows a notice. While Senior care holds a ring, a spoken name, a reminder or the call volume, and while the caller ID popup plays its tone, a silent **Call sounds** notice shows and goes away when the sound ends. Android lets CallShield start it while it checks a call, from a reminder's alarm and while the popup shows. If the ring stays quiet on Android 17, set CallShield's battery use to Unrestricted in Android's app settings, which lets the notice start at other moments too.
 

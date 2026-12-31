@@ -814,7 +814,7 @@
     <string name="feature_guide_flash_in_the_way">Incomoda outras pessoas num cômodo escuro, e algumas pessoas reagem mal a luz piscando. O pulso da tela precisa de Sobrepor a outros apps.</string>
     <string name="feature_guide_missed_calls_for">Depois de uma chamada perdida de um contato ou de um número da lista de permitidos, o telefone repete o aviso sonoro até alguém ver a notificação.</string>
     <string name="feature_guide_missed_calls_helps">Uma chamada perdida da família não fica esquecida a tarde toda.</string>
-    <string name="feature_guide_missed_calls_in_the_way">Sem ninguém perto do telefone, ele continua avisando por até uma hora. Tocar na notificação, deslizá-la para o lado ou desbloquear o telefone faz parar.</string>
+    <string name="feature_guide_missed_calls_in_the_way">Sem ninguém perto do telefone, ele continua avisando por até uma hora. Tocar na notificação, deslizá-la para o lado, desbloquear o telefone, ligar de volta ou atender quando a pessoa liga de novo faz parar.</string>
     <string name="feature_guide_sounds_title">Sons mais altos, mais baixos ou mais claros</string>
     <string name="feature_guide_sounds_for">Define a altura dos sons do CallShield em relação ao toque e quais frequências se destacam neles.</string>
     <string name="feature_guide_sounds_helps">Para um toque alto que encobre o nome falado, ou para ouvidos que se incomodam com agudos. Através das paredes ajuda quando o telefone toca em outro cômodo.</string>
@@ -833,7 +833,7 @@
     <string name="settings_senior_flash_notifications_where">É uma configuração do próprio Android, não do CallShield. Pisca a tela ou a luz a cada notificação. “Piscar a luz”, mais acima, funciona sozinho e não precisa de nenhum serviço de acessibilidade.</string>
     <string name="settings_senior_flash_notifications_find">Notificações com flash fica aqui.</string>
     <string name="settings_senior_missed_call_reminders">Lembrar de chamadas perdidas</string>
-    <string name="settings_senior_missed_call_reminders_desc">Depois de uma chamada perdida de um contato ou de um número da sua lista de permitidos, o telefone repete um aviso sonoro até você tocar na notificação, deslizá-la para o lado ou desbloquear o telefone. Os lembretes param depois de uma hora.</string>
+    <string name="settings_senior_missed_call_reminders_desc">Depois de uma chamada perdida de um contato ou de um número da sua lista de permitidos, o telefone repete um aviso sonoro até você tocar na notificação, deslizá-la para o lado, desbloquear o telefone, ligar de volta ou atender a próxima ligação da pessoa. Os lembretes param depois de uma hora.</string>
     <string name="settings_senior_reminder_every">Lembrar a cada</string>
     <string name="settings_senior_vary_reminders">Variar o tempo entre os lembretes</string>
     <string name="settings_senior_vary_reminders_desc">Um som que volta sempre no mesmo ritmo logo deixa de ser notado. Isto deixa cada espera um pouco mais curta ou mais longa que a escolhida acima, nunca com menos de 45 segundos.</string>
@@ -869,7 +869,15 @@
         <item quantity="other">%d minutos</item>
     </plurals>
     <string name="settings_senior_spoken_reminder">Falar o lembrete em voz alta</string>
-    <string name="settings_senior_spoken_reminder_desc">A cada aviso, também diz quem ligou. Um número sem nome é lido pelos quatro últimos dígitos.</string>
+    <string name="settings_senior_spoken_reminder_desc">A cada aviso, também diz quem ligou e há quanto tempo. Um número sem nome é lido pelos quatro últimos dígitos.</string>
+    <string name="settings_senior_reminder_card">Mostrar chamadas perdidas em um cartão grande</string>
+    <string name="settings_senior_reminder_card_desc">Um cartão sobre a tela diz em letras grandes quem ligou e há quanto tempo, com os botões Ligar de volta e OK. Ele fica até alguém tocar em um deles, ligar de volta ou atender a próxima ligação da pessoa. Com o telefone bloqueado, aparece depois do desbloqueio.</string>
+    <string name="settings_senior_card_overlay_note">O cartão aparece sobre outros apps, por isso precisa desta permissão.</string>
+    <string name="settings_senior_card_call_access">Ligar de volta com um toque</string>
+    <string name="settings_senior_card_call_note">Sem a permissão Telefone do Android, Ligar de volta abre o app de telefone com o número já digitado, e alguém ainda precisa tocar em ligar.</string>
+    <string name="settings_phone_in_app_info">Ative Telefone em Informações do app, em Permissões.</string>
+    <string name="settings_senior_recents_end_reminders">Abrir Chamadas recentes encerra os lembretes</string>
+    <string name="settings_senior_recents_end_reminders_desc">Olhar as chamadas recentes no CallShield conta como ter visto as chamadas perdidas, então os lembretes, as notificações e o cartão somem.</string>
     <string name="settings_senior_spoken_reminder_recording">Sua gravação toca no lugar.</string>
     <string name="settings_senior_reminder_recording">Lembrar com uma voz conhecida</string>
     <string name="settings_senior_reminder_recording_desc">Escolha um arquivo de som ou grave alguém dizendo “Você perdeu uma chamada”. Toca no lugar do aviso sonoro e das palavras faladas, por até 9 segundos. Fica neste celular e não entra nos backups.</string>
@@ -897,8 +905,25 @@
         <item quantity="one">Você perdeu %1$d ligação. A última foi de um número terminado em %2$s</item>
         <item quantity="other">Você perdeu %1$d ligações. A última foi de um número terminado em %2$s</item>
     </plurals>
+    <plurals name="senior_say_minutes_ago">
+        <item quantity="one">%1$s. Foi há %2$d minuto.</item>
+        <item quantity="other">%1$s. Foi há %2$d minutos.</item>
+    </plurals>
     <string name="senior_missed_call_title">Chamada perdida de %1$s</string>
     <string name="senior_missed_call_text">Toque para ligar de volta.</string>
+    <string name="senior_card_just_now">agora mesmo</string>
+    <string name="senior_card_missed_call">Chamada perdida, %1$s</string>
+    <plurals name="senior_card_missed_calls">
+        <item quantity="one">%1$d chamada perdida, a última %2$s</item>
+        <item quantity="other">%1$d chamadas perdidas, a última %2$s</item>
+    </plurals>
+    <plurals name="senior_card_more_callers">
+        <item quantity="one">e mais %1$d pessoa</item>
+        <item quantity="other">e mais %1$d pessoas</item>
+    </plurals>
+    <string name="senior_card_ok">OK</string>
+    <string name="senior_card_call_back_to">Ligar de volta para %1$s</string>
+    <string name="senior_card_ok_for">OK, já vi a chamada perdida de %1$s</string>
     <string name="settings_appearance">Aparência</string>
     <string name="settings_theme">Tema</string>
     <string name="settings_theme_dialog_title">Escolher tema</string>
