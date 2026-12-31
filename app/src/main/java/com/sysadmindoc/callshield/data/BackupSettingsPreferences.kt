@@ -184,6 +184,7 @@ internal fun Preferences.toBackupSettings(): BackupSettings =
                 )
             },
         seniorCare = BackupRestore.BackupSeniorCare.of(SeniorCareSettings.from(this)),
+        lockScreenCall = LockScreenCallSettings.from(this).toBackup(),
         messengerCallsOff = this[SpamRepository.KEY_MESSENGER_CALLS_OFF].orEmpty().sorted(),
         messengerCallDefaults =
             MessengerCallDefaults
@@ -344,6 +345,7 @@ internal fun BackupSettings.sanitized(): BackupSettings =
         // Here they are the phone's own as often as a backup's: a rollback or
         // an Undo writes the phone's snapshot back through this.
         callTimeLimit = callTimeLimit?.sanitized(),
+        lockScreenCall = lockScreenCall?.toSettings()?.toBackup(),
         messengerCallsOff =
             messengerCallsOff
                 ?.map { it.trim() }
@@ -356,6 +358,10 @@ internal fun BackupSettings.sanitized(): BackupSettings =
                 MessengerCallDefaults.decode(lines.joinToString("\n")).map { (number, packageName) -> "$number=$packageName" }
             },
     )
+
+private fun BackupRestore.BackupLockScreenCall.toSettings() = LockScreenCallSettings(enabled, LockScreenCallSettings.decode(people.joinToString("\n")))
+
+private fun LockScreenCallSettings.toBackup() = BackupRestore.BackupLockScreenCall(enabled, LockScreenCallSettings.encode(people).lines().filter { it.isNotEmpty() })
 
 private fun BackupCallTimeLimit.sanitized(): BackupCallTimeLimit {
     val person = CallTimeLimitPolicy.trustedPerson(trustedPersonName, trustedPersonNumber)
@@ -485,6 +491,7 @@ internal fun BackupSettings.writeTo(preferences: MutablePreferences) {
         val here = SeniorCareSettings.from(preferences)
         restored.copy(ownSounds = here.ownSounds, reminderRecording = here.reminderRecording).writeTo(preferences)
     }
+    lockScreenCall?.toSettings()?.writeTo(preferences)
     messengerCallsOff?.let { preferences.putOrRemoveStringSet(SpamRepository.KEY_MESSENGER_CALLS_OFF, it) }
     messengerCallDefaults?.let { lines ->
         if (lines.isEmpty()) {

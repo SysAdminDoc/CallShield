@@ -26,6 +26,8 @@ class BootReceiver : BroadcastReceiver() {
     internal var protectionReassertion: (Context) -> Unit = ::reassertProtection
     internal var lockedBootPreparation: (Context) -> Unit = { context ->
         DirectBootScreeningStore.read(context)
+        // An emergency contact has to be there before the first unlock too (#80).
+        LockScreenCall.refresh(context)
     }
 
     override fun onReceive(

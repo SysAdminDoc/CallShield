@@ -251,6 +251,8 @@ internal fun CaregiverSettings(
         }
         if ((limit.enabled || limit.ringTimeout) && SpeakerAccess.supported && !callControl) CallControlAccess()
         GradientDivider()
+        LockScreenCallControls(viewModel, notificationsGranted, onEnableNotifications, snackbar)
+        GradientDivider()
         SettingsLinkRow(
             title = stringResource(R.string.settings_pin),
             value = stringResource(if (pinSet == true) R.string.settings_pin_on else R.string.settings_pin_desc),
@@ -293,6 +295,8 @@ internal fun CaregiverSettings(
     if (showTrustedPerson) {
         TrustedPersonSheet(
             current = limit.trustedPerson,
+            title = stringResource(R.string.settings_trusted_person),
+            description = stringResource(R.string.trusted_person_desc),
             onSave = viewModel::setTrustedPerson,
             onRemove = {
                 val removed = limit.trustedPerson
@@ -388,7 +392,7 @@ private fun CallControlAccess() {
 
 internal fun hasCallTimeLimitPermissions(context: Context): Boolean = CALL_TIME_LIMIT_PERMISSIONS.all { CallShieldPermissions.isPermissionGranted(context, it) }
 
-private fun trustedPersonSummary(person: CallTimeLimitPolicy.TrustedPerson): String = if (person.name.isBlank()) person.number else "${person.name}, ${person.number}"
+internal fun trustedPersonSummary(person: CallTimeLimitPolicy.TrustedPerson): String = if (person.name.isBlank()) person.number else "${person.name}, ${person.number}"
 
 /** "Not in contacts" or "All calls". */
 @Composable
@@ -434,7 +438,7 @@ private fun CallTimeLimitScopeChooser(
 
 /** Something the limit can't do yet, and the tap that fixes it. */
 @Composable
-private fun CaregiverNote(
+internal fun CaregiverNote(
     text: String,
     icon: ImageVector,
     onClick: () -> Unit,
@@ -456,14 +460,16 @@ private fun CaregiverNote(
 }
 
 /**
- * Picks the trusted person from the system contact picker, which hands back
- * just the one row picked, so CallShield needs no Contacts access for it, or
+ * Picks the trusted person, or an emergency contact for the lock screen (#80),
+ * from the system contact picker, which hands back just the one row picked, so CallShield needs no Contacts access for it, or
  * takes a typed name and number.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun TrustedPersonSheet(
+internal fun TrustedPersonSheet(
     current: CallTimeLimitPolicy.TrustedPerson?,
+    title: String,
+    description: String,
     onSave: (CallTimeLimitPolicy.TrustedPerson) -> Unit,
     onRemove: () -> Unit,
     onDismiss: () -> Unit,
@@ -501,12 +507,12 @@ private fun TrustedPersonSheet(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                stringResource(R.string.settings_trusted_person),
+                title,
                 style = MaterialTheme.typography.titleMedium,
                 color = CatText,
                 fontWeight = FontWeight.SemiBold,
             )
-            Text(stringResource(R.string.trusted_person_desc), style = MaterialTheme.typography.bodySmall, color = CatSubtext)
+            Text(description, style = MaterialTheme.typography.bodySmall, color = CatSubtext)
             PremiumActionButton(
                 label = stringResource(R.string.trusted_person_pick),
                 icon = Icons.Default.Contacts,

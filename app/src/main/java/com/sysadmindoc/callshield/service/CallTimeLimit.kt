@@ -137,6 +137,9 @@ object CallTimeLimit {
     /** Whether a number is a contact or on the allow list. The trusted person is checked apart from this. */
     internal var isKnownCaller: suspend (Context, String) -> Boolean = ::contactOrAllowListed
 
+    /** Whether the call that just started was placed by an emergency contact's button on the lock screen (#80). */
+    internal var placedFromLockScreen: (Context, String) -> Boolean = LockScreenCall::placed
+
     /** The question the user set for a trusted number (#53), opened, or "" when there's none. */
     internal var readReminder: suspend (Context, String) -> String = ::trustedReminderFor
 
@@ -194,6 +197,11 @@ object CallTimeLimit {
         if (synchronized(lock) { readSession(context, prefs(context)) } == null) return
         val settings = readSettings(context)
         if (!settings.enabled) return
+        // Help on the way isn't cut off, whatever the limit covers (#80).
+        if (current(context)?.let { placedFromLockScreen(context, it.number) } == true) {
+            standDown(context)
+            return
+        }
         synchronized(lock) {
             val prefs = prefs(context)
             val session = readSession(context, prefs) ?: return
@@ -520,6 +528,7 @@ object CallTimeLimit {
         readSettings = { context -> SpamRepository.getInstance(context).callTimeLimitSettings.first() }
         isKnownCaller = ::contactOrAllowListed
         readReminder = ::trustedReminderFor
+        placedFromLockScreen = LockScreenCall::placed
         warningCard = CallTimeLimitCard
         CallTimeLimitCard.resetForTests()
     }

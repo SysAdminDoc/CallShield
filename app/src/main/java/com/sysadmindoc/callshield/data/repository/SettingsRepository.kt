@@ -23,6 +23,7 @@ import com.sysadmindoc.callshield.data.ContactGroupCatalog
 import com.sysadmindoc.callshield.data.HardBlockStyle
 import com.sysadmindoc.callshield.data.InternationalCalls
 import com.sysadmindoc.callshield.data.JsonMoshi
+import com.sysadmindoc.callshield.data.LockScreenCallSettings
 import com.sysadmindoc.callshield.data.MeetingModeRegistry
 import com.sysadmindoc.callshield.data.MessageCapabilitySource
 import com.sysadmindoc.callshield.data.MessageCapabilityStatus
@@ -192,6 +193,7 @@ class SettingsRepository(
     val meetingModeEnabled: Flow<Boolean> = dataStore.data.map { it[SpamRepository.KEY_MEETING_MODE] ?: false }
     val meetingModeCalendar: Flow<Boolean> = dataStore.data.map { it[SpamRepository.KEY_MEETING_MODE_CALENDAR] ?: false }
     val seniorCare: Flow<SeniorCareSettings> = dataStore.data.map { SeniorCareSettings.from(it) }
+    val lockScreenCall: Flow<LockScreenCallSettings> = dataStore.data.map { LockScreenCallSettings.from(it) }
     val expectingCallUntil: Flow<Long> = dataStore.data.map { it[SpamRepository.KEY_EXPECTING_CALL_UNTIL] ?: 0L }
     val meetingModeApps: Flow<Set<String>> =
         dataStore.data.map { prefs ->
@@ -862,6 +864,8 @@ class SettingsRepository(
     suspend fun setSeniorCareEnabled(enabled: Boolean) = dataStore.edit { SeniorCareSettings.setEnabled(it, enabled) }
 
     suspend fun updateSeniorCare(change: (SeniorCareSettings) -> SeniorCareSettings) = dataStore.edit { change(SeniorCareSettings.from(it)).writeTo(it) }
+
+    suspend fun updateLockScreenCall(change: (LockScreenCallSettings) -> LockScreenCallSettings) = dataStore.edit { change(LockScreenCallSettings.from(it)).writeTo(it) }
 
     suspend fun clearEndedExpectingCall(now: Long) =
         dataStore.edit {

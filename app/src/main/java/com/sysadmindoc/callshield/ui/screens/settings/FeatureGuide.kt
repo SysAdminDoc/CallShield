@@ -85,6 +85,13 @@ internal object FeatureGuide {
                 needsAndroid12 = true,
             ),
             GuideEntry(
+                R.string.settings_lock_screen_call,
+                R.string.feature_guide_lock_screen_call_for,
+                R.string.feature_guide_lock_screen_call_helps,
+                R.string.feature_guide_lock_screen_call_in_the_way,
+                rows = listOf(R.string.settings_lock_screen_call),
+            ),
+            GuideEntry(
                 R.string.settings_keep_installed,
                 R.string.feature_guide_keep_installed_for,
                 R.string.feature_guide_keep_installed_helps,

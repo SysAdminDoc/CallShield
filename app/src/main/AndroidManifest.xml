@@ -249,6 +249,18 @@
             android:taskAffinity=""
             android:theme="@android:style/Theme.NoDisplay" />
 
+        <!-- The emergency contacts' buttons at full size (#80), over the lock screen and
+             before the phone's first unlock. It shows only what the notification shows. -->
+        <activity
+            android:name=".ui.LockScreenCallActivity"
+            android:directBootAware="true"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:showWhenLocked="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Material.NoActionBar" />
+
         <activity
             android:name=".ui.PinGateActivity"
             android:excludeFromRecents="true"
@@ -323,6 +335,11 @@
 
         <receiver
             android:name=".service.senior.SeniorCareReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".service.LockScreenCallReceiver"
+            android:directBootAware="true"
             android:exported="false" />
 
         <!-- Caregiver's "Keep CallShield on the phone": a device admin with no policies. -->

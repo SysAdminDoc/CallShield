@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The emergency contacts in the notification's own row (#80). The text stays at one
+     size and one line, since a notification gives this row a fixed height. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+    <TextView
+        android:id="@+id/lock_screen_call_first"
+        style="@style/LockScreenCallButton"
+        android:layout_width="0dp"
+        android:layout_height="48dp"
+        android:layout_weight="1" />
+
+    <TextView
+        android:id="@+id/lock_screen_call_second"
+        style="@style/LockScreenCallButton"
+        android:layout_width="0dp"
+        android:layout_height="48dp"
+        android:layout_marginStart="8dp"
+        android:layout_weight="1" />
+</LinearLayout>

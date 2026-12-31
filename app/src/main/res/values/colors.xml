@@ -12,4 +12,9 @@
     <color name="widget_count">#FF2952CC</color>
     <color name="widget_status_active">#FF2E7D32</color>
     <color name="widget_status_off">#FFC62828</color>
+
+    <!-- The emergency contacts on the lock screen (#80), the same in light and dark: white on it is 5:1. -->
+    <color name="lock_screen_call_button">#FF1B7F4B</color>
+    <color name="lock_screen_call_text">#FFFFFFFF</color>
+    <color name="lock_screen_call_ripple">#40FFFFFF</color>
 </resources>

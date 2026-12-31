@@ -119,6 +119,7 @@ class BackupSettingsCoverageTest {
             twoGCallNoticeEnabled = true,
             hideCodesDuringCallsEnabled = true,
             remoteControlAppWarningEnabled = true,
+            lockScreenCall = BackupRestore.BackupLockScreenCall(true, listOf("+15551234567=Ann")),
         ).writeTo(preferences)
         return preferences.asMap().keys
     }
@@ -254,6 +255,7 @@ class BackupSettingsCoverageTest {
                 twoGCallNoticeEnabled = true,
                 hideCodesDuringCallsEnabled = true,
                 remoteControlAppWarningEnabled = false,
+                lockScreenCall = BackupRestore.BackupLockScreenCall(true, listOf("+15551234567=Ann", "5559876543=Ben")),
             )
         val written = mutablePreferencesOf().also { custom.sanitized().writeTo(it) }
         val restored = mutablePreferencesOf().also { written.toBackupSettings().sanitized().writeTo(it) }
@@ -355,6 +357,20 @@ class BackupSettingsCoverageTest {
 
         assertEquals("ring-a.m4a", SeniorCareSettings.from(phone).reminderRecording)
         assertTrue(SeniorCareSettings.from(phone).missedCallReminders)
+    }
+
+    /** #80 */
+    @Test
+    fun `a backup from before the emergency contacts leaves this phone's alone, and a broken one is cleaned`() {
+        val ann = CallTimeLimitPolicy.TrustedPerson("Ann", "+15551234567")
+        val phone = mutablePreferencesOf().also { LockScreenCallSettings(enabled = true, people = listOf(ann)).writeTo(it) }
+
+        BackupSettings().sanitized().writeTo(phone)
+        assertEquals(LockScreenCallSettings(enabled = true, people = listOf(ann)), LockScreenCallSettings.from(phone))
+
+        val broken = BackupRestore.BackupLockScreenCall(true, listOf("nothing", "=Nobody", "5559876543=Ben", "5550001111=Cy", "5552223333=Di"))
+        BackupSettings(lockScreenCall = broken).sanitized().writeTo(phone)
+        assertEquals(listOf("Ben", "Cy"), LockScreenCallSettings.from(phone).people.map { it.name })
     }
 
     @Test

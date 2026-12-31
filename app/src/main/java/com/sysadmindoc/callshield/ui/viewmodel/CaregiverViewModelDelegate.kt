@@ -6,6 +6,7 @@ import android.widget.Toast
 import com.sysadmindoc.callshield.data.BlockingProfiles
 import com.sysadmindoc.callshield.data.CallTimeLimitPolicy
 import com.sysadmindoc.callshield.data.ExpectingCall
+import com.sysadmindoc.callshield.data.LockScreenCallSettings
 import com.sysadmindoc.callshield.data.SeniorCareSettings
 import com.sysadmindoc.callshield.data.SettingsPin
 import com.sysadmindoc.callshield.data.SpamRepository
@@ -43,6 +44,7 @@ internal class CaregiverViewModelDelegate(
             }.screenState(scope, null)
 
     val callTimeLimit = repo.callTimeLimitSettings.screenState(scope, CallTimeLimitPolicy.Settings())
+    val lockScreenCall = repo.lockScreenCall.screenState(scope, LockScreenCallSettings())
     val expectingCallUntil = repo.expectingCallUntil.screenState(scope, 0L)
 
     // Settings PIN (caregiver lock). Null until the private store has been read,
@@ -102,6 +104,10 @@ internal class CaregiverViewModelDelegate(
     fun setOutgoingRingTimeoutSeconds(seconds: Int) = scope.launch(actionFailed) { repo.setOutgoingRingTimeoutSeconds(seconds) }
 
     fun setTrustedPerson(person: CallTimeLimitPolicy.TrustedPerson?) = scope.launch(actionFailed) { repo.setTrustedPerson(person) }
+
+    fun setLockScreenCallEnabled(v: Boolean) = updateLockScreenCall { it.copy(enabled = v) }
+
+    fun updateLockScreenCall(change: (LockScreenCallSettings) -> LockScreenCallSettings) = scope.launch(actionFailed) { repo.updateLockScreenCall(change) }
 
     fun unlockSettings() {
         _settingsUnlocked.value = true

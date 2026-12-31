@@ -23,6 +23,7 @@ import com.sysadmindoc.callshield.data.ExpectingCall
 import com.sysadmindoc.callshield.data.HardBlockStyle
 import com.sysadmindoc.callshield.data.KeepPrivate
 import com.sysadmindoc.callshield.data.KeywordPreset
+import com.sysadmindoc.callshield.data.LockScreenCallSettings
 import com.sysadmindoc.callshield.data.RegulatoryPrefix
 import com.sysadmindoc.callshield.data.SavedContact
 import com.sysadmindoc.callshield.data.SeniorCareSettings
@@ -571,6 +572,7 @@ class MainViewModel
         val seniorCare: StateFlow<SeniorCareSettings> get() = caregiverDelegate.seniorCare
         val hidesBlockButtons: StateFlow<Boolean?> get() = caregiverDelegate.hidesBlockButtons
         val callTimeLimit: StateFlow<CallTimeLimitPolicy.Settings> get() = caregiverDelegate.callTimeLimit
+        val lockScreenCall: StateFlow<LockScreenCallSettings> get() = caregiverDelegate.lockScreenCall
         val expectingCallUntil: StateFlow<Long> get() = caregiverDelegate.expectingCallUntil
         val settingsPinSet: StateFlow<Boolean?> get() = caregiverDelegate.settingsPinSet
         val settingsUnlocked: StateFlow<Boolean> get() = caregiverDelegate.settingsUnlocked
@@ -623,6 +625,10 @@ class MainViewModel
         fun setOutgoingRingTimeoutSeconds(seconds: Int) = caregiverDelegate.setOutgoingRingTimeoutSeconds(seconds)
 
         fun setTrustedPerson(person: CallTimeLimitPolicy.TrustedPerson?) = caregiverDelegate.setTrustedPerson(person)
+
+        fun setLockScreenCallEnabled(v: Boolean) = caregiverDelegate.setLockScreenCallEnabled(v)
+
+        fun updateLockScreenCall(change: (LockScreenCallSettings) -> LockScreenCallSettings) = caregiverDelegate.updateLockScreenCall(change)
 
         fun unlockSettings() = caregiverDelegate.unlockSettings()
 

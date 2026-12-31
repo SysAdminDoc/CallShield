@@ -7,9 +7,13 @@ import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.SystemClock
 import android.telecom.Call
 import androidx.test.core.app.ApplicationProvider
 import com.sysadmindoc.callshield.R
+import com.sysadmindoc.callshield.data.CallTimeLimitPolicy
+import com.sysadmindoc.callshield.data.LockScreenCallSettings
+import com.sysadmindoc.callshield.data.OutgoingCallGuard
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -91,6 +95,31 @@ class LiveCallsTest {
 
         assertEquals(0, emergency.disconnects)
         assertEquals(emptyList<String>(), offeredAgain)
+    }
+
+    /** #80: an emergency contact may take a while to pick up, or have voicemail. */
+    @Test
+    fun `a call placed from the lock screen's emergency contacts rings for as long as it takes`() {
+        val ann = CallTimeLimitPolicy.TrustedPerson("Ann", "2125550101")
+        shadowOf(context as Application).grantPermissions(Manifest.permission.CALL_PHONE)
+        LockScreenCall.apply(context, LockScreenCallSettings(enabled = true, people = listOf(ann)))
+        try {
+            assertTrue(LockScreenCall.call(context, ann.number))
+            val help = FakeLine(ann.number, state = Call.STATE_DIALING, outgoing = true)
+            val other = FakeLine("2125550199", state = Call.STATE_DIALING, outgoing = true)
+            LiveCalls.added(context, help)
+            LiveCalls.added(context, other)
+
+            timers.advanceTimeBy(60_000L)
+            timers.runCurrent()
+
+            assertEquals(0, help.disconnects)
+            assertEquals("any other placed call still ends", 1, other.disconnects)
+        } finally {
+            LockScreenCall.apply(context, LockScreenCallSettings())
+            LockScreenCall.clock = SystemClock::elapsedRealtime
+            OutgoingCallGuard.resetForTests()
+        }
     }
 
     @Test

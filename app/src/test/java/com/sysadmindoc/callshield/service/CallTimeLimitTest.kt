@@ -93,6 +93,20 @@ class CallTimeLimitTest {
         assertEquals(start + 10 * MINUTE, alarms.at[CallTimeLimit.ACTION_END])
     }
 
+    /** #80: a call to an emergency contact from the lock screen isn't cut off. */
+    @Test
+    fun `a call placed from the lock screen's emergency contacts has no limit`() {
+        CallTimeLimit.placedFromLockScreen = { _, number -> number == STRANGER }
+
+        answer(STRANGER)
+
+        assertNull(alarms.at[CallTimeLimit.ACTION_WARN])
+        assertNull(alarms.at[CallTimeLimit.ACTION_END])
+        assertTrue(CallTimeLimit.current(context)!!.exempt)
+        CallTimeLimit.onOutgoingAnswered(context)
+        assertNull("the answer doesn't start one either", alarms.at[CallTimeLimit.ACTION_END])
+    }
+
     /** #59, #53: the time a call rings before it's answered doesn't count. */
     @Test
     fun `an incoming call that rang 40 seconds gets the whole limit from the answer`() {

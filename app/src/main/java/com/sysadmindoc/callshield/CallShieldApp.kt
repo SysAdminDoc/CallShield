@@ -42,6 +42,7 @@ import com.sysadmindoc.callshield.service.DirectBootScreeningStore
 import com.sysadmindoc.callshield.service.ExternalBlocklistRefreshWorker
 import com.sysadmindoc.callshield.service.HotDataSync
 import com.sysadmindoc.callshield.service.HotListSyncWorker
+import com.sysadmindoc.callshield.service.LockScreenCall
 import com.sysadmindoc.callshield.service.NotificationHelper
 import com.sysadmindoc.callshield.service.PendingBlockedCallLogWorker
 import com.sysadmindoc.callshield.service.ProtectionHealthWorker
@@ -239,6 +240,18 @@ class CallShieldApp :
                         .collect { SeniorCare.onSettings(this@CallShieldApp, it) }
                 } catch (e: Exception) {
                     Log.w("CallShieldApp", "Failed to follow the senior care settings", e)
+                }
+            }
+
+            appScope.launch {
+                try {
+                    SpamRepository
+                        .getInstance(this@CallShieldApp)
+                        .lockScreenCall
+                        .distinctUntilChanged()
+                        .collect { LockScreenCall.apply(this@CallShieldApp, it) }
+                } catch (e: Exception) {
+                    Log.w("CallShieldApp", "Failed to follow the emergency contacts", e)
                 }
             }
 

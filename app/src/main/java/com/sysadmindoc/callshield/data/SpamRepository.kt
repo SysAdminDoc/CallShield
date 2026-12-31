@@ -371,6 +371,10 @@ class SpamRepository(
         val KEY_TRUSTED_PERSON_NAME = stringPreferencesKey("trusted_person_name")
         val KEY_TRUSTED_PERSON_NUMBER = stringPreferencesKey("trusted_person_number")
 
+        /** Emergency contacts on the lock screen (#80), the people one a line as "number=name". */
+        val KEY_LOCK_SCREEN_CALL = booleanPreferencesKey("lock_screen_call_enabled")
+        val KEY_LOCK_SCREEN_CALL_PEOPLE = stringPreferencesKey("lock_screen_call_people")
+
         // Hang up a call this phone places when nobody answers in time (#53).
         val KEY_OUTGOING_RING_TIMEOUT = booleanPreferencesKey("outgoing_ring_timeout_enabled")
         val KEY_OUTGOING_RING_TIMEOUT_SECONDS = intPreferencesKey("outgoing_ring_timeout_seconds")
@@ -569,6 +573,7 @@ class SpamRepository(
     val meetingModeApps: Flow<Set<String>> = settingsRepository.meetingModeApps
     val meetingModeCalendar: Flow<Boolean> = settingsRepository.meetingModeCalendar
     val seniorCare: Flow<SeniorCareSettings> = settingsRepository.seniorCare
+    val lockScreenCall: Flow<LockScreenCallSettings> = settingsRepository.lockScreenCall
     val allowedRegions: Flow<Set<String>> = settingsRepository.allowedRegions
     val blockInternationalEnabled: Flow<Boolean> = settingsRepository.blockInternationalEnabled
     val internationalAllowed: Flow<Set<String>> = settingsRepository.internationalAllowed
@@ -875,6 +880,8 @@ class SpamRepository(
     suspend fun setSeniorCareEnabled(enabled: Boolean) = settingsRepository.setSeniorCareEnabled(enabled)
 
     suspend fun updateSeniorCare(change: (SeniorCareSettings) -> SeniorCareSettings) = settingsRepository.updateSeniorCare(change)
+
+    suspend fun updateLockScreenCall(change: (LockScreenCallSettings) -> LockScreenCallSettings) = settingsRepository.updateLockScreenCall(change)
 
     suspend fun setMeetingModeApp(
         packageName: String,

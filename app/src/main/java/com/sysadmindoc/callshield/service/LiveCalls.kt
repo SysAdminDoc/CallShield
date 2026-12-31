@@ -227,7 +227,8 @@ internal object LiveCalls {
         app: Context,
         line: Line,
     ) {
-        if (line.emergency) return
+        // An emergency contact called from the lock screen may take a while to pick up, or have voicemail (#80).
+        if (line.emergency || LockScreenCall.placed(app, line.number)) return
         val job =
             synchronized(lock) {
                 if (line in answered || line in ringTimers || line !in lines) return

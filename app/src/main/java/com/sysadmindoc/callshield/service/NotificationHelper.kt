@@ -135,6 +135,7 @@ object NotificationHelper {
     internal const val SOUND_HOLD_NOTIFICATION_ID = 14
     internal const val LISTENER_LOST_NOTIFICATION_ID = 15
     internal const val CONTACT_UNVERIFIED_NOTIFICATION_ID = 16
+    internal const val LOCK_SCREEN_CALL_NOTIFICATION_ID = 17
 
     /**
      * Notification ID for the after-call "Was this spam?" feedback notice.

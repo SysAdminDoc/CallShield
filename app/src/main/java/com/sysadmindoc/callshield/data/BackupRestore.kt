@@ -284,6 +284,15 @@ object BackupRestore {
         /** "Hide codes during calls", or null in a backup from before it existed. */
         val hideCodesDuringCallsEnabled: Boolean? = null,
         val remoteControlAppWarningEnabled: Boolean? = null,
+        /** The emergency contacts on the lock screen, or null in a backup from before they existed. */
+        val lockScreenCall: BackupLockScreenCall? = null,
+    )
+
+    /** Emergency contacts on the lock screen (#80), each person as "number=name". */
+    @JsonClass(generateAdapter = true)
+    data class BackupLockScreenCall(
+        val enabled: Boolean = false,
+        val people: List<String> = emptyList(),
     )
 
     /** The call time limit and its trusted person; a blank number means nobody is set. */
