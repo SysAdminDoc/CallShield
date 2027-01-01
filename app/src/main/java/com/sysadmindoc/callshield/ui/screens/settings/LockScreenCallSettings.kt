@@ -67,13 +67,13 @@ internal fun LockScreenCallControls(
     val removedMessage = stringResource(R.string.lock_screen_call_removed)
     val undoLabel = stringResource(R.string.profile_undo)
     // Back from Android's settings, the notification may be allowed or its buttons may call by themselves now.
+    // MainActivity puts the notification itself up to date.
     DisposableEffect(lifecycleOwner, context) {
         val observer =
             LifecycleEventObserver { _, event ->
                 if (event == Lifecycle.Event.ON_RESUME) {
                     canCall = CallPlacer.canPlace(context)
                     hidden = lockScreenHidesNotifications(context)
-                    LockScreenCall.refresh(context.applicationContext)
                 }
             }
         lifecycleOwner.lifecycle.addObserver(observer)

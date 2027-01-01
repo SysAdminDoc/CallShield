@@ -53,6 +53,7 @@ import androidx.paging.compose.itemKey
 import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.i18n.LanguageFileResourcesSlot
 import com.sysadmindoc.callshield.i18n.LanguageFiles
+import com.sysadmindoc.callshield.service.LockScreenCall
 import com.sysadmindoc.callshield.service.NotificationHelper
 import com.sysadmindoc.callshield.service.ProtectionHealthWorker
 import com.sysadmindoc.callshield.ui.screens.activity.ActivityScreen
@@ -156,6 +157,9 @@ class MainActivity : AppCompatActivity() {
         // settings, and it clears the "Call screening is off" alert immediately
         // instead of leaving it in the shade until the daily periodic check.
         ProtectionHealthWorker.checkNow(this)
+        // Android can refuse the service that holds the emergency contacts on the lock
+        // screen while CallShield is in the background, never with this screen open.
+        LockScreenCall.refresh(applicationContext)
     }
 }
 
