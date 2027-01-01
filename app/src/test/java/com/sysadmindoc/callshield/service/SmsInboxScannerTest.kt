@@ -7,7 +7,9 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.Cursor
 import android.database.MatrixCursor
+import android.database.sqlite.SQLiteException
 import android.net.Uri
+import android.provider.CallLog
 import android.provider.Telephony
 import androidx.test.core.app.ApplicationProvider
 import com.sysadmindoc.callshield.domain.model.SpamCheckResult
@@ -18,6 +20,7 @@ import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -116,6 +119,22 @@ class SmsInboxScannerTest {
         assertNull(result)
     }
 
+    /** Home said "0 messages scanned, 0 matches" in green when nothing had been read. */
+    @Test
+    fun `an inbox or call log that can't be read fails the scan instead of finding nothing`() {
+        shadowOf(context.applicationContext as Application).grantPermissions(Manifest.permission.READ_SMS, Manifest.permission.READ_CALL_LOG)
+        val check: suspend (String, String, Int?) -> SpamCheckResult = { _, _, _ -> SpamCheckResult(isSpam = false) }
+        val inbox = Robolectric.setupContentProvider(FakeSmsInbox::class.java, "sms")
+        val calls = Robolectric.setupContentProvider(FakeSmsInbox::class.java, CallLog.AUTHORITY)
+
+        listOf(FakeSmsInbox.Broken.NO_ANSWER, FakeSmsInbox.Broken.DATABASE).forEach { broken ->
+            inbox.broken = broken
+            calls.broken = broken
+            assertThrows("texts, $broken", Exception::class.java) { runBlocking { SmsInboxScanner.scan(context, limit = 10, check) } }
+            assertThrows("calls, $broken", Exception::class.java) { runBlocking { CallLogScanner.scan(context) } }
+        }
+    }
+
     data class InboxRow(
         val address: String,
         val body: String,
@@ -124,7 +143,11 @@ class SmsInboxScannerTest {
     )
 
     class FakeSmsInbox : ContentProvider() {
+        /** How a phone's provider fails: it's switched off or crashed, or its database is. */
+        enum class Broken { NO_ANSWER, DATABASE }
+
         var rows: List<InboxRow> = emptyList()
+        var broken: Broken? = null
 
         override fun onCreate(): Boolean = true
 
@@ -134,7 +157,12 @@ class SmsInboxScannerTest {
             selection: String?,
             selectionArgs: Array<out String>?,
             sortOrder: String?,
-        ): Cursor {
+        ): Cursor? {
+            when (broken) {
+                Broken.NO_ANSWER -> return null
+                Broken.DATABASE -> throw SQLiteException("disk I/O error")
+                null -> Unit
+            }
             val columns = projection ?: emptyArray()
             val result = MatrixCursor(columns)
             for (row in rows.sortedByDescending { it.date }) {

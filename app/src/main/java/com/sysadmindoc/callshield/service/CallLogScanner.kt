@@ -10,6 +10,7 @@ import com.sysadmindoc.callshield.domain.usecase.CheckSpamUseCase
 import com.sysadmindoc.callshield.util.isAsciiDigit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.IOException
 
 /**
  * Feature 3: Call log scanner.
@@ -50,7 +51,9 @@ object CallLogScanner {
                         "${CallLog.Calls.DATE} DESC",
                     )
 
-                cursor?.use { c ->
+                // No answer isn't an empty call log: Home would call a phone nobody could read clean.
+                if (cursor == null) throw IOException("The call log provider gave no answer")
+                cursor.use { c ->
                     val colIndex = c.getColumnIndex(CallLog.Calls.NUMBER)
                     if (colIndex < 0) return@use
                     var count = 0

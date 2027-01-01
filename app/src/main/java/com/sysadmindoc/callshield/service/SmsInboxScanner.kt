@@ -14,6 +14,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import java.io.IOException
 
 /**
  * Scans existing SMS inbox for spam messages.
@@ -48,7 +49,10 @@ object SmsInboxScanner {
         }
     }
 
-    /** [check] gets each text's sender, body and the SIM it arrived on, when the inbox recorded one. */
+    /**
+     * [check] gets each text's sender, body and the SIM it arrived on, when the
+     * inbox recorded one. Throws when the inbox can't be read.
+     */
     internal suspend fun scan(
         context: Context,
         limit: Int,
@@ -76,14 +80,15 @@ object SmsInboxScanner {
                         null,
                         "date DESC",
                     )
-                if (cursor == null) return@withContext ScanResult(0, 0, emptyList())
+                // No answer isn't an empty inbox: Home would call a phone nobody could read clean.
+                if (cursor == null) throw IOException("The SMS provider gave no answer")
 
                 cursor.use { c ->
                     val addrIdx = c.getColumnIndex("address")
                     val bodyIdx = c.getColumnIndex("body")
                     val dateIdx = c.getColumnIndex("date")
                     val subscriptionIdx = c.getColumnIndex(Telephony.Sms.SUBSCRIPTION_ID)
-                    if (addrIdx < 0 || bodyIdx < 0) return@withContext ScanResult(0, 0, emptyList())
+                    if (addrIdx < 0 || bodyIdx < 0) throw IOException("The SMS provider left out the sender or the text")
 
                     while (c.moveToNext() && scanned < limit) {
                         // A scan whose screen went away stops instead of checking the rest of
@@ -124,9 +129,6 @@ object SmsInboxScanner {
                     emptyList(),
                     error = context.getString(R.string.dashboard_sms_inbox_permission_denied),
                 )
-            } catch (_: Exception) {
-                currentCoroutineContext().ensureActive()
-                return@withContext ScanResult(scanned, spamList.size, spamList)
             }
 
             spamList.sortByDescending { it.date }
