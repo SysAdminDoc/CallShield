@@ -1119,6 +1119,7 @@
     <string name="settings_sms_burst_desc">Detectar remetentes desconhecidos repetidos e enxurradas de mensagens</string>
     <string name="settings_repeat_caller">Bloqueio automático de ligações repetidas</string>
     <string name="settings_repeat_caller_desc">Bloquear automaticamente números que ligam %1$d+ vezes</string>
+    <string name="settings_repeat_caller_search_desc">Bloquear automaticamente números que ligam repetidamente</string>
     <string name="settings_repeat_caller_threshold">Número de chamadas</string>
     <string name="settings_ml_scorer">Pontuação de spam por ML</string>
     <string name="settings_ml_scorer_desc">Pontuação por gradient boosting no aparelho. Não precisa de internet.</string>

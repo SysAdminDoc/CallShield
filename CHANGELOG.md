@@ -145,6 +145,7 @@ All notable changes to CallShield will be documented in this file.
 - Blocked caller names work now. Android never gives a call blocker the caller's name, so these rules had never fired on any phone. CallShield now reads the name from your phone app's ringing notification and hangs up when it matches, such as `SCAM LIKELY*`, so you may hear a short ring first. It needs notification access and the Phone and Call logs permissions, and the sheet and the Protection test say when one is missing. Contacts and every allow rule still win.
 - The trusted caller name rules are gone. A name can't let a call through when it only shows after the call was screened, so they never did anything, and neither did the "caller name availability" count in the Protection test.
 - The notification for a blocked call names what stopped it in the same words as the Blocked log. It said "Unknown" for the system block list, bursts of texts and a few other checks.
+- Settings search no longer shows "%1$d" in the description of Repeat caller auto-block.
 - The README and the guide no longer say that real-time text (RTT) calls always ring. Android doesn't tell a call blocker that a call uses RTT, so that check never ran. To be sure someone who uses RTT gets through, save them as a contact or a trusted number.
 
 ## v1.16.0 (2026-12-12)

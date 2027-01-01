@@ -1155,6 +1155,7 @@
     <string name="settings_sms_burst_desc">Detect repeated unknown senders and message floods</string>
     <string name="settings_repeat_caller">Repeat caller auto-block</string>
     <string name="settings_repeat_caller_desc">Auto-block numbers that call %1$d+ times</string>
+    <string name="settings_repeat_caller_search_desc">Auto-block numbers that keep calling</string>
     <string name="settings_repeat_caller_threshold">Call count</string>
     <string name="settings_ml_scorer">ML spam scorer</string>
     <string name="settings_ml_scorer_desc">On-device gradient-boosted scorer. No internet required.</string>

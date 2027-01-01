@@ -1813,6 +1813,7 @@
     <string name="settings_sms_burst_desc">Tekrarlayan bilinmeyen gönderenleri ve mesaj selini tespit et</string>
     <string name="settings_repeat_caller">Tekrarlayan arayan otomatik engelleme</string>
     <string name="settings_repeat_caller_desc">%1$d kez ve üzerinde arayan numaraları otomatik engelle</string>
+    <string name="settings_repeat_caller_search_desc">Tekrar tekrar arayan numaraları otomatik engelle</string>
     <string name="settings_repeat_caller_threshold">Arama sayısı</string>
     <string name="settings_ml_scorer">ML spam puanlayıcısı</string>
     <string name="settings_ml_scorer_desc">Cihaz üzerinde gradyan artırmalı puanlayıcı. İnternet gerekmez.</string>

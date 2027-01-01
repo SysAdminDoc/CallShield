@@ -85,6 +85,16 @@ class SettingsSearchTest {
         assertEquals("Block unknowns during quiet hours", hits.first().title)
     }
 
+    /** A result shows its description as it is, so a "%1$d" in one would reach the screen. */
+    @Test
+    fun `no result has a gap for a number or a name`() {
+        val withGap =
+            SettingsSearchIndex.entries.filter { entry ->
+                (listOfNotNull(entry.title, entry.description, entry.card) + entry.keywords).any { Regex("%\\d*\\$?[sd]") in context.getString(it) }
+            }
+        assertEquals(emptyList<String>(), withGap.map { it.id })
+    }
+
     @Test
     @Config(qualifiers = "es-w411dp-h891dp")
     fun `a translation is searched, without its accents or case`() {

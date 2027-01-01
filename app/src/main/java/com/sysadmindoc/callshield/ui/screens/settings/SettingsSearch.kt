@@ -437,7 +437,7 @@ internal object SettingsSearchIndex {
                 listOf(R.string.settings_update_lists_once, R.string.settings_update_lists_once_desc),
             ),
             advanced("KEY_SMS_BURST", listOf("KEY_SMS_BURST"), R.string.settings_sms_burst, R.string.settings_sms_burst_desc, R.string.settings_detection_engines),
-            advanced("KEY_FREQ_ESCALATION", listOf("KEY_FREQ_ESCALATION", "KEY_FREQ_THRESHOLD"), R.string.settings_repeat_caller, R.string.settings_repeat_caller_desc, R.string.settings_detection_engines),
+            advanced("KEY_FREQ_ESCALATION", listOf("KEY_FREQ_ESCALATION", "KEY_FREQ_THRESHOLD"), R.string.settings_repeat_caller, R.string.settings_repeat_caller_search_desc, R.string.settings_detection_engines),
             advanced("KEY_ML_SCORER", listOf("KEY_ML_SCORER"), R.string.settings_ml_scorer, R.string.settings_ml_scorer_desc, R.string.settings_detection_engines),
             advanced(
                 "KEY_DB_PREFIX_EXPANSION",

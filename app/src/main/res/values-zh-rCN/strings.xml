@@ -956,6 +956,7 @@
     <string name="settings_sms_burst_desc">检测重复未知发送方与消息洪流</string>
     <string name="settings_repeat_caller">重复来电自动拦截</string>
     <string name="settings_repeat_caller_desc">自动拦截呼叫 %1$d 次以上的号码</string>
+    <string name="settings_repeat_caller_search_desc">自动拦截反复来电的号码</string>
     <string name="settings_repeat_caller_threshold">呼叫次数</string>
     <string name="settings_ml_scorer">ML 垃圾评分器</string>
     <string name="settings_ml_scorer_desc">设备端梯度提升评分器。无需联网。</string>
