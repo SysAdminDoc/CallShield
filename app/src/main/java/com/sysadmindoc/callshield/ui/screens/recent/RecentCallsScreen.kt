@@ -664,8 +664,8 @@ internal fun RecentCallItem(
     // Why it ended without a conversation, from the call log row; null for a call that was answered.
     val resources = LocalResources.current
     val endReason =
-        remember(call.type, call.duration, call.blockReason, call.missedReason, resources) {
-            callEndReasons(call.type, call.duration, call.blockReason, call.missedReason)
+        remember(call.type, call.duration, call.blockReason, call.missedReason, call.spamReason, resources) {
+            callEndReasons(call.type, call.duration, call.blockReason, call.missedReason, call.spamReason)
                 .takeIf { it.isNotEmpty() }
                 ?.joinToString(resources.getString(R.string.digest_source_separator)) { resources.getString(it) }
         }

@@ -62,6 +62,7 @@ internal object CallerNameBlock {
     internal var clock: () -> Long = SystemClock::elapsedRealtime
     internal var endCall: (Context, String) -> Boolean = BlockedCallEnder::afterBlock
     internal var isContact: (Context, String) -> Boolean = { context, number -> SpamHeuristics.isInContacts(context, number) }
+    internal var simLookupWaits = SpamRepository.SIM_LOOKUP_WAITS
 
     fun ready(context: Context): Boolean = PERMISSIONS.all { CallShieldPermissions.isPermissionGranted(context, it) }
 
@@ -112,7 +113,10 @@ internal object CallerNameBlock {
             if (!isRinging(context)) return
             if (endCall(context, call.number)) {
                 ended = call
-                SpamRepository.getInstance(context).logBlockedCall(number = call.number, matchReason = MATCH_SOURCE)
+                val repository = SpamRepository.getInstance(context)
+                val loggedAt = System.currentTimeMillis()
+                repository.logBlockedCall(number = call.number, matchReason = MATCH_SOURCE, timestamp = loggedAt)
+                repository.awaitCallSim(loggedAt, simLookupWaits)
                 return
             }
             delay(END_RETRY_MS)
@@ -152,5 +156,6 @@ internal object CallerNameBlock {
         clock = SystemClock::elapsedRealtime
         endCall = BlockedCallEnder::afterBlock
         isContact = { context, number -> SpamHeuristics.isInContacts(context, number) }
+        simLookupWaits = SpamRepository.SIM_LOOKUP_WAITS
     }
 }

@@ -3,6 +3,7 @@ package com.sysadmindoc.callshield.ui.screens.recent
 import android.os.Build
 import android.provider.CallLog
 import com.sysadmindoc.callshield.R
+import com.sysadmindoc.callshield.service.CallerNameBlock
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -113,6 +114,19 @@ class CallEndReasonsTest {
         assertEquals(listOf(R.string.recent_reason_voicemail), reasons(CallLog.Calls.VOICEMAIL_TYPE))
         assertEquals(listOf(R.string.recent_reason_answered_elsewhere), reasons(CallLog.Calls.ANSWERED_EXTERNALLY_TYPE))
         assertEquals(listOf(R.string.recent_reason_not_answered), reasons(CallLog.Calls.OUTGOING_TYPE, duration = 0))
+    }
+
+    @Test
+    fun `a call CallShield hung up on for its name isn't called declined by the user`() {
+        assertEquals(
+            listOf(R.string.recent_reason_hung_up),
+            callEndReasons(CallLog.Calls.REJECTED_TYPE, 0, CallLog.Calls.BLOCK_REASON_NOT_BLOCKED, null, CallerNameBlock.MATCH_SOURCE),
+        )
+        // The user's own Block button while it rang is their decision.
+        assertEquals(
+            listOf(R.string.recent_reason_declined),
+            callEndReasons(CallLog.Calls.REJECTED_TYPE, 0, CallLog.Calls.BLOCK_REASON_NOT_BLOCKED, null, "user_blocklist"),
+        )
     }
 
     @Test

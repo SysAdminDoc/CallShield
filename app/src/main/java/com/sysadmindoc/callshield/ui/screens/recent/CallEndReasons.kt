@@ -5,6 +5,7 @@ import android.os.Build
 import android.provider.CallLog
 import androidx.annotation.StringRes
 import com.sysadmindoc.callshield.R
+import com.sysadmindoc.callshield.service.CallerNameBlock
 
 /** Telecom's USER_MISSED_NEVER_RANG bit: hidden in the SDK, but Android 12 and later write it. */
 private const val USER_MISSED_NEVER_RANG = 1L shl 23
@@ -38,18 +39,21 @@ internal fun callLogProjection(sdkInt: Int): Array<String> {
  * the call log row says and nothing more: a call the phone answered, or an
  * outgoing call that connected, has none. A missed call names its main reason
  * first, then whatever kept the phone quiet. [missedReason] is null before
- * Android 12, where a missed call just says it was missed.
+ * Android 12, where a missed call just says it was missed. The phone logs a
+ * call CallShield hung up on for its caller name as one the user declined, so
+ * [matchReason], what CallShield logged, tells those apart.
  */
 internal fun callEndReasons(
     type: Int,
     duration: Int,
     blockReason: Int,
     missedReason: Long?,
+    matchReason: String = "",
 ): List<Int> =
     when (type) {
         CallLog.Calls.OUTGOING_TYPE -> if (duration > 0) emptyList() else listOf(R.string.recent_reason_not_answered)
         CallLog.Calls.MISSED_TYPE -> missedReasons(missedReason ?: 0L)
-        CallLog.Calls.REJECTED_TYPE -> listOf(R.string.recent_reason_declined)
+        CallLog.Calls.REJECTED_TYPE -> listOf(if (matchReason == CallerNameBlock.MATCH_SOURCE) R.string.recent_reason_hung_up else R.string.recent_reason_declined)
         CallLog.Calls.BLOCKED_TYPE -> listOf(blockedReason(blockReason))
         CallLog.Calls.VOICEMAIL_TYPE -> listOf(R.string.recent_reason_voicemail)
         CallLog.Calls.ANSWERED_EXTERNALLY_TYPE -> listOf(R.string.recent_reason_answered_elsewhere)

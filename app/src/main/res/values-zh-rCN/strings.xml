@@ -1547,6 +1547,7 @@
     <string name="recent_reason_max_ringing">已有另一个来电在响铃</string>
     <string name="recent_reason_max_dialing">在拨出另一个电话时打来</string>
     <string name="recent_reason_declined">你拒接了</string>
+    <string name="recent_reason_hung_up">CallShield 已挂断</string>
     <string name="recent_reason_voicemail">留了语音信箱留言</string>
     <string name="recent_reason_answered_elsewhere">已在其他设备上接听</string>
     <string name="recent_reason_blocked">已拦截</string>

@@ -91,11 +91,8 @@ class CallShieldScreeningService : CallScreeningService() {
     internal var incomingOverlayWithdrawer: (android.content.Context, String) -> Unit =
         { context, number -> CallerIdOverlayService.withdrawIncoming(context, number) }
 
-    /**
-     * How long to wait before each new look for the SIM a blocked call came in on.
-     * A rejected call reaches the phone's call log in a moment, a silenced one once it stops ringing.
-     */
-    internal var simLookupWaits = listOf(2_000L, 60_000L)
+    /** How long to wait before each new look for the SIM a blocked call came in on. */
+    internal var simLookupWaits = SpamRepository.SIM_LOOKUP_WAITS
 
     override fun onScreenCall(callDetails: Call.Details) {
         // Android can ask about one call more than once. A repeat gets the first ask's
@@ -674,7 +671,7 @@ class CallShieldScreeningService : CallScreeningService() {
             } finally {
                 PendingBlockedCallLogWorker.schedule(applicationContext)
             }
-            recordSim(repository, logTimestamp)
+            repository.awaitCallSim(logTimestamp, simLookupWaits)
         }
     }
 
@@ -688,26 +685,6 @@ class CallShieldScreeningService : CallScreeningService() {
         } catch (_: RuntimeException) {
             null
         }
-
-    /** Reads the SIM of a call logged at [loggedAt] from the phone's own call log, which has it once the call is over. */
-    private suspend fun recordSim(
-        repository: SpamRepository,
-        loggedAt: Long,
-    ) {
-        try {
-            var missing = repository.fillCallSims(since = loggedAt)
-            for (wait in simLookupWaits) {
-                if (missing == 0) return
-                delay(wait)
-                missing = repository.fillCallSims(since = loggedAt)
-            }
-        } catch (failure: CancellationException) {
-            throw failure
-        } catch (failure: Exception) {
-            // The Blocked log looks again when it's opened.
-            Log.w(TAG, "Couldn't read which SIM a blocked call came in on", failure)
-        }
-    }
 
     private suspend fun logPipelineDiagnostic(
         repository: SpamRepository,

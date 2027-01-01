@@ -1944,6 +1944,7 @@
     <string name="recent_reason_max_ringing">Another call was already ringing</string>
     <string name="recent_reason_max_dialing">Came in while a call was being dialed</string>
     <string name="recent_reason_declined">Declined by you</string>
+    <string name="recent_reason_hung_up">Hung up by CallShield</string>
     <string name="recent_reason_voicemail">Left a voicemail</string>
     <string name="recent_reason_answered_elsewhere">Answered on another device</string>
     <string name="recent_reason_blocked">Blocked</string>

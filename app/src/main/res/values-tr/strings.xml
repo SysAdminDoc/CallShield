@@ -219,6 +219,7 @@
     <string name="recent_reason_max_ringing">Başka bir arama zaten çalıyordu</string>
     <string name="recent_reason_max_dialing">Başka bir arama yapılırken geldi</string>
     <string name="recent_reason_declined">Siz reddettiniz</string>
+    <string name="recent_reason_hung_up">CallShield kapattı</string>
     <string name="recent_reason_voicemail">Sesli mesaj bıraktı</string>
     <string name="recent_reason_answered_elsewhere">Başka bir cihazda cevaplandı</string>
     <string name="recent_reason_blocked">Engellendi</string>

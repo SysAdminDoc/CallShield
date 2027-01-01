@@ -35,6 +35,8 @@ import com.sysadmindoc.callshield.domain.model.ScreeningDiagnostics
 import com.sysadmindoc.callshield.domain.model.SpamCheckResult
 import com.sysadmindoc.callshield.domain.model.SyncResult
 import com.sysadmindoc.callshield.util.isPhoneFormatControl
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -208,6 +210,9 @@ class SpamRepository(
 
         /** The phone's own call log keeps about this much on a busy line. */
         private const val SIM_LOOK_BACK_MS = 30L * 24L * 60L * 60L * 1000L
+
+        /** A rejected call reaches the phone's call log in a moment, a silenced one once it stops ringing. */
+        internal val SIM_LOOKUP_WAITS = listOf(2_000L, 60_000L)
         val KEY_CATEGORY_CALL_ACTIONS = stringSetPreferencesKey("category_call_actions")
         val KEY_DB_PREFIX_EXPANSION = booleanPreferencesKey("db_prefix_expansion_enabled")
         val KEY_DB_PREFIX_MIN_MATCHES = intPreferencesKey("db_prefix_expansion_min_matches")
@@ -1397,6 +1402,26 @@ class SpamRepository(
 
     /** Fills in which SIM logged calls came in on ([BlocklistRepository.fillCallSims]); a month back unless [since] says. */
     suspend fun fillCallSims(since: Long = System.currentTimeMillis() - SIM_LOOK_BACK_MS): Int = blocklistRepository.fillCallSims(since)
+
+    /** Finds the SIM of a call logged at [loggedAt]. The phone's own call log has it only once the call is over, so this looks again after each of [waits]. */
+    suspend fun awaitCallSim(
+        loggedAt: Long,
+        waits: List<Long> = SIM_LOOKUP_WAITS,
+    ) {
+        try {
+            var missing = fillCallSims(since = loggedAt)
+            for (wait in waits) {
+                if (missing == 0) return
+                delay(wait)
+                missing = fillCallSims(since = loggedAt)
+            }
+        } catch (failure: CancellationException) {
+            throw failure
+        } catch (failure: Exception) {
+            // The Blocked log looks again when it's opened.
+            android.util.Log.w("SpamRepository", "Couldn't read which SIM a blocked call came in on", failure)
+        }
+    }
 
     suspend fun getPendingBlockedCallLogCount(): Int = blocklistRepository.getPendingBlockedCallLogCount()
 

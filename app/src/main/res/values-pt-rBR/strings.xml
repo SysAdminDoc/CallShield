@@ -1890,6 +1890,7 @@
     <string name="recent_reason_max_ringing">Outra chamada já estava tocando</string>
     <string name="recent_reason_max_dialing">Chegou enquanto outra chamada era discada</string>
     <string name="recent_reason_declined">Recusada por você</string>
+    <string name="recent_reason_hung_up">Desligada pelo CallShield</string>
     <string name="recent_reason_voicemail">Deixou um recado na caixa postal</string>
     <string name="recent_reason_answered_elsewhere">Atendida em outro dispositivo</string>
     <string name="recent_reason_blocked">Bloqueada</string>

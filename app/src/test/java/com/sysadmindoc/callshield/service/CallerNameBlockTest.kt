@@ -7,12 +7,14 @@ import android.app.NotificationManager
 import android.content.Context
 import android.content.pm.PackageInfo
 import android.os.Process
+import android.provider.CallLog
 import android.service.notification.StatusBarNotification
 import android.telecom.TelecomManager
 import android.telephony.TelephonyManager
 import androidx.test.core.app.ApplicationProvider
 import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.IsolatedRepositoryFixture
+import com.sysadmindoc.callshield.data.PhoneCallLogWithSims
 import com.sysadmindoc.callshield.data.SpamRepository
 import com.sysadmindoc.callshield.service.senior.SeniorVoipCalls
 import kotlinx.coroutines.delay
@@ -86,6 +88,19 @@ class CallerNameBlockTest {
         assertTrue(CallerNameBlock.hungUpOn(CALLER))
         val label = context.getString(R.string.lookup_checker_caller_name)
         awaitUntil { notices().any { it.contains(label) } }
+    }
+
+    @Test
+    fun `a call ended for its name is logged with the SIM it came in on`() {
+        val phone = PhoneCallLogWithSims.install(context)
+        CallerNameBlock.simLookupWaits = List(20) { 200L }
+        letThrough()
+
+        listener.onNotificationPosted(ringing("Scam Likely"))
+
+        awaitLog()
+        phone.rows = listOf(PhoneCallLogWithSims.Row(CALLER, System.currentTimeMillis(), "2", CallLog.Calls.REJECTED_TYPE))
+        awaitUntil { log().single().simLabel == PhoneCallLogWithSims.SECOND_SIM }
     }
 
     @Test
