@@ -13,9 +13,9 @@ import kotlinx.coroutines.withContext
 
 /**
  * The reminder alarm and a swiped-away reminder. Not exported: only this
- * app's own PendingIntents reach it. The alarm's receiver holds the wakelock
- * AlarmManager gives it until the chime and speech are over (goAsync keeps it
- * for up to about 10 seconds), so no WAKE_LOCK permission is needed.
+ * app's own PendingIntents reach it. The alarm's broadcast is held open until
+ * the reminder's sound is in the foreground ([ReminderAlert.play]), no longer:
+ * the next call's ring can't reach the app before that.
  */
 class SeniorCareReceiver : BroadcastReceiver() {
     override fun onReceive(

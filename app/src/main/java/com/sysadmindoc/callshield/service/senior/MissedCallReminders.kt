@@ -27,6 +27,7 @@ import com.sysadmindoc.callshield.data.SoundTuning
 import com.sysadmindoc.callshield.data.TrustedMedia
 import com.sysadmindoc.callshield.permissions.CallShieldPermissions
 import com.sysadmindoc.callshield.service.NotificationHelper
+import com.sysadmindoc.callshield.service.ShortWakeLock
 import com.sysadmindoc.callshield.service.SoundHold
 import com.sysadmindoc.callshield.ui.CallBackActivity
 import kotlinx.coroutines.Dispatchers
@@ -447,9 +448,12 @@ internal object ReminderAlert {
     /**
      * The words may run past [GIVE_UP_MS], up to here: "how long ago" (#78)
      * made them longer, and a slow speech rate stretches them further. The
-     * alarm's broadcast is still let go at [GIVE_UP_MS], which Android times.
+     * alarm's broadcast is let go at [GIVE_UP_MS] at the latest, as Android times it.
      */
     private const val SPEECH_GIVE_UP_MS = 15_000L
+
+    /** How much longer than the alert the phone may be kept awake for it. */
+    private const val AWAKE_SLACK_MS = 2_000L
 
     /** The longest a recording plays; the reminder is over by then. */
     const val MAX_RECORDING_MS = GIVE_UP_MS
@@ -475,10 +479,13 @@ internal object ReminderAlert {
     }
 
     /**
-     * Plays the alert on the main thread and calls [finished] once, when it's
-     * over or after [GIVE_UP_MS]. A [soft] one (#53) has no flash, and holds the
-     * ring volume, which everything here plays at, to the night's cap until
-     * it's over. A ring that's on has the volume to itself.
+     * Plays the alert on the main thread and calls [finished] once, as soon as the
+     * alarm's broadcast can be let go: when [SoundHold] has the app in the
+     * foreground, and without it when the alert is over or after [GIVE_UP_MS].
+     * Android hands an app one broadcast at a time, so one held for a nine-second
+     * recording kept the next call's ring, and [stop], waiting. A [soft] one (#53)
+     * has no flash, and holds the ring volume, which everything here plays at, to
+     * the night's cap until it's over. A ring that's on has the volume to itself.
      */
     fun play(
         context: Context,
@@ -493,6 +500,7 @@ internal object ReminderAlert {
         var speaker: TtsSpeaker? = null
         var recording: RingClip? = null
         var lowered = false
+        val awake = ShortWakeLock.hold(context, "reminder", SPEECH_GIVE_UP_MS + AWAKE_SLACK_MS)
         val report = { if (reported.compareAndSet(false, true)) finished() }
         lateinit var finish: () -> Unit
         finish = {
@@ -507,13 +515,14 @@ internal object ReminderAlert {
                     SeniorCare.releaseFloor(context)
                 }
                 SoundHold.release(SoundHold.REMINDER)
+                awake.release()
                 report()
             }
         }
         endPlaying = finish
         // Android 17 silences a reminder without a foreground service. The alarm's
         // receiver took the hold already, when Android allows starting one.
-        SoundHold.hold(context, SoundHold.REMINDER)
+        SoundHold.hold(context, SoundHold.REMINDER) { if (SoundHold.isForeground) report() }
         main.postDelayed({ if (speaker == null) finish() else report() }, GIVE_UP_MS)
         main.postDelayed(finish, SPEECH_GIVE_UP_MS)
         try {

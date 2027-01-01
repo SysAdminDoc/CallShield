@@ -9,8 +9,11 @@ import androidx.test.core.app.ApplicationProvider
 import com.sysadmindoc.callshield.data.SeniorCareSettings
 import com.sysadmindoc.callshield.data.SoundTuning
 import com.sysadmindoc.callshield.data.TrustedMedia
+import com.sysadmindoc.callshield.service.SoundHold
+import com.sysadmindoc.callshield.service.SoundHoldService
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -18,10 +21,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowMediaPlayer
+import org.robolectric.shadows.ShadowPowerManager
 import org.robolectric.shadows.ShadowTextToSpeech
 import org.robolectric.shadows.util.DataSource
 import java.io.ByteArrayInputStream
@@ -45,6 +50,7 @@ class ReminderRecordingTest {
 
     @Before
     fun setUp() {
+        SoundHold.resetForTest()
         ShadowMediaPlayer.setMediaInfoProvider { ShadowMediaPlayer.MediaInfo(recordingMs, 0) }
         ShadowMediaPlayer.setCreateListener { _, shadow -> players += shadow }
     }
@@ -52,7 +58,8 @@ class ReminderRecordingTest {
     @After
     fun tearDown() {
         // An alert a failed test left behind would hold the volume down for the next one.
-        idleFor(10_000)
+        idleFor(20_000)
+        SoundHold.resetForTest()
         ShadowMediaPlayer.setCreateListener(null)
         TrustedMedia.directory(context).deleteRecursively()
     }
@@ -164,6 +171,34 @@ class ReminderRecordingTest {
             assertEquals(what, ShadowMediaPlayer.State.END, players.single().state)
             assertEquals(what, 1, finished)
         }
+        phone(TelephonyManager.EXTRA_STATE_IDLE)
+    }
+
+    /**
+     * Android hands an app one broadcast at a time. The alarm's, held until the
+     * voice was done, kept the next call's ring waiting for up to nine seconds.
+     */
+    @Test
+    fun `the alarm is let go once the sound is in the foreground, and a call still stops it`() {
+        SeniorCare.onSettings(context, SeniorCareSettings())
+        idleFor(0)
+        recordingMs = 30_000
+
+        play(settings.copy(reminderRecording = recording()))
+        assertEquals("the broadcast is all that keeps the app going so far", 0, finished)
+
+        Robolectric.buildService(SoundHoldService::class.java).create().startCommand(0, 1)
+        assertEquals(1, finished)
+        assertEquals(ShadowMediaPlayer.State.STARTED, players.single().state)
+        val awake = ShadowPowerManager.getLatestWakeLock()
+        assertTrue("the alarm no longer keeps the phone awake", awake.isHeld)
+
+        phone(TelephonyManager.EXTRA_STATE_RINGING)
+        idleFor(0)
+        assertEquals(ShadowMediaPlayer.State.END, players.single().state)
+        assertFalse(awake.isHeld)
+        idleFor(20_000)
+        assertEquals("let go once only", 1, finished)
         phone(TelephonyManager.EXTRA_STATE_IDLE)
     }
 

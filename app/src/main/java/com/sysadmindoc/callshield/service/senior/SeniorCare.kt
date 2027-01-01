@@ -17,12 +17,14 @@ import com.sysadmindoc.callshield.data.NightHours
 import com.sysadmindoc.callshield.data.SeniorCareSettings
 import com.sysadmindoc.callshield.data.SpamRepository
 import com.sysadmindoc.callshield.data.TrustedMedia
+import com.sysadmindoc.callshield.service.ShortWakeLock
 import com.sysadmindoc.callshield.service.SoundHold
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Where calls and settings reach senior care. A ringing phone call comes
@@ -49,6 +51,9 @@ internal object SeniorCare {
 
     /** When to look in the call log after a call ends: Telecom writes the row a moment later. */
     private val SCAN_DELAYS_MS = listOf(1_500L, 4_000L)
+
+    /** The longest the phone is kept awake for those looks. */
+    private const val SCAN_AWAKE_MS = 15_000L
 
     @Volatile
     private var cached: SeniorCareSettings? = null
@@ -147,6 +152,8 @@ internal object SeniorCare {
             return
         }
         if (state == TelephonyManager.EXTRA_STATE_RINGING && cellularState == TelephonyManager.EXTRA_STATE_OFFHOOK) rangDuringCall = true
+        // Android sends each state twice, the second time with the number. That copy has nothing more to hold on for.
+        val repeated = cellularState == state
         cellularState = state
         if (ending) endRing(app, CELLULAR)
         if (state == TelephonyManager.EXTRA_STATE_IDLE) {
@@ -171,9 +178,24 @@ internal object SeniorCare {
             return
         }
         if (state == TelephonyManager.EXTRA_STATE_IDLE && known != null && !known.remindMissedCalls) return
-        val scope = CallShieldApp.appScope
-        val pending = goAsync()
-        scope.launch {
+        followUp(app, state, number, hasNumber, if (repeated) null else goAsync())
+    }
+
+    /**
+     * What a ring or a hang-up needs the settings or the call log for. Android
+     * hands an app one broadcast at a time, so the next ring waits for [held]: a
+     * hang-up keeps it for one look at the call log, never for all of them.
+     */
+    private fun followUp(
+        app: Context,
+        state: String,
+        number: String?,
+        hasNumber: Boolean,
+        held: BroadcastReceiver.PendingResult?,
+    ) {
+        val pending = AtomicReference(held)
+        val letGo = { pending.getAndSet(null)?.finish() }
+        CallShieldApp.appScope.launch {
             try {
                 val settings = settings(app)
                 if (state == TelephonyManager.EXTRA_STATE_RINGING) {
@@ -182,14 +204,14 @@ internal object SeniorCare {
                         if (cellularState == TelephonyManager.EXTRA_STATE_RINGING) startPhoneCall(app, settings, number, hasNumber)
                     }
                 } else if (settings.remindMissedCalls) {
-                    scanAfterCall(app, settings)
+                    scanAfterCall(app, settings) { letGo() }
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Log.w(TAG, "Senior care couldn't handle the call", e)
             } finally {
-                pending?.finish()
+                letGo()
             }
         }
     }
@@ -515,13 +537,21 @@ internal object SeniorCare {
         }
     }
 
+    /** Looks for the call that just ended in the call log; [looked] runs after each look that found nothing new. */
     private suspend fun scanAfterCall(
         app: Context,
         settings: SeniorCareSettings,
+        looked: () -> Unit,
     ) {
-        for (wait in SCAN_DELAYS_MS) {
-            delay(wait)
-            if (MissedCallReminders.scanCallLog(app, settings)) return
+        val awake = ShortWakeLock.hold(app, "call-log", SCAN_AWAKE_MS)
+        try {
+            for (wait in SCAN_DELAYS_MS) {
+                delay(wait)
+                if (MissedCallReminders.scanCallLog(app, settings)) return
+                looked()
+            }
+        } finally {
+            awake.release()
         }
     }
 

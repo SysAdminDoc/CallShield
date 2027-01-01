@@ -5,6 +5,7 @@ import android.app.AlarmManager
 import android.app.Application
 import android.app.KeyguardManager
 import android.app.NotificationManager
+import android.content.BroadcastReceiver
 import android.content.ContentProvider
 import android.content.ContentValues
 import android.content.Context
@@ -15,6 +16,7 @@ import android.net.Uri
 import android.os.Looper
 import android.provider.CallLog
 import android.provider.ContactsContract
+import android.telephony.TelephonyManager
 import androidx.test.core.app.ApplicationProvider
 import com.sysadmindoc.callshield.CallShieldApp
 import com.sysadmindoc.callshield.data.FakeFieldCipher
@@ -23,9 +25,12 @@ import com.sysadmindoc.callshield.data.SeniorCareSettings
 import com.sysadmindoc.callshield.ui.CallBackActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestCoroutineScheduler
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -39,7 +44,9 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowPowerManager
 import org.robolectric.shadows.ShadowSettings
+import org.robolectric.util.ReflectionHelpers
 
 /** #78: a missed call that's been dealt with takes its reminders, notification and card with it. */
 @RunWith(RobolectricTestRunner::class)
@@ -211,6 +218,62 @@ class MissedCallSettledTest {
         assertEquals("tel:" + Uri.encode(DAUGHTER, "+"), Uri.decode(dialed.dataString))
         assertEquals(emptyList<String>(), openNumbers())
         assertNull(alarms.nextAlarm())
+    }
+
+    /**
+     * Android hands an app one broadcast at a time and sends a hang-up twice. Both
+     * were held while the call log filled, so a caller who rang straight back got
+     * the louder ring and the spoken name up to seven seconds late.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `a hang-up lets the next ring through after one look at the call log`() {
+        val clock = TestCoroutineScheduler()
+        appScope.set(null, CoroutineScope(StandardTestDispatcher(clock)))
+        miss(DAUGHTER, "Daughter")
+        log()
+        SeniorCare.onSettings(context, settings)
+        idle()
+        SeniorCare.onPhoneState(context, TelephonyManager.EXTRA_STATE_OFFHOOK, null, false) { null }
+
+        val hangUp = ReflectionHelpers.callConstructor(BroadcastReceiver.PendingResult::class.java)
+        var copyHeld = false
+        SeniorCare.onPhoneState(context, TelephonyManager.EXTRA_STATE_IDLE, null, false) { hangUp }
+        SeniorCare.onPhoneState(context, TelephonyManager.EXTRA_STATE_IDLE, DAUGHTER, true) {
+            copyHeld = true
+            null
+        }
+        assertFalse("the second copy has nothing to wait for", copyHeld)
+
+        val letGo = shadowOf(hangUp).future
+        clock.advanceTimeBy(1_500)
+        assertFalse(letGo.isDone)
+        await(clock) { letGo.isDone }
+
+        // The log gets its row later than that: still read, with the phone kept awake for it.
+        val awake = ShadowPowerManager.getLatestWakeLock()
+        assertTrue(awake.isHeld)
+        log(PhoneLog.Row(DAUGHTER, System.currentTimeMillis(), CallLog.Calls.OUTGOING_TYPE))
+        await(clock, stepMs = 100) { openNumbers().isEmpty() && !awake.isHeld }
+        SeniorCare.onSettings(context, SeniorCareSettings())
+        idle()
+    }
+
+    /** Moves [clock] on by [stepMs] at a time until [done]: the call log is read on a real background thread. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun await(
+        clock: TestCoroutineScheduler,
+        stepMs: Long = 0,
+        done: () -> Boolean,
+    ) {
+        val deadline = System.currentTimeMillis() + 10_000L
+        while (!done() && System.currentTimeMillis() < deadline) {
+            clock.advanceTimeBy(stepMs)
+            clock.runCurrent()
+            idle()
+            Thread.sleep(5)
+        }
+        assertTrue("nothing happened within 10 seconds", done())
     }
 
     private fun miss(

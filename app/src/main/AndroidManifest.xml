@@ -26,6 +26,9 @@
     <!-- Android 16 and later leave the emergency contacts' buttons on the lock screen only for a foreground service (LockScreenCallService). -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Senior care keeps the phone awake for a few seconds while a reminder plays or it waits for the
+         call log after a call (ShortWakeLock). WorkManager already brought this one in. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- The call time limit's warning and hang-up have to fire on time with the screen off.
          USE_EXACT_ALARM is granted at install on Android 13 and later; Android 12 and 12L
          use SCHEDULE_EXACT_ALARM, and the alarms fall back to inexact ones if it's revoked. -->
