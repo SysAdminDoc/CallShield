@@ -2,6 +2,8 @@ package com.sysadmindoc.callshield.service
 
 import android.Manifest
 import android.app.Application
+import android.app.Notification
+import android.app.NotificationManager
 import android.app.role.RoleManager
 import android.content.Context
 import android.content.Intent
@@ -11,10 +13,12 @@ import android.os.UserManager
 import android.provider.CalendarContract
 import android.telecom.Call
 import android.telecom.CallScreeningService
+import android.telecom.Connection
 import android.telecom.TelecomManager
 import android.telephony.SubscriptionManager
 import android.telephony.TelephonyManager
 import androidx.test.core.app.ApplicationProvider
+import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.BlockingProfiles
 import com.sysadmindoc.callshield.data.CalendarMeetings
 import com.sysadmindoc.callshield.data.CallCategory
@@ -900,6 +904,27 @@ class CallShieldScreeningServiceRobolectricTest {
         assertTrue(withdrawnOverlays.isEmpty())
     }
 
+    /** A contact takes the fast path, past the checks, and the notice has to come from there. */
+    @Test
+    fun `a contact whose caller ID failed the carrier's check rings with a warning`() {
+        val notices = context.getSystemService(NotificationManager::class.java)
+        shadowOf(context as Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        NotificationHelper.createChannels(context)
+        runBlocking { repository.setContactWhitelist(true) }
+        service.contactLookup = { _, _, _ -> true }
+
+        service.onScreenCall(callDetails("+12125550171", verification = Connection.VERIFICATION_STATUS_PASSED))
+        assertFalse(awaitResponse().disallowCall)
+        awaitScopeIdle()
+        assertEquals(0, shadowOf(notices).size())
+
+        service.onScreenCall(callDetails("+12125550172", verification = Connection.VERIFICATION_STATUS_FAILED))
+        awaitUntil { shadowOf(notices).size() == 1 }
+        awaitScopeIdle()
+        val notice = shadowOf(notices).allNotifications.single()
+        assertEquals(context.getString(R.string.notif_contact_unverified_title), notice.extras.getString(Notification.EXTRA_TITLE))
+    }
+
     @Test
     fun `a suspicious call that rings shows Possible spam with its score`() {
         val number = "+12125550197"
@@ -1261,14 +1286,14 @@ class CallShieldScreeningServiceRobolectricTest {
     private fun callDetails(
         number: String,
         direction: Int = Call.Details.DIRECTION_INCOMING,
-        properties: Int = 0,
         callerName: String? = null,
+        verification: Int? = null,
     ): Call.Details =
         ReflectionHelpers.callConstructor(Call.Details::class.java).also { details ->
             ReflectionHelpers.setField(details, "mHandle", Uri.parse("tel:$number"))
             ReflectionHelpers.setField(details, "mCreationTimeMillis", 1_753_094_800_000L)
             ReflectionHelpers.setField(details, "mCallDirection", direction)
-            ReflectionHelpers.setField(details, "mCallProperties", properties)
+            verification?.let { ReflectionHelpers.setField(details, "mCallerNumberVerificationStatus", it) }
             if (callerName != null) {
                 ReflectionHelpers.setField(details, "mCallerDisplayName", callerName)
                 ReflectionHelpers.setField(details, "mCallerDisplayNamePresentation", TelecomManager.PRESENTATION_ALLOWED)

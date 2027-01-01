@@ -225,6 +225,7 @@ class CallShieldScreeningService : CallScreeningService() {
                         // check reads the in-memory list of their blocks, not the database.
                         if (!repository.hasOwnBlock(number) && isKnownContact(appContext, number, prefs, heuristics)) {
                             respondAllow(responseGate)
+                            warnIfContactUnverified(appContext, number, prefs, verificationStatusOf(callDetails))
                             showContactReminder(appContext, repository, number, prefs)
                             return@withTimeoutOrNull
                         }
@@ -272,7 +273,6 @@ class CallShieldScreeningService : CallScreeningService() {
                             }
                         } else {
                             handleAllowedResult(responseGate, appContext, repository, heuristics, number, result, prefs)
-                            warnIfContactUnverified(appContext, number, result, prefs, callerIdentity.verificationStatus)
                         }
                     } catch (failure: CancellationException) {
                         throw failure
@@ -326,12 +326,6 @@ class CallShieldScreeningService : CallScreeningService() {
      * entry can override it. This only forwards the verification status.
      */
     private fun callerIdentityOf(callDetails: Call.Details): CallerIdentity {
-        val verificationStatus: Int? =
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                callDetails.callerNumberVerificationStatus
-            } else {
-                null
-            }
         val callerName =
             callDetails.callerDisplayName?.takeIf {
                 callDetails.callerDisplayNamePresentation == TelecomManager.PRESENTATION_ALLOWED &&
@@ -339,7 +333,7 @@ class CallShieldScreeningService : CallScreeningService() {
             }
         val carrierExtras = StirShakenParser.readExtras(callDetails.extras)
         return CallerIdentity(
-            verificationStatus = verificationStatus,
+            verificationStatus = verificationStatusOf(callDetails),
             presentedName = callerName,
             passport = carrierExtras.passport,
             dnoStatus = carrierExtras.dnoStatus,
@@ -347,16 +341,20 @@ class CallShieldScreeningService : CallScreeningService() {
         )
     }
 
+    private fun verificationStatusOf(callDetails: Call.Details): Int? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
+        return callDetails.callerNumberVerificationStatus
+    }
+
     /** A contact rang whose caller ID failed the carrier's check: say it may not be them, after the call is let through. */
     private fun warnIfContactUnverified(
         appContext: android.content.Context,
         number: String,
-        result: SpamCheckResult,
         prefs: androidx.datastore.preferences.core.Preferences,
         verificationStatus: Int?,
     ) {
         val enabled = prefs[SpamRepository.KEY_CONTACT_VERIFY_WARNING] ?: true
-        if (ContactVerificationWarning.shouldWarn(result.matchSource, verificationStatus, enabled)) {
+        if (ContactVerificationWarning.shouldWarn(verificationStatus, enabled)) {
             applicationScope.launch(Dispatchers.IO) { ContactVerificationWarning.warn(appContext, number) }
         }
     }

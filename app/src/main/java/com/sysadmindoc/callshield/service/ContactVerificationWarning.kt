@@ -12,13 +12,10 @@ import com.sysadmindoc.callshield.data.StirShakenSemantics
  * verified say nothing, since most networks don't sign every call.
  */
 internal object ContactVerificationWarning {
-    private const val CONTACT_MATCH = "contact_whitelist"
-
     fun shouldWarn(
-        matchSource: String,
         verificationStatus: Int?,
         enabled: Boolean,
-    ): Boolean = enabled && matchSource == CONTACT_MATCH && verificationStatus == StirShakenSemantics.VERIFICATION_STATUS_FAILED
+    ): Boolean = enabled && verificationStatus == StirShakenSemantics.VERIFICATION_STATUS_FAILED
 
     /** Looks the contact's name up (a content query, so off the main thread) and posts the notice. */
     fun warn(
