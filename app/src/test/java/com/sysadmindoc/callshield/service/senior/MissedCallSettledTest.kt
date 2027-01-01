@@ -17,6 +17,7 @@ import android.os.Looper
 import android.provider.CallLog
 import android.provider.ContactsContract
 import android.telephony.TelephonyManager
+import androidx.core.content.ContextCompat
 import androidx.test.core.app.ApplicationProvider
 import com.sysadmindoc.callshield.CallShieldApp
 import com.sysadmindoc.callshield.data.FakeFieldCipher
@@ -221,6 +222,24 @@ class MissedCallSettledTest {
     }
 
     /**
+     * The lock screen belongs to System UI, which sends the unlock under its own
+     * user ID. A receiver kept to the system and the app itself never got one, so
+     * reminders went on until the next alarm saw the phone unlocked.
+     */
+    @Test
+    fun `the unlock reaches the app from System UI`() {
+        SeniorCare.onSettings(context, settings)
+        idle()
+
+        val listening = unlockReceivers().single().flags
+        assertEquals(ContextCompat.RECEIVER_EXPORTED, listening and (ContextCompat.RECEIVER_EXPORTED or ContextCompat.RECEIVER_NOT_EXPORTED))
+
+        SeniorCare.onSettings(context, SeniorCareSettings())
+        idle()
+        assertEquals("nothing listens with reminders off", 0, unlockReceivers().size)
+    }
+
+    /**
      * Android hands an app one broadcast at a time and sends a hang-up twice. Both
      * were held while the call log filled, so a caller who rang straight back got
      * the louder ring and the spoken name up to seven seconds late.
@@ -291,6 +310,8 @@ class MissedCallSettledTest {
     private fun shownIds(): Set<Int> = notifications.activeNotifications.map { it.id }.toSet()
 
     private fun AlarmManager.nextAlarm() = shadowOf(this).peekNextScheduledAlarm()
+
+    private fun unlockReceivers() = shadowOf(context).registeredReceivers.filter { it.intentFilter.hasAction(Intent.ACTION_USER_PRESENT) }
 
     private fun idle() = shadowOf(Looper.getMainLooper()).idle()
 

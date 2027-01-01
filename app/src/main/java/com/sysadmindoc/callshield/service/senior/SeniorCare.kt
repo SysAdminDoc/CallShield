@@ -572,7 +572,9 @@ internal object SeniorCare {
                 }
             // USER_PRESENT can't reach a manifest receiver (implicit broadcast), so it's
             // registered while the app runs. Reminders keep it running: each alarm starts it.
-            ContextCompat.registerReceiver(app, receiver, IntentFilter(Intent.ACTION_USER_PRESENT), ContextCompat.RECEIVER_NOT_EXPORTED)
+            // System UI sends it, not the system itself, so a receiver that isn't exported
+            // never gets it. It's a protected broadcast: no app can send a false one.
+            ContextCompat.registerReceiver(app, receiver, IntentFilter(Intent.ACTION_USER_PRESENT), ContextCompat.RECEIVER_EXPORTED)
             userPresentReceiver = receiver
         } else if (!wanted && current != null) {
             app.unregisterReceiver(current)
