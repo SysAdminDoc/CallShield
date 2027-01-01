@@ -7,7 +7,6 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import android.os.SystemClock
 import android.util.Log
 import android.view.View
@@ -181,33 +180,34 @@ internal object LockScreenCall {
                 Intent(context, LockScreenCallActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
-        val builder =
-            NotificationCompat
-                .Builder(context, CHANNEL)
-                .setSmallIcon(R.drawable.ic_launcher_monochrome)
-                .setContentTitle(title)
-                .setContentText(people.joinToString { it.label })
-                .setSubText(title)
-                // The buttons are in the notification's own row, because a lock screen
-                // shows actions only once the notification is pulled open.
-                .setStyle(NotificationCompat.DecoratedCustomViewStyle())
-                .setCustomContentView(buttons(context, R.layout.notification_lock_screen_call, people))
-                .setCustomBigContentView(buttons(context, R.layout.notification_lock_screen_call_big, people))
-                .setContentIntent(open)
-                // Android 14 and later let an ongoing notification be swiped away.
-                .setDeleteIntent(broadcast(context, people.size, Intent(ACTION_RESTORE)))
-                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-                .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-                .setOngoing(true)
-                .setOnlyAlertOnce(true)
-                .setShowWhen(false)
-                .setLocalOnly(true)
-                .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
-        // The color is what keeps the service's notification in its own place on the lock screen.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
-            builder.setColorized(true).setColor(ContextCompat.getColor(context, R.color.lock_screen_call_background))
-        }
-        return builder.build()
+        return NotificationCompat
+            .Builder(context, CHANNEL)
+            .setSmallIcon(R.drawable.ic_launcher_monochrome)
+            .setContentTitle(title)
+            .setContentText(people.joinToString { it.label })
+            .setSubText(title)
+            // The buttons are in the notification's own row, because a lock screen
+            // shows actions only once the notification is pulled open.
+            .setStyle(NotificationCompat.DecoratedCustomViewStyle())
+            .setCustomContentView(buttons(context, R.layout.notification_lock_screen_call, people))
+            .setCustomBigContentView(buttons(context, R.layout.notification_lock_screen_call_big, people))
+            .setContentIntent(open)
+            // Android 14 and later let an ongoing notification be swiped away.
+            .setDeleteIntent(broadcast(context, people.size, Intent(ACTION_RESTORE)))
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setShowWhen(false)
+            .setLocalOnly(true)
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+            // Android folds an app's fourth notification and the rest into one row, and the buttons
+            // with them. It leaves out one that has a group already.
+            .setGroup(CHANNEL)
+            // The color is what puts the service's notification above the others on the lock screen.
+            .setColorized(true)
+            .setColor(ContextCompat.getColor(context, R.color.lock_screen_call_background))
+            .build()
     }
 
     private fun buttons(

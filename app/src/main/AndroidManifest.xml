@@ -23,7 +23,7 @@
     <!-- Android 17 plays and sets volumes in the background only for a foreground service (SoundHold). -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
-    <!-- Android 16 and later leave the emergency contacts' buttons on the lock screen only for a foreground service (LockScreenCallService). -->
+    <!-- A lock screen keeps the emergency contacts' buttons above its other notifications only for a foreground service (LockScreenCallService). -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Senior care keeps the phone awake for a few seconds while a reminder plays or it waits for the

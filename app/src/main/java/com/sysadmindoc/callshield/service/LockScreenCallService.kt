@@ -4,18 +4,18 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
-import android.os.Build
 import android.os.IBinder
 import android.util.Log
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 
 /**
- * Keeps the emergency contacts' buttons on the lock screen (#80). From Android
- * 16 the lock screen folds every notification that was seen once into a row of
- * small icons, so after the first unlock the buttons would be gone. One in its
- * own color from a foreground service keeps a place of its own there. The
- * service does nothing else, and runs only while the buttons are on.
+ * Keeps the emergency contacts' buttons on the lock screen (#80). A lock screen
+ * has room for a few notifications and shows the rest as small icons, so two
+ * missed calls and a text were enough to push the buttons off it. From Android
+ * 16 it also does that to every notification that was seen once. One in its own
+ * color from a foreground service comes first and keeps its place. The service
+ * does nothing else, and runs only while the buttons are on.
  *
  * Android lets a background app start it after a restart or an update, or with
  * a CallShield screen open. When it refuses, the plain notification
@@ -64,10 +64,10 @@ class LockScreenCallService : Service() {
         private var running: LockScreenCallService? = null
         private var starting = false
 
-        /** Starts it where the lock screen needs it. Nothing changes when it runs already. */
+        /** Nothing changes when it runs already. */
         @Synchronized
         internal fun start(context: Context) {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.BAKLAVA || running != null || starting) return
+            if (running != null || starting) return
             val app = context.applicationContext
             try {
                 ContextCompat.startForegroundService(app, Intent(app, LockScreenCallService::class.java))

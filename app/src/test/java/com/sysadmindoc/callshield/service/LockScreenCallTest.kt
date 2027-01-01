@@ -225,8 +225,8 @@ class LockScreenCallTest {
     }
 
     @Test
-    @Config(sdk = [36])
-    fun `on Android 16 a service in its own color holds the buttons, or a lock screen seen once folds them away`() {
+    @Config(sdk = [29, 36])
+    fun `a service in its own color holds the buttons, or a few other notifications push them off the lock screen`() {
         on(ANN)
 
         val asked = shadowOf(context).nextStartedService
@@ -285,12 +285,11 @@ class LockScreenCallTest {
     }
 
     @Test
-    @Config(sdk = [35])
-    fun `up to Android 15 the notification needs no service`() {
+    fun `it has a group of its own, or Android folds it in with CallShield's other notifications`() {
         on(ANN)
 
-        assertNull(shadowOf(context).nextStartedService)
-        assertFalse(shown()!!.extras.getBoolean(Notification.EXTRA_COLORIZED))
+        assertEquals(LockScreenCall.CHANNEL, shown()!!.group)
+        assertFalse(shown()!!.flags and Notification.FLAG_GROUP_SUMMARY != 0)
     }
 
     @Test
