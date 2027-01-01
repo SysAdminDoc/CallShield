@@ -82,7 +82,7 @@ class CallShieldScreeningService : CallScreeningService() {
             context.startService(CallerIdOverlayService.outgoingRiskIntent(context, warning))
         }
 
-    /** Kept injectable so the RTT contract can prove that no overlay is launched. */
+    /** Injectable, so tests can see whether an overlay would open. */
     internal var incomingOverlayLauncher: (android.content.Context, String, Int, String, Boolean, CallerOverlayIdentity, Boolean) -> Unit =
         { context, number, confidence, reason, liveEnrichment, identity, hideBlock ->
             CallerIdOverlayService.startIncoming(context, number, confidence, reason, liveEnrichment, identity, hideBlock)
@@ -118,14 +118,6 @@ class CallShieldScreeningService : CallScreeningService() {
         // end that call now, before the second one rings.
         if (callDetails.callDirection != Call.Details.DIRECTION_OUTGOING) {
             AnswerHangUpController.onIncomingScreeningStarted()
-        }
-
-        // Real-time text (RTT) is an active assistive voice/text channel and
-        // may carry emergency traffic. Screening must not reject, silence, or
-        // launch the caller-ID overlay for it; Telecom owns the RTT session.
-        if (callDetails.hasProperty(Call.Details.PROPERTY_RTT)) {
-            respondAllow(responseGate)
-            return
         }
 
         val userManager = getSystemService(UserManager::class.java)

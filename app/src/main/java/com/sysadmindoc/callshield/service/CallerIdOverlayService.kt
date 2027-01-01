@@ -432,10 +432,9 @@ private fun Context.currentOverlayPalette(): CallerIdOverlayPalette {
  * (SkipCalls, the one that still answers) in parallel. Updates the overlay
  * as each source responds. Shows aggregate spam score + Google search button.
  *
- * RTT calls never reach this service: [CallShieldScreeningService] explicitly
- * allows [android.telecom.Call.Details.PROPERTY_RTT] sessions before it can
- * launch an overlay. This service does not alter Telecom call state or audio;
- * the optional SIT-tone control is available only on the non-RTT surface.
+ * This service does not alter Telecom call state or audio. Android doesn't tell
+ * a call screening app that a call uses real-time text, so nothing here can
+ * depend on it.
  */
 @Suppress("DEPRECATION", "LargeClass")
 class CallerIdOverlayService : Service() {

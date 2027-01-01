@@ -177,7 +177,6 @@ Calls are different from messages here, and the table above is about verdicts, n
 - **Answer and hang up.** Opt-in. A call CallShield would reject is answered without video and hung up after a delay you set (1 to 10 seconds), so spam can't leave a voicemail. Your microphone stays muted while it's connected, and a second spam call that comes in during that delay gets the same treatment right after. Silent voicemail mode, auto-mute and a meeting-mode silence still go to voicemail, and the short answered call never counts toward trusting the caller. Contributed by tikkamasalla.
 - **How rejected calls show up.** In Settings under When a call is blocked, pick Rejected (the default), Missed or Quiet. Quiet turns off the phone's missed-call alert for calls CallShield rejects, and the call still shows in your call log and the blocked log. Missed logs the call as missed instead of rejected on Android versions that support it (API 37.2) and stays rejected on older ones. Silent voicemail mode ignores it, since those calls still ring through.
 - **After-call feedback.** A "Was this spam?" notification after suspicious calls, plus an optional Android 11+ post-call screen with block, report, call back and save contact.
-- **RTT calls.** RTT calls get an immediate allow from the screening service. CallShield doesn't reject or silence them or open the caller ID overlay over an active RTT session.
 
 ### SMS keywords
 

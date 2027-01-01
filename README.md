@@ -119,7 +119,7 @@ The v1.15.0 highlights (Caregiver limits, Senior care, the Settings PIN and more
 - A home screen widget and app shortcuts, plus Quick Settings tiles for protection and for Expecting a call
 - Protection test checks every layer and permission
 - Two-pane layouts on tablets and half-open foldables
-- TalkBack labels and 48dp touch targets throughout, and RTT calls always ring
+- TalkBack labels and 48dp touch targets throughout
 
 **Community and data**
 - One-tap anonymous reports, which also block the number on your phone. My reports keeps the last 90 days

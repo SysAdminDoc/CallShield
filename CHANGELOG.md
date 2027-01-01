@@ -142,6 +142,7 @@ All notable changes to CallShield will be documented in this file.
 - Import and export SMS keywords as TXT, CSV or JSON from the Keywords tab, with their descriptions, case and accent choices in CSV and JSON. Keywords you already have stay as they are, and Undo takes out only what the import added (#79).
 - An SMS keyword made only of invisible characters no longer matches every text.
 - Home no longer says "Setup needed" while the spam database is still being read. It did for a moment at every start, and for longer while the first download was being saved.
+- The README and the guide no longer say that real-time text (RTT) calls always ring. Android doesn't tell a call blocker that a call uses RTT, so that check never ran. To be sure someone who uses RTT gets through, save them as a contact or a trusted number.
 
 ## v1.16.0 (2026-12-12)
 

@@ -249,22 +249,6 @@ class CallShieldScreeningServiceRobolectricTest {
     }
 
     @Test
-    fun `onScreenCall allows RTT sessions without running blocking or overlay paths`() {
-        val number = "+12125550181"
-        runBlocking { repository.blockNumber(number, type = "test") }
-
-        service.onScreenCall(callDetails(number, properties = Call.Details.PROPERTY_RTT))
-
-        val response = awaitResponse()
-        assertFalse(response.disallowCall)
-        assertFalse(response.rejectCall)
-        assertFalse(response.silenceCall)
-        awaitScopeIdle()
-        assertTrue(outgoingWarnings.isEmpty())
-        assertTrue(incomingOverlays.isEmpty())
-    }
-
-    @Test
     fun `a number other users reported gets the popup even with no area code to name`() {
         val watched = "+33412345678"
         heuristics.updateCommunityWatch(listOf(CommunityWatchNumber(watched, 2)))
