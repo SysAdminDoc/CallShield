@@ -11,6 +11,7 @@ import android.service.notification.StatusBarNotification
 import android.telecom.TelecomManager
 import android.telephony.TelephonyManager
 import androidx.test.core.app.ApplicationProvider
+import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.IsolatedRepositoryFixture
 import com.sysadmindoc.callshield.data.SpamRepository
 import com.sysadmindoc.callshield.service.senior.SeniorVoipCalls
@@ -53,6 +54,7 @@ class CallerNameBlockTest {
     fun setUp() {
         shadowOf(context as Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         NotificationHelper.createChannels(context)
+        NotificationHelper.resetRateLimitForTest()
         SpamRepository.replaceInstanceForTests(fixture.repository)
         runBlocking { fixture.repository.setCnapBlockPatterns(setOf("SCAM LIKELY*")) }
         shadowOf(context.getSystemService(TelecomManager::class.java)).setDefaultDialerPackage(DIALER)
@@ -82,7 +84,8 @@ class CallerNameBlockTest {
         assertEquals(listOf(CALLER), endedCalls.toList())
         assertEquals(listOf(CallerNameBlock.MATCH_SOURCE), log().map { it.matchReason })
         assertTrue(CallerNameBlock.hungUpOn(CALLER))
-        awaitUntil { shadowOf(context.getSystemService(NotificationManager::class.java)).size() > 0 }
+        val label = context.getString(R.string.lookup_checker_caller_name)
+        awaitUntil { notices().any { it.contains(label) } }
     }
 
     @Test
@@ -187,6 +190,11 @@ class CallerNameBlockTest {
         val prefs = runBlocking { fixture.repository.readPrefsSnapshot() }
         CallerNameBlock.onCallLetThrough(CALLER, matchSource, prefs)
     }
+
+    private fun notices() =
+        shadowOf(context.getSystemService(NotificationManager::class.java)).allNotifications.map {
+            it.extras.getCharSequence(Notification.EXTRA_TEXT).toString()
+        }
 
     private fun log() = runBlocking { fixture.dao.getBlockedCalls().first() }
 

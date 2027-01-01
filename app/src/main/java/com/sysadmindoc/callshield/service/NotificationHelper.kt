@@ -36,6 +36,7 @@ import com.sysadmindoc.callshield.ui.CallAnywayActivity
 import com.sysadmindoc.callshield.ui.CallInsteadActivity
 import com.sysadmindoc.callshield.ui.EXTRA_OPERATOR_REPORT
 import com.sysadmindoc.callshield.ui.MainActivity
+import com.sysadmindoc.callshield.ui.reasonCodeLabelRes
 import com.sysadmindoc.callshield.util.SettingsPages
 import com.sysadmindoc.callshield.util.filterAsciiDigits
 import com.sysadmindoc.callshield.util.filterAsciiDigitsLast
@@ -621,7 +622,7 @@ object NotificationHelper {
                 }
 
                 OutgoingCallGuard.Reason.BLOCKED_CALL, OutgoingCallGuard.Reason.BLOCKED_TEXT -> {
-                    context.getString(reason.textRes, date, context.getString(reasonLabelRes(blockedBy ?: BlockReasonCode.UNKNOWN)))
+                    context.getString(reason.textRes, date, context.getString(reasonCodeLabelRes(blockedBy ?: BlockReasonCode.UNKNOWN)))
                 }
 
                 else -> {
@@ -911,7 +912,7 @@ object NotificationHelper {
                     context.getString(policy.category.stringResId),
                     context.getString(policy.action.labelResId),
                 )
-            } ?: context.getString(reasonLabelRes(BlockReasonCode.fromMatchSource(reason)))
+            } ?: context.getString(reasonCodeLabelRes(BlockReasonCode.fromMatchSource(reason)))
 
         val openIntent = openNumberIntent(context, number)
 
@@ -1097,35 +1098,6 @@ object NotificationHelper {
             BlockReasonCode.HASH_WILDCARD,
             BlockReasonCode.HIDDEN_NUMBER,
         )
-
-    private fun reasonLabelRes(reasonCode: BlockReasonCode): Int =
-        when (reasonCode) {
-            BlockReasonCode.EMERGENCY_FLOOR -> R.string.stats_reason_emergency_floor
-            BlockReasonCode.OTP_FLOOR -> R.string.stats_reason_otp_floor
-            BlockReasonCode.DATABASE, BlockReasonCode.DB_PREFIX_EXPANSION -> R.string.stats_reason_spam_database
-            BlockReasonCode.HOT_LIST -> R.string.stats_reason_hot_list
-            BlockReasonCode.CAMPAIGN_BURST -> R.string.stats_reason_live_campaign
-            BlockReasonCode.HEURISTIC -> R.string.stats_reason_heuristic
-            BlockReasonCode.SMS_CONTENT -> R.string.stats_reason_sms_content
-            BlockReasonCode.CARRIER_LABEL -> R.string.stats_reason_carrier_label
-            BlockReasonCode.SPAM_DOMAIN -> R.string.stats_reason_spam_domain
-            BlockReasonCode.ML_SCORER -> R.string.stats_reason_ml_scorer
-            BlockReasonCode.RCS_FILTER -> R.string.stats_reason_rcs_filter
-            BlockReasonCode.STIR_SHAKEN_FAILED, BlockReasonCode.STIR_SHAKEN_TRUSTED -> R.string.stats_reason_stir_shaken
-            BlockReasonCode.PREFIX, BlockReasonCode.REGION_BLOCK -> R.string.stats_reason_prefix_match
-            BlockReasonCode.REGULATORY_PREFIX -> R.string.lookup_checker_regulatory_prefix
-            BlockReasonCode.INTERNATIONAL_CALL -> R.string.lookup_checker_international
-            BlockReasonCode.WILDCARD, BlockReasonCode.HASH_WILDCARD -> R.string.stats_reason_wildcard_rule
-            BlockReasonCode.KEYWORD -> R.string.stats_reason_keyword_rule
-            BlockReasonCode.FREQUENCY -> R.string.stats_reason_repeat_caller
-            BlockReasonCode.TIME_BLOCK -> R.string.stats_reason_quiet_hours
-            BlockReasonCode.USER_BLOCKLIST, BlockReasonCode.TEMPORARY_BLOCK -> R.string.stats_reason_manual_block
-            BlockReasonCode.INBOUND_ONLY -> R.string.lookup_checker_inbound_only
-            BlockReasonCode.CATEGORY_POLICY -> R.string.stats_reason_category_policy
-            BlockReasonCode.HIDDEN_NUMBER -> R.string.stats_reason_hidden_number
-            BlockReasonCode.CONTACTS_ONLY -> R.string.lookup_checker_contacts_only
-            else -> R.string.stats_reason_unknown
-        }
 
     private fun NotificationCompat.Builder.addSmsSafeAction(
         context: Context,
