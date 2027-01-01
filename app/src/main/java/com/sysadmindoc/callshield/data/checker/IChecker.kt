@@ -110,11 +110,6 @@ data class CheckContext(
      * checker ignores this field.
      */
     val verificationStatus: Int? = null,
-    /**
-     * Carrier-presented caller name (CNAP), when Telecom exposes it with an
-     * allowed presentation. This is deliberately not a contacts-derived name.
-     */
-    val callerName: String? = null,
     /** Optional parsed carrier identity metadata and calibrated DNO/line-type signals. */
     val callerIdentity: CallerIdentity? = null,
     /**
@@ -326,7 +321,6 @@ object CheckerPriority {
     const val EMERGENCY_CALLBACK = 4_980 // callback grace after local emergency call
     const val ANSWERED_CALLER = 4_950 // user has answered this number repeatedly
     const val REPEATED_URGENT = 4_900 // same number called 2+ times in 5 min
-    const val CALLER_NAME_TRUST = 4_850 // carrier-presented name matches a user trust pattern
     const val PUSH_ALERT_BRIDGE = 4_700 // reserved for A3 — notification-bridged allow
     const val SMS_BURST = 4_650 // repeated unknown SMS sender/prefix in short window
     const val CAMPAIGN_RECORDER = 4_500 // side-effect only (records bounded local evidence)
@@ -338,7 +332,6 @@ object CheckerPriority {
     const val FREQUENCY_ESCALATION = 3_500
     const val HEURISTIC = 3_000
     const val CAMPAIGN_BURST = 2_500
-    const val CALLER_NAME_BLOCK = 2_250 // late CNAP-name block; every explicit and behavioral allow wins
     const val ML_SCORER = 2_000
 
     // ── Last word for calls that would otherwise ring ────────────────
@@ -544,7 +537,6 @@ object SpamCheckers {
             add(EmergencyCallbackChecker(appContext, dependencies.callbackDetector))
             add(AnsweredCallerChecker(appContext, dependencies.callbackDetector))
             add(RepeatedUrgentChecker(appContext, dependencies.callbackDetector))
-            add(CallerNameTrustChecker())
             add(PushAlertChecker(dependencies.spamHeuristics, dependencies.smsContextChecker))
             add(CampaignRecorderChecker(dependencies.campaignDetector))
             add(InternationalCallChecker(isContact = dependencies.spamHeuristics::isInContacts))
@@ -553,7 +545,6 @@ object SpamCheckers {
             add(FrequencyEscalationChecker(repo))
             add(HeuristicChecker(repo, appContext, dependencies.spamHeuristics))
             add(CampaignBurstChecker(dependencies.campaignDetector))
-            add(CallerNameBlockChecker())
             add(MlScorerChecker(dependencies.spamMLScorer))
             add(MeetingModeChecker(appContext, dependencies.spamHeuristics))
         }.sortedByDescending { it.priority }

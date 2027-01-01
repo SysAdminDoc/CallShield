@@ -187,7 +187,6 @@ fun pipelineCheckerLabelRes(checkerName: String): Int =
         "answered_caller" -> R.string.lookup_checker_answered_caller
         "emergency_callback" -> R.string.lookup_checker_emergency_callback
         "repeated_urgent" -> R.string.lookup_checker_repeated_urgent
-        "caller_name_trust" -> R.string.lookup_checker_caller_name_trust
         "caller_name" -> R.string.lookup_checker_caller_name
         "region_block" -> R.string.lookup_checker_region_block
         "international" -> R.string.lookup_checker_international
@@ -284,7 +283,6 @@ fun blockReasonAccessibilityLabelRes(reasonCode: BlockReasonCode): Int =
         BlockReasonCode.ANSWERED_CALLER -> R.string.accessibility_reason_answered_caller
         BlockReasonCode.EMERGENCY_CALLBACK -> R.string.accessibility_reason_emergency_callback
         BlockReasonCode.REPEATED_URGENT -> R.string.accessibility_reason_repeated_urgent
-        BlockReasonCode.CALLER_NAME_TRUST -> R.string.accessibility_reason_caller_name_trust
         BlockReasonCode.CALLER_NAME_BLOCK -> R.string.accessibility_reason_caller_name_block
         BlockReasonCode.CAMPAIGN_RECORDER, BlockReasonCode.CAMPAIGN_BURST -> R.string.accessibility_reason_campaign
         BlockReasonCode.TIME_BLOCK -> R.string.accessibility_reason_quiet_hours

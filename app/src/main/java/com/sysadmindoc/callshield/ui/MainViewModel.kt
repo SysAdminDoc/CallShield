@@ -718,7 +718,6 @@ class MainViewModel
         val allowedRegions get() = settingsDelegate.allowedRegions
         val blockInternationalEnabled get() = settingsDelegate.blockInternationalEnabled
         val internationalAllowed get() = settingsDelegate.internationalAllowed
-        val cnapTrustPatterns get() = settingsDelegate.cnapTrustPatterns
         val cnapBlockPatterns get() = settingsDelegate.cnapBlockPatterns
         val categoryCallActions get() = settingsDelegate.categoryCallActions
         val dbPrefixExpansionEnabled get() = settingsDelegate.dbPrefixExpansionEnabled
@@ -828,14 +827,11 @@ class MainViewModel
 
         fun refreshContactGroups() = settingsDelegate.refreshContactGroups()
 
-        suspend fun readCallerNameUnavailable(): Boolean = settingsDelegate.readCallerNameUnavailable()
-
         fun saveRegionAndCnapRules(
             regionBlockEnabled: Boolean,
             allowedRegions: Set<String>,
-            cnapTrustPatterns: Set<String>,
             cnapBlockPatterns: Set<String>,
-        ) = settingsDelegate.saveRegionAndCnapRules(regionBlockEnabled, allowedRegions, cnapTrustPatterns, cnapBlockPatterns)
+        ) = settingsDelegate.saveRegionAndCnapRules(regionBlockEnabled, allowedRegions, cnapBlockPatterns)
 
         fun setBlockInternational(v: Boolean) = settingsDelegate.setBlockInternational(v)
 

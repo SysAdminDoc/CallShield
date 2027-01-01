@@ -35,7 +35,6 @@ enum class BlockReasonCode(
     ANSWERED_CALLER("answered_caller"),
     EMERGENCY_CALLBACK("emergency_callback"),
     REPEATED_URGENT("repeated_urgent"),
-    CALLER_NAME_TRUST("caller_name_trust"),
     CALLER_NAME_BLOCK("caller_name"),
     REGION_BLOCK("region_block"),
     INTERNATIONAL_CALL("international"),

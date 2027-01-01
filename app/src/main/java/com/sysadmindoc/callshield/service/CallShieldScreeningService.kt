@@ -5,7 +5,6 @@ import android.os.Build
 import android.os.UserManager
 import android.telecom.Call
 import android.telecom.CallScreeningService
-import android.telecom.TelecomManager
 import android.util.Log
 import com.sysadmindoc.callshield.data.CallerLabelText
 import com.sysadmindoc.callshield.data.CategoryCallAction
@@ -232,13 +231,6 @@ class CallShieldScreeningService : CallScreeningService() {
 
                         val callerIdentity = callerIdentityOf(callDetails)
 
-                        applicationScope.launch {
-                            try {
-                                repository.recordCallerNamePresence(callerIdentity.presentedName != null)
-                            } catch (_: Exception) {
-                            }
-                        }
-
                         // Full spam check — reuses the snapshot so we don't re-read DataStore.
                         val result =
                             spamChecker()(
@@ -326,15 +318,9 @@ class CallShieldScreeningService : CallScreeningService() {
      * entry can override it. This only forwards the verification status.
      */
     private fun callerIdentityOf(callDetails: Call.Details): CallerIdentity {
-        val callerName =
-            callDetails.callerDisplayName?.takeIf {
-                callDetails.callerDisplayNamePresentation == TelecomManager.PRESENTATION_ALLOWED &&
-                    it.isNotBlank()
-            }
         val carrierExtras = StirShakenParser.readExtras(callDetails.extras)
         return CallerIdentity(
             verificationStatus = verificationStatusOf(callDetails),
-            presentedName = callerName,
             passport = carrierExtras.passport,
             dnoStatus = carrierExtras.dnoStatus,
             lineType = carrierExtras.lineType,
@@ -391,6 +377,8 @@ class CallShieldScreeningService : CallScreeningService() {
                 }
             }
         }
+        // Before the response: the phone app can show the caller's name as soon as the call rings.
+        CallerNameBlock.onCallLetThrough(number, result.matchSource, prefs)
         respondAllow(responseGate)
         CodeDuringCallWarning.onCallAllowed(applicationScope, appContext, number, result.matchSource)
         logPipelineDiagnostic(repository, number, result.screeningDiagnostics?.toWireValue())
@@ -406,6 +394,7 @@ class CallShieldScreeningService : CallScreeningService() {
             applicationScope.launch {
                 try {
                     if (waitForFeedbackWindow(appContext) &&
+                        !CallerNameBlock.hungUpOn(number) &&
                         !heuristics.isInContacts(
                             appContext,
                             number,

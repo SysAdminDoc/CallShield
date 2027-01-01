@@ -229,7 +229,6 @@ class InternationalCallsTest {
             assertTrue(allow, order.indexOf(allow) in 0 until rule)
         }
         assertEquals("right before the region rules", "region_block", order[rule + 1])
-        assertTrue(CheckerPriority.INTERNATIONAL_BLOCK < CheckerPriority.CALLER_NAME_TRUST)
     }
 
     @Test

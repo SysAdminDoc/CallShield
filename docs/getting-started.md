@@ -134,7 +134,6 @@ All detection layers implement a shared `IChecker` interface and run in priority
 |  4980 | **Emergency Callback** | Allow | Unknown callbacks can ring through after a local emergency call during the configured grace window |
 |  4950 | **Answered Caller** | Allow | Numbers answered repeatedly inside the configured lookback window |
 |  4900 | **Repeated Urgent** | Allow | The same number calling twice in 5 minutes rings through |
-|  4850 | **Caller Name Trust** | Allow | Carrier-presented name matches one of your trust patterns (requires the device to provide a name during screening) |
 |  4700 | **Push-Alert Bridge** | Allow | An Uber, DoorDash, Amazon or Gmail notification about an arriving call lets it through |
 |  4500 | *Campaign Recorder* | None | Side effect only. It records the call for the burst detection below |
 |  4310 | **International Calls** | Block | Opt-in. Blocks calls from any country but your own, which it takes from the SIM or the mobile network, unless you allow that country. With no SIM or network it blocks nothing |
@@ -143,7 +142,6 @@ All detection layers implement a shared `IChecker` interface and run in priority
 |  3500 | **Frequency Auto-Block** | Block | With call log access, numbers with 3+ incoming calls that rang in 7 days get auto-blocked. Screened blocks and silences don't count |
 |  3000 | **Heuristic Engine** | Block | North American VoIP ranges, neighbor spoofing, toll-free and rapid-fire checks. International risk checks also run |
 |  2500 | **Campaign Burst** | Block | NPA-NXX prefix clustering detects coordinated spam waves |
-|  2250 | **Caller Name Rules** | Block | Carrier-presented names can match bounded, user-defined `*`/`?` patterns after every allow layer (requires the device to provide a name during screening) |
 |  2000 | **ML Spam Scorer** | Block | 20-feature on-device gradient-boosted tree model |
 |  1500 | **Meeting Mode** | Silence | Opt-in. While a meeting app you pick shows a call in progress, or a busy calendar event is running if you turned that on, calls from outside your contacts go quietly to voicemail |
 |  1400 | **Regulatory Allow** | Allow | Series that TRAI doesn't let call apps block on their own, so every automatic layer above skips them. India 140 on an Indian SIM, 1600 (banks, insurers and government offices) and 1601 (utilities, logistics and courier companies). The last two are on by default with an Indian SIM, and you can turn each one off. Your own rules, quiet hours, contacts-only mode and meeting mode still apply |
@@ -163,7 +161,8 @@ Calls are different from messages here, and the table above is about verdicts, n
 ### More layers
 
 - **Live caller enrichment.** Suspicious calls (heuristic score 30 to 59) can use an explicit, default-off option that checks SkipCalls. Clean calls never trigger it. **PhoneBlock lookup**, also off by default, adds PhoneBlock's community reports to this check and to Check sources, with no account. [Caller ID overlay](#caller-id-overlay) has the details.
-- **Region and caller-name rules.** Opt-in offline blocking outside the US states, Canadian provinces, area codes (`+1809`) and country calling codes (`+39`) you allow, plus bounded `*`/`?` trust and block patterns for carrier-presented caller names. Explicit number, system, prefix and wildcard blocks, and all allow layers, keep priority. Area codes absent from the pinned NANP table pass through this regional rule.
+- **Region and caller-name rules.** Opt-in offline blocking outside the US states, Canadian provinces, area codes (`+1809`) and country calling codes (`+39`) you allow. Explicit number, system, prefix and wildcard blocks, and all allow layers, keep priority. Area codes absent from the pinned NANP table pass through this regional rule.
+- **Blocked caller names.** In the same sheet, list names to block, with `*` for any text and `?` for one character, such as `SCAM LIKELY*`. Android doesn't give a call blocker the caller's name, only the phone app's ringing notification shows it, so CallShield reads the name there and hangs up. You may hear a short ring first. It needs notification access and the Phone and Call logs permissions. Contacts and every allow rule still win, and it won't hang up while you're on another call.
 - **Message notification screening.** Once Notification Access is on, Google Messages and Samsung Messages are screened by default. AOSP Messages, SMS Organizer, Signal, WhatsApp, WhatsApp Business, Gmail, Outlook and Thunderbird can each be turned on. A match in a private messenger or an email app shows a separate warning and leaves the original notification alone.
 - **URL safety.** Local spam-domain checks stay on the phone. Optional link checks use PhishTank and a six-hour OpenPhish feed. PhishTank receives only the site's base domain, and never sees links from chat or email apps, which are matched on the phone only.
 - **Codes during unknown calls.** When a one-time code arrives during a call from someone who isn't in your contacts, or in the 10 minutes after it, CallShield warns you not to read it out. Bank imposters ask for exactly that code. It warns once per call and never for a contact or a number you've allowed. Silenced calls and calls that rang without a check count too, because you can still pick them up. A text more than 10 minutes old when it reaches CallShield doesn't count. Android 17 and later hold texts in the standard code formats back from other apps for up to three hours, so there the warning can miss a code unless notification access is on. With it, CallShield sees the code in your texting app's notification. Home and the setup review say so when it's off.
@@ -255,7 +254,7 @@ Shows whether Phone & messages, Call screening, the caller ID overlay, notificat
 | Stop calls to flagged numbers | `outgoing_call_hold_enabled` | off (needs the call redirection role) |
 | Hide codes during calls | `hide_codes_during_calls` | off (needs notification access and notifications, plus the Phone permission for phone calls) |
 | Warn about remote-control apps during calls | `remote_control_app_warning_enabled` | on |
-| Region & caller-name rules | `region_block_enabled`, `allowed_call_regions`, `cnap_trust_patterns`, `cnap_block_patterns` | off, all empty |
+| Region & caller-name rules | `region_block_enabled`, `allowed_call_regions`, `cnap_block_patterns` | off, all empty (blocked names need notification access, Phone and Call logs) |
 | Block international calls | `block_international_calls` | off (needs a SIM or a mobile network, and Contacts access) |
 | Allow these countries | `international_allowed_countries` | none |
 | Tell me when a call is on 2G | `two_g_call_notice` | off |

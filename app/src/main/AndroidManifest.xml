@@ -56,6 +56,10 @@
          pickers report installed apps as missing. ManifestQueriesTest keeps this
          list in step with the catalogs. -->
     <queries>
+        <!-- The phone app's call screen, whose notification names the caller (CallerNameBlock) -->
+        <intent>
+            <action android:name="android.telecom.InCallService" />
+        </intent>
         <!-- Push-alert sources (PushAlertRegistry.ALERT_SOURCE_PACKAGES) -->
         <package android:name="com.amazon.logistics.driver" />
         <package android:name="com.amazon.mShop.android.shopping" />

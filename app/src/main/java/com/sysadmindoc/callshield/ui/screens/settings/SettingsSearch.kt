@@ -172,11 +172,11 @@ internal object SettingsSearchIndex {
             ),
             basic(
                 "REGION_CNAP_RULES",
-                listOf("KEY_REGION_BLOCK", "KEY_ALLOWED_REGIONS", "KEY_CNAP_TRUST_PATTERNS", "KEY_CNAP_BLOCK_PATTERNS"),
+                listOf("KEY_REGION_BLOCK", "KEY_ALLOWED_REGIONS", "KEY_CNAP_BLOCK_PATTERNS"),
                 R.string.settings_region_cnap_rules,
                 null,
                 R.string.settings_safety,
-                listOf(R.string.region_rules_block_outside, R.string.region_rules_allowed_regions, R.string.cnap_trust_patterns, R.string.cnap_block_patterns),
+                listOf(R.string.region_rules_block_outside, R.string.region_rules_allowed_regions, R.string.cnap_block_patterns),
             ),
             basic(
                 "KEY_BLOCK_INTERNATIONAL",

@@ -115,8 +115,6 @@ internal fun Preferences.toBackupSettings(): BackupSettings =
         regionBlockEnabled = valueOr(SpamRepository.KEY_REGION_BLOCK, false),
         allowedRegions =
             RegionRules.normalizeRegionCodes(this[SpamRepository.KEY_ALLOWED_REGIONS].orEmpty()).sorted(),
-        cnapTrustPatterns =
-            RegionRules.normalizeNamePatterns(this[SpamRepository.KEY_CNAP_TRUST_PATTERNS].orEmpty()).sorted(),
         cnapBlockPatterns =
             RegionRules.normalizeNamePatterns(this[SpamRepository.KEY_CNAP_BLOCK_PATTERNS].orEmpty()).sorted(),
         categoryCallActions =
@@ -309,7 +307,6 @@ internal fun BackupSettings.sanitized(): BackupSettings =
                 .sorted(),
         allowedRegions = RegionRules.normalizeRegionCodes(allowedRegions).sorted(),
         internationalAllowed = internationalAllowed?.let { InternationalCalls.normalizeAllowed(it).sorted() },
-        cnapTrustPatterns = RegionRules.normalizeNamePatterns(cnapTrustPatterns).sorted(),
         cnapBlockPatterns = RegionRules.normalizeNamePatterns(cnapBlockPatterns).sorted(),
         categoryCallActions = CategoryCallPolicy.sanitize(categoryCallActions).sorted(),
         selectedContactGroups = ContactGroupCatalog.preserveScope(selectedContactGroups).sorted(),
@@ -437,7 +434,6 @@ internal fun BackupSettings.writeTo(preferences: MutablePreferences) {
     preferences[SpamRepository.KEY_MEETING_MODE] = meetingModeEnabled
     meetingModeCalendarEnabled?.let { preferences[SpamRepository.KEY_MEETING_MODE_CALENDAR] = it }
     preferences.putOrRemoveStringSet(SpamRepository.KEY_MEETING_MODE_APPS, meetingModeApps)
-    preferences.putOrRemoveStringSet(SpamRepository.KEY_CNAP_TRUST_PATTERNS, cnapTrustPatterns)
     preferences.putOrRemoveStringSet(SpamRepository.KEY_CNAP_BLOCK_PATTERNS, cnapBlockPatterns)
     preferences.putOrRemoveStringSet(SpamRepository.KEY_CATEGORY_CALL_ACTIONS, categoryCallActions)
     preferences.putOrRemoveStringSet(SpamRepository.KEY_SELECTED_CONTACT_GROUPS, selectedContactGroups)

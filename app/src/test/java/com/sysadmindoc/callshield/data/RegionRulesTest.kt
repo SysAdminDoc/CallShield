@@ -1,8 +1,6 @@
 package com.sysadmindoc.callshield.data
 
 import com.sysadmindoc.callshield.data.areacodes.AreaCodeLookup
-import com.sysadmindoc.callshield.data.checker.CallerNameBlockChecker
-import com.sysadmindoc.callshield.data.checker.CallerNameTrustChecker
 import com.sysadmindoc.callshield.data.checker.CheckerPriority
 import com.sysadmindoc.callshield.data.checker.RegionBlockChecker
 import org.junit.Assert.assertEquals
@@ -126,26 +124,6 @@ class RegionRulesTest {
     }
 
     @Test
-    fun `caller name checker returns allow only for a matching presented name`() {
-        val match = CallerNameTrustChecker.decidePure("CITY SCHOOL", setOf("CITY *"))
-
-        assertEquals(false, match?.shouldBlock)
-        assertEquals("caller_name_trust", match?.matchSource)
-        assertNull(CallerNameTrustChecker.decidePure(null, setOf("CITY *")))
-    }
-
-    @Test
-    fun `caller name block checker rejects a matching presented name`() {
-        val match = CallerNameBlockChecker.decidePure("MEDICARE BENEFITS CENTER", setOf("MEDICARE BENEFITS*"))
-
-        assertEquals(true, match?.shouldBlock)
-        assertEquals("caller_name", match?.matchSource)
-        assertTrue(match?.description.orEmpty().contains("MEDICARE BENEFITS CENTER"))
-        assertNull(CallerNameBlockChecker.decidePure("CITY SCHOOL", setOf("MEDICARE*")))
-        assertNull(CallerNameBlockChecker.decidePure(null, setOf("MEDICARE*")))
-    }
-
-    @Test
     fun `region checker reports the out of region code`() {
         val result = RegionBlockChecker.decidePure("+14155550123", setOf("NY"))
 
@@ -156,13 +134,7 @@ class RegionRulesTest {
     }
 
     @Test
-    fun `priority preserves explicit blocks and caller name can override region`() {
-        assertTrue(CheckerPriority.CALLER_NAME_TRUST < CheckerPriority.USER_BLOCKLIST)
-        assertTrue(CheckerPriority.CALLER_NAME_TRUST < CheckerPriority.SYSTEM_BLOCK_LIST)
-        assertTrue(CheckerPriority.CALLER_NAME_TRUST < CheckerPriority.PREFIX_MATCH)
-        assertTrue(CheckerPriority.CALLER_NAME_TRUST < CheckerPriority.WILDCARD_RULE)
-        assertTrue(CheckerPriority.CALLER_NAME_TRUST < CheckerPriority.HASH_WILDCARD_RULE)
-        assertTrue(CheckerPriority.CALLER_NAME_TRUST > CheckerPriority.REGION_BLOCK)
+    fun `region rules run before quiet hours and the heuristics`() {
         assertTrue(CheckerPriority.REGION_BLOCK > CheckerPriority.TIME_BLOCK)
         assertTrue(CheckerPriority.REGION_BLOCK > CheckerPriority.HEURISTIC)
     }
@@ -383,17 +355,5 @@ class RegionRulesTest {
         val allowed = setOf("NY")
         assertFalse(RegionRules.isOutsideAllowedRegions("+12125550123", allowed))
         assertTrue(RegionRules.isOutsideAllowedRegions("+14165550123", allowed))
-    }
-
-    @Test
-    fun `caller name block stays below every allow and near the bottom of detection`() {
-        assertTrue(CheckerPriority.CALLER_NAME_BLOCK < CheckerPriority.MANUAL_WHITELIST)
-        assertTrue(CheckerPriority.CALLER_NAME_BLOCK < CheckerPriority.CONTACT_WHITELIST)
-        assertTrue(CheckerPriority.CALLER_NAME_BLOCK < CheckerPriority.TEMPORARY_ALLOW)
-        assertTrue(CheckerPriority.CALLER_NAME_BLOCK < CheckerPriority.RECENTLY_DIALED)
-        assertTrue(CheckerPriority.CALLER_NAME_BLOCK < CheckerPriority.EMERGENCY_CALLBACK)
-        assertTrue(CheckerPriority.CALLER_NAME_BLOCK < CheckerPriority.CALLER_NAME_TRUST)
-        assertTrue(CheckerPriority.CALLER_NAME_BLOCK < CheckerPriority.CAMPAIGN_BURST)
-        assertTrue(CheckerPriority.CALLER_NAME_BLOCK > CheckerPriority.ML_SCORER)
     }
 }

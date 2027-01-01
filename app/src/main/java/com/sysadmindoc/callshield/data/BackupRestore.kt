@@ -248,7 +248,6 @@ object BackupRestore {
         val pushAlertDisabledPackages: List<String> = emptyList(),
         val regionBlockEnabled: Boolean = false,
         val allowedRegions: List<String> = emptyList(),
-        val cnapTrustPatterns: List<String> = emptyList(),
         val cnapBlockPatterns: List<String> = emptyList(),
         val categoryCallActions: List<String> = emptyList(),
         val selectedContactGroups: List<String> = emptyList(),

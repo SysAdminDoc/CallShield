@@ -39,12 +39,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
-enum class CallerNameSupport {
-    UNKNOWN,
-    PROVIDED,
-    NOT_PROVIDED,
-}
-
 @Suppress("TooManyFunctions", "LongParameterList")
 class SpamRepository(
     context: Context,
@@ -210,11 +204,7 @@ class SpamRepository(
         // "Block international calls": off unless turned on, with the calling codes of the countries that still ring.
         val KEY_BLOCK_INTERNATIONAL = booleanPreferencesKey("block_international_calls")
         val KEY_INTERNATIONAL_ALLOWED = stringSetPreferencesKey("international_allowed_countries")
-        val KEY_CNAP_TRUST_PATTERNS = stringSetPreferencesKey("cnap_trust_patterns")
         val KEY_CNAP_BLOCK_PATTERNS = stringSetPreferencesKey("cnap_block_patterns")
-        internal val KEY_CNAP_SCREENED_WITH = intPreferencesKey("cnap_screened_with_name")
-        internal val KEY_CNAP_SCREENED_WITHOUT = intPreferencesKey("cnap_screened_without_name")
-        internal const val CNAP_OBSERVATION_THRESHOLD = 20
 
         /** The phone's own call log keeps about this much on a busy line. */
         private const val SIM_LOOK_BACK_MS = 30L * 24L * 60L * 60L * 1000L
@@ -577,7 +567,6 @@ class SpamRepository(
     val allowedRegions: Flow<Set<String>> = settingsRepository.allowedRegions
     val blockInternationalEnabled: Flow<Boolean> = settingsRepository.blockInternationalEnabled
     val internationalAllowed: Flow<Set<String>> = settingsRepository.internationalAllowed
-    val cnapTrustPatterns: Flow<Set<String>> = settingsRepository.cnapTrustPatterns
     val cnapBlockPatterns: Flow<Set<String>> = settingsRepository.cnapBlockPatterns
     val categoryCallActions: Flow<Map<CallCategory, CategoryCallAction>> = settingsRepository.categoryCallActions
     val dbPrefixExpansionEnabled: Flow<Boolean> = settingsRepository.dbPrefixExpansionEnabled
@@ -893,8 +882,6 @@ class SpamRepository(
     suspend fun setBlockInternational(enabled: Boolean) = settingsRepository.setBlockInternational(enabled)
 
     suspend fun setInternationalAllowed(countries: Set<String>) = settingsRepository.setInternationalAllowed(countries)
-
-    suspend fun setCnapTrustPatterns(patterns: Set<String>) = settingsRepository.setCnapTrustPatterns(patterns)
 
     suspend fun setCnapBlockPatterns(patterns: Set<String>) = settingsRepository.setCnapBlockPatterns(patterns)
 
@@ -1645,10 +1632,6 @@ class SpamRepository(
     internal suspend fun readLastDataSha(): String? = settingsRepository.readLastDataSha()
 
     // ── Caller-name screening observation ────────────────────────────
-    internal suspend fun recordCallerNamePresence(hadName: Boolean) = settingsRepository.recordCallerNamePresence(hadName)
-
-    suspend fun readCallerNameSupport(): CallerNameSupport = settingsRepository.readCallerNameSupport()
-
     internal suspend fun readFeedTrustNoticeVersion(): Int? = settingsRepository.readFeedTrustNoticeVersion()
 
     internal suspend fun recordFeedTrustNoticeVersion(version: Int) = settingsRepository.recordFeedTrustNoticeVersion(version)

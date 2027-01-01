@@ -155,6 +155,8 @@ class RcsNotificationListener : NotificationListenerService() {
         } catch (e: RuntimeException) {
             Log.w(TAG, "Senior care couldn't read a call notification", e)
         }
+        // So is the phone app's own, and only there does Android show the caller's name.
+        CallerNameBlock.onNotificationPosted(this, sbn, scope)
         if (sbn.isOngoing) return // skip ongoing (media controls, etc.)
 
         // A3: Feed the push-alert registry for any allowlisted source app the

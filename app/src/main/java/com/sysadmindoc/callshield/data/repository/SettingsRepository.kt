@@ -14,7 +14,6 @@ import com.sysadmindoc.callshield.data.BlockingProfiles
 import com.sysadmindoc.callshield.data.CallCategory
 import com.sysadmindoc.callshield.data.CallTimeLimitPolicy
 import com.sysadmindoc.callshield.data.CallbackDetector
-import com.sysadmindoc.callshield.data.CallerNameSupport
 import com.sysadmindoc.callshield.data.CategoryCallAction
 import com.sysadmindoc.callshield.data.CategoryCallPolicy
 import com.sysadmindoc.callshield.data.CommunityReportHistory
@@ -204,8 +203,6 @@ class SettingsRepository(
     val blockInternationalEnabled: Flow<Boolean> = dataStore.data.map { it[SpamRepository.KEY_BLOCK_INTERNATIONAL] ?: false }
     val internationalAllowed: Flow<Set<String>> =
         dataStore.data.map { InternationalCalls.normalizeAllowed(it[SpamRepository.KEY_INTERNATIONAL_ALLOWED].orEmpty()) }
-    val cnapTrustPatterns: Flow<Set<String>> =
-        dataStore.data.map { RegionRules.normalizeNamePatterns(it[SpamRepository.KEY_CNAP_TRUST_PATTERNS].orEmpty()) }
     val cnapBlockPatterns: Flow<Set<String>> =
         dataStore.data.map { RegionRules.normalizeNamePatterns(it[SpamRepository.KEY_CNAP_BLOCK_PATTERNS].orEmpty()) }
     val categoryCallActions: Flow<Map<CallCategory, CategoryCallAction>> =
@@ -915,16 +912,6 @@ class SettingsRepository(
             }
         }
 
-    suspend fun setCnapTrustPatterns(patterns: Set<String>) =
-        dataStore.edit { prefs ->
-            val normalized = RegionRules.normalizeNamePatterns(patterns)
-            if (normalized.isEmpty()) {
-                prefs.remove(SpamRepository.KEY_CNAP_TRUST_PATTERNS)
-            } else {
-                prefs[SpamRepository.KEY_CNAP_TRUST_PATTERNS] = normalized
-            }
-        }
-
     suspend fun setCnapBlockPatterns(patterns: Set<String>) =
         dataStore.edit { prefs ->
             val normalized = RegionRules.normalizeNamePatterns(patterns)
@@ -1109,26 +1096,6 @@ class SettingsRepository(
         dataStore.edit { preferences ->
             preferences[SpamRepository.KEY_FEED_TRUST_NOTICE_VERSION] = version
         }
-
-    // ── Caller-name screening observation ────────────────────────────
-    suspend fun recordCallerNamePresence(hadName: Boolean) {
-        privateDataStore.edit { prefs ->
-            val key = if (hadName) SpamRepository.KEY_CNAP_SCREENED_WITH else SpamRepository.KEY_CNAP_SCREENED_WITHOUT
-            prefs[key] = (prefs[key] ?: 0) + 1
-        }
-    }
-
-    suspend fun readCallerNameSupport(): CallerNameSupport {
-        val prefs = privateDataStore.data.first()
-        val withName = prefs[SpamRepository.KEY_CNAP_SCREENED_WITH] ?: 0
-        val withoutName = prefs[SpamRepository.KEY_CNAP_SCREENED_WITHOUT] ?: 0
-        val total = withName + withoutName
-        return when {
-            total < SpamRepository.CNAP_OBSERVATION_THRESHOLD -> CallerNameSupport.UNKNOWN
-            withName > 0 -> CallerNameSupport.PROVIDED
-            else -> CallerNameSupport.NOT_PROVIDED
-        }
-    }
 
     /** This device's reports from the last 90 days, newest first. No-backup, like the ledger. */
     internal val communityReports: Flow<List<CommunityReportHistory.Entry>> =

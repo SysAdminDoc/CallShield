@@ -11,16 +11,20 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sysadmindoc.callshield.R
+import com.sysadmindoc.callshield.permissions.CallShieldPermissions
+import com.sysadmindoc.callshield.service.CallerNameBlock
 import com.sysadmindoc.callshield.ui.ContactsOnlyPausedNote
 import com.sysadmindoc.callshield.ui.MainViewModel
 import com.sysadmindoc.callshield.ui.rememberPermissionRequest
 import com.sysadmindoc.callshield.ui.theme.*
+import com.sysadmindoc.callshield.util.startActivitySafely
 
 /** Who always gets through, and checks on calls you place. */
 @Composable
@@ -49,7 +53,6 @@ internal fun SafetySettings(
     val remoteControlAppWarning by viewModel.remoteControlAppWarningEnabled.collectAsStateWithLifecycle()
     val regionBlockEnabled by viewModel.regionBlockEnabled.collectAsStateWithLifecycle()
     val allowedRegions by viewModel.allowedRegions.collectAsStateWithLifecycle()
-    val cnapTrustPatterns by viewModel.cnapTrustPatterns.collectAsStateWithLifecycle()
     val cnapBlockPatterns by viewModel.cnapBlockPatterns.collectAsStateWithLifecycle()
     var showContactGroups by rememberSaveable { mutableStateOf(false) }
     var showRegionCnapRules by rememberSaveable { mutableStateOf(false) }
@@ -160,7 +163,6 @@ internal fun SafetySettings(
                 stringResource(
                     R.string.settings_region_cnap_summary,
                     if (regionBlockEnabled) allowedRegions.size else 0,
-                    cnapTrustPatterns.size,
                     cnapBlockPatterns.size,
                 ),
             icon = Icons.Default.Public,
@@ -176,15 +178,18 @@ internal fun SafetySettings(
     }
 
     if (showRegionCnapRules) {
-        val cnapUnavailable by produceState(initialValue = false) {
-            value = viewModel.readCallerNameUnavailable()
-        }
+        val context = LocalContext.current
+        var callAccess by remember { mutableStateOf(CallerNameBlock.ready(context)) }
+        val callAccessRequest =
+            rememberPermissionRequest(R.string.permission_phone_in_app_info) { callAccess = CallerNameBlock.ready(context) }
         RegionCnapRulesSheet(
             regionBlockEnabled = regionBlockEnabled,
             allowedRegions = allowedRegions,
-            cnapTrustPatterns = cnapTrustPatterns,
             cnapBlockPatterns = cnapBlockPatterns,
-            callerNameUnavailable = cnapUnavailable,
+            notificationAccessGranted = notificationAccessGranted,
+            callAccessGranted = callAccess,
+            onGrantNotificationAccess = { context.startActivitySafely(CallShieldPermissions.notificationAccessIntent(context)) },
+            onGrantCallAccess = { callAccessRequest(CallerNameBlock.PERMISSIONS) },
             onSave = viewModel::saveRegionAndCnapRules,
             onDismiss = { showRegionCnapRules = false },
         )

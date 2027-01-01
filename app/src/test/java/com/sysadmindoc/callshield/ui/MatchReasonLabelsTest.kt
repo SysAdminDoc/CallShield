@@ -38,7 +38,6 @@ class MatchReasonLabelsTest {
                 "answered_caller",
                 "emergency_callback",
                 "repeated_urgent",
-                "caller_name_trust",
                 "caller_name",
                 "region_block",
                 "international",

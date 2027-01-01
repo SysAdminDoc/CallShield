@@ -589,7 +589,6 @@
     <string name="lookup_checker_answered_caller">Atendido antes</string>
     <string name="lookup_checker_emergency_callback">Retorno de emergência</string>
     <string name="lookup_checker_repeated_urgent">Ligação urgente repetida</string>
-    <string name="lookup_checker_caller_name_trust">Nome confiável de quem liga</string>
     <string name="lookup_checker_caller_name">Regras de nome de quem liga</string>
     <string name="lookup_checker_region_block">Regras de região</string>
     <string name="lookup_checker_international">Chamadas internacionais</string>
@@ -1695,8 +1694,10 @@
     <string name="protection_test_fix_update_app">Instale a versão mais recente do CallShield. Uma sincronização não resolve este caso.</string>
     <string name="protection_test_feed_trust">Servidor de dados de proteção</string>
     <string name="protection_test_feed_trust_fail">Esta versão não consegue verificar o certificado do servidor, então nenhum dado de proteção novo está chegando</string>
-    <string name="protection_test_caller_name">Disponibilidade do nome de quem liga</string>
-    <string name="protection_test_caller_name_unavailable">Este aparelho não informou o nome de quem liga em nenhuma das últimas 20 chamadas filtradas. As regras de nome de quem liga não vão funcionar na filtragem.</string>
+    <string name="protection_test_caller_name">Nomes de quem liga bloqueados</string>
+    <string name="protection_test_caller_name_ready">O CallShield consegue ler o nome de quem liga e desligar</string>
+    <string name="protection_test_caller_name_unavailable">Seus nomes bloqueados não vão funcionar até o CallShield ter acesso às notificações, Telefone e Registros de chamadas.</string>
+    <string name="protection_test_caller_name_fix">Em Configurações, abra Regras de região e nome de quem liga e conceda o que for pedido.</string>
     <string name="protection_test_fix_overlay">Permita a exibição sobre outros apps se quiser alertas flutuantes do identificador de chamadas nas chamadas recebidas.</string>
     <string name="protection_test_fix_notifications">Ative o acesso às notificações se quiser alertas e filtragem de RCS.</string>
     <string name="protection_test_db_empty">Nenhum dado de spam carregado ainda</string>
@@ -2377,7 +2378,6 @@
     <string name="accessibility_reason_answered_caller">Este item foi permitido porque você já atendeu este número antes.</string>
     <string name="accessibility_reason_emergency_callback">Este item foi permitido porque pode ser um retorno de emergência.</string>
     <string name="accessibility_reason_repeated_urgent">Este item foi permitido porque o mesmo número ligou de novo logo em seguida.</string>
-    <string name="accessibility_reason_caller_name_trust">Este item foi permitido porque o nome de quem liga é confiável.</string>
     <string name="accessibility_reason_caller_name_block">Este item foi bloqueado porque o nome de quem liga correspondeu à sua regra.</string>
     <string name="accessibility_reason_campaign">Este item foi bloqueado porque correspondeu a uma onda recente de chamadas de spam.</string>
     <string name="accessibility_reason_quiet_hours">Este item foi bloqueado porque chegou durante o seu horário silencioso.</string>
@@ -2467,7 +2467,7 @@
         <item quantity="other">%d itens de spam barrados recentemente</item>
     </plurals>
     <string name="settings_region_cnap_rules">Regras de região e nome de quem liga</string>
-    <string name="settings_region_cnap_summary">Regiões permitidas: %1$d · Nomes confiáveis: %2$d · Nomes bloqueados: %3$d</string>
+    <string name="settings_region_cnap_summary">Regiões permitidas: %1$d · Nomes bloqueados: %2$d</string>
     <string name="settings_block_international">Bloquear chamadas internacionais</string>
     <string name="settings_block_international_desc">Bloqueia chamadas de outros países. Seus contatos, os números confiáveis e as pessoas para quem você acabou de ligar continuam tocando.</string>
     <string name="settings_block_international_no_home">Este celular está sem chip e sem rede móvel agora, então o CallShield não consegue diferenciar o seu país dos outros. Até conseguir, esta opção não bloqueia nada.</string>
@@ -2504,7 +2504,7 @@
     <string name="reg_prefix_india_1600_allow_match">Série 1600 da Índia para bancos, seguradoras e órgãos do governo</string>
     <string name="reg_prefix_india_1601_allow_match">Série 1601 da Índia para serviços públicos, logística e entregas</string>
     <string name="region_rules_title">Regras de região e nome de quem liga</string>
-    <string name="region_rules_disclosure">Estas regras funcionam inteiramente no seu aparelho. O bloqueio por região lê o DDD de um número norte-americano e o código do país de qualquer outro. A confiança no nome de quem liga usa apenas um nome apresentado pela operadora que o Android repassa ao serviço de filtragem.</string>
+    <string name="region_rules_disclosure">Estas regras funcionam inteiramente no seu aparelho. O bloqueio por região lê o DDD de um número norte-americano e o código do país de qualquer outro.</string>
     <string name="region_rules_block_outside">Bloquear chamadas fora das regiões permitidas</string>
     <string name="region_rules_block_outside_desc">Só as regiões e países que você listar podem tocar. Chamadas de qualquer outro lugar são bloqueadas.</string>
     <string name="region_rules_allowed_regions">Códigos de regiões permitidas</string>
@@ -2514,18 +2514,14 @@
         <item quantity="one">%1$d código válido</item>
         <item quantity="other">%1$d códigos válidos</item>
     </plurals>
-    <string name="cnap_device_unavailable_notice">Este aparelho não informou o nome de quem liga durante a filtragem. Estas regras não terão efeito até que informe.</string>
-    <string name="cnap_trust_title">Confiar em um nome de quem liga</string>
-    <string name="cnap_trust_desc">Quando a operadora informa o nome de quem liga, as chamadas correspondentes podem passar pelos bloqueios de região e estatísticos.</string>
-    <string name="cnap_trust_patterns">Padrões de nomes confiáveis</string>
-    <string name="cnap_trust_patterns_hint">Um padrão por linha. Use * para qualquer texto e ? para um caractere, por exemplo SCHOOL DISTRICT*.</string>
-    <string name="cnap_trust_priority_notice">Bloqueios de número exato, do sistema, de prefixo e curinga ainda valem mais que a confiança no nome de quem liga.</string>
     <string name="cnap_block_title">Bloquear um nome de quem liga</string>
-    <string name="cnap_block_desc">Quando a operadora informa o nome de quem liga, as chamadas correspondentes são bloqueadas depois que as permissões de maior prioridade e as regras de número já foram aplicadas.</string>
+    <string name="cnap_block_desc">Desliga quando seu telefone mostra um nome que corresponde. O Android não passa o nome aos bloqueadores até o telefone tocar, então você pode ouvir um toque curto antes.</string>
     <string name="cnap_block_patterns">Padrões de nomes bloqueados</string>
-    <string name="cnap_block_patterns_hint">Um padrão por linha. Use * para qualquer texto e ? para um caractere, por exemplo MEDICARE BENEFITS*.</string>
-    <string name="cnap_block_priority_notice">Contatos, números confiáveis, chamadas recentes, retornos de emergência e regras de nomes confiáveis ainda tocam normalmente.</string>
-    <string name="block_reason_caller_name">O nome de quem liga “%1$s” correspondeu à sua regra de nomes.</string>
+    <string name="cnap_block_patterns_hint">Um padrão por linha. Use * para qualquer texto e ? para um caractere, por exemplo SCAM LIKELY*.</string>
+    <string name="cnap_block_priority_notice">Contatos e todas as regras de permissão ainda valem mais. Não desliga enquanto você está em outra chamada.</string>
+    <string name="cnap_block_needs_access">Necessário para ler o nome na notificação de chamada do seu app de telefone.</string>
+    <string name="cnap_block_call_access">Permitir Telefone e Registros de chamadas</string>
+    <string name="cnap_block_needs_calls">Necessário para desligar, e para ter certeza de que é a chamada certa.</string>
     <string name="block_reason_out_of_region">%1$s está fora das suas regiões permitidas.</string>
     <string name="block_reason_out_of_region_unknown">O número é internacional ou de uma região desconhecida, fora das suas regiões permitidas.</string>
     <string name="block_reason_international_from">Chamada internacional. País: %1$s</string>
@@ -2600,8 +2596,6 @@
     <string name="reasoning_answered_caller_detail">Este número tem chamadas atendidas recentemente neste telefone.</string>
     <string name="reasoning_repeated_urgent_headline">Provavelmente urgente. O mesmo número ligou duas vezes em menos de cinco minutos.</string>
     <string name="reasoning_repeated_urgent_detail">Chamadas automáticas raramente tentam de novo logo em seguida. Pessoas com uma emergência tentam.</string>
-    <string name="reasoning_caller_name_trust_headline">O nome de quem liga correspondeu a um dos seus nomes confiáveis.</string>
-    <string name="reasoning_caller_name_trust_detail">O nome vem do identificador de chamadas da sua operadora. Com ele, a chamada passa pelas regras de região, pelo horário silencioso, pelos bloqueios de nome e pelas heurísticas de spam.</string>
     <string name="reasoning_push_alert_headline">Um app que você usa avisou que esta chamada ia chegar.</string>
     <string name="reasoning_push_alert_detail">Uma notificação recente de um app de entrega, transporte ou mensagens mencionou este número ou um motorista chegando.</string>
     <string name="reasoning_sms_context_headline">Você já teve uma conversa de verdade com este número.</string>

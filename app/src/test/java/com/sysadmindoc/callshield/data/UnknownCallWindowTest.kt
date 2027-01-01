@@ -106,7 +106,7 @@ class UnknownCallWindowTest {
         listOf("manual_whitelist", "emergency_contact", "contact_whitelist", "emergency_floor", "emergency_callback").forEach {
             assertFalse(it, UnknownCallWindow.countsAsUnknown(it))
         }
-        listOf("", "expecting_call", "temporary_allow", "caller_name_trust").forEach {
+        listOf("", "expecting_call", "temporary_allow").forEach {
             assertTrue(it, UnknownCallWindow.countsAsUnknown(it))
         }
     }

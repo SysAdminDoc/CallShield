@@ -9,8 +9,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CallEnd
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -46,7 +48,6 @@ import com.sysadmindoc.callshield.ui.theme.underSheetDragHandle
 
 internal const val REGION_RULES_ENABLED_TAG = "region_rules_enabled"
 internal const val REGION_RULES_CODES_TAG = "region_rules_codes"
-internal const val CNAP_TRUST_PATTERNS_TAG = "cnap_trust_patterns"
 internal const val CNAP_BLOCK_PATTERNS_TAG = "cnap_block_patterns"
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -55,19 +56,19 @@ internal const val CNAP_BLOCK_PATTERNS_TAG = "cnap_block_patterns"
 fun RegionCnapRulesSheet(
     regionBlockEnabled: Boolean,
     allowedRegions: Set<String>,
-    cnapTrustPatterns: Set<String>,
     cnapBlockPatterns: Set<String>,
-    callerNameUnavailable: Boolean = false,
-    onSave: (enabled: Boolean, regions: Set<String>, trustPatterns: Set<String>, blockPatterns: Set<String>) -> Unit,
+    notificationAccessGranted: Boolean = true,
+    callAccessGranted: Boolean = true,
+    onGrantNotificationAccess: () -> Unit = {},
+    onGrantCallAccess: () -> Unit = {},
+    onSave: (enabled: Boolean, regions: Set<String>, blockPatterns: Set<String>) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var blockOutsideRegions by rememberSaveable { mutableStateOf(regionBlockEnabled) }
     var regionText by rememberSaveable { mutableStateOf(allowedRegions.sorted().joinToString(", ")) }
-    var trustPatternText by rememberSaveable { mutableStateOf(cnapTrustPatterns.sorted().joinToString("\n")) }
     var blockPatternText by rememberSaveable { mutableStateOf(cnapBlockPatterns.sorted().joinToString("\n")) }
     val parsedRegions = RegionRules.parseRegionCodes(regionText)
-    val parsedTrustPatterns = RegionRules.parseNamePatterns(trustPatternText)
     val parsedBlockPatterns = RegionRules.parseNamePatterns(blockPatternText)
     val canSave = !blockOutsideRegions || parsedRegions.isNotEmpty()
 
@@ -136,42 +137,6 @@ fun RegionCnapRulesSheet(
                 )
             }
             HorizontalDivider()
-            if (callerNameUnavailable) {
-                Text(
-                    stringResource(R.string.cnap_device_unavailable_notice),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = CatPeach,
-                )
-            }
-            Text(
-                stringResource(R.string.cnap_trust_title),
-                style = MaterialTheme.typography.titleSmall,
-                color = CatText,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Text(
-                stringResource(R.string.cnap_trust_desc),
-                style = MaterialTheme.typography.bodySmall,
-                color = CatSubtext,
-            )
-            OutlinedTextField(
-                value = trustPatternText,
-                onValueChange = { trustPatternText = it },
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 112.dp)
-                        .testTag(CNAP_TRUST_PATTERNS_TAG),
-                label = { Text(stringResource(R.string.cnap_trust_patterns)) },
-                supportingText = { Text(stringResource(R.string.cnap_trust_patterns_hint)) },
-                minLines = 3,
-            )
-            Text(
-                stringResource(R.string.cnap_trust_priority_notice),
-                style = MaterialTheme.typography.labelSmall,
-                color = CatPeach,
-            )
-            HorizontalDivider()
             Text(
                 stringResource(R.string.cnap_block_title),
                 style = MaterialTheme.typography.titleSmall,
@@ -200,6 +165,22 @@ fun RegionCnapRulesSheet(
                 style = MaterialTheme.typography.labelSmall,
                 color = CatPeach,
             )
+            if (parsedBlockPatterns.isNotEmpty() && !notificationAccessGranted) {
+                SeniorAccessRow(
+                    title = stringResource(R.string.settings_grant_notification_access),
+                    note = stringResource(R.string.cnap_block_needs_access),
+                    icon = Icons.Default.NotificationsActive,
+                    onGrant = onGrantNotificationAccess,
+                )
+            }
+            if (parsedBlockPatterns.isNotEmpty() && !callAccessGranted) {
+                SeniorAccessRow(
+                    title = stringResource(R.string.cnap_block_call_access),
+                    note = stringResource(R.string.cnap_block_needs_calls),
+                    icon = Icons.Default.CallEnd,
+                    onGrant = onGrantCallAccess,
+                )
+            }
             Row(
                 modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -217,7 +198,7 @@ fun RegionCnapRulesSheet(
                     icon = Icons.Default.Check,
                     color = CatGreen,
                     onClick = {
-                        onSave(blockOutsideRegions, parsedRegions, parsedTrustPatterns, parsedBlockPatterns)
+                        onSave(blockOutsideRegions, parsedRegions, parsedBlockPatterns)
                         onDismiss()
                     },
                     modifier = Modifier.weight(1f),

@@ -204,10 +204,6 @@ object BlockReasoning {
                     trustSignal(R.string.reasoning_repeated_urgent_headline, R.string.reasoning_repeated_urgent_detail)
                 }
 
-                BlockReasonCode.CALLER_NAME_TRUST -> {
-                    trustSignal(R.string.reasoning_caller_name_trust_headline, R.string.reasoning_caller_name_trust_detail)
-                }
-
                 BlockReasonCode.PUSH_ALERT -> {
                     trustSignal(R.string.reasoning_push_alert_headline, R.string.reasoning_push_alert_detail)
                 }

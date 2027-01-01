@@ -6,7 +6,6 @@ import com.sysadmindoc.callshield.CallShieldApp
 import com.sysadmindoc.callshield.data.AppUpdateState
 import com.sysadmindoc.callshield.data.CallCategory
 import com.sysadmindoc.callshield.data.CallbackDetector
-import com.sysadmindoc.callshield.data.CallerNameSupport
 import com.sysadmindoc.callshield.data.CategoryCallAction
 import com.sysadmindoc.callshield.data.ContactGroup
 import com.sysadmindoc.callshield.data.ContactGroupCatalog
@@ -84,7 +83,6 @@ internal class SettingsViewModelDelegate(
     val allowedRegions = repo.allowedRegions.screenState(scope, emptySet())
     val blockInternationalEnabled = repo.blockInternationalEnabled.screenState(scope, false)
     val internationalAllowed = repo.internationalAllowed.screenState(scope, emptySet())
-    val cnapTrustPatterns = repo.cnapTrustPatterns.screenState(scope, emptySet())
     val cnapBlockPatterns = repo.cnapBlockPatterns.screenState(scope, emptySet())
     val categoryCallActions = repo.categoryCallActions.screenState(scope, emptyMap())
     val dbPrefixExpansionEnabled = repo.dbPrefixExpansionEnabled.screenState(scope, false)
@@ -249,17 +247,13 @@ internal class SettingsViewModelDelegate(
         }
     }
 
-    suspend fun readCallerNameUnavailable(): Boolean = repo.readCallerNameSupport() == CallerNameSupport.NOT_PROVIDED
-
     fun saveRegionAndCnapRules(
         regionBlockEnabled: Boolean,
         allowedRegions: Set<String>,
-        cnapTrustPatterns: Set<String>,
         cnapBlockPatterns: Set<String>,
     ) = scope.launch(actionFailed) {
         repo.setAllowedRegions(allowedRegions)
         repo.setRegionBlock(regionBlockEnabled && allowedRegions.isNotEmpty())
-        repo.setCnapTrustPatterns(cnapTrustPatterns)
         repo.setCnapBlockPatterns(cnapBlockPatterns)
     }
 

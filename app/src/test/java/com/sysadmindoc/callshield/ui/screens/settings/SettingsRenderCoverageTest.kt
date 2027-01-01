@@ -88,7 +88,6 @@ class SettingsRenderCoverageTest {
             "KEY_REMOTE_CONTROL_APP_WARNING" to Control(Tab.BASIC, R.string.settings_remote_control_app_warning),
             "KEY_REGION_BLOCK" to Control(Tab.BASIC, R.string.settings_region_cnap_rules),
             "KEY_ALLOWED_REGIONS" to Control(Tab.BASIC, R.string.settings_region_cnap_rules),
-            "KEY_CNAP_TRUST_PATTERNS" to Control(Tab.BASIC, R.string.settings_region_cnap_rules),
             "KEY_CNAP_BLOCK_PATTERNS" to Control(Tab.BASIC, R.string.settings_region_cnap_rules),
             "KEY_POST_CALL_SCREEN" to Control(Tab.BASIC, R.string.settings_post_call_screen),
             "KEY_SENIOR_CARE" to Control(Tab.BASIC, R.string.settings_senior_care_toggle),
@@ -197,8 +196,6 @@ class SettingsRenderCoverageTest {
             "KEY_SETTINGS_PIN_LOCKED_UNTIL" to "the wrong-PIN lockout, not a setting",
             "KEY_PROTECTION_ROLE_LOSS_NOTICE_SHOWN" to "a notice this phone already showed",
             "KEY_LISTENER_LOSS_NOTICE_SHOWN" to "a notice this phone already showed",
-            "KEY_CNAP_SCREENED_WITH" to "a counter of this phone's calls",
-            "KEY_CNAP_SCREENED_WITHOUT" to "a counter of this phone's calls",
             "KEY_SMS_CAPABILITY_STATE" to "a measurement of this phone",
             "KEY_SMS_CAPABILITY_API" to "a measurement of this phone",
             "KEY_SMS_CAPABILITY_OBSERVED_AT" to "a measurement of this phone",
@@ -410,7 +407,6 @@ class SettingsRenderCoverageTest {
             mapOf(
                 "KEY_REGION_BLOCK" to R.string.region_rules_block_outside,
                 "KEY_ALLOWED_REGIONS" to R.string.region_rules_allowed_regions,
-                "KEY_CNAP_TRUST_PATTERNS" to R.string.cnap_trust_patterns,
                 "KEY_CNAP_BLOCK_PATTERNS" to R.string.cnap_block_patterns,
             )
         assertEquals(rendered.filterValues { it.label == R.string.settings_region_cnap_rules }.keys, sheetFields.keys)

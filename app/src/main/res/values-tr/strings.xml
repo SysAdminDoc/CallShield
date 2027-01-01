@@ -814,7 +814,7 @@
     <string name="reg_prefix_india_1600_allow_match">Bankalar, sigortacılar ve devlet daireleri için Hindistan 1600 serisi</string>
     <string name="reg_prefix_india_1601_allow_match">Kamu hizmetleri, lojistik ve kargo şirketleri için Hindistan 1601 serisi</string>
     <string name="region_rules_title">Bölge ve arayan adı kuralları</string>
-    <string name="region_rules_disclosure">Bu kurallar tamamen cihazınızda çalışır. Bölge engelleme, Kuzey Amerikalı bir numaranın alan kodunu, diğer numaraların ise ülke kodunu okur. Arayan adı güveni, yalnızca Android\'in filtreleme servisine sunduğu operatör tarafından sağlanan adı kullanır.</string>
+    <string name="region_rules_disclosure">Bu kurallar tamamen cihazınızda çalışır. Bölge engelleme, Kuzey Amerikalı bir numaranın alan kodunu, diğer numaraların ise ülke kodunu okur.</string>
     <string name="region_rules_block_outside">İzin verilen bölgeler dışındaki aramaları engelle</string>
     <string name="region_rules_block_outside_desc">Yalnızca listelediğiniz bölgeler ve ülkeler çalabilir. Başka her yerden gelen aramalar engellenir.</string>
     <string name="region_rules_allowed_regions">İzin verilen bölge kodları</string>
@@ -824,7 +824,6 @@
         <item quantity="one">%1$d geçerli kod</item>
         <item quantity="other">%1$d geçerli kod</item>
     </plurals>
-    <string name="block_reason_caller_name">Arayan adı “%1$s”, ad kuralınızla eşleşti.</string>
     <string name="block_reason_out_of_region">%1$s, izin verdiğiniz bölgelerin dışında.</string>
     <string name="block_reason_out_of_region_unknown">Numara, izin verdiğiniz bölgelerin dışında; uluslararası veya bilinmeyen bir bölgeden.</string>
     <string name="block_reason_international_from">Uluslararası arama. Ülke: %1$s</string>
@@ -1104,7 +1103,6 @@
     <string name="accessibility_reason_answered_caller">Bu öğe, bu arayanı daha önce cevapladığınız için izin verildi.</string>
     <string name="accessibility_reason_emergency_callback">Bu öğe, acil durum geri araması olabileceği için izin verildi.</string>
     <string name="accessibility_reason_repeated_urgent">Bu öğe, arayan kısa süre sonra tekrar denediği için izin verildi.</string>
-    <string name="accessibility_reason_caller_name_trust">Bu öğe, arayan adı güvenilir olduğu için izin verildi.</string>
     <string name="accessibility_reason_caller_name_block">Bu öğe, arayan adı kuralınızla eşleştiği için engellendi.</string>
     <string name="accessibility_reason_campaign">Bu öğe, son zamanlardaki bir spam arama dalgasıyla eşleştiği için engellendi.</string>
     <string name="accessibility_reason_quiet_hours">Bu öğe, sessiz saatleriniz içinde geldiği için engellendi.</string>
@@ -1211,7 +1209,6 @@
     <string name="lookup_checker_answered_caller">Daha önce cevaplanmış</string>
     <string name="lookup_checker_emergency_callback">Acil durum geri araması</string>
     <string name="lookup_checker_repeated_urgent">Tekrarlayan acil arayan</string>
-    <string name="lookup_checker_caller_name_trust">Güvenilir arayan adı</string>
     <string name="lookup_checker_caller_name">Arayan adı kuralları</string>
     <string name="lookup_checker_region_block">Bölge kuralları</string>
     <string name="lookup_checker_international">Uluslararası aramalar</string>
@@ -1415,17 +1412,14 @@
     <string name="cd_open_external">Dış bağlantıyı aç</string>
     <string name="cd_onboarding_page">Kurulum sayfası %1$d/%2$d</string>
     <string name="cd_search_result_spam">Spam numara</string>
-    <string name="cnap_device_unavailable_notice">Bu cihaz, filtreleme sırasında bir arayan adı sağlamadı. Bu kurallar, sağlanana kadar etkili olmayacaktır.</string>
-    <string name="cnap_trust_title">Sunulan bir arayan adına güven</string>
-    <string name="cnap_trust_desc">Operatör bir arayan adı sağladığında, eşleşen aramalar bölge ve istatistiksel engellemeleri geçebilir.</string>
-    <string name="cnap_trust_patterns">Güvenilir ad desenleri</string>
-    <string name="cnap_trust_patterns_hint">Satır başına bir desen. Herhangi bir metin için *, tek karakter için ? kullanın; örneğin SCHOOL DISTRICT*.</string>
-    <string name="cnap_trust_priority_notice">Tam numara, sistem, ön ek ve joker engellemeleri yine de arayan adı güveninden önceliklidir.</string>
-    <string name="cnap_block_title">Sunulan bir arayan adını engelle</string>
-    <string name="cnap_block_desc">Operatör bir arayan adı sağladığında, eşleşen aramalar önceliği yüksek izinler ve numara kuralları çalıştırıldıktan sonra engellenir.</string>
+    <string name="cnap_block_title">Bir arayan adını engelle</string>
+    <string name="cnap_block_desc">Telefonunuz eşleşen bir ad gösterdiğinde aramayı kapatır. Android, adı telefon çalana kadar arama engelleyicilere vermez; bu yüzden önce kısa bir zil sesi duyabilirsiniz.</string>
     <string name="cnap_block_patterns">Engellenen ad desenleri</string>
-    <string name="cnap_block_patterns_hint">Satır başına bir desen. Herhangi bir metin için *, tek karakter için ? kullanın; örneğin MEDICARE BENEFITS*.</string>
-    <string name="cnap_block_priority_notice">Rehber, güvenilir numaralar, son aramalar, acil durum geri aramaları ve güvenilir ad kuralları yine de çalar.</string>
+    <string name="cnap_block_patterns_hint">Satır başına bir desen. Herhangi bir metin için *, tek karakter için ? kullanın; örneğin SCAM LIKELY*.</string>
+    <string name="cnap_block_priority_notice">Rehberdeki kişiler ve her izin kuralı yine önceliklidir. Başka bir görüşmedeyken aramayı kapatmaz.</string>
+    <string name="cnap_block_needs_access">Adı, telefon uygulamanızın arama bildiriminden okumak için gerekir.</string>
+    <string name="cnap_block_call_access">Telefon ve Arama günlükleri izinlerini ver</string>
+    <string name="cnap_block_needs_calls">Aramayı kapatmak ve doğru arama olduğundan emin olmak için gerekir.</string>
     <string name="identity_evidence_summary">Kimlik kanıtı: %1$s</string>
     <string name="identity_evidence_separator">"; "</string>
     <string name="identity_evidence_attestation">PASSporT doğrulaması %1$s üstverisi</string>
@@ -1973,7 +1967,7 @@
     <string name="settings_save">Kaydet</string>
     <string name="settings_about_desc">Açık kaynak spam engelleyici. Abonelik yok, izleme yok, API anahtarı yok.</string>
     <string name="settings_region_cnap_rules">Bölge ve arayan adı kuralları</string>
-    <string name="settings_region_cnap_summary">İzin verilen bölgeler: %1$d · Güvenilir adlar: %2$d · Engellenen adlar: %3$d</string>
+    <string name="settings_region_cnap_summary">İzin verilen bölgeler: %1$d · Engellenen adlar: %2$d</string>
     <string name="settings_block_international">Uluslararası aramaları engelle</string>
     <string name="settings_block_international_desc">Başka ülkelerden gelen aramaları engeller. Rehberinizdeki kişiler, güvenilir numaralar ve az önce aradığınız kişiler yine çalar.</string>
     <string name="settings_block_international_no_home">Bu telefonda şu anda SIM veya mobil şebeke yok, bu yüzden CallShield ülkenizi diğerlerinden ayıramıyor. Ayırabilene kadar bu ayar hiçbir şeyi engellemez.</string>
@@ -2284,8 +2278,10 @@
     <string name="protection_test_fix_update_app">En son CallShield sürümünü kurun. Bunu bir eşitleme düzeltemez.</string>
     <string name="protection_test_feed_trust">Koruma verisi sunucusu</string>
     <string name="protection_test_feed_trust_fail">Bu sürüm sunucunun sertifikasını doğrulayamıyor, bu yüzden yeni koruma verisi gelmiyor</string>
-    <string name="protection_test_caller_name">Arayan adı kullanılabilirliği</string>
-    <string name="protection_test_caller_name_unavailable">Bu cihaz, son 20 filtrelenen aramanın hiçbirinde arayan adı sağlamadı. Filtreleme sırasında arayan adı kuralları tetiklenmez.</string>
+    <string name="protection_test_caller_name">Engellenen arayan adları</string>
+    <string name="protection_test_caller_name_ready">CallShield arayanın adını okuyup aramayı kapatabilir</string>
+    <string name="protection_test_caller_name_unavailable">CallShield\'in bildirim erişimi, Telefon ve Arama günlükleri izinleri olana kadar engellenen adlarınız çalışmaz.</string>
+    <string name="protection_test_caller_name_fix">Ayarlar\'da Bölge ve arayan adı kurallarını açın ve istenen izinleri verin.</string>
     <string name="protection_test_fix_overlay">Gelen aramalarda yüzen arayan kimliği uyarıları istiyorsanız katman erişimine izin verin.</string>
     <string name="protection_test_fix_notifications">Uyarılar ve RCS filtrelemesi istiyorsanız bildirim veya dinleyici erişimini açın.</string>
     <string name="protection_test_db_empty">Henüz spam verisi yüklenmedi</string>
@@ -2382,8 +2378,6 @@
     <string name="reasoning_answered_caller_detail">Bu numaranın bu telefonda yakın zamanda cevaplanmış aramaları var.</string>
     <string name="reasoning_repeated_urgent_headline">Muhtemelen acil. Aynı numara beş dakikanın altında iki kez aradı.</string>
     <string name="reasoning_repeated_urgent_detail">Robocallcular nadiren hemen tekrar dener. Acili olan insanlar dener.</string>
-    <string name="reasoning_caller_name_trust_headline">Arayanın adı, güvenilir adlarınızdan biriyle eşleşti.</string>
-    <string name="reasoning_caller_name_trust_detail">Ad, operatörünüzün arayan kimliğinden gelir. Bu ad, arayanı bölge kurallarını, sessiz saatleri, arayan adı engellemelerini ve spam sezgisel yöntemlerini geçirtir.</string>
     <string name="reasoning_push_alert_headline">Kullandığınız bir uygulama bu aramanın geleceğini söyledi.</string>
     <string name="reasoning_push_alert_detail">Kargo, yolculuk veya mesajlaşma uygulamasından gelen yakın bir bildirim, bu numarayı veya yola çıkan bir sürücüyü belirtiyordu.</string>
     <string name="reasoning_sms_context_headline">Bu numarayla gerçek bir yazışmanız olmuş.</string>

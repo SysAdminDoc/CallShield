@@ -33,11 +33,10 @@ class RegionCnapRulesSheetTest {
             RegionCnapRulesSheet(
                 regionBlockEnabled = true,
                 allowedRegions = setOf("NY"),
-                cnapTrustPatterns = setOf("SCHOOL*"),
                 cnapBlockPatterns = setOf("MEDICARE*"),
-                onSave = { enabled, regions, trustPatterns, blockPatterns ->
-                    saved = SavedPolicy(enabled, regions, trustPatterns, blockPatterns)
-                },
+                notificationAccessGranted = false,
+                callAccessGranted = false,
+                onSave = { enabled, regions, blockPatterns -> saved = SavedPolicy(enabled, regions, blockPatterns) },
                 onDismiss = {},
             )
         }
@@ -47,17 +46,15 @@ class RegionCnapRulesSheetTest {
         composeRule.onNodeWithTag(REGION_RULES_ENABLED_TAG).assertIsOn()
         composeRule.onNodeWithTag(REGION_RULES_CODES_TAG).performTextReplacement("ny, NJ")
         composeRule
-            .onNodeWithTag(CNAP_TRUST_PATTERNS_TAG)
-            .performScrollTo()
-            .performTextReplacement("SCHOOL*\nCITY HOSPITAL")
-        composeRule
             .onNodeWithTag(CNAP_BLOCK_PATTERNS_TAG)
             .performScrollTo()
             .performTextReplacement("MEDICARE*\nAUTO WARRANTY?")
         composeRule
-            .onNodeWithText("Exact number, system, prefix", substring = true)
+            .onNodeWithText("Contacts and every allow rule still win", substring = true)
             .performScrollTo()
             .assertIsDisplayed()
+        composeRule.onNodeWithText("Grant notification access").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Allow Phone and Call logs").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Save").performScrollTo().performClick()
 
         composeRule.runOnIdle {
@@ -65,7 +62,6 @@ class RegionCnapRulesSheetTest {
                 SavedPolicy(
                     enabled = true,
                     regions = linkedSetOf("NY", "NJ"),
-                    trustPatterns = linkedSetOf("SCHOOL*", "CITY HOSPITAL"),
                     blockPatterns = linkedSetOf("MEDICARE*", "AUTO WARRANTY?"),
                 ),
                 saved,
@@ -79,10 +75,9 @@ class RegionCnapRulesSheetTest {
             RegionCnapRulesSheet(
                 regionBlockEnabled = true,
                 allowedRegions = setOf("NY"),
-                // Long pattern lists make the sheet scroll on any screen size.
-                cnapTrustPatterns = (1..8).map { "SCHOOL $it" }.toSet(),
-                cnapBlockPatterns = (1..8).map { "MEDICARE $it" }.toSet(),
-                onSave = { _, _, _, _ -> },
+                // A long pattern list makes the sheet scroll on any screen size.
+                cnapBlockPatterns = (1..16).map { "MEDICARE $it" }.toSet(),
+                onSave = { _, _, _ -> },
                 onDismiss = {},
             )
         }
@@ -110,7 +105,6 @@ class RegionCnapRulesSheetTest {
     private data class SavedPolicy(
         val enabled: Boolean,
         val regions: Set<String>,
-        val trustPatterns: Set<String>,
         val blockPatterns: Set<String>,
     )
 }

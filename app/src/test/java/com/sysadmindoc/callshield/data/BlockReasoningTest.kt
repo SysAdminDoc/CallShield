@@ -115,7 +115,6 @@ class BlockReasoningTest {
                 BlockReasonCode.EMERGENCY_CALLBACK to CheckerPriority.EMERGENCY_CALLBACK,
                 BlockReasonCode.ANSWERED_CALLER to CheckerPriority.ANSWERED_CALLER,
                 BlockReasonCode.REPEATED_URGENT to CheckerPriority.REPEATED_URGENT,
-                BlockReasonCode.CALLER_NAME_TRUST to CheckerPriority.CALLER_NAME_TRUST,
                 BlockReasonCode.PUSH_ALERT to CheckerPriority.PUSH_ALERT_BRIDGE,
             )
         allows.forEach { (code, priority) ->

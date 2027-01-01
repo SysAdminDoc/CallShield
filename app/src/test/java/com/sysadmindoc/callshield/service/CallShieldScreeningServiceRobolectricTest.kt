@@ -14,7 +14,6 @@ import android.provider.CalendarContract
 import android.telecom.Call
 import android.telecom.CallScreeningService
 import android.telecom.Connection
-import android.telecom.TelecomManager
 import android.telephony.SubscriptionManager
 import android.telephony.TelephonyManager
 import androidx.test.core.app.ApplicationProvider
@@ -94,6 +93,7 @@ class CallShieldScreeningServiceRobolectricTest {
     // ones into SpamHeuristics.shared from a background scope, which can land
     // after a test sets its own there.
     private val heuristics = SpamHeuristics()
+    private val campaigns = CampaignDetector()
 
     @Before
     fun setUp() {
@@ -109,7 +109,7 @@ class CallShieldScreeningServiceRobolectricTest {
         fixture =
             IsolatedRepositoryFixture(
                 context,
-                checkerDependencies = CheckerDependencies(spamHeuristics = heuristics, spamMLScorer = SpamMLScorer(), campaignDetector = CampaignDetector()),
+                checkerDependencies = CheckerDependencies(spamHeuristics = heuristics, spamMLScorer = SpamMLScorer(), campaignDetector = campaigns),
             )
         repository = fixture.repository
         runBlocking {
@@ -943,9 +943,9 @@ class CallShieldScreeningServiceRobolectricTest {
     fun `a suspicious call a later check rejects never opens the overlay`() {
         val number = "+12125550198"
         midBandSuspicion()
-        runBlocking { repository.setCnapBlockPatterns(setOf("SPAM LIKELY")) }
+        neighborsCalling()
 
-        service.onScreenCall(callDetails(number, callerName = "SPAM LIKELY"))
+        service.onScreenCall(callDetails(number))
 
         assertTrue(awaitResponse().rejectCall)
         awaitUntil { withdrawnOverlays.isNotEmpty() }
@@ -957,12 +957,10 @@ class CallShieldScreeningServiceRobolectricTest {
     fun `a suspicious call a later check silences still shows Possible spam`() {
         val number = "+12125550199"
         midBandSuspicion()
-        runBlocking {
-            repository.setCnapBlockPatterns(setOf("SPAM LIKELY"))
-            repository.setSilentVoicemail(true)
-        }
+        neighborsCalling()
+        runBlocking { repository.setSilentVoicemail(true) }
 
-        service.onScreenCall(callDetails(number, callerName = "SPAM LIKELY"))
+        service.onScreenCall(callDetails(number))
 
         assertTrue(awaitResponse().silenceCall)
         awaitUntil { incomingOverlays.isNotEmpty() }
@@ -1286,7 +1284,6 @@ class CallShieldScreeningServiceRobolectricTest {
     private fun callDetails(
         number: String,
         direction: Int = Call.Details.DIRECTION_INCOMING,
-        callerName: String? = null,
         verification: Int? = null,
     ): Call.Details =
         ReflectionHelpers.callConstructor(Call.Details::class.java).also { details ->
@@ -1294,10 +1291,6 @@ class CallShieldScreeningServiceRobolectricTest {
             ReflectionHelpers.setField(details, "mCreationTimeMillis", 1_753_094_800_000L)
             ReflectionHelpers.setField(details, "mCallDirection", direction)
             verification?.let { ReflectionHelpers.setField(details, "mCallerNumberVerificationStatus", it) }
-            if (callerName != null) {
-                ReflectionHelpers.setField(details, "mCallerDisplayName", callerName)
-                ReflectionHelpers.setField(details, "mCallerDisplayNamePresentation", TelecomManager.PRESENTATION_ALLOWED)
-            }
         }
 
     private fun answerHangUpResponse(roamingSim: Int?): Pair<CallScreeningService.CallResponse, AnswerHangUpController.Phase> {
@@ -1342,6 +1335,9 @@ class CallShieldScreeningServiceRobolectricTest {
         runBlocking { repository.setHeuristics(true) }
         heuristics.updateHotRanges(listOf("212555"))
     }
+
+    // Enough numbers from the same exchange for the campaign check, which runs after the heuristics.
+    private fun neighborsCalling() = (1..CampaignDetector.MIN_DISTINCT_NUMBERS).forEach { campaigns.recordCall("+1212555010$it") }
 
     private fun startedOverlayServices(): List<Intent> =
         generateSequence { shadowOf(context as Application).nextStartedService }

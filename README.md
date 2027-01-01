@@ -80,7 +80,7 @@ The v1.15.0 highlights (Caregiver limits, Senior care, the Settings PIN and more
 - Answer and hang up (opt-in) picks spam up with your mic muted and hangs up, so it can't leave a voicemail
 - Silent voicemail, auto-mute, and a choice of how blocked calls show in your call log
 - Meeting mode sends strangers to voicemail while a meeting app you pick shows a call in progress, or while your calendar says you're busy
-- Quiet hours, contacts-only mode, region rules, a switch that blocks international calls, caller-name patterns and regulator telemarketing ranges (Spain 400, India 140, Brazil 0303, Italy 0844)
+- Quiet hours, contacts-only mode, region rules, a switch that blocks international calls, blocked caller names and regulator telemarketing ranges (Spain 400, India 140, Brazil 0303, Italy 0844)
 - Mark your bank's published number as one that never calls, and a call faking it is blocked even from your contacts
 
 **Texts and links**
@@ -137,9 +137,10 @@ Every call and text runs through the layers in a fixed order, and the first one 
 3. **Your blocks and rules.** A failed STIR/SHAKEN check, then your own blocks, Android's block list, and your wildcard and range rules.
 4. **Short-term allows.** Expecting a call, and a temporary allow from the Blocked log.
 5. **Downloaded data.** Premium and wangiri prefixes, telemarketing ranges, then the spam database. A carrier-verified call rings past heuristic and ML suspicion, and past a database match only when that row's newest evidence is over a year old.
-6. **Callback signals.** Numbers you dialed, callers you answer, a quick second try, a call back after an emergency call, trusted caller names, and an Uber, DoorDash or Amazon alert about an arriving call.
-7. **Heuristics and ML.** Region rules, quiet hours, repeat callers, the heuristic engine, campaign bursts, caller-name rules and the ML scorer.
+6. **Callback signals.** Numbers you dialed, callers you answer, a quick second try, a call back after an emergency call, and an Uber, DoorDash or Amazon alert about an arriving call.
+7. **Heuristics and ML.** Region rules, quiet hours, repeat callers, the heuristic engine, campaign bursts and the ML scorer.
 8. **Meeting mode.** It only silences, and only while you're in a meeting.
+9. **Blocked caller names.** Android shows the name only once the phone rings, so a name you block ends the call then, unless an allow rule let it through.
 
 A number you marked as never calling you is checked before all of this. Texts get their own layers after the shared ones: keyword rules, carrier scam labels, trusted senders, burst protection and content analysis.
 

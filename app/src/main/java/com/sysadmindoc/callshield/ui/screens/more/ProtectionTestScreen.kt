@@ -44,6 +44,7 @@ import com.sysadmindoc.callshield.data.model.HotDataHealth
 import com.sysadmindoc.callshield.permissions.CallShieldPermissions
 import com.sysadmindoc.callshield.permissions.PermissionCapabilityPriority
 import com.sysadmindoc.callshield.permissions.PermissionCapabilityStatus
+import com.sysadmindoc.callshield.service.CallerNameBlock
 import com.sysadmindoc.callshield.service.HotDataSync
 import com.sysadmindoc.callshield.service.WorkerDiagnostic
 import com.sysadmindoc.callshield.service.WorkerDiagnostics
@@ -922,14 +923,18 @@ private suspend fun runTests(context: Context): List<TestResult> =
             ),
         )
 
-        val callerNameSupport = repo.readCallerNameSupport()
-        if (callerNameSupport == com.sysadmindoc.callshield.data.CallerNameSupport.NOT_PROVIDED) {
+        if (repo.cnapBlockPatterns.first().isNotEmpty()) {
+            val ready = CallerNameBlock.ready(context) && CallShieldPermissions.hasNotificationListenerAccess(context)
             results.add(
                 TestResult(
                     name = context.getString(R.string.protection_test_caller_name),
-                    passed = false,
-                    detail = context.getString(R.string.protection_test_caller_name_unavailable),
-                    priority = TestPriority.Informational,
+                    passed = ready,
+                    detail =
+                        context.getString(
+                            if (ready) R.string.protection_test_caller_name_ready else R.string.protection_test_caller_name_unavailable,
+                        ),
+                    priority = TestPriority.Recommended,
+                    recoveryHint = if (ready) null else context.getString(R.string.protection_test_caller_name_fix),
                 ),
             )
         }

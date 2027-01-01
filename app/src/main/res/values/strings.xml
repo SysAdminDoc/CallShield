@@ -611,7 +611,6 @@
     <string name="lookup_checker_answered_caller">Previously answered</string>
     <string name="lookup_checker_emergency_callback">Emergency callback</string>
     <string name="lookup_checker_repeated_urgent">Repeated urgent caller</string>
-    <string name="lookup_checker_caller_name_trust">Trusted caller name</string>
     <string name="lookup_checker_caller_name">Caller-name rules</string>
     <string name="lookup_checker_region_block">Region rules</string>
     <string name="lookup_checker_international">International calls</string>
@@ -1742,8 +1741,10 @@
     <string name="protection_test_fix_update_app">Install the latest CallShield release. A sync can\'t fix this one.</string>
     <string name="protection_test_feed_trust">Protection data server</string>
     <string name="protection_test_feed_trust_fail">This version can\'t verify the server\'s certificate, so no new protection data is arriving</string>
-    <string name="protection_test_caller_name">Caller name availability</string>
-    <string name="protection_test_caller_name_unavailable">This device hasn\'t provided a caller name to any of the last 20 screened calls. Caller-name rules won\'t fire during screening.</string>
+    <string name="protection_test_caller_name">Blocked caller names</string>
+    <string name="protection_test_caller_name_ready">CallShield can read the caller\'s name and hang up</string>
+    <string name="protection_test_caller_name_unavailable">Your blocked caller names can\'t work until CallShield has notification access, Phone and Call logs.</string>
+    <string name="protection_test_caller_name_fix">In Settings, open Region &amp; caller-name rules and grant what it asks for.</string>
     <string name="protection_test_fix_overlay">Allow overlay access if you want floating caller ID alerts on incoming calls.</string>
     <string name="protection_test_fix_notifications">Enable notification or listener access if you want alerts and RCS filtering.</string>
     <string name="protection_test_db_empty">No spam data loaded yet</string>
@@ -2468,7 +2469,6 @@
     <string name="accessibility_reason_answered_caller">This item was allowed because you have answered this caller before.</string>
     <string name="accessibility_reason_emergency_callback">This item was allowed because it may be an emergency callback.</string>
     <string name="accessibility_reason_repeated_urgent">This item was allowed because the caller tried again soon after calling.</string>
-    <string name="accessibility_reason_caller_name_trust">This item was allowed because the caller name is trusted.</string>
     <string name="accessibility_reason_caller_name_block">This item was blocked because the caller name matched your rule.</string>
     <string name="accessibility_reason_campaign">This item was blocked because it matched a recent burst of spam calls.</string>
     <string name="accessibility_reason_quiet_hours">This item was blocked because it arrived during your quiet hours.</string>
@@ -2564,7 +2564,7 @@
         <item quantity="other">Caught %d spam items recently</item>
     </plurals>
     <string name="settings_region_cnap_rules">Region &amp; caller-name rules</string>
-    <string name="settings_region_cnap_summary">Allowed regions: %1$d · Trusted names: %2$d · Blocked names: %3$d</string>
+    <string name="settings_region_cnap_summary">Allowed regions: %1$d · Blocked names: %2$d</string>
     <string name="settings_block_international">Block international calls</string>
     <string name="settings_block_international_desc">Blocks calls from other countries. Your contacts, trusted numbers and people you just called still ring.</string>
     <string name="settings_block_international_no_home">This phone has no SIM or mobile network right now, so CallShield can\'t tell your country from others. Nothing is blocked by this switch until it can.</string>
@@ -2601,7 +2601,7 @@
     <string name="reg_prefix_india_1600_allow_match">India 1600 series for banks, insurers and government offices</string>
     <string name="reg_prefix_india_1601_allow_match">India 1601 series for utilities, logistics and courier companies</string>
     <string name="region_rules_title">Region &amp; caller-name rules</string>
-    <string name="region_rules_disclosure">These rules run entirely on your device. Region blocking reads the area code of a North American number and the country code of any other. Caller-name trust uses only a carrier-presented name that Android exposes to the screening service.</string>
+    <string name="region_rules_disclosure">These rules run entirely on your device. Region blocking reads the area code of a North American number and the country code of any other.</string>
     <string name="region_rules_block_outside">Block calls outside allowed regions</string>
     <string name="region_rules_block_outside_desc">Only the regions and countries you list can ring. Calls from anywhere else are blocked.</string>
     <string name="region_rules_allowed_regions">Allowed region codes</string>
@@ -2611,18 +2611,14 @@
         <item quantity="one">%1$d valid code</item>
         <item quantity="other">%1$d valid codes</item>
     </plurals>
-    <string name="cnap_device_unavailable_notice">This device hasn\'t provided a caller name during screening. These rules won\'t take effect until it does.</string>
-    <string name="cnap_trust_title">Trust a presented caller name</string>
-    <string name="cnap_trust_desc">When the carrier provides a caller name, matching calls can bypass region and statistical blocks.</string>
-    <string name="cnap_trust_patterns">Trusted name patterns</string>
-    <string name="cnap_trust_patterns_hint">One pattern per line. Use * for any text and ? for one character, for example SCHOOL DISTRICT*.</string>
-    <string name="cnap_trust_priority_notice">Exact number, system, prefix, and wildcard blocks still win over caller-name trust.</string>
-    <string name="cnap_block_title">Block a presented caller name</string>
-    <string name="cnap_block_desc">When the carrier provides a caller name, matching calls are blocked after higher-priority allows and number rules have run.</string>
+    <string name="cnap_block_title">Block a caller name</string>
+    <string name="cnap_block_desc">Hangs up when your phone shows a name that matches. Android keeps the name from call blockers until the phone rings, so you may hear a short ring first.</string>
     <string name="cnap_block_patterns">Blocked name patterns</string>
-    <string name="cnap_block_patterns_hint">One pattern per line. Use * for any text and ? for one character, for example MEDICARE BENEFITS*.</string>
-    <string name="cnap_block_priority_notice">Contacts, trusted numbers, recent calls, emergency callbacks, and trusted-name rules still ring through.</string>
-    <string name="block_reason_caller_name">The caller name “%1$s” matched your name rule.</string>
+    <string name="cnap_block_patterns_hint">One pattern per line. Use * for any text and ? for one character, for example SCAM LIKELY*.</string>
+    <string name="cnap_block_priority_notice">Contacts and every allow rule still win. It won\'t hang up while you\'re on another call.</string>
+    <string name="cnap_block_needs_access">Needed to read the name from your phone app\'s call notification.</string>
+    <string name="cnap_block_call_access">Allow Phone and Call logs</string>
+    <string name="cnap_block_needs_calls">Needed to hang up, and to be sure it\'s the right call.</string>
     <string name="block_reason_out_of_region">%1$s is outside your allowed regions.</string>
     <string name="block_reason_out_of_region_unknown">The number is international or from an unknown region, outside your allowed regions.</string>
     <string name="block_reason_international_from">International call from %1$s</string>
@@ -2698,8 +2694,6 @@
     <string name="reasoning_answered_caller_detail">This number has recent answered calls on this phone.</string>
     <string name="reasoning_repeated_urgent_headline">Likely urgent. The same number called twice in under five minutes.</string>
     <string name="reasoning_repeated_urgent_detail">Robocallers rarely retry right away. People with an emergency do.</string>
-    <string name="reasoning_caller_name_trust_headline">The caller\'s name matched one of your trusted names.</string>
-    <string name="reasoning_caller_name_trust_detail">The name comes from your carrier\'s caller ID. It gets a caller past region rules, quiet hours, caller-name blocks and the spam heuristics.</string>
     <string name="reasoning_push_alert_headline">An app you use said this call was coming.</string>
     <string name="reasoning_push_alert_detail">A recent notification from a delivery, ride or messaging app mentioned this number or an arriving driver.</string>
     <string name="reasoning_sms_context_headline">You\'ve had a real conversation with this number.</string>

@@ -330,7 +330,6 @@ class SpamRepositoryImpl(
                 realtimeCall = realtimeCall,
                 prefs = prefs,
                 verificationStatus = callerIdentity?.verificationStatus,
-                callerName = callerIdentity?.presentedName,
                 callerIdentity = callerIdentity,
                 smsContextTrusted = smsContextTrusted,
                 senderProvenance = senderProvenance,

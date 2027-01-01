@@ -129,8 +129,6 @@ internal class SettingsStores(
                     KEY_FEED_TRUST_FAILED_AT,
                     KEY_FEED_TRUST_FAILED_VERSION,
                     KEY_FEED_TRUST_NOTICE_VERSION,
-                    KEY_CNAP_SCREENED_WITH,
-                    KEY_CNAP_SCREENED_WITHOUT,
                     KEY_SMS_CAPABILITY_STATE,
                     KEY_SMS_CAPABILITY_API,
                     KEY_SMS_CAPABILITY_OBSERVED_AT,
