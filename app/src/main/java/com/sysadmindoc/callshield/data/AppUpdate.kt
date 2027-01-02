@@ -57,7 +57,8 @@ object AppUpdateChecker {
         currentVersion: String,
         latestTag: String,
     ): AppUpdateStatus {
-        val current = parse(currentVersion) ?: return AppUpdateStatus.MALFORMED_RELEASE
+        // A test build's own version carries a suffix, as in 1.16.0-qa.
+        val current = parse(currentVersion.substringBefore('-')) ?: return AppUpdateStatus.MALFORMED_RELEASE
         val latest = parse(latestTag) ?: return AppUpdateStatus.MALFORMED_RELEASE
         return when {
             compareVersions(latest, current) > 0 -> AppUpdateStatus.UPDATE_AVAILABLE

@@ -14,6 +14,7 @@ class AppUpdateTest {
     @Test
     fun `same release is current`() {
         assertEquals(AppUpdateStatus.UP_TO_DATE, AppUpdateChecker.evaluate("1.7.33", "1.7.33"))
+        assertEquals(AppUpdateStatus.UP_TO_DATE, AppUpdateChecker.evaluate("1.7.33-qa", "v1.7.33"))
     }
 
     @Test
