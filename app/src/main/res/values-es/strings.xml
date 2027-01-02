@@ -663,6 +663,7 @@
     <string name="signal_short_message_with_link">Mensaje corto con un enlace</string>
     <string name="signal_disguised_text">Un enlace o nombre de marca oculta caracteres</string>
     <string name="signal_reply_bait">Primer mensaje de un desconocido que busca una respuesta</string>
+    <string name="signal_call_lure">Habla de un cargo o de un juicio y quiere que llames</string>
     <string name="signal_call_forwarding_code">Te pide marcar un código que desvía tus llamadas</string>
     <string name="call_forwarding_code_detail">Marcar un código así envía tus llamadas a otro teléfono, incluidas las que hacen los bancos y las apps para confirmar que eres tú. Si ya lo marcaste, marca ##002# para desactivar el desvío de llamadas (en Verizon, marca *73).</string>
     <string name="signal_spam_domain">Enlace a un sitio de spam conocido</string>

@@ -668,14 +668,15 @@ class SmsContentAnalyzer
             // can see every one of them.
             val alphaChars = ruleText.filter { it.isLetter() }
             val shouting = alphaChars.length > 10 && alphaChars.count { it.isUpperCase() }.toFloat() / alphaChars.length > 0.5f
-            val callback = phoneInBody.containsMatchIn(ruleText)
+            val callLure = SmsCallLure.find(ruleText)
+            val callback = phoneInBody.containsMatchIn(ruleText) || callLure?.namesLine == true
             val specialRatio =
                 ruleText.count { !it.isLetterOrDigit() && !it.isWhitespace() }.toFloat() /
                     ruleText.length.coerceAtLeast(1)
             val specialHeavy = specialRatio > 0.15f && ruleText.length > 20
             val shortWithUrl = visibleText.length < 50 && urls.isNotEmpty()
             val replyBait = firstContact && SmsReplyBait.matches(ruleText, urls, visibleText.length)
-            val otherSignal = score > 0 || shouting || callback || specialHeavy || shortWithUrl || replyBait
+            val otherSignal = score > 0 || shouting || callback || specialHeavy || shortWithUrl || replyBait || callLure != null
 
             // Spam keyword patterns: 25 for the first, 15 for each one after.
             val patternHits = countPatternHits(ruleText, urls, callback, otherSignal)
@@ -713,6 +714,11 @@ class SmsContentAnalyzer
             if (replyBait) {
                 score += REPLY_BAIT_SCORE
                 reasons.add("reply_bait")
+            }
+
+            if (callLure != null) {
+                score += CALL_LURE_SCORE
+                reasons.add("call_lure")
             }
 
             return SmsAnalysisResult(score.coerceAtMost(100), reasons)
@@ -759,6 +765,10 @@ class SmsContentAnalyzer
             // the default one (50): a real child with a new phone writes the
             // same words, so it takes a second signal to block by default.
             internal const val REPLY_BAIT_SCORE = 30
+
+            // With the number to call spelled out (10 more) this reaches the
+            // default bar of 50; without one, only aggressive mode's 25.
+            private const val CALL_LURE_SCORE = 40
 
             // Keyword patterns stop counting after this many.
             private const val MAX_PATTERN_HITS = 3
@@ -891,7 +901,8 @@ class SmsContentAnalyzer
             private val callWord =
                 Regex(
                     "(?iu)\\b(?:call(?:ing)?|ring|phone|dial|tel|telephone|contact\\w*|helpline|hotline|free(?:phone|fone)|" +
-                        "ll[a\u00E1]m\\w*|ligu\\w*|ligar|liga|marque|marcar|" +
+                        "ll[a\u00E1]m\\w*|ligu\\w*|ligar|liga|marque|marcar|contat\\w*|" +
+                        "aray[\u0131i]n\\w*|irtibat\\w*|ileti[\u015Fs]im\\w*|ula[\u015Fs][\u0131i]n\\w*|" +
                         "telef\\w*|tel[e\u00E9]fono|t[e\u00E9]l[e\u00E9]phon\\w*|t[e\u00E9]l|appel\\w*|rappel\\w*|joindre|compos(?:ez|er)|" +
                         "anruf\\w*|rufen|ruf|w[a\u00E4]hlen|chiam\\w*|contatt\\w*|kontakt\\w*|bel|bellen)\\b",
                 )

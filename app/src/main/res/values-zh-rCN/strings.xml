@@ -505,6 +505,7 @@
     <string name="signal_short_message_with_link">带链接的简短消息</string>
     <string name="signal_disguised_text">链接或品牌名中藏有伪装字符</string>
     <string name="signal_reply_bait">陌生号码的第一条短信在诱你回复</string>
+    <string name="signal_call_lure">声称有扣款或官司，要你打电话过去</string>
     <string name="signal_call_forwarding_code">要你拨打会转接来电的代码</string>
     <string name="call_forwarding_code_detail">拨打这类代码会把你的来电转到另一部手机，包括银行和应用确认身份时打来的电话。如果已经拨过，请拨 ##002# 关闭呼叫转移（Verizon 用户请拨 *73）。</string>
     <string name="signal_spam_domain">链接指向已知垃圾网站</string>

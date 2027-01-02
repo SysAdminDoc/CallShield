@@ -663,6 +663,7 @@
     <string name="signal_short_message_with_link">Mensagem curta com um link</string>
     <string name="signal_disguised_text">Um link ou nome de marca esconde caracteres</string>
     <string name="signal_reply_bait">Primeiro SMS de um desconhecido tentando obter uma resposta</string>
+    <string name="signal_call_lure">Fala de uma cobrança ou de um processo e quer que você ligue</string>
     <string name="signal_call_forwarding_code">Pede para você discar um código que desvia suas chamadas</string>
     <string name="call_forwarding_code_detail">Discar um código assim envia suas chamadas para outro telefone, inclusive as que bancos e apps fazem para confirmar que é você. Se você já discou, disque ##002# para desativar o desvio de chamadas (na Verizon, disque *73).</string>
     <string name="signal_spam_domain">Link para um site de spam conhecido</string>

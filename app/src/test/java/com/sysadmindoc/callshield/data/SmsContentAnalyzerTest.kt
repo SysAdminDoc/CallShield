@@ -598,6 +598,65 @@ class SmsContentAnalyzerTest {
         assertEquals(0, SmsContentAnalyzer.analyze("Seu pedido foi enviado e chegara em 3 dias.").score)
     }
 
+    @Test
+    fun `a Portuguese purchase you never made that says to call is flagged, and its number is kept`() {
+        val brazil = ListNumberPlan("BR", "55", "0", listOf(10, 11))
+        val portugal = ListNumberPlan("PT", "351", "", listOf(9))
+        listOf(
+            Triple("Registamos um debito direto 630,50 EUR na Worten-mobile 2026-12-11 contacte nossa linha de apoio 304-555-019 caso nao reconheca.", portugal, "+351304555019"),
+            Triple("O seu cartão foi adicionado a uma carteira digital. Caso não reconheça esta operação, contacte-nos em: 304555019", portugal, "+351304555019"),
+            Triple("Compra em analise hoje pelo APP no valor de R$4.899,99 Para cancelar ou obter mais informacoes ligue: 08005550199", brazil, "+558005550199"),
+            Triple("PIX AGENDADO no valor de R$ 3.670,44 pelo seu celular. Caso nao reconheca contate nossa central 0800 555 0199", brazil, "+558005550199"),
+        ).forEach { (body, plan, line) ->
+            val result = SmsContentAnalyzer.analyze(body)
+            assertTrue("$body ${result.score}", result.score >= 50)
+            assertTrue("$body ${result.reasons}", "call_lure" in result.reasons)
+            assertEquals(body, listOf(line), SmsContentAnalyzer.extractCallbackNumbers(body, nanpHome = false) { plan.toInternational(it) })
+        }
+    }
+
+    @Test
+    fun `a Portuguese receipt or bank alert with real details is not a call lure`() {
+        listOf(
+            "Compra aprovada de R$ 58,90 no cartão final 4821. Não reconhece? Ligue 4004 0001.",
+            "Compra aprovada de R$ 1.958,90 no cartão final 4821. Dúvidas ou cancelamento, ligue 0800 555 0199.",
+            "Sua compra foi aprovada e chega amanhã. Dúvidas? Ligue 0800 555 0199.",
+            "Pagamento de R$ 89,90 confirmado. Dúvidas? Ligue 0800 555 0199.",
+            "Para cancelar a sua consulta de terça, ligue 21 3555 0199.",
+        ).forEach { assertFalse(it, "call_lure" in SmsContentAnalyzer.analyze(it).reasons) }
+    }
+
+    // ── Turkish call-the-law-office texts ───────────────────────────────
+
+    @Test
+    fun `a Turkish law office that wants a call about your file is flagged`() {
+        listOf(
+            "Sayın Ali Veli, adınıza açılan icra dosyasında tanınan süre bugün doluyor. Ak Hukuk Bürosu: 0212 555 01 99",
+            "Hakkınızdaki soruşturma dosyası karar aşamasına geldi. Zarar görmemek için bizi arayın 0850 555 01 99",
+            "E-tebligatınızın yasal süresi dolmuştur, hemen irtibata geçiniz. Av. Yılmaz 0312 555 01 99",
+            "UZLAŞMA DOSYANIZDA SON GÜN. HACİZ İŞLEMİ BAŞLATILMADAN ARAYIN: 0212 555 01 99",
+            "Ceza dosyaniz isleme alindi, magdur olmamak icin ulasin. Demir Hukuk 0216 555 01 99",
+        ).forEach {
+            val result = SmsContentAnalyzer.analyze(it)
+            assertTrue("$it ${result.score} ${result.reasons}", result.score >= 50)
+            assertTrue("$it ${result.reasons}", "call_lure" in result.reasons)
+        }
+    }
+
+    @Test
+    fun `Turkish court, bank and courier notices stay clean`() {
+        listOf(
+            "UYAP: 2026/412 Esas sayılı dosyanızın duruşması 12.02.2027 günü saat 10:30'da yapılacaktır.",
+            "Arabuluculuk Bürosu: 2026/1234 numaralı dosyanız için arabulucu atandı. Görüşmek için arayın: 0212 555 01 99",
+            "Adınıza gelen tebligat muhtarlığa bırakıldı. Teslim almak için PTT şubesine başvurunuz.",
+            "Kredi kartı borcunuzun son ödeme günü 15 Ocak. Bilgi için 0850 555 01 99.",
+            "Kargonuz dağıtıma çıktı. Evde yoksanız bizi arayın: 0850 555 01 99",
+        ).forEach {
+            val result = SmsContentAnalyzer.analyze(it)
+            assertTrue("$it ${result.score} ${result.reasons}", result.score < 25)
+        }
+    }
+
     // ── Italian patterns ────────────────────────────────────────────────
 
     @Test
