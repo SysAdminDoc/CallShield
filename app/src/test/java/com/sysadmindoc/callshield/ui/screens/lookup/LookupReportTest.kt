@@ -3,6 +3,10 @@ package com.sysadmindoc.callshield.ui.screens.lookup
 import android.app.Application
 import android.content.Context
 import android.os.Looper
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -95,6 +99,15 @@ class LookupReportTest {
         CommunityContributor.repositoryFor = originalRepository
         SpamRepository.replaceInstanceForTests(null)
         fixture.close()
+    }
+
+    @Test
+    fun `TalkBack speaks the verdict as it appears`() {
+        lookUp()
+
+        composeRule
+            .onNode(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite) and hasAnyDescendant(hasText("No risk detected")))
+            .assertExists()
     }
 
     @Test

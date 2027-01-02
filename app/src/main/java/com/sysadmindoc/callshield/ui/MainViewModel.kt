@@ -497,6 +497,11 @@ class MainViewModel
             name: String? = null,
         ) = rulesDelegate.addToWhitelist(number, description, isEmergency, name)
 
+        suspend fun trustUndoable(
+            number: String,
+            description: String,
+        ): BlocklistRepository.DecisionSnapshot? = rulesDelegate.trustUndoable(number, description)
+
         /**
          * Give a trusted entry a private name, note and the question to ask
          * (#53; null keeps the one it has). Returns the entry as it was once

@@ -1331,6 +1331,8 @@
     <string name="detail_clean_all_sources">Kullanılabilir kaynaklarda rapor yok</string>
     <string name="detail_no_definitive_source_result">Hiçbir kaynak kesin bir sonuç döndürmedi</string>
     <string name="detail_lookup_privacy_note">Kaynak durumu, sorgulanan numara kaydedilmeden gösterilir.</string>
+    <string name="detail_company_lookup">Hangi şirket olduğuna bak</string>
+    <string name="detail_company_lookup_hint">Brezilya operatörlerinin ücretsiz sayfasını açar. Numarayı orada yazın. CallShield numarayı göndermez.</string>
     <plurals name="detail_reports_count_label">
         <item quantity="one">Rapor: %d</item>
         <item quantity="other">Rapor: %d</item>
@@ -1366,6 +1368,8 @@
     <string name="detail_blocked_from_report">Bildirdiğinizde engellendi</string>
     <string name="detail_report_blocked">Bu telefonda engellendi. %1$s</string>
     <string name="detail_whitelisted_from_detail">Ayrıntı ekranından güvenilir yapıldı</string>
+    <string name="detail_trusted">Güvenilir numaralarınıza eklendi</string>
+    <string name="detail_already_trusted">Zaten güvenilir numaralarınızdan biri</string>
     <plurals name="detail_reports_count_plural">
         <item quantity="one">%d rapor</item>
         <item quantity="other">%d rapor</item>
@@ -1699,7 +1703,7 @@
     <string name="settings_senior_notifications_note">Hatırlatıcılar bildirim olarak görünür.</string>
     <string name="settings_senior_exact_alarms">Alarmlar ve hatırlatıcılar</string>
     <string name="settings_senior_exact_alarms_note">Telefon boşta beklerken hatırlatıcıların zamanında gelmesini sağlar. Bu izin olmadan Android onları birkaç dakika geciktirebilir.</string>
-    <string name="settings_senior_notification_access_note">WhatsApp, Telegram ve Signal aramaları için gerekir.</string>
+    <string name="settings_senior_notification_access_note">WhatsApp, WhatsApp Business, Telegram ve Signal aramaları için gerekir. MAX, Messenger ve diğer uygulamalardaki aramalar kapsanmaz.</string>
     <string name="settings_senior_caller_access">Arama günlükleri ve kişiler</string>
     <string name="settings_senior_caller_access_note">Arayanın kim olduğunu söylemek ve tanıdığınız kişilerden gelen cevapsız aramaları bulmak için gerekir.</string>
     <string name="settings_senior_allow_in_app_info">Uygulama bilgisi\'nde, İzinler altından Arama günlükleri ve Kişiler\'i açın.</string>
@@ -1832,7 +1836,8 @@
     <string name="settings_sms_content">SMS içerik analizi</string>
     <string name="settings_sms_content_desc">Spam anahtar kelimeleri, kimlik avı bağlantıları, dolandırıcılık desenleri</string>
     <string name="settings_remote_url_lookup">Bağlantıları PhishTank ve OpenPhish ile kontrol et</string>
-    <string name="settings_remote_url_lookup_desc">PhishTank alan adını alır. OpenPhish yerel olarak kontrol eder. Metin gizli kalır.</string>
+    <string name="settings_remote_url_lookup_desc">PhishTank alan adını alır. OpenPhish listesi telefonunuzda kontrol edilir ve yalnızca kişisel kullanım için ücretsizdir, bu yüzden iş telefonunda kapalı tutun. Metin gizli kalır.</string>
+    <string name="settings_openphish_terms">OpenPhish koşulları</string>
     <string name="settings_sms_burst">SMS patlaması koruması</string>
     <string name="settings_sms_burst_desc">Tekrarlayan bilinmeyen gönderenleri ve mesaj selini tespit et</string>
     <string name="settings_repeat_caller">Tekrarlayan arayan otomatik engelleme</string>

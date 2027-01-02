@@ -331,6 +331,21 @@ internal class RulesViewModelDelegate(
         scope.launch(actionFailed) { manageBlocklist.addToWhitelist(number, description, isEmergency, name = name) }
     }
 
+    /** Trusts [number] and returns what that replaced, for the Undo; null when it failed, which has already been said. */
+    suspend fun trustUndoable(
+        number: String,
+        description: String,
+    ): BlocklistRepository.DecisionSnapshot? =
+        try {
+            repo.trustUndoable(number, description)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(MAIN_VIEW_MODEL_TAG, "Trusting a number failed", e)
+            Toast.makeText(appContext, appContext.getString(R.string.action_failed), Toast.LENGTH_LONG).show()
+            null
+        }
+
     suspend fun renameTrusted(
         id: Long,
         name: String,

@@ -235,6 +235,8 @@ fun NumberDetailScreen(
     val notSpamPending = stringResource(R.string.detail_not_spam_pending)
     val inboundOnlyMarkedMessage = stringResource(R.string.inbound_only_marked)
     val inboundOnlyRemovedMessage = stringResource(R.string.inbound_only_removed)
+    val trustedMessage = stringResource(R.string.detail_trusted)
+    val alreadyTrustedMessage = stringResource(R.string.detail_already_trusted)
 
     // The detail replaces the tab shell, so no Scaffold pads it for the edge-to-edge
     // window: without this the header ran under the status bar and the Undo
@@ -787,6 +789,8 @@ fun NumberDetailScreen(
                 }
             }
 
+            CompanyLookupLink(number)
+
             // The spam report is the Report button up top. Its result, and this
             // one's, shows as a snackbar, which stays in view wherever the
             // screen is scrolled.
@@ -898,7 +902,18 @@ fun NumberDetailScreen(
                     label = stringResource(R.string.detail_whitelist),
                     icon = Icons.Default.CheckCircle,
                     color = CatGreen,
-                    onClick = { viewModel.addToWhitelist(number, whitelistedFromDetail) },
+                    onClick = {
+                        coroutineScope.launch {
+                            val before = viewModel.trustUndoable(number, whitelistedFromDetail) ?: return@launch
+                            hapticConfirm(context)
+                            if (before.trusted) {
+                                snackbarHostState.showSnackbar(alreadyTrustedMessage)
+                                return@launch
+                            }
+                            val result = snackbarHostState.showSnackbar(trustedMessage, actionLabel = undoLabel, duration = SnackbarDuration.Long)
+                            if (result == SnackbarResult.ActionPerformed) viewModel.undoDecision(before)
+                        }
+                    },
                     modifier = Modifier.weight(1f),
                     outlined = true,
                 )

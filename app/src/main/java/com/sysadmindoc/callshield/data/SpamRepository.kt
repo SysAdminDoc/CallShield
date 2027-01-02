@@ -1230,6 +1230,12 @@ class SpamRepository(
         description: String = "",
     ) = blocklistRepository.temporaryDecisionUndoable(number, allow, expiresAt, type, description)
 
+    /** See [BlocklistRepository.trustUndoable]. */
+    suspend fun trustUndoable(
+        number: String,
+        description: String,
+    ) = blocklistRepository.trustUndoable(number, description)
+
     suspend fun restoreDecision(snapshot: BlocklistRepository.DecisionSnapshot) = blocklistRepository.restoreDecision(snapshot)
 
     suspend fun addWildcardRuleUndoable(

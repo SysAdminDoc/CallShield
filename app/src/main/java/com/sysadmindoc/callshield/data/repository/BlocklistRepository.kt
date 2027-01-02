@@ -346,7 +346,10 @@ class BlocklistRepository(
         val number: String,
         val blocked: List<SpamNumber>,
         val allowed: List<WhitelistEntry>,
-    )
+    ) {
+        /** The number was already trusted for good. */
+        val trusted: Boolean get() = allowed.any { it.expiresAt == null }
+    }
 
     /**
      * Whether blocking any of [numbers] would delete a trusted entry the
@@ -401,7 +404,27 @@ class BlocklistRepository(
         return snapshot
     }
 
-    /** Put a number's rows back the way [temporaryDecisionUndoable] found them. */
+    /**
+     * Trusts [number] for good and returns what that replaced, or null when
+     * there's no number to store. One already trusted for good keeps its entry
+     * as it is: writing over it turned an emergency contact into an ordinary
+     * one and replaced its note.
+     */
+    suspend fun trustUndoable(
+        number: String,
+        description: String,
+    ): DecisionSnapshot? {
+        val normalized = normalizeNumber(number)
+        if (normalized.isBlank()) return null
+        var snapshot: DecisionSnapshot? = null
+        runInTransaction {
+            val before = snapshotDecision(normalized)
+            if (before.trusted || addToWhitelist(number, description)) snapshot = before
+        }
+        return snapshot
+    }
+
+    /** Put a number's rows back the way [temporaryDecisionUndoable] or [trustUndoable] found them. */
     suspend fun restoreDecision(snapshot: DecisionSnapshot) {
         runInTransaction {
             equivalentForms(snapshot.number).forEach { form ->

@@ -54,6 +54,18 @@ internal object CallerLabelListParser {
     private val arrayFields = setOf("labels", "entries", "numbers", "data")
     private val whitespace = Regex("\\s+")
 
+    /** Zero-width non-joiner and joiner. */
+    private val JOINERS = setOf(0x200C, 0x200D)
+    private val SCRIPTS_WITHOUT_JOINERS =
+        setOf(
+            Character.UnicodeScript.LATIN,
+            Character.UnicodeScript.CYRILLIC,
+            Character.UnicodeScript.GREEK,
+            Character.UnicodeScript.COMMON,
+            Character.UnicodeScript.INHERITED,
+            Character.UnicodeScript.UNKNOWN,
+        )
+
     /**
      * Reads a downloaded or picked list: a zip archive as a YACB database,
      * anything else as CSV or JSON text. Each has its own size cap.
@@ -220,12 +232,29 @@ internal object CallerLabelListParser {
     }
 
     fun cleanLabel(raw: String): String =
-        raw
+        withoutHiddenCharacters(raw)
             .filterNot { it.isISOControl() && !it.isWhitespace() }
             .replace(whitespace, " ")
             .trim()
             .take(MAX_LABEL_LENGTH)
             .trim()
+
+    /**
+     * Direction marks and zero-width characters can make one name read as
+     * another on the call popup. Persian and the Indian scripts spell with a
+     * joiner between two of their own letters, so that one stays.
+     */
+    private fun withoutHiddenCharacters(raw: String): String {
+        val codePoints = raw.codePoints().toArray()
+        return buildString(raw.length) {
+            codePoints.forEachIndexed { index, cp ->
+                val spelling = cp in JOINERS && spellsWithJoiners(codePoints.getOrNull(index - 1)) && spellsWithJoiners(codePoints.getOrNull(index + 1))
+                if (spelling || !SmsTextNormalizer.isInvisible(cp)) appendCodePoint(cp)
+            }
+        }
+    }
+
+    private fun spellsWithJoiners(cp: Int?): Boolean = cp != null && Character.UnicodeScript.of(cp) !in SCRIPTS_WITHOUT_JOINERS
 
     private fun parseCsv(text: String): List<Triple<String, String, String>> {
         val lines =

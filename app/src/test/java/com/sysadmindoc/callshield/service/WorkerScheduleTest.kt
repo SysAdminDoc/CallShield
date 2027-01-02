@@ -121,14 +121,17 @@ class WorkerScheduleTest {
     }
 
     @Test
-    fun appUpdateUsesWeeklyConnectedChecksAndExponentialBackoff() {
-        val spec = AppUpdateWorker.periodicRequest().workSpec
+    fun appUpdateUsesWeeklyConnectedChecksAndRetriesWithinTheDay() {
+        val request = AppUpdateWorker.periodicRequest()
+        val spec = request.workSpec
 
         assertEquals(TimeUnit.DAYS.toMillis(7), spec.intervalDuration)
         assertEquals(TimeUnit.DAYS.toMillis(7), spec.initialDelay)
         assertEquals(NetworkType.CONNECTED, spec.constraints.requiredNetworkType)
-        assertEquals(BackoffPolicy.EXPONENTIAL, spec.backoffPolicy)
-        assertEquals(TimeUnit.MINUTES.toMillis(30), spec.backoffDelayDuration)
+        assertEquals(BackoffPolicy.LINEAR, spec.backoffPolicy)
+        assertEquals(TimeUnit.HOURS.toMillis(5), spec.backoffDelayDuration)
+        assertTrue("only the weekly check carries the tag that lets it retry", AppUpdateWorker.PERIODIC_WORK_NAME in request.tags)
+        assertFalse(AppUpdateWorker.PERIODIC_WORK_NAME in AppUpdateWorker.immediateRequest().tags)
     }
 
     @Test

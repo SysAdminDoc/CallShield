@@ -28,6 +28,7 @@ import com.sysadmindoc.callshield.domain.usecase.SyncDatabaseUseCase
 import com.sysadmindoc.callshield.ui.MainViewModel
 import com.sysadmindoc.callshield.ui.theme.CallShieldTheme
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -133,6 +134,26 @@ class NumberDetailRotationTest {
 
         composeRule.onNodeWithText("Undo").assertExists()
         assertEquals(listOf(number), synchronized(sent) { sent.map { it.number } })
+    }
+
+    /** Trust changed the number without a word, and pressing it on an emergency contact made that an ordinary one. */
+    @Test
+    fun `Trust says what it did, its Undo takes it back, and a trusted entry is left alone`() {
+        val trust = hasText("Trust") and hasClickAction()
+        composeRule.onNode(trust).performScrollTo().performClick()
+        awaitText("Added to your trusted numbers")
+        assertEquals(true, runBlocking { fixture.dao.findWhitelistEntry(number) } != null)
+
+        composeRule.onNodeWithText("Undo").performClick()
+        composeRule.waitUntil(TIMEOUT_MS) {
+            shadowOf(Looper.getMainLooper()).idle()
+            runBlocking { fixture.dao.findWhitelistEntry(number) } == null
+        }
+
+        runBlocking { fixture.repository.addToWhitelist(number, "Dr. Lee", isEmergency = true) }
+        composeRule.onNode(trust).performScrollTo().performClick()
+        awaitText("Already one of your trusted numbers")
+        assertEquals(true, runBlocking { fixture.dao.findWhitelistEntry(number) }?.isEmergency)
     }
 
     private fun awaitText(

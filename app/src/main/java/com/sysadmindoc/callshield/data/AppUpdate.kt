@@ -25,6 +25,12 @@ data class AppUpdateState(
     val updateAvailable: Boolean
         get() = status == AppUpdateStatus.UPDATE_AVAILABLE
 
+    /** This state after a check that got no answer. The version last seen stays, so the next good check doesn't announce it again. */
+    fun failed(checkedAt: Long = System.currentTimeMillis()): AppUpdateState = copy(status = AppUpdateStatus.UNAVAILABLE, checkedAt = checkedAt)
+
+    /** Whether this check found an update that [previous] hadn't seen. */
+    fun announcesAfter(previous: AppUpdateState): Boolean = updateAvailable && latestTag != previous.latestTag
+
     companion object {
         fun fromRelease(
             currentVersion: String,
@@ -40,8 +46,6 @@ data class AppUpdateState(
                 checkedAt = checkedAt,
             )
         }
-
-        fun unavailable(checkedAt: Long = System.currentTimeMillis()): AppUpdateState = AppUpdateState(status = AppUpdateStatus.UNAVAILABLE, checkedAt = checkedAt)
     }
 }
 

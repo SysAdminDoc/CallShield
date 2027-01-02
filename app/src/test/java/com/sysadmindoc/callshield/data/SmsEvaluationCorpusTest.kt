@@ -1400,6 +1400,51 @@ class SmsEvaluationCorpusTest {
         assertEquals(emptyList<String>(), SmsEvaluationCorpus.evaluate().falseAlarms)
     }
 
+    /** People type with typos, odd characters and stray spaces, and none of that is a sign of spam. */
+    @Test
+    fun `ordinary texts with typos or odd characters score clean`() {
+        val zeroWidth = Char(0x200B)
+        val noBreak = Char(0x00A0)
+        val texts =
+            listOf(
+                "hey r u comming tonite? i can pick u up at 7",
+                "sory running late, trafic is awfull",
+                "cna you grab mlik on teh way home",
+                "happpy birthdayyy!! love u so much 🎂🎂",
+                "Meetng moved too 3pm, same room",
+                "i think i left my keyz at ur place",
+                "lol noooo way 😂😂😂",
+                "Dont forget the dentist tmrw at 9",
+                "ok${noBreak}see you${noBreak}soon",
+                "Runing 5 min behnd, start with out me",
+                "wat time is the game on sat",
+                "The plummer came, its fixed now",
+                "did u get the fotos from the party??",
+                "Goood morning${zeroWidth} ☀️ coffee?",
+                "pls bring ur laptop chargr",
+                "TEH DOG GOT OUT but hes back now",
+                "I’ll be there…  maybe 10 min",
+                "Ur package is on the porch, put it inside 4 u",
+                "we r outta milk n eggs",
+                "thx 4 dinner last nite it was gr8",
+                "Practise is cancled, feild is to wet",
+                "can yu call me wen your off work",
+                "Ñot sure abuot friday, will chek",
+                "ｏｋ！ see you at the station",
+                "ola td bem? vc vem hj?",
+                "k tal, yegas a la zena?",
+                "toy en kasa, avisame kuando salgas",
+                "geliyomusun akşma yemeğe",
+                "привт, буду чрез 10 минут",
+                "bin gleich da, 5 min nohc",
+            )
+        assertEquals(30, texts.size)
+        texts.forEach { body ->
+            val result = SmsContentAnalyzer.analyze(body)
+            assertTrue("$body ${result.score} ${result.reasons}", result.score < SCORE_THRESHOLD)
+        }
+    }
+
     @Test
     fun `the political texts preset matches no clean message`() {
         val rules = KeywordPreset.POLITICAL.newRules(KeywordPreset.POLITICAL.phrases)

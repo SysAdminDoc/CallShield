@@ -86,7 +86,9 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -494,7 +496,11 @@ fun LookupScreen(viewModel: MainViewModel) {
                                         modifier = Modifier.size(72.dp),
                                     )
                                 }
-                                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Column(
+                                    // Spoken as it appears: the check ends with focus still on its button.
+                                    modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+                                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
                                     Text(
                                         stringResource(
                                             if (lookupResult.isSpam) {

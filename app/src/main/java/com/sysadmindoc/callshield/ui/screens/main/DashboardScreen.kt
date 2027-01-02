@@ -67,6 +67,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -1029,6 +1032,8 @@ fun DashboardScreen(
                     Spacer(Modifier.width(10.dp))
                     Text(
                         message,
+                        // Spoken as it appears: focus stays on the button that started the sync.
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                         color = accentColor,
                         style = MaterialTheme.typography.bodySmall,
                     )

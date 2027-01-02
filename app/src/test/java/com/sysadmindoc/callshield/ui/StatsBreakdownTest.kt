@@ -35,6 +35,7 @@ import com.sysadmindoc.callshield.domain.usecase.ExportLogsUseCase
 import com.sysadmindoc.callshield.domain.usecase.ManageBlocklistUseCase
 import com.sysadmindoc.callshield.domain.usecase.SyncDatabaseUseCase
 import com.sysadmindoc.callshield.ui.screens.stats.THIRTY_DAY_CARD_TAG
+import com.sysadmindoc.callshield.ui.screens.stats.sameDaysEnd
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -46,6 +47,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import java.util.Calendar
 
 /**
  * Statistics counts the last 30 days by kind of check, TalkBack reads each
@@ -135,6 +137,36 @@ class StatsBreakdownTest {
             .onNode(hasScrollToNodeAction() and hasAnyDescendant(hasText(label(DATABASE_CALL))))
             .performScrollToNode(hasText(label(OLD_PREFIX_CALL)))
         assertEquals(1, count(hasText(label(OLD_PREFIX_CALL))))
+    }
+
+    @Test
+    fun `last month counts the same days as this one, and every hour bar reads its count`() {
+        fun day(
+            year: Int,
+            month: Int,
+            day: Int,
+        ) = Calendar
+            .getInstance()
+            .apply {
+                clear()
+                set(year, month, day)
+            }.timeInMillis
+        assertEquals("January 3 stops after December 3", day(2026, Calendar.DECEMBER, 4), sameDaysEnd(day(2027, Calendar.JANUARY, 3)))
+        assertEquals("March 31 takes all of February", day(2027, Calendar.MARCH, 1), sameDaysEnd(day(2027, Calendar.MARCH, 31)))
+
+        // The chart by hour needs five entries.
+        runBlocking { fixture.dao.insertBlockedCall(call(OLD_PREFIX_CALL, System.currentTimeMillis() - 41 * DAY, BlockReasonCode.PREFIX)) }
+        openStatistics()
+
+        val spokenHour = Regex(".+ • (\\d+) events")
+        val counts =
+            composeRule
+                .onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription))
+                .fetchSemanticsNodes()
+                .flatMap { it.config[SemanticsProperties.ContentDescription] }
+                .mapNotNull { spokenHour.matchEntire(it)?.groupValues?.get(1)?.toInt() }
+        assertEquals(24, counts.size)
+        assertEquals(5, counts.sum())
     }
 
     private fun openStatistics() {

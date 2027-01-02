@@ -6,8 +6,8 @@ import okhttp3.Response
 import java.io.IOException
 
 /**
- * `https://example.com./` names the same host as `https://example.com/`, but
- * OkHttp through 5.5.1 finds no certificate pin for the first one
+ * `example.com.` names the same host as `example.com`, but OkHttp through
+ * 5.5.1 finds no certificate pin for the first one
  * (CVE-2026-129482; its fix isn't in a release yet). An address someone typed
  * loses the dot before it's stored, and [TrailingHostDotInterceptor] refuses
  * one that turns up any other way.

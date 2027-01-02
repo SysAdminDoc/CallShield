@@ -1,5 +1,6 @@
 package com.sysadmindoc.callshield.ui.screens.stats
 
+import android.text.format.DateUtils
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -29,6 +30,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -162,9 +164,10 @@ fun StatsScreen(viewModel: MainViewModel) {
     val thisMonthCount by
         remember(thisMonthStart) { viewModel.observeLogCountBetween(thisMonthStart, Long.MAX_VALUE) }
             .collectAsStateWithLifecycle<Int?>(null)
+    val lastMonthEnd = remember(todayStart) { sameDaysEnd(todayStart) }
     val lastMonthCount by
-        remember(lastMonthStart, thisMonthStart) {
-            viewModel.observeLogCountBetween(lastMonthStart, thisMonthStart)
+        remember(lastMonthStart, lastMonthEnd) {
+            viewModel.observeLogCountBetween(lastMonthStart, lastMonthEnd)
         }.collectAsStateWithLifecycle<Int?>(null)
     val monthlyTrend =
         remember(thisMonthCount, lastMonthCount) { Pair(thisMonthCount ?: 0, lastMonthCount ?: 0) }
@@ -317,6 +320,7 @@ fun StatsScreen(viewModel: MainViewModel) {
                                 fontWeight = FontWeight.Bold,
                                 color = CatText,
                             )
+                            Text(dayRange(thisMonthStart, dayOffset(todayStart, 1)), style = MaterialTheme.typography.labelSmall, color = CatSubtext)
                         }
                         val diff = monthlyTrend.first - monthlyTrend.second
                         val trendColor =
@@ -362,6 +366,7 @@ fun StatsScreen(viewModel: MainViewModel) {
                                 fontWeight = FontWeight.Bold,
                                 color = CatOverlay,
                             )
+                            Text(dayRange(lastMonthStart, lastMonthEnd), style = MaterialTheme.typography.labelSmall, color = CatSubtext)
                         }
                     }
                 }
@@ -531,12 +536,14 @@ fun StatsScreen(viewModel: MainViewModel) {
                                         fraction > 0f -> CatBlue.copy(alpha = 0.5f)
                                         else -> CatOverlay.copy(alpha = 0.1f)
                                     }
+                                val spoken = stringResource(R.string.stats_highlight_peak_value, formatHourRange(hour), count)
                                 Box(
                                     modifier =
                                         Modifier
                                             .weight(1f)
                                             .fillMaxHeight(fraction.coerceAtLeast(0.02f))
-                                            .background(barColor),
+                                            .background(barColor)
+                                            .semantics { contentDescription = spoken },
                                 )
                             }
                         }
@@ -872,6 +879,26 @@ private fun monthStart(
             set(Calendar.SECOND, 0)
             set(Calendar.MILLISECOND, 0)
         }.timeInMillis
+
+/**
+ * Where last month's count stops: after the same day of the month as today, or
+ * at that month's end when it was shorter. Three days of January against all
+ * of December always read as a big drop.
+ */
+internal fun sameDaysEnd(todayStart: Long): Long {
+    val today = Calendar.getInstance().apply { timeInMillis = todayStart }.get(Calendar.DAY_OF_MONTH)
+    return minOf(dayOffset(monthStart(todayStart, -1), today), monthStart(todayStart, 0))
+}
+
+/** The days from [start] up to but not including [end], such as "Dec 1 to 3" in the phone's own style. */
+@Composable
+private fun dayRange(
+    start: Long,
+    end: Long,
+): String {
+    val flags = DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_NO_YEAR or DateUtils.FORMAT_ABBREV_MONTH
+    return DateUtils.formatDateRange(LocalContext.current, start, end - 1, flags)
+}
 
 // friendlyMatchReasonLabel moved to ui/MatchReasonLabels.kt so every screen
 // that shows a block reason shares the same localized labels.

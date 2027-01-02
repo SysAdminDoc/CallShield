@@ -28,6 +28,21 @@ class AppUpdateTest {
     }
 
     @Test
+    fun `a failed check in between doesn't announce the same version twice`() {
+        val release = AppUpdateRelease("v1.17.0", "https://example.test/v1.17.0")
+        val first = AppUpdateState.fromRelease("1.16.0", release)
+        val failed = first.failed(checkedAt = 5L)
+        val again = AppUpdateState.fromRelease("1.16.0", release)
+
+        assertTrue(first.announcesAfter(AppUpdateState()))
+        assertFalse(failed.announcesAfter(first))
+        assertEquals(AppUpdateStatus.UNAVAILABLE, failed.status)
+        assertEquals(5L, failed.checkedAt)
+        assertFalse(again.announcesAfter(failed))
+        assertTrue(AppUpdateState.fromRelease("1.16.0", release.copy(tagName = "v1.18.0")).announcesAfter(failed))
+    }
+
+    @Test
     fun `state preserves release links and update availability`() {
         val state =
             AppUpdateState.fromRelease(

@@ -37,6 +37,20 @@ class CallerLabelListParserTest {
     }
 
     @Test
+    fun `hidden characters leave a label and its own letters stay`() {
+        val override = Char(0x202E)
+        val zeroWidth = Char(0x200B)
+        val nonJoiner = Char(0x200C)
+        assertEquals("Chase Bank", CallerLabelListParser.cleanLabel("Cha${zeroWidth}se$override Bank"))
+        assertEquals("Chase", CallerLabelListParser.cleanLabel("Cha${nonJoiner}se"))
+
+        val arabic = "بنك القاهرة"
+        assertEquals(arabic, CallerLabelListParser.cleanLabel(arabic))
+        val persian = "می${nonJoiner}خواهم"
+        assertEquals(persian, CallerLabelListParser.cleanLabel(persian))
+    }
+
+    @Test
     fun `a CSV without a header reads number, label and category, and skips rows that say nothing`() {
         val text =
             Char(0xFEFF).toString() + "# my list\n" +

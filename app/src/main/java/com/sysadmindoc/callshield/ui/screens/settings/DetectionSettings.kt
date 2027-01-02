@@ -40,7 +40,10 @@ import com.sysadmindoc.callshield.ui.MainViewModel
 import com.sysadmindoc.callshield.ui.SyncState
 import com.sysadmindoc.callshield.ui.theme.*
 import com.sysadmindoc.callshield.util.CallerVerification
+import com.sysadmindoc.callshield.util.launchViewUrlSafely
 import com.sysadmindoc.callshield.util.startActivitySafely
+
+private const val OPENPHISH_TERMS_URL = "https://openphish.com/terms.html"
 
 /** The checks that decide whether a call or text is spam. */
 @Composable
@@ -159,6 +162,9 @@ internal fun DetectionSettings(viewModel: MainViewModel) {
             Icons.Default.Security,
             remoteUrlLookup,
         ) { viewModel.setRemoteUrlLookup(it) }
+        TextButton(onClick = { context.launchViewUrlSafely(OPENPHISH_TERMS_URL) }) {
+            Text(stringResource(R.string.settings_openphish_terms), color = CatBlue)
+        }
         GradientDivider()
         SettingsToggle(
             stringResource(R.string.settings_live_caller_enrichment),

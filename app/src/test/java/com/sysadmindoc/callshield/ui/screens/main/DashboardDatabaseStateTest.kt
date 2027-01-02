@@ -5,6 +5,9 @@ import android.app.role.RoleManager
 import android.content.Context
 import android.os.Looper
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.lifecycle.Lifecycle
@@ -110,6 +113,21 @@ class DashboardDatabaseStateTest {
         assertEquals(0, shown(R.string.dashboard_setup_needed))
         assertEquals(0, shown(R.string.dashboard_finish_setup_hint))
         assertEquals(0, shown(R.string.dashboard_status_needed))
+    }
+
+    @Test
+    fun `TalkBack speaks a sync's result as it appears`() {
+        composeRule.setContent { CallShieldTheme { DashboardScreen(viewModel) } }
+        val spoken = SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
+        assertEquals(0, composeRule.onAllNodes(spoken).fetchSemanticsNodes().size)
+
+        // Unit tests reach no server, so this one ends in an error.
+        viewModel.sync()
+
+        composeRule.waitUntil(TIMEOUT_MS) {
+            shadowOf(Looper.getMainLooper()).idle()
+            composeRule.onAllNodes(spoken).fetchSemanticsNodes().size == 1
+        }
     }
 
     private fun shown(text: Int): Int = composeRule.onAllNodes(hasText(context.getString(text))).fetchSemanticsNodes().size

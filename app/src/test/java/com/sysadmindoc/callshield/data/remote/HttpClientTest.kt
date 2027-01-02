@@ -51,6 +51,8 @@ class HttpClientTest {
                 "www.bundesnetzagentur.de" to browserPage,
                 "www.arcep.fr" to browserPage,
                 "www.agcom.it" to browserPage,
+                "openphish.com" to browserPage,
+                "www.qualempresameligou.com.br" to browserPage,
             )
         val hostPattern = Regex("""https://([A-Za-z0-9.-]+)""")
         val hosts =

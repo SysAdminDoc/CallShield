@@ -20,7 +20,9 @@ private const val OPENPHISH_FEED_URL =
 private const val MAX_URL_LOOKUP_RESPONSE_BYTES = 256L * 1024L
 private const val MAX_OPENPHISH_FEED_BYTES = 16L * 1024L * 1024L
 private const val MAX_OPENPHISH_HOSTS = 250_000
-private const val OPENPHISH_FEED_TTL_MILLIS = 6L * 60L * 60L * 1_000L
+
+// The public feed changes every 12 hours.
+private const val OPENPHISH_FEED_TTL_MILLIS = 12L * 60L * 60L * 1_000L
 
 private val urlThreatClient: OkHttpClient =
     HttpClient.shared

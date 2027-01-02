@@ -735,7 +735,7 @@
     <string name="settings_senior_notifications_note">提醒会以通知的形式显示。</string>
     <string name="settings_senior_exact_alarms">闹钟和提醒</string>
     <string name="settings_senior_exact_alarms_note">让手机闲置时提醒也能准时发出。没有此权限，Android 可能会把提醒推迟几分钟。</string>
-    <string name="settings_senior_notification_access_note">WhatsApp、Telegram 和 Signal 通话需要此权限。</string>
+    <string name="settings_senior_notification_access_note">用于 WhatsApp、WhatsApp Business、Telegram 和 Signal 通话。不包括 MAX、Messenger 和其他应用的通话。</string>
     <string name="settings_senior_caller_access">通话记录和通讯录</string>
     <string name="settings_senior_caller_access_note">用于说出来电者，以及找到熟人打来的未接来电。</string>
     <string name="settings_senior_allow_in_app_info">请在应用信息的“权限”中开启“通话记录”和“通讯录”。</string>
@@ -1625,6 +1625,8 @@
     <string name="detail_clean_all_sources">可用来源中无举报</string>
     <string name="detail_no_definitive_source_result">无来源返回明确结果</string>
     <string name="detail_lookup_privacy_note">来源状态会显示，但不保存被查询的号码。</string>
+    <string name="detail_company_lookup">查看是哪家公司</string>
+    <string name="detail_company_lookup_hint">打开巴西运营商的免费查询页面，请在那里输入号码。CallShield 不会发送该号码。</string>
     <string name="detail_flagged">已标记</string>
     <string name="detail_flagged_by_sources">被 %1$s标记为骚扰</string>
     <string name="detail_web_note_scam">%1$s：标记为诈骗</string>
@@ -1650,6 +1652,8 @@
     <string name="detail_block_area_code_description_location">拦截区号 %1$s（%2$s）</string>
     <string name="detail_blocked_from_detail">从详情拦截</string>
     <string name="detail_whitelisted_from_detail">从详情加入白名单</string>
+    <string name="detail_trusted">已添加到可信号码</string>
+    <string name="detail_already_trusted">已是您的可信号码</string>
     <string name="confidence_suffix">（%d%%）</string>
     <string name="nav_home">主页</string>
     <string name="nav_lookup">查询</string>
@@ -2521,7 +2525,8 @@
     <string name="settings_phoneblock_lookup_desc">可选。CallShield 在线核查号码时，也会把带国家代码的号码发送给 PhoneBlock.net。这是一个社区垃圾号码数据库，对德国号码覆盖最好。无需账号。</string>
     <string name="settings_notification_capability_status">通知证据</string>
     <string name="settings_remote_url_lookup">使用 PhishTank 和 OpenPhish 检查链接</string>
-    <string name="settings_remote_url_lookup_desc">PhishTank 获取域名。OpenPhish 在本地检查。消息文本保持私密。</string>
+    <string name="settings_remote_url_lookup_desc">PhishTank 获取域名。OpenPhish 列表在手机上检查，仅供个人免费使用，工作手机请保持关闭。消息文本保持私密。</string>
+    <string name="settings_openphish_terms">OpenPhish 条款</string>
     <string name="settings_sms_capability_status">短信接收证据</string>
     <string name="spam_type_ai_voice">AI 语音</string>
     <string name="spam_type_caller_name">来电者名称</string>

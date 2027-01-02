@@ -919,7 +919,7 @@
     <string name="settings_senior_notifications_note">Os lembretes aparecem como notificações.</string>
     <string name="settings_senior_exact_alarms">Alarmes e lembretes</string>
     <string name="settings_senior_exact_alarms_note">Mantém os lembretes no horário mesmo com o telefone parado. Sem esse acesso, o Android pode atrasá-los em vários minutos.</string>
-    <string name="settings_senior_notification_access_note">Necessário para chamadas do WhatsApp, Telegram e Signal.</string>
+    <string name="settings_senior_notification_access_note">Necessário para chamadas do WhatsApp, WhatsApp Business, Telegram e Signal. Chamadas do MAX, Messenger e outros apps não são cobertas.</string>
     <string name="settings_senior_caller_access">Registros de chamadas e contatos</string>
     <string name="settings_senior_caller_access_note">Necessário para dizer quem está ligando e encontrar chamadas perdidas de pessoas que você conhece.</string>
     <string name="settings_senior_allow_in_app_info">Ative Registros de chamadas e Contatos em Informações do app, em Permissões.</string>
@@ -1124,7 +1124,8 @@
     <string name="settings_sms_content">Análise do conteúdo de SMS</string>
     <string name="settings_sms_content_desc">Palavras de spam, links de phishing, padrões de golpe</string>
     <string name="settings_remote_url_lookup">Verificar links com PhishTank e OpenPhish</string>
-    <string name="settings_remote_url_lookup_desc">O PhishTank recebe o domínio. O OpenPhish verifica localmente. O texto continua privado.</string>
+    <string name="settings_remote_url_lookup_desc">O PhishTank recebe o domínio. A lista do OpenPhish é verificada no celular e é gratuita só para uso pessoal, então deixe desativado em um celular de trabalho. O texto continua privado.</string>
+    <string name="settings_openphish_terms">Termos do OpenPhish</string>
     <string name="settings_sms_burst">Proteção contra rajada de SMS</string>
     <string name="settings_sms_burst_desc">Detectar remetentes desconhecidos repetidos e enxurradas de mensagens</string>
     <string name="settings_repeat_caller">Bloqueio automático de ligações repetidas</string>
@@ -1976,6 +1977,8 @@
     <string name="detail_clean_all_sources">Nenhuma denúncia nas fontes disponíveis</string>
     <string name="detail_no_definitive_source_result">Nenhuma fonte deu um resultado definitivo</string>
     <string name="detail_lookup_privacy_note">O status das fontes é mostrado sem salvar o número consultado.</string>
+    <string name="detail_company_lookup">Ver qual empresa é</string>
+    <string name="detail_company_lookup_hint">Abre a página gratuita das operadoras. Digite o número lá. O CallShield não o envia.</string>
     <plurals name="detail_reports_count_label">
         <item quantity="one">Denúncia: %d</item>
         <item quantity="other">Denúncias: %d</item>
@@ -2011,6 +2014,8 @@
     <string name="detail_blocked_from_report">Bloqueado quando você denunciou</string>
     <string name="detail_report_blocked">Bloqueado neste telefone. %1$s</string>
     <string name="detail_whitelisted_from_detail">Marcado como confiável pela tela de detalhes</string>
+    <string name="detail_trusted">Adicionado aos seus números confiáveis</string>
+    <string name="detail_already_trusted">Já é um dos seus números confiáveis</string>
     <string name="confidence_suffix">" (%d%%)"</string>
     <plurals name="detail_reports_count_plural">
         <item quantity="one">%d denúncia</item>

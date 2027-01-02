@@ -41,19 +41,19 @@ class AppUpdateWorker
             if (StrictOffline.blocksRequests()) return Result.success()
 
             val previous = repository.appUpdateState.first()
+            val latest = github.fetchLatestRelease()
             val state =
-                github
-                    .fetchLatestRelease()
-                    .fold(
-                        onSuccess = { release -> AppUpdateState.fromRelease(BuildConfig.VERSION_NAME, release) },
-                        onFailure = { AppUpdateState.unavailable() },
-                    )
+                latest.fold(
+                    onSuccess = { release -> AppUpdateState.fromRelease(BuildConfig.VERSION_NAME, release) },
+                    onFailure = { previous.failed() },
+                )
             repository.recordAppUpdateState(state)
 
-            if (state.updateAvailable && state.latestTag != previous.latestTag) {
+            if (state.announcesAfter(previous)) {
                 state.toRelease()?.let { NotificationHelper.notifyAppUpdate(applicationContext, it) }
             }
-            return Result.success()
+            // The weekly check tries again in a few hours. Someone who pressed Check now sees that it failed and can press it again.
+            return if (latest.isFailure && PERIODIC_WORK_NAME in tags) Result.retry() else Result.success()
         }
 
         private fun AppUpdateState.toRelease(): AppUpdateRelease? =
@@ -67,6 +67,9 @@ class AppUpdateWorker
             internal const val PERIODIC_WORK_NAME = "callshield_app_update_check"
             private const val IMMEDIATE_WORK_NAME = "callshield_app_update_check_now"
             private const val CHECK_INTERVAL_DAYS = 7L
+
+            // WorkManager's longest wait between tries.
+            private const val RETRY_HOURS = 5L
 
             fun schedule(context: Context) {
                 WorkManager.getInstance(context).enqueueUniquePeriodicWork(
@@ -109,7 +112,8 @@ class AppUpdateWorker
                 PeriodicWorkRequestBuilder<AppUpdateWorker>(CHECK_INTERVAL_DAYS, TimeUnit.DAYS)
                     .setInitialDelay(CHECK_INTERVAL_DAYS, TimeUnit.DAYS)
                     .setConstraints(networkConstraints())
-                    .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.MINUTES)
+                    .setBackoffCriteria(BackoffPolicy.LINEAR, RETRY_HOURS, TimeUnit.HOURS)
+                    .addTag(PERIODIC_WORK_NAME)
                     .build()
 
             internal fun immediateRequest(): OneTimeWorkRequest =

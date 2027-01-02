@@ -948,7 +948,7 @@
     <string name="settings_senior_notifications_note">Reminders show up as notifications.</string>
     <string name="settings_senior_exact_alarms">Alarms and reminders</string>
     <string name="settings_senior_exact_alarms_note">Keeps reminders on time while the phone sits idle. Without it, Android can hold them back by several minutes.</string>
-    <string name="settings_senior_notification_access_note">Needed for WhatsApp, Telegram and Signal calls.</string>
+    <string name="settings_senior_notification_access_note">Needed for WhatsApp, WhatsApp Business, Telegram and Signal calls. Calls in MAX, Messenger and other apps aren\'t covered.</string>
     <string name="settings_senior_caller_access">Call logs and contacts</string>
     <string name="settings_senior_caller_access_note">Needed to say who\'s calling and to find missed calls from people you know.</string>
     <string name="settings_senior_allow_in_app_info">Turn on Call logs and Contacts in App info, under Permissions.</string>
@@ -1160,7 +1160,8 @@
     <string name="settings_sms_content">SMS content analysis</string>
     <string name="settings_sms_content_desc">Spam keywords, phishing links, scam patterns</string>
     <string name="settings_remote_url_lookup">Check links with PhishTank and OpenPhish</string>
-    <string name="settings_remote_url_lookup_desc">PhishTank gets the domain. OpenPhish checks locally. Text stays private.</string>
+    <string name="settings_remote_url_lookup_desc">PhishTank gets the domain. OpenPhish\'s list is checked on your phone and is free for personal use only, so leave this off on a work phone. Text stays private.</string>
+    <string name="settings_openphish_terms">OpenPhish terms</string>
     <string name="settings_sms_burst">SMS burst protection</string>
     <string name="settings_sms_burst_desc">Detect repeated unknown senders and message floods</string>
     <string name="settings_repeat_caller">Repeat caller auto-block</string>
@@ -2040,6 +2041,8 @@
     <string name="detail_clean_all_sources">No reports in available sources</string>
     <string name="detail_no_definitive_source_result">No source returned a definitive result</string>
     <string name="detail_lookup_privacy_note">Source status is shown without saving the queried number.</string>
+    <string name="detail_company_lookup">See which company this is</string>
+    <string name="detail_company_lookup_hint">Opens the free page Brazil\'s carriers run. Type the number there. CallShield doesn\'t send it.</string>
     <plurals name="detail_reports_count_label">
         <item quantity="one">Report: %d</item>
         <item quantity="other">Reports: %d</item>
@@ -2076,6 +2079,8 @@
     <string name="detail_blocked_from_report">Blocked when you reported it</string>
     <string name="detail_report_blocked">Blocked on this phone. %1$s</string>
     <string name="detail_whitelisted_from_detail">Trusted from detail screen</string>
+    <string name="detail_trusted">Added to your trusted numbers</string>
+    <string name="detail_already_trusted">Already one of your trusted numbers</string>
     <!-- The report title and body open a GitHub issue on the English-language tracker, so they stay in English in every locale. -->
     <string name="detail_report_issue_title" translatable="false">[SPAM] %s</string>
     <string name="detail_report_issue_type" translatable="false">Reported from CallShield</string>

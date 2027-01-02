@@ -32,6 +32,14 @@ All notable changes to CallShield will be documented in this file.
 - The FBI's and Portugal's Polícia Judiciária's main lines are on the list of official numbers, since scammers fake them.
 - On Android 18, memory used by the screens is given back when you leave the app. Android 18 stops telling apps like this one that their screens are gone.
 - The Brazil 0303 switch explains that callers have been free to skip that code since August 2025, so it doesn't catch every sales call.
+- The update check announces a new version once. A failed check made it forget, so the same version came up again. A weekly check that fails tries again a few hours later instead of waiting a week.
+- Link checks say that OpenPhish's free list is for personal use only, with a button to its terms, and fetch it at most every 12 hours, which is how often it changes.
+- On a Brazilian number's page, "See which company this is" opens the free lookup page Brazil's carriers run. CallShield doesn't send the number, you type it there.
+- Hidden characters are stripped from caller labels, so one name can't pass for another on the call popup. Persian and Indian names keep the joiners they're spelled with.
+- Stats compares this month with the same days of last month and shows both date ranges. A few days of January against all of December always looked like a big drop. TalkBack reads the hour bars.
+- Senior care's notification access note says which messengers it covers, and the guide has a table: WhatsApp, WhatsApp Business, Telegram and Signal for the louder ring, WhatsApp, Telegram and MAX for call-back buttons.
+- TalkBack speaks the Lookup verdict and the result of an update on its own.
+- Trusting a number from its page shows that it worked and offers Undo. If it's already trusted it says so, and no longer turns an emergency contact into an ordinary trusted number.
 - Numbers reported by CallShield users are published no matter how late the next data update runs. The 30 days their reports have to agree used to end on the day of the update, so a late one threw reports away.
 - French number ranges that didn't change no longer make your phone download their part of the database again after every data update.
 - The number database names only the sources its numbers came from. It still listed PhoneBlock and two other lists that were gone.
