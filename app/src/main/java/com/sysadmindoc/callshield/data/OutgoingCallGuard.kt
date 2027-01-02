@@ -88,8 +88,9 @@ internal object OutgoingCallGuard {
         }
 
     /**
-     * [trusted] covers contacts and the user's allow list, which outrank every
-     * flag the way they do for incoming calls. [listed] reports a blocklist or
+     * [trusted] covers the user's allow list and contacts they haven't blocked
+     * themselves, which outrank every flag the way they do for incoming calls.
+     * [listed] reports a blocklist or
      * database row, [mentioned] when the number last appeared in a text
      * CallShield flagged, and [blocked] CallShield's latest block of a call or
      * text from it within [RECENT_BLOCK_MS], whatever checker blocked it, so a

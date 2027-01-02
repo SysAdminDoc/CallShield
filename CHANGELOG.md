@@ -9,6 +9,7 @@ All notable changes to CallShield will be documented in this file.
 - One-time codes in Russian are recognized. They always get through text screening, and Hide codes during calls keeps them off the screen like the English ones (#75).
 - Recommended lists has a list for Portugal, Números de spam e burla by Luís Carlos Madeira. It's small for now, and its owner approves every report. OpenCallShield's row now says it takes single reports without a check (#79).
 - A call from an unknown number that nobody answered no longer counts as a conversation. CallShield used to warn about one-time codes for the next 10 minutes, make you wait to lower protection, and warn about a remote control app you opened.
+- Stop calls to flagged numbers also holds a call to a saved contact once you've blocked that number yourself, the way their calls to you are already blocked. Before, a scammer saved as a contact could still be called back.
 - A recommended list that stopped updating now says since when, both before and after you add it. Turkish Spam Numbers is the first, last updated on August 11, 2026.
 - The call time limit never ends a call for help. That covers 911 and other emergency numbers, your emergency contacts and any call in the hours after an emergency call, also when you make it while another call is on hold.
 - When Android refuses to let CallShield turn the ringer up in the background, Senior care now says so instead of showing the ringer as raised.

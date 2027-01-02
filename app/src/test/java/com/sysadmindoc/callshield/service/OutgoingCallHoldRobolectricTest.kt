@@ -6,12 +6,17 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.ComponentName
+import android.content.ContentProvider
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.database.Cursor
+import android.database.MatrixCursor
 import android.net.Uri
 import android.os.Looper
 import android.os.SystemClock
+import android.provider.ContactsContract
 import android.telecom.CallRedirectionService
 import android.telecom.PhoneAccountHandle
 import android.telephony.TelephonyManager
@@ -20,6 +25,7 @@ import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.IsolatedRepositoryFixture
 import com.sysadmindoc.callshield.data.OutgoingCallGuard
 import com.sysadmindoc.callshield.data.PhoneIdentityCanonicalizer
+import com.sysadmindoc.callshield.data.SpamHeuristics
 import com.sysadmindoc.callshield.data.UnknownCallWindow
 import com.sysadmindoc.callshield.ui.CallAnywayActivity
 import kotlinx.coroutines.CoroutineScope
@@ -61,6 +67,7 @@ class OutgoingCallHoldRobolectricTest {
         notificationManager.cancelAll()
         notificationManager.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALL)
         OutgoingCallGuard.resetForTests()
+        SpamHeuristics.clearContactCache()
         fixture = IsolatedRepositoryFixture(context)
         runBlocking { fixture.repository.setOutgoingCallHold(true) }
     }
@@ -69,6 +76,7 @@ class OutgoingCallHoldRobolectricTest {
     fun tearDown() {
         scope.cancel()
         fixture.close()
+        SpamHeuristics.clearContactCache()
         notificationManager.cancelAll()
         notificationManager.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALL)
         OutgoingCallGuard.resetForTests()
@@ -199,6 +207,57 @@ class OutgoingCallHoldRobolectricTest {
 
         assertEquals(listOf("placeCallUnmodified"), call.awaitAnswers())
         assertTrue(heldNotifications().isEmpty())
+    }
+
+    @Test
+    fun `a contact rings through unless the user blocked the number themselves`() {
+        Robolectric.setupContentProvider(EveryoneIsAContact::class.java, ContactsContract.AUTHORITY)
+        val blocked = "+17208675309"
+        runBlocking { fixture.repository.blockNumber(blocked) }
+
+        val toContact = TelecomCall()
+        redirectionService().place(number, toContact)
+        assertEquals(listOf("placeCallUnmodified"), toContact.awaitAnswers())
+
+        val toBlocked = TelecomCall()
+        redirectionService().place(blocked, toBlocked)
+        assertEquals(listOf("cancelCall"), toBlocked.awaitAnswers())
+        assertEquals(
+            context.getString(R.string.outgoing_hold_reason_blocklist),
+            heldNotifications().single().extras.getString(Notification.EXTRA_TEXT),
+        )
+    }
+
+    class EveryoneIsAContact : ContentProvider() {
+        override fun onCreate() = true
+
+        override fun query(
+            uri: Uri,
+            projection: Array<out String>?,
+            selection: String?,
+            selectionArgs: Array<out String>?,
+            sortOrder: String?,
+        ): Cursor = MatrixCursor(arrayOf(ContactsContract.PhoneLookup._ID)).apply { addRow(arrayOf<Any>(1L)) }
+
+        override fun getType(uri: Uri): String? = null
+
+        override fun insert(
+            uri: Uri,
+            values: ContentValues?,
+        ): Uri? = null
+
+        override fun delete(
+            uri: Uri,
+            selection: String?,
+            selectionArgs: Array<out String>?,
+        ) = 0
+
+        override fun update(
+            uri: Uri,
+            values: ContentValues?,
+            selection: String?,
+            selectionArgs: Array<out String>?,
+        ) = 0
     }
 
     @Test

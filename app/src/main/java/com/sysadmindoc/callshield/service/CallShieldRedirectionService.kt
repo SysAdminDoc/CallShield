@@ -157,7 +157,9 @@ class CallShieldRedirectionService : CallRedirectionService() {
                 nowElapsed = now,
                 bypassKey = bypassKey,
                 trusted = { n ->
-                    repository.lookupForms(n).any { repository.hasActiveWhitelistEntry(it) } || SpamHeuristics.isInContacts(context, n)
+                    // The user's own block beats a saved contact, as it does for a call coming in (#59).
+                    repository.lookupForms(n).any { repository.hasActiveWhitelistEntry(it) } ||
+                        (!repository.hasOwnBlock(n) && SpamHeuristics.isInContacts(context, n))
                 },
                 listed = { n ->
                     repository.lookupForms(n).firstNotNullOfOrNull { repository.findExactSpamNumber(it) }?.let { row ->
