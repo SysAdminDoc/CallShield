@@ -1007,7 +1007,7 @@
     <string name="settings_hang_up_delay">多久后挂断</string>
     <string name="settings_caregiver">照护者</string>
     <string name="settings_call_time_limit">通话时长限制</string>
-    <string name="settings_call_time_limit_desc">自动挂断时间过长的通话。挂断前 30 秒会显示倒计时提醒。</string>
+    <string name="settings_call_time_limit_desc">自动挂断时间过长的通话。挂断前 30 秒会显示倒计时提醒。与紧急号码和紧急联系人的通话不会被挂断。</string>
     <plurals name="settings_call_time_limit_minutes">
         <item quantity="other">%1$d 分钟</item>
     </plurals>

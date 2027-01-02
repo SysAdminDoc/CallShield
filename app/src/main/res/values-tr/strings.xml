@@ -1879,7 +1879,7 @@
     <string name="settings_hang_up_delay">Şu kadar sonra kapat</string>
     <string name="settings_caregiver">Bakım veren</string>
     <string name="settings_call_time_limit">Arama süresi sınırı</string>
-    <string name="settings_call_time_limit_desc">Çok uzun süren aramaları kapatır. 30 saniye önce geri sayımlı bir uyarı gelir.</string>
+    <string name="settings_call_time_limit_desc">Çok uzun süren aramaları kapatır. 30 saniye önce geri sayımlı bir uyarı gelir. Acil durum numaraları ve acil durum kişileriyle yapılan aramalar asla kesilmez.</string>
     <plurals name="settings_call_time_limit_minutes">
         <item quantity="one">%1$d dakika</item>
         <item quantity="other">%1$d dakika</item>

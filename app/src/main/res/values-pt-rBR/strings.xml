@@ -1181,7 +1181,7 @@
     <string name="settings_hang_up_delay">Desligar após</string>
     <string name="settings_caregiver">Cuidador</string>
     <string name="settings_call_time_limit">Limite de duração das chamadas</string>
-    <string name="settings_call_time_limit_desc">Desliga as chamadas que duram demais. Um aviso com contagem regressiva aparece 30 segundos antes.</string>
+    <string name="settings_call_time_limit_desc">Desliga as chamadas que duram demais. Um aviso com contagem regressiva aparece 30 segundos antes. As chamadas com números e contatos de emergência nunca são cortadas.</string>
     <plurals name="settings_call_time_limit_minutes">
         <item quantity="one">%1$d minuto</item>
         <item quantity="other">%1$d minutos</item>

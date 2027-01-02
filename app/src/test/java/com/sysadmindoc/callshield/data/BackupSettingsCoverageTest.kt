@@ -119,6 +119,7 @@ class BackupSettingsCoverageTest {
             hideCodesDuringCallsEnabled = true,
             remoteControlAppWarningEnabled = true,
             lockScreenCall = BackupRestore.BackupLockScreenCall(true, listOf("+15551234567=Ann")),
+            stirTrustedAllowEnabled = false,
         ).writeTo(preferences)
         return preferences.asMap().keys
     }
@@ -148,6 +149,7 @@ class BackupSettingsCoverageTest {
                 blockUnknownEnabled = true,
                 stirShakenEnabled = false,
                 stirTrustedAllowEnabled = false,
+                stirTrustedAllowChosen = true,
                 contactVerifyWarningEnabled = false,
                 autoMuteLowConfidenceEnabled = true,
                 neighborSpoofEnabled = false,
@@ -307,6 +309,17 @@ class BackupSettingsCoverageTest {
         assertEquals(null, restored[SpamRepository.KEY_APP_UPDATE_CHECKS])
         assertEquals(null, restored[SpamRepository.KEY_FEED_MIRROR_URL])
         assertEquals("amoled", restored[SpamRepository.KEY_APP_THEME])
+    }
+
+    /** Brazil's default is off, and a backup from before that existed says on for everyone who never touched it. */
+    @Test
+    fun `an older backup's verified caller switch counts only when it was turned off`() {
+        fun restored(settings: BackupSettings) =
+            mutablePreferencesOf().also { settings.sanitized().writeTo(it) }[SpamRepository.KEY_STIR_TRUSTED_ALLOW]
+
+        assertEquals(null, restored(BackupSettings(stirTrustedAllowEnabled = true)))
+        assertEquals(false, restored(BackupSettings(stirTrustedAllowEnabled = false)))
+        assertEquals(true, restored(mutablePreferencesOf(SpamRepository.KEY_STIR_TRUSTED_ALLOW to true).toBackupSettings()))
     }
 
     @Test

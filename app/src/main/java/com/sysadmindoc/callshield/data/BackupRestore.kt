@@ -226,6 +226,8 @@ object BackupRestore {
         val stirShakenEnabled: Boolean = true,
         /** Null when it was never touched, so the phone it's restored on starts with its own country's default. */
         val stirTrustedAllowEnabled: Boolean? = null,
+        /** Older versions wrote [stirTrustedAllowEnabled] as true when nobody had touched it, so only a marked true is a choice. */
+        val stirTrustedAllowChosen: Boolean = false,
         val contactVerifyWarningEnabled: Boolean = true,
         val autoMuteLowConfidenceEnabled: Boolean = false,
         val neighborSpoofEnabled: Boolean = true,

@@ -1181,7 +1181,7 @@
     <string name="settings_hang_up_delay">Colgar después de</string>
     <string name="settings_caregiver">Cuidador</string>
     <string name="settings_call_time_limit">Límite de duración de llamadas</string>
-    <string name="settings_call_time_limit_desc">Cuelga las llamadas que duran demasiado. 30 segundos antes aparece un aviso con una cuenta regresiva.</string>
+    <string name="settings_call_time_limit_desc">Cuelga las llamadas que duran demasiado. 30 segundos antes aparece un aviso con una cuenta regresiva. Las llamadas con números y contactos de emergencia nunca se cortan.</string>
     <plurals name="settings_call_time_limit_minutes">
         <item quantity="one">%1$d minuto</item>
         <item quantity="other">%1$d minutos</item>
