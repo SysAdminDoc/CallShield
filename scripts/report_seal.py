@@ -19,6 +19,11 @@ is the first 16 hex digits of SHA-256 over the public key's SPKI DER. Only
 `reported_at` is in the clear, because the weekly liveness check ages the queue
 by it without the key. worker/community-reports-worker.js is the other half.
 
+The pending ledger's envelope also says `"zip": "deflate"`: its JSON is
+compressed before it's encrypted, since the ledger is megabytes of text and
+every data run commits it again. The Worker's reports never carry that field,
+and an envelope without it opens as before.
+
 The public key sits in data/report-seal-public.txt, the private key outside
 the repository: `--seal-key <path>`, else CALLSHIELD_REPORT_SEAL_KEY (a path),
 else ~/.callshield/report-seal-private.pem.
@@ -43,12 +48,14 @@ import hashlib
 import json
 import os
 import sys
+import zlib
 from pathlib import Path
 from typing import Any
 
 from pipeline_io import atomic_write_json
 
 SEAL_ALGORITHM = "RSA-OAEP-256+A256GCM"
+ZIP_DEFLATE = "deflate"
 KEY_BITS = 3072
 KEY_ENV = "CALLSHIELD_REPORT_SEAL_KEY"
 DEFAULT_PRIVATE_KEY = Path.home() / ".callshield" / "report-seal-private.pem"
@@ -153,8 +160,8 @@ def read_public_key_file(path: Path) -> tuple[Any, str]:
     return key, key_id
 
 
-def seal(obj: Any, public_key: Any, reported_at: str | None = None) -> dict:
-    """Seal `obj` as JSON. `reported_at` (else obj's own, when it has one) stays in the clear."""
+def seal(obj: Any, public_key: Any, reported_at: str | None = None, compress: bool = False) -> dict:
+    """Seal `obj` as JSON, deflated first with `compress`. `reported_at` (else obj's own, when it has one) stays in the clear."""
     from cryptography.hazmat.primitives import hashes
     from cryptography.hazmat.primitives.asymmetric import padding
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -163,11 +170,14 @@ def seal(obj: Any, public_key: Any, reported_at: str | None = None) -> dict:
         reported_at = obj["reported_at"]
     raw_key = os.urandom(32)
     iv = os.urandom(12)
-    data = AESGCM(raw_key).encrypt(iv, json.dumps(obj, indent=2).encode("utf-8"), None)
+    text = json.dumps(obj, indent=2).encode("utf-8")
+    data = AESGCM(raw_key).encrypt(iv, zlib.compress(text, 9) if compress else text, None)
     wrapped = public_key.encrypt(
         raw_key, padding.OAEP(mgf=padding.MGF1(algorithm=hashes.SHA256()), algorithm=hashes.SHA256(), label=None)
     )
     envelope: dict[str, Any] = {"sealed": 1, "alg": SEAL_ALGORITHM, "key_id": key_id_for(public_key)}
+    if compress:
+        envelope["zip"] = ZIP_DEFLATE
     if reported_at is not None:
         envelope["reported_at"] = reported_at
     envelope.update(wrapped_key=_b64(wrapped), iv=_b64(iv), data=_b64(data))
@@ -185,6 +195,8 @@ def open_report(envelope: dict, private_key: Any) -> dict:
         raise SealedFileError("not a sealed envelope")
     if envelope.get("alg") != SEAL_ALGORITHM:
         raise SealedFileError(f"unknown seal algorithm {envelope.get('alg')!r}")
+    if envelope.get("zip") not in (None, ZIP_DEFLATE):
+        raise SealedFileError(f"unknown seal compression {envelope.get('zip')!r}")
     mine = key_id_for(private_key.public_key())
     if envelope.get("key_id") != mine:
         raise SealKeyMismatch(f"sealed with key_id {envelope.get('key_id')}, and the private key loaded is {mine}")
@@ -201,7 +213,11 @@ def open_report(envelope: dict, private_key: Any) -> dict:
     except (ValueError, InvalidTag) as error:
         raise SealedFileError("the envelope doesn't open with its key (damaged or altered)") from error
     try:
+        if envelope.get("zip"):
+            text = zlib.decompress(text)
         payload = json.loads(text.decode("utf-8"))
+    except zlib.error as error:
+        raise SealedFileError("the sealed text doesn't decompress") from error
     except (UnicodeDecodeError, ValueError) as error:
         raise SealedFileError("the sealed text isn't JSON") from error
     if not isinstance(payload, dict):
@@ -302,7 +318,7 @@ def read_pending_ledger(data_dir: Path, opener: ReportOpener) -> dict | None:
 
 def write_pending_ledger(data_dir: Path, payload: dict, public_key: Any) -> bool:
     """Seal and write the pending ledger, then remove a plain one. True when a plain one was removed."""
-    atomic_write_json(Path(data_dir) / PENDING_FILENAME, seal(payload, public_key))
+    atomic_write_json(Path(data_dir) / PENDING_FILENAME, seal(payload, public_key, compress=True))
     plain = Path(data_dir) / LEGACY_PENDING_FILENAME
     if plain.exists():
         plain.unlink()

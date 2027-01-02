@@ -205,6 +205,21 @@ def check_pending_ledger_round_trip_and_conversion() -> None:
         assert report_seal.is_sealed(sealed) and "reported_at" not in sealed, sealed
         assert read_pending(data_dir) == ledger
 
+    # The ledger is deflated before it's sealed, and one sealed before that still opens.
+    rows = {f"+1212234{index:04d}": ledger["numbers"]["+12122340405"] for index in range(2000)}
+    big = dict(ledger, numbers=rows)
+    with tempfile.TemporaryDirectory() as tmp:
+        data_dir = Path(tmp) / "data"
+        write_pending(data_dir, big)
+        path = data_dir / PENDING_FILE
+        small = path.stat().st_size
+        assert read_pending(data_dir) == big
+        old = report_seal.seal(big, SEAL_PUBLIC_KEY)
+        assert "zip" not in old, "only the ledger is compressed"
+        write_json(path, old)
+        assert read_pending(data_dir) == big
+        assert small * 5 < path.stat().st_size, (small, path.stat().st_size)
+
     database = {"version": 1, "updated": BASE_DAY, "sources": ["community_reports"], "numbers": [], "prefixes": []}
     # With the key and without it: the first merge seals a plain ledger and removes it.
     for key_available in (True, False):

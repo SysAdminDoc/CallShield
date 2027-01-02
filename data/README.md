@@ -295,7 +295,8 @@ and takes `--seal-key` too. `pipeline_liveness.py` needs no key, since it only
 counts files and reads `reported_at`.
 
 **The pending ledger.** `community_pending.sealed.json` is the same envelope
-around the ledger's JSON. Every merge opens it, updates it and seals it again
+around the ledger's JSON, with one more field: `"zip": "deflate"` means the
+JSON was compressed (zlib) before it was encrypted. Every merge opens it, updates it and seals it again
 with the key in `report-seal-public.txt`, so the merge stops if that file has
 no key, or if it holds a different key than the private one. The first merge
 that finds the old plain `community_pending.json` reads it, writes the sealed
