@@ -302,6 +302,8 @@ object BackupRestore {
         val messengerCallDefaults: List<String>? = null,
         /** "Tell me when a call is on 2G", or null in a backup from before it existed. */
         val twoGCallNoticeEnabled: Boolean? = null,
+        /** "Emergency alert status", or null in a backup from before it existed. */
+        val emergencyAlertStatusEnabled: Boolean? = null,
         /** "Hide codes during calls", or null in a backup from before it existed. */
         val hideCodesDuringCallsEnabled: Boolean? = null,
         val remoteControlAppWarningEnabled: Boolean? = null,

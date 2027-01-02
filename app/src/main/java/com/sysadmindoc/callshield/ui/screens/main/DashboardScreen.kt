@@ -186,6 +186,7 @@ fun DashboardScreen(
     val lastSyncSource by viewModel.lastSyncSource.collectAsStateWithLifecycle()
     val activeProfile by viewModel.activeProfile.collectAsStateWithLifecycle()
     val settingsPinSet by viewModel.settingsPinSet.collectAsStateWithLifecycle()
+    val emergencyAlerts by viewModel.emergencyAlertStatus.collectAsStateWithLifecycle()
     val currentProfileSettings =
         BlockingProfiles.Settings(
             blockCalls = blockCallsEnabled,
@@ -523,6 +524,8 @@ fun DashboardScreen(
                 .padding(horizontal = 20.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
+        // Above everything else: it's what someone who turned it on opens the app for.
+        if (emergencyAlerts) EmergencyAlertStatusCard(permissionRefreshTick)
         var heroVisible by remember { mutableStateOf(false) }
         // It fades in once the database count is known, so it never says one thing
         // and then another. A count that can't be read doesn't keep it away.

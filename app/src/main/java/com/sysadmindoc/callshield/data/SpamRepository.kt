@@ -190,6 +190,9 @@ class SpamRepository(
         // "Tell me when a call is on 2G" (#68): off unless turned on.
         val KEY_TWO_G_CALL_NOTICE = booleanPreferencesKey("two_g_call_notice")
 
+        // "Emergency alert status" (#81): off unless turned on.
+        val KEY_EMERGENCY_ALERT_STATUS = booleanPreferencesKey("emergency_alert_status")
+
         // "Hide codes during calls" (#75): off unless turned on.
         val KEY_HIDE_CODES_DURING_CALLS = booleanPreferencesKey("hide_codes_during_calls")
         val KEY_CONTACT_WHITELIST = booleanPreferencesKey("contact_whitelist_enabled")
@@ -632,6 +635,7 @@ class SpamRepository(
     val messengerCallsOff: Flow<Set<String>> = settingsRepository.messengerCallsOff
     val messengerCallDefaults: Flow<Map<String, String>> = settingsRepository.messengerCallDefaults
     val twoGCallNotice: Flow<Boolean> = settingsRepository.twoGCallNotice
+    val emergencyAlertStatus: Flow<Boolean> = settingsRepository.emergencyAlertStatus
     val hideCodesDuringCalls: Flow<Boolean> = settingsRepository.hideCodesDuringCalls
     val appUpdateState: Flow<AppUpdateState> = settingsRepository.appUpdateState
     val externalBlocklistSubscriptions = settingsRepository.externalBlocklistSubscriptions
@@ -860,6 +864,8 @@ class SpamRepository(
     ) = settingsRepository.setMessengerCallDefault(normalizeNumber(number), packageName)
 
     suspend fun setTwoGCallNotice(enabled: Boolean) = settingsRepository.setTwoGCallNotice(enabled)
+
+    suspend fun setEmergencyAlertStatus(enabled: Boolean) = settingsRepository.setEmergencyAlertStatus(enabled)
 
     suspend fun setHideCodesDuringCalls(enabled: Boolean) = settingsRepository.setHideCodesDuringCalls(enabled)
 

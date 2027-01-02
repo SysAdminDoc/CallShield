@@ -130,6 +130,7 @@ class SettingsRenderCoverageTest {
             "KEY_APP_THEME" to Control(Tab.BASIC, R.string.settings_theme),
             "KEY_MESSENGER_CALLS_OFF" to Control(Tab.BASIC, R.string.settings_messenger_calls),
             "KEY_TWO_G_CALL_NOTICE" to Control(Tab.BASIC, R.string.settings_two_g_call_notice),
+            "KEY_EMERGENCY_ALERT_STATUS" to Control(Tab.BASIC, R.string.settings_emergency_alert_status),
             "KEY_HIDE_CODES_DURING_CALLS" to Control(Tab.BASIC, R.string.settings_hide_codes),
             "KEY_REG_SPAIN_400" to Control(Tab.ADVANCED, RegulatoryPrefix.SPAIN_400.titleRes),
             "KEY_REG_INDIA_140" to Control(Tab.ADVANCED, RegulatoryPrefix.INDIA_140.titleRes),

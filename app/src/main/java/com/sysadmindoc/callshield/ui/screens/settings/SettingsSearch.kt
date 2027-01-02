@@ -189,6 +189,13 @@ internal object SettingsSearchIndex {
             basic("MOBILE_NETWORK", emptyList(), R.string.settings_mobile_network, R.string.settings_mobile_network_desc, R.string.settings_safety),
             basic("KEY_TWO_G_CALL_NOTICE", listOf("KEY_TWO_G_CALL_NOTICE"), R.string.settings_two_g_call_notice, R.string.settings_two_g_call_notice_desc, R.string.settings_safety),
             basic("CALL_LOG_ACCESS", emptyList(), R.string.settings_call_log_access, R.string.settings_call_log_access_desc, R.string.settings_safety),
+            basic(
+                "KEY_EMERGENCY_ALERT_STATUS",
+                listOf("KEY_EMERGENCY_ALERT_STATUS"),
+                R.string.settings_emergency_alert_status,
+                R.string.settings_emergency_alert_status_desc,
+                R.string.settings_safety,
+            ),
             // Caregiver
             basic(
                 "KEY_CALL_TIME_LIMIT",

@@ -79,6 +79,7 @@ object NotificationHelper {
     const val CHANNEL_CALL_TIME_LIMIT = "call_time_limit"
     const val CHANNEL_SENIOR_MISSED_CALL = "senior_missed_call"
     const val CHANNEL_TWO_G_CALL = "two_g_call"
+    const val CHANNEL_EMERGENCY_ALERT = "emergency_alert_status"
     const val CHANNEL_SOUND_HOLD = "call_sounds"
     const val CHANNEL_CALLER_ID_WARNING = "caller_id_warning"
     const val ACTION_BLOCK = "com.sysadmindoc.callshield.ACTION_BLOCK"
@@ -138,6 +139,7 @@ object NotificationHelper {
     internal const val CONTACT_UNVERIFIED_NOTIFICATION_ID = 16
     internal const val LOCK_SCREEN_CALL_NOTIFICATION_ID = 17
     internal const val LOCK_SCREEN_CALL_BROKEN_NOTIFICATION_ID = 18
+    internal const val EMERGENCY_ALERT_NOTIFICATION_ID = 19
 
     /**
      * Notification ID for the after-call "Was this spam?" feedback notice.
@@ -164,7 +166,7 @@ object NotificationHelper {
      * crash on devices that enforce the permission strictly. Channel creation does
      * not need a permission, only the actual post.
      */
-    private fun safeNotify(
+    internal fun safeNotify(
         context: Context,
         id: Int,
         builder: NotificationCompat.Builder,
@@ -530,6 +532,18 @@ object NotificationHelper {
                 NotificationManager.IMPORTANCE_LOW,
             ).apply {
                 description = context.getString(R.string.notif_channel_two_g_call_desc)
+                setSound(null, null)
+                enableVibration(false)
+            },
+        )
+        // Silent: the texts themselves ring, and this one only shows where things stand.
+        nm.createNotificationChannel(
+            NotificationChannel(
+                CHANNEL_EMERGENCY_ALERT,
+                context.getString(R.string.settings_emergency_alert_status),
+                NotificationManager.IMPORTANCE_LOW,
+            ).apply {
+                description = context.getString(R.string.notif_channel_emergency_alert_desc)
                 setSound(null, null)
                 enableVibration(false)
             },

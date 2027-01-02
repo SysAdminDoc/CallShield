@@ -23,6 +23,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
+import androidx.work.testing.WorkManagerTestInitHelper
 import com.sysadmindoc.callshield.data.IsolatedRepositoryFixture
 import com.sysadmindoc.callshield.data.SpamRepository
 import com.sysadmindoc.callshield.data.repository.SpamRepositoryAdapter
@@ -51,7 +52,8 @@ import org.robolectric.annotation.Config
 
 /**
  * Safety's phone help rows: mobile network security and the 2G call
- * notice (#68), and which apps can read the call log and texts (#62).
+ * notice (#68), which apps can read the call log and texts (#62), and the
+ * emergency alert status (#81).
  * Each button to an Android page shows only when the phone
  * has one of the pages it tries, in order.
  */
@@ -152,6 +154,23 @@ class PhoneSafetyRowsTest {
         composeRule.waitUntil(TIMEOUT_MS) { viewModel.twoGCallNotice.value }
 
         assertEquals(0, composeRule.onAllNodes(hasText(NEEDS_PHONE)).fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun `the emergency alert switch is off by default, saves, and says when it can't see texts`() {
+        WorkManagerTestInitHelper.initializeTestWorkManager(context)
+        composeRule.setContent { CallShieldTheme { Column { EmergencyAlertRow(viewModel) } } }
+
+        assertEquals(0, composeRule.onAllNodes(hasText(NEEDS_SMS)).fetchSemanticsNodes().size)
+        composeRule.onNodeWithTag(SETTINGS_EMERGENCY_ALERT_STATUS_TAG).assertIsOff().performClick()
+        composeRule.waitUntil(TIMEOUT_MS) {
+            shadowOf(Looper.getMainLooper()).idle()
+            viewModel.emergencyAlertStatus.value
+        }
+
+        composeRule.onNodeWithTag(SETTINGS_EMERGENCY_ALERT_STATUS_TAG).assertIsOn()
+        composeRule.onNodeWithText(NEEDS_SMS).assertExists()
+        assertEquals(true, await { fixture.settingsStore.data.first()[SpamRepository.KEY_EMERGENCY_ALERT_STATUS] })
     }
 
     @Test
@@ -277,6 +296,7 @@ class PhoneSafetyRowsTest {
     private companion object {
         const val TIMEOUT_MS = 20_000L
         const val NEEDS_PHONE = "Needs the Phone permission, which CallShield doesn't have yet."
+        const val NEEDS_SMS = "Needs the SMS permission, which CallShield doesn't have yet."
         const val ANDROID_16 = "Mobile network security > Network notifications"
     }
 }

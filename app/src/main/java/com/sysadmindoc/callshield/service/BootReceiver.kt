@@ -47,6 +47,7 @@ class BootReceiver : BroadcastReceiver() {
 private fun reassertProtection(context: Context) {
     (context.applicationContext as? com.sysadmindoc.callshield.CallShieldApp)?.initializeAfterUserUnlock()
     restoreExpectingCallNotice(context.applicationContext)
+    restoreEmergencyAlertNotice(context.applicationContext)
     SyncWorker.schedule(context)
     HotListSyncWorker.schedule(context)
     DigestWorker.schedule(context)
@@ -61,6 +62,17 @@ private fun reassertProtection(context: Context) {
     } catch (_: Exception) {
         // requestRebind throws if notification access was revoked; the
         // user must re-grant it — nothing to do from here.
+    }
+}
+
+/** An emergency alert can still be on after a restart, and texts may have come while the phone was off (#81). */
+private fun restoreEmergencyAlertNotice(context: Context) {
+    com.sysadmindoc.callshield.CallShieldApp.appScope.launch {
+        try {
+            EmergencyAlertStatus.restore(context)
+        } catch (e: Exception) {
+            android.util.Log.w("BootReceiver", "Couldn't restore the emergency alert notice", e)
+        }
     }
 }
 

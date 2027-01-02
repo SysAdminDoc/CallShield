@@ -175,6 +175,8 @@ internal fun SafetySettings(
         MobileNetworkRows(viewModel)
         GradientDivider()
         CallLogAccessRow()
+        GradientDivider()
+        EmergencyAlertRow(viewModel)
     }
 
     if (showRegionCnapRules) {

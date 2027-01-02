@@ -14,6 +14,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CellTower
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CrisisAlert
 import androidx.compose.material.icons.filled.NetworkCheck
 import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Settings
@@ -131,6 +132,23 @@ internal fun CallLogAccessRow() {
     }
 }
 
+/** Whether the emergency texts on this phone say an alert is on (#81). */
+@Composable
+internal fun EmergencyAlertRow(viewModel: MainViewModel) {
+    val context = LocalContext.current
+    val on by viewModel.emergencyAlertStatus.collectAsStateWithLifecycle()
+    val seesTexts = context.checkSelfPermission(Manifest.permission.RECEIVE_SMS) == PackageManager.PERMISSION_GRANTED
+    SettingsToggle(
+        stringResource(R.string.settings_emergency_alert_status),
+        stringResource(R.string.settings_emergency_alert_status_desc),
+        Icons.Default.CrisisAlert,
+        on,
+        toggleTag = SETTINGS_EMERGENCY_ALERT_STATUS_TAG,
+        note = if (on && !seesTexts) stringResource(R.string.emergency_alert_needs_sms) else null,
+        onCheckedChange = viewModel::setEmergencyAlertStatus,
+    )
+}
+
 /** A help sheet: what to know, and a button to the Android page where it's done when the phone has one. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -181,4 +199,5 @@ internal const val SETTINGS_MOBILE_NETWORK_TAG = "settings_mobile_network"
 internal const val SETTINGS_TWO_G_CALL_NOTICE_TAG = "settings_two_g_call_notice"
 internal const val MOBILE_NETWORK_OPEN_TAG = "mobile_network_open_settings"
 internal const val SETTINGS_CALL_LOG_ACCESS_TAG = "settings_call_log_access"
+internal const val SETTINGS_EMERGENCY_ALERT_STATUS_TAG = "settings_emergency_alert_status"
 internal const val CALL_LOG_ACCESS_OPEN_TAG = "call_log_access_open_settings"

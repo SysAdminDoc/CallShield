@@ -739,6 +739,9 @@ class MainViewModel
         /** "Tell me when a call is on 2G" (#68). */
         val twoGCallNotice get() = settingsDelegate.twoGCallNotice
 
+        /** "Emergency alert status" (#81). */
+        val emergencyAlertStatus get() = settingsDelegate.emergencyAlertStatus
+
         /** "Hide codes during calls" (#75). */
         val hideCodesDuringCalls get() = settingsDelegate.hideCodesDuringCalls
         internal val listenerAccessEverGranted get() = settingsDelegate.listenerAccessEverGranted
@@ -836,6 +839,8 @@ class MainViewModel
         fun messengerCallKey(number: String): String = settingsDelegate.messengerCallKey(number)
 
         fun setTwoGCallNotice(v: Boolean) = settingsDelegate.setTwoGCallNotice(v)
+
+        fun setEmergencyAlertStatus(v: Boolean) = settingsDelegate.setEmergencyAlertStatus(v)
 
         fun setHideCodesDuringCalls(v: Boolean) = settingsDelegate.setHideCodesDuringCalls(v)
 

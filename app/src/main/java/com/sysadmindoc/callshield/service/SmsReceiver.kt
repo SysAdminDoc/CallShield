@@ -134,6 +134,10 @@ class SmsReceiver : BroadcastReceiver() {
                     return@launch
                 }
                 body = reassembleBody(messages.map { it.messageBody })
+                // First, so a slow check below can't hold an alert back.
+                if (prefs[SpamRepository.KEY_EMERGENCY_ALERT_STATUS] == true) {
+                    EmergencyAlertStatus.onMessage(appContext, sender, body, sentAt = latestMessageTimestamp)
+                }
                 // A warning, not a verdict, so it runs whether or not texts are screened.
                 CodeDuringCallWarning.onMessage(appContext, body, sentAt = latestMessageTimestamp)
                 CallForwardingCode.inMessage(body)?.let { NotificationHelper.notifyCallForwardingCode(appContext, sender, it) }

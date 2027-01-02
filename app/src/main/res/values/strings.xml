@@ -2965,6 +2965,25 @@
     <string name="two_g_call_notice_text">2G has weak encryption, so this call is easier to listen in on. Avoid sharing codes, passwords or card numbers on it.</string>
     <string name="settings_call_log_access">Check which apps can read your call log and texts</string>
     <string name="settings_call_log_access_desc">An app with this access sees who you talk to and the codes your bank texts you.</string>
+    <string name="settings_emergency_alert_status">Emergency alert status</string>
+    <string name="settings_emergency_alert_status_desc">Home and a silent notification show whether a drone, missile or air raid alert is on. It comes from the texts Russia\'s emergency services (RSCHS, MCHS, 112) send, and from nothing else.</string>
+    <string name="emergency_alert_needs_sms">Needs the SMS permission, which CallShield doesn\'t have yet.</string>
+    <string name="notif_channel_emergency_alert_desc">A silent notice of the drone, missile or air raid alert your texts told of</string>
+    <string name="emergency_alert_missile">Missile danger</string>
+    <string name="emergency_alert_air_raid">Air raid alert</string>
+    <string name="emergency_alert_aircraft">Aircraft attack danger</string>
+    <string name="emergency_alert_drone_strike">Drone strike danger</string>
+    <string name="emergency_alert_drone">Drone danger</string>
+    <string name="emergency_alert_on_body">Go indoors and stay away from windows. Last text: %1$s.</string>
+    <string name="emergency_alert_not_confirmed">%1$s: may still be on</string>
+    <string name="emergency_alert_not_confirmed_body">No text clearly called it off, so check local news. Last text: %1$s.</string>
+    <string name="emergency_alert_called_off">%1$s: cancel text received</string>
+    <string name="emergency_alert_called_off_body">Check local news before you go out. Last text: %1$s.</string>
+    <string name="emergency_alert_none">No alert texts</string>
+    <string name="emergency_alert_none_body">None came in the last 24 hours.</string>
+    <string name="emergency_alert_cannot_see">Can\'t see alert texts</string>
+    <string name="emergency_alert_others">Also: %1$s</string>
+    <string name="emergency_alert_limits">Shows only what the texts said. They can be late or missing.</string>
     <string name="call_log_access_intro">Android lists these apps in its permission manager. Check Call logs and SMS, and set any app that doesn\'t need them to Don\'t allow.</string>
     <!-- The > marks are menu steps. Use the Android menu names as a Pixel shows them in this language where you know them. -->
     <string name="call_log_access_step_pixel">Pixel: Settings &gt; Security and privacy &gt; Privacy controls (Privacy on older versions) &gt; Permission manager.</string>
