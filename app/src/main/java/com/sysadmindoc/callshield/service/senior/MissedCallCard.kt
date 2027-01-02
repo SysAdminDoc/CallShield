@@ -145,6 +145,13 @@ internal object MissedCallCard {
     /** Brings "5 minutes ago" up to date. */
     fun refresh() = onMain { render() }
 
+    /** Builds the card again, for its buttons in another language. */
+    fun rebuild() =
+        onMain {
+            shown = null
+            render()
+        }
+
     private fun checkCallLater() {
         main.removeCallbacks(checkCall)
         main.postDelayed(checkCall, CALL_CHECK_MS)

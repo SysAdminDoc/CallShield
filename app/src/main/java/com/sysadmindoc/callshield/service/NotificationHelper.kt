@@ -713,7 +713,10 @@ object NotificationHelper {
         notificationManager.createNotificationChannel(channel)
     }
 
-    fun notifyCallScreeningRoleLost(context: Context): Boolean {
+    fun notifyCallScreeningRoleLost(
+        context: Context,
+        quiet: Boolean = false,
+    ): Boolean {
         val openIntent =
             PendingIntent.getActivity(
                 context,
@@ -738,6 +741,7 @@ object NotificationHelper {
                 .setCategory(NotificationCompat.CATEGORY_ERROR)
                 .setAutoCancel(true)
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                .setSilent(quiet)
         return safeNotify(context, PROTECTION_HEALTH_NOTIFICATION_ID, builder)
     }
 
@@ -820,7 +824,10 @@ object NotificationHelper {
     }
 
     /** Meeting mode or Hide codes during calls is on, and Android took CallShield's notification access away. */
-    fun notifyNotificationAccessLost(context: Context): Boolean {
+    fun notifyNotificationAccessLost(
+        context: Context,
+        quiet: Boolean = false,
+    ): Boolean {
         val openIntent =
             PendingIntent.getActivity(
                 context,
@@ -840,6 +847,7 @@ object NotificationHelper {
                 .setCategory(NotificationCompat.CATEGORY_ERROR)
                 .setAutoCancel(true)
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                .setSilent(quiet)
         return safeNotify(context, LISTENER_LOST_NOTIFICATION_ID, builder)
     }
 
@@ -863,7 +871,10 @@ object NotificationHelper {
     }
 
     /** The lock screen's emergency buttons can't call without the Phone permission. Home has the row that asks for it. */
-    fun notifyLockScreenCallBroken(context: Context): Boolean {
+    fun notifyLockScreenCallBroken(
+        context: Context,
+        quiet: Boolean = false,
+    ): Boolean {
         val openIntent =
             PendingIntent.getActivity(
                 context,
@@ -885,6 +896,7 @@ object NotificationHelper {
                 .setCategory(NotificationCompat.CATEGORY_ERROR)
                 .setAutoCancel(true)
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                .setSilent(quiet)
         return safeNotify(context, LOCK_SCREEN_CALL_BROKEN_NOTIFICATION_ID, builder)
     }
 

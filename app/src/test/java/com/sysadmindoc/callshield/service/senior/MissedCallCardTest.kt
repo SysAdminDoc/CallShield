@@ -15,6 +15,7 @@ import android.view.WindowManager
 import android.widget.Button
 import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
+import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.FakeFieldCipher
 import com.sysadmindoc.callshield.data.PrivateText
 import com.sysadmindoc.callshield.data.SeniorCareSettings
@@ -22,6 +23,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -29,6 +31,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowSettings
@@ -201,6 +204,20 @@ class MissedCallCardTest {
             assertEquals(spoken, button.contentDescription)
             assertFalse("$label isn't shouted", button.isAllCaps)
         }
+    }
+
+    @Test
+    fun `the card and the notice change language with the app`() {
+        miss(DAUGHTER, "Daughter")
+        val english = texts()
+
+        RuntimeEnvironment.setQualifiers("+tr")
+        runBlocking { MissedCallReminders.languageChanged(context) }
+        idle()
+
+        assertNotEquals(english, texts())
+        assertTrue(texts().contains(context.getString(R.string.post_call_call_back)))
+        assertEquals(context.getString(R.string.senior_missed_call_text), notice().extras.getString(Notification.EXTRA_TEXT))
     }
 
     private fun notice(): Notification =

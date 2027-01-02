@@ -315,6 +315,14 @@ internal object MissedCallReminders {
         change(context) { calls -> calls.filter { ReminderBook.notificationId(it.number) in shown } }
     }
 
+    /** The notices still up, and the card, read in the app's new language without another chime. */
+    suspend fun languageChanged(context: Context) {
+        val shown = shownIds(context)
+        val up = load(context).filter { ReminderBook.notificationId(it.number) in shown }
+        withNames(context, up).forEach { notify(context, it, quiet = true) }
+        MissedCallCard.rebuild()
+    }
+
     fun canScheduleExact(context: Context): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
             context.getSystemService(AlarmManager::class.java)?.canScheduleExactAlarms() == true

@@ -44,12 +44,14 @@ import com.sysadmindoc.callshield.service.HotDataSync
 import com.sysadmindoc.callshield.service.HotListSyncWorker
 import com.sysadmindoc.callshield.service.LockScreenCall
 import com.sysadmindoc.callshield.service.LockedCallLog
+import com.sysadmindoc.callshield.service.NoticeLanguage
 import com.sysadmindoc.callshield.service.NotificationHelper
 import com.sysadmindoc.callshield.service.PendingBlockedCallLogWorker
 import com.sysadmindoc.callshield.service.ProtectionHealthWorker
 import com.sysadmindoc.callshield.service.SyncWorker
 import com.sysadmindoc.callshield.service.senior.SeniorCare
 import dagger.hilt.android.HiltAndroidApp
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -101,6 +103,23 @@ class CallShieldApp :
         StrictOffline.installReader { runBlocking { SpamRepository.readStrictOffline(this@CallShieldApp) } }
         registerActivityLifecycleCallbacks(ScreensClosedWatcher(::releaseScreenCaches))
         initializeAfterUserUnlock()
+    }
+
+    /** A language picked for the app or the phone. Notices already up would keep the old one. */
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (unlockedInitializationComplete) appScope.launch { catchUpNoticeLanguage() }
+    }
+
+    @Suppress("TooGenericExceptionCaught")
+    private suspend fun catchUpNoticeLanguage() {
+        try {
+            NoticeLanguage.catchUp(this, SpamRepository.getInstance(this))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("CallShieldApp", "Failed to bring the notices to the app's language", e)
+        }
     }
 
     /** What only the app's screens need: offline places and private names already opened. */
@@ -208,6 +227,10 @@ class CallShieldApp :
             }
 
             registerCacheInvalidationObservers()
+
+            // Looks once at the start, in case the language changed while the app wasn't
+            // running, and again when a language file comes or goes.
+            appScope.launch { LanguageFiles.info.collect { catchUpNoticeLanguage() } }
 
             // After the channels, since a damaged settings file is reported here.
             appScope.launch {

@@ -118,7 +118,7 @@ internal object EmergencyAlertStatus {
                 stored
                     .edit()
                     .putString(KEY_POSTED, shown)
-                    .putString(KEY_LANGUAGE, language(context))
+                    .putString(KEY_LANGUAGE, NoticeLanguage.of(context))
                     .apply()
             }
         }
@@ -138,13 +138,9 @@ internal object EmergencyAlertStatus {
     /** Whether the notification still reads in the language from before a change. One that was swiped away stays away. */
     private fun upInOtherLanguage(context: Context): Boolean {
         val postedIn = prefs(context).getString(KEY_LANGUAGE, null)
-        if (postedIn == null || postedIn == language(context)) return false
+        if (postedIn == null || postedIn == NoticeLanguage.of(context)) return false
         return NotificationManagerCompat.from(context).activeNotifications.any { it.id == NotificationHelper.EMERGENCY_ALERT_NOTIFICATION_ID }
     }
-
-    private fun language(context: Context): String =
-        context.resources.configuration.locales[0]
-            .toLanguageTag()
 
     /** Returns whether any of [arrivals] changed the record. */
     private fun take(
