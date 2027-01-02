@@ -83,6 +83,15 @@ class MainActivityIntentTest {
     }
 
     @Test
+    fun `the screening role action opens Home and asks for the role`() {
+        val request = Intent(ACTION_REQUEST_SCREENING_ROLE).toLaunchRequest(nextId = 7)
+
+        assertEquals(0, launchTab(request.shortcutAction))
+        assertEquals(7, request.screeningRoleRequestId())
+        assertNull(Intent(ACTION_OPEN_BLOCKED_LOG).toLaunchRequest(nextId = 8).screeningRoleRequestId())
+    }
+
+    @Test
     fun `a recreated activity keeps counting request ids instead of starting over`() {
         // Three summary taps: the first launch, then two onNewIntent calls.
         val first = launchRequestFor(Intent(ACTION_OPEN_BLOCKED_LOG), savedInstanceState = null)

@@ -11,6 +11,7 @@ All notable changes to CallShield will be documented in this file.
 - Home and the background check ask for notification access by the same rule now. Meeting mode, Hide codes during calls and blocked caller names always need it. Message notification screening and the push-alert bridge ask only if access was there once and went away, so skipping that step in setup isn't held against you. Meeting mode that goes by calendar events alone doesn't ask at all.
 - Senior care's speaker on answer uses the newer call sound controls on Android 14 and later, since Android has retired the old ones.
 - A number saved without its country code is matched to the same number with one, also where local numbers start with a 0. On a French phone 06 12 34 56 78 and +33 6 12 34 56 78 are one person, for the call time limit, Senior care reminders and Expecting a call.
+- The widget says "Calls not screened" and the Quick Settings tile "Calls aren't screened" when Android has taken the call screening role away. They showed CallShield as on. A tap on either one opens the request to give the role back.
 - Numbers reported by CallShield users are published no matter how late the next data update runs. The 30 days their reports have to agree used to end on the day of the update, so a late one threw reports away.
 - French number ranges that didn't change no longer make your phone download their part of the database again after every data update.
 - The number database names only the sources its numbers came from. It still listed PhoneBlock and two other lists that were gone.

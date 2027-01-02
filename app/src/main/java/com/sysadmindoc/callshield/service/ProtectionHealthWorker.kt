@@ -14,6 +14,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.sysadmindoc.callshield.data.SpamRepository
 import com.sysadmindoc.callshield.permissions.CallShieldPermissions
+import com.sysadmindoc.callshield.ui.widget.CallShieldWidget
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.flow.first
@@ -96,6 +97,8 @@ class ProtectionHealthWorker
         private val repository: SpamRepository,
     ) : CoroutineWorker(context, params) {
         override suspend fun doWork(): Result {
+            // Android doesn't say when another app takes the role, and the widget shows it.
+            CallShieldWidget.refreshAll(applicationContext)?.join()
             val roleManager = applicationContext.getSystemService(Context.ROLE_SERVICE) as? RoleManager
             val noticeShown = repository.protectionRoleLossNoticeShown.first()
             val roleHeld = CallShieldPermissions.hasCallScreeningRole(roleManager)

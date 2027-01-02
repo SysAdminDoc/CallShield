@@ -1,10 +1,8 @@
 package com.sysadmindoc.callshield.ui
 
-import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.res.Resources
-import android.os.Build
 import android.os.Bundle
 import android.service.quicksettings.TileService
 import android.util.Log
@@ -34,6 +32,7 @@ import com.sysadmindoc.callshield.i18n.LanguageFileResourcesSlot
 import com.sysadmindoc.callshield.i18n.LanguageFiles
 import com.sysadmindoc.callshield.service.ExpectingCallController
 import com.sysadmindoc.callshield.service.ProtectionHold
+import com.sysadmindoc.callshield.service.openAfterUnlock
 import com.sysadmindoc.callshield.ui.theme.AppThemeMode
 import com.sysadmindoc.callshield.ui.theme.Black
 import com.sysadmindoc.callshield.ui.theme.CallShieldTheme
@@ -143,28 +142,10 @@ class PinGateActivity : AppCompatActivity() {
             }
         }
 
-        /**
-         * Opens the PIN from a tile and closes the shade, after the phone's own
-         * unlock when it's locked. Android 14 and later only take a PendingIntent here.
-         */
+        /** Opens the PIN from a tile, after the phone's own unlock when it's locked. */
         fun openFromTile(
             tile: TileService,
             action: String,
-        ) {
-            val intent = Intent(tile, PinGateActivity::class.java).setAction(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            val open =
-                Runnable {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                        tile.startActivityAndCollapse(
-                            PendingIntent.getActivity(tile, action.hashCode(), intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT),
-                        )
-                    } else {
-                        // Before Android 14 the Intent overload is the only one.
-                        @Suppress("DEPRECATION", "StartActivityAndCollapseDeprecated")
-                        tile.startActivityAndCollapse(intent)
-                    }
-                }
-            if (tile.isLocked) tile.unlockAndRun(open) else open.run()
-        }
+        ) = tile.openAfterUnlock(Intent(tile, PinGateActivity::class.java).setAction(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 }

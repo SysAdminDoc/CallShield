@@ -304,6 +304,15 @@ object CallShieldPermissions {
         roleManager: RoleManager?,
     ): Boolean = roleManager?.isRoleAvailable(RoleManager.ROLE_CALL_SCREENING) == true
 
+    /** Call blocking is on, but another app has the screening role, so Android asks CallShield about no call. */
+    fun callsUnscreened(
+        context: Context,
+        blockCalls: Boolean,
+    ): Boolean {
+        val roleManager = context.getSystemService(RoleManager::class.java)
+        return blockCalls && isCallScreeningRoleAvailable(roleManager) && !hasCallScreeningRole(roleManager)
+    }
+
     /** The opt-in role that lets CallShield hold an outgoing call before it rings. */
     fun hasCallRedirectionRole(
         roleManager: RoleManager?,

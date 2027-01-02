@@ -2525,6 +2525,7 @@
     <!-- Widget -->
     <string name="widget_protection_active">PROTECTION ACTIVE</string>
     <string name="widget_protection_off">PROTECTION OFF</string>
+    <string name="widget_calls_unscreened">CALLS NOT SCREENED</string>
     <string name="widget_placeholder_zero">0</string>
     <string name="widget_placeholder_trend">0 today →</string>
     <string name="widget_placeholder_total">0 total blocked</string>
@@ -2538,6 +2539,7 @@
     <string name="widget_last_never">Last: never</string>
     <string name="tile_protection_on">Protection on</string>
     <string name="tile_protection_off">Protection off</string>
+    <string name="tile_calls_unscreened">Calls aren\'t screened</string>
     <string name="protection_hold_after_call">This takes effect 10 minutes after your call ends. Scam callers often talk people into turning protection off.</string>
     <string name="protection_hold_at">This takes effect at %1$s. Scam callers often talk people into turning protection off.</string>
     <string name="protection_hold_pending_after_call">Takes effect 10 minutes after your call ends</string>

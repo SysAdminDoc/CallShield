@@ -161,6 +161,14 @@ class MainActivity : AppCompatActivity() {
         // screen while CallShield is in the background, never with this screen open.
         LockScreenCall.refresh(applicationContext)
     }
+
+    companion object {
+        /** Opens Home and asks for the call screening role. The widget and the tile send it while another app has the role. */
+        internal fun screeningRoleIntent(context: Context): Intent =
+            Intent(context, MainActivity::class.java)
+                .setAction(ACTION_REQUEST_SCREENING_ROLE)
+                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+    }
 }
 
 @Composable
@@ -188,7 +196,7 @@ fun CallShieldRoot(
             "com.sysadmindoc.callshield.SCAN_SMS" -> viewModel.scanSmsInbox()
 
             // An open number detail replaces the tab shell, which would hide the log.
-            ACTION_OPEN_BLOCKED_LOG, ACTION_OPEN_PRIVATE_CONTACTS -> viewModel.closeNumberDetail()
+            ACTION_OPEN_BLOCKED_LOG, ACTION_OPEN_PRIVATE_CONTACTS, ACTION_REQUEST_SCREENING_ROLE -> viewModel.closeNumberDetail()
         }
     }
 
@@ -241,6 +249,7 @@ fun CallShieldRoot(
                                 tabRequestId = launchRequest.id.takeIf { launchRequest.shortcutAction != null },
                                 blockedLogRequestId = launchRequest.blockedLogRequestId(),
                                 trustedListRequestId = launchRequest.trustedListRequestId(),
+                                screeningRoleRequestId = launchRequest.screeningRoleRequestId(),
                             )
                         }
                     }
@@ -281,6 +290,7 @@ fun CallShieldApp(
     tabRequestId: Int? = null,
     blockedLogRequestId: Int? = null,
     trustedListRequestId: Int? = null,
+    screeningRoleRequestId: Int? = null,
 ) {
     var selectedTab by rememberSaveable { mutableIntStateOf(startTab) }
     var showSearch by rememberSaveable { mutableStateOf(false) }
@@ -408,6 +418,7 @@ fun CallShieldApp(
                     onMoreViewChange = { moreView = it },
                     blockedLogRequestId = blockedLogRequestId,
                     trustedListRequestId = trustedListRequestId,
+                    screeningRoleRequestId = screeningRoleRequestId,
                 )
             }
         }
@@ -431,6 +442,7 @@ private fun ShellContent(
     onMoreViewChange: (Int) -> Unit,
     blockedLogRequestId: Int?,
     trustedListRequestId: Int?,
+    screeningRoleRequestId: Int?,
 ) {
     Box(modifier = Modifier.padding(padding)) {
         if (showSearch) {
@@ -471,6 +483,7 @@ private fun ShellContent(
                                     onSelectTab(4)
                                     onMoreViewChange(2)
                                 },
+                                screeningRoleRequestId = screeningRoleRequestId,
                             )
                         }
 
@@ -1120,6 +1133,9 @@ internal const val EXTRA_OPERATOR_REPORT = "operator_report"
 /** Opens Activity on its Blocked tab. The blocked-summary notification sends it. */
 internal const val ACTION_OPEN_BLOCKED_LOG = "com.sysadmindoc.callshield.BLOCKED_LOG"
 
+/** Opens Home and asks for the call screening role, see [MainActivity.screeningRoleIntent]. */
+internal const val ACTION_REQUEST_SCREENING_ROLE = "com.sysadmindoc.callshield.SCREENING_ROLE"
+
 /** The bottom-bar tab a launch opens on: Lookup, Activity for the blocked log, Rules for private contacts, else Home. */
 internal fun launchTab(shortcutAction: String?): Int =
     when (shortcutAction) {
@@ -1137,6 +1153,9 @@ internal fun LaunchRequest.trustedListRequestId(): Int? = id.takeIf { shortcutAc
 
 /** This request's id when it asks for the blocked log, so Activity can switch to it once. */
 internal fun LaunchRequest.blockedLogRequestId(): Int? = id.takeIf { shortcutAction == ACTION_OPEN_BLOCKED_LOG }
+
+/** This request's id when it asks for the screening role, so Home can ask Android for it once. */
+internal fun LaunchRequest.screeningRoleRequestId(): Int? = id.takeIf { shortcutAction == ACTION_REQUEST_SCREENING_ROLE }
 
 private const val KEY_LAUNCH_CONSUMED = "callshield_launch_consumed"
 private const val KEY_LAUNCH_REQUEST_ID = "callshield_launch_request_id"
@@ -1168,6 +1187,7 @@ private val KNOWN_SHORTCUT_ACTIONS =
         "com.sysadmindoc.callshield.SCAN",
         "com.sysadmindoc.callshield.SCAN_SMS",
         ACTION_OPEN_BLOCKED_LOG,
+        ACTION_REQUEST_SCREENING_ROLE,
         ACTION_OPEN_PRIVATE_CONTACTS,
     )
 

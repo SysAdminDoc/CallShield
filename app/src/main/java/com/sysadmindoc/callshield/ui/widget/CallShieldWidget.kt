@@ -13,6 +13,7 @@ import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.SpamRepository
 import com.sysadmindoc.callshield.data.local.AppDatabase
 import com.sysadmindoc.callshield.i18n.LanguageFiles
+import com.sysadmindoc.callshield.permissions.CallShieldPermissions
 import com.sysadmindoc.callshield.ui.MainActivity
 import com.sysadmindoc.callshield.util.relativeTimeSpan
 import kotlinx.coroutines.Job
@@ -26,7 +27,8 @@ import java.util.Locale
  * Home screen widget.
  * Shows shield status, protection state, blocked count with trend arrow,
  * total blocked, and time since last blocked call.
- * Entire widget is clickable — opens the app.
+ * Entire widget is clickable — opens the app, on the request for the screening
+ * role when another app has it.
  */
 class CallShieldWidget : AppWidgetProvider() {
     override fun onUpdate(
@@ -63,15 +65,7 @@ class CallShieldWidget : AppWidgetProvider() {
     ) {
         val views = RemoteViews(appContext.packageName, R.layout.widget_callshield)
 
-        // Entire widget opens the app
-        val intent =
-            PendingIntent.getActivity(
-                appContext,
-                0,
-                Intent(appContext, MainActivity::class.java),
-                PendingIntent.FLAG_IMMUTABLE,
-            )
-        views.setOnClickPendingIntent(R.id.widget_root, intent)
+        views.setOnClickPendingIntent(R.id.widget_root, tapIntent(appContext, Intent(appContext, MainActivity::class.java)))
 
         try {
             val text = inDefaultLocale(appContext)
@@ -116,7 +110,9 @@ class CallShieldWidget : AppWidgetProvider() {
             // Protection status
             val callsEnabled = repo.blockCallsEnabled.first()
             val smsEnabled = repo.blockSmsEnabled.first()
-            val isActive = callsEnabled || smsEnabled
+            val unscreened = CallShieldPermissions.callsUnscreened(appContext, callsEnabled)
+            val isActive = !unscreened && (callsEnabled || smsEnabled)
+            if (unscreened) views.setOnClickPendingIntent(R.id.widget_root, tapIntent(appContext, MainActivity.screeningRoleIntent(appContext)))
 
             views.setTextViewText(R.id.widget_blocked_today, localizedTodayCount)
             views.setTextViewText(R.id.widget_trend, trendText)
@@ -138,7 +134,11 @@ class CallShieldWidget : AppWidgetProvider() {
             views.setTextViewText(
                 R.id.widget_status,
                 text.getString(
-                    if (isActive) R.string.widget_protection_active else R.string.widget_protection_off,
+                    when {
+                        unscreened -> R.string.widget_calls_unscreened
+                        isActive -> R.string.widget_protection_active
+                        else -> R.string.widget_protection_off
+                    },
                 ),
             )
             views.setTextColor(R.id.widget_title, accent)
@@ -151,6 +151,11 @@ class CallShieldWidget : AppWidgetProvider() {
             // the layout's "0 blocked / never" placeholders.
         }
     }
+
+    private fun tapIntent(
+        appContext: Context,
+        intent: Intent,
+    ): PendingIntent = PendingIntent.getActivity(appContext, 0, intent, PendingIntent.FLAG_IMMUTABLE)
 
     /**
      * Formats the last-blocked timestamp into a human-readable relative string.

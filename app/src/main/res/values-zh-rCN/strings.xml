@@ -1872,6 +1872,7 @@
     <string name="test_security_patch_hint">在“设置 → 系统 → 软件更新”中检查系统更新</string>
     <string name="widget_protection_active">防护已开启</string>
     <string name="widget_protection_off">防护已关闭</string>
+    <string name="widget_calls_unscreened">来电未筛查</string>
     <string name="widget_placeholder_zero">0</string>
     <string name="widget_placeholder_trend">今日 0 →</string>
     <string name="widget_placeholder_total">总计已拦截 0</string>
@@ -1884,6 +1885,7 @@
     <string name="widget_last_never">最近：从未</string>
     <string name="tile_protection_on">防护已开启</string>
     <string name="tile_protection_off">防护已关闭</string>
+    <string name="tile_calls_unscreened">来电未筛查</string>
     <string name="protection_hold_after_call">此更改将在通话结束 10 分钟后生效。诈骗者常会诱导别人关闭防护。</string>
     <string name="protection_hold_at">此更改将于 %1$s 生效。诈骗者常会诱导别人关闭防护。</string>
     <string name="protection_hold_pending_after_call">通话结束 10 分钟后生效</string>

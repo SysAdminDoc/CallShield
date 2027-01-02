@@ -396,6 +396,7 @@
     <string name="notification_action_failed">Uygulamadan tekrar deneyin.</string>
     <string name="widget_protection_active">KORUMA ETKİN</string>
     <string name="widget_protection_off">KORUMA KAPALI</string>
+    <string name="widget_calls_unscreened">ARAMALAR FİLTRELENMİYOR</string>
     <string name="widget_placeholder_zero">0</string>
     <string name="widget_placeholder_trend">0 bugün →</string>
     <string name="widget_placeholder_total">0 toplam engelleme</string>
@@ -408,6 +409,7 @@
     <string name="widget_last_never">Son: hiç</string>
     <string name="tile_protection_on">Koruma açık</string>
     <string name="tile_protection_off">Koruma kapalı</string>
+    <string name="tile_calls_unscreened">Aramalar filtrelenmiyor</string>
     <string name="tile_expecting_call_off">1 saat için dokunun</string>
     <string name="tile_expecting_call_on">%1$s saatine kadar</string>
     <string name="notification_listener_label">CallShield RCS filtresi</string>

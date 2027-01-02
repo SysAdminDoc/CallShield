@@ -1,5 +1,6 @@
 package com.sysadmindoc.callshield.service
 
+import android.content.Intent
 import android.content.res.Resources
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
@@ -8,6 +9,8 @@ import com.sysadmindoc.callshield.CallShieldApp
 import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.SpamRepository
 import com.sysadmindoc.callshield.i18n.LanguageFileResourcesSlot
+import com.sysadmindoc.callshield.permissions.CallShieldPermissions
+import com.sysadmindoc.callshield.ui.MainActivity
 import com.sysadmindoc.callshield.ui.PinGateActivity
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
@@ -16,6 +19,8 @@ import kotlinx.coroutines.sync.withLock
 
 /**
  * Quick Settings tile — toggle call/SMS blocking from the notification shade.
+ * While call blocking is on but another app has the screening role, it says
+ * calls aren't screened and a tap asks for the role back instead.
  *
  * ## Concurrency (v1.6.3)
  *
@@ -34,6 +39,11 @@ class CallShieldTileService : TileService() {
 
     /** Opens the Settings PIN for the tapped action. Replaced in tests. */
     internal var openPin: (String) -> Unit = { action -> PinGateActivity.openFromTile(this, action) }
+
+    /** Opens the screening role request. Replaced in tests. */
+    internal var openRoleRequest: () -> Unit = {
+        openAfterUnlock(MainActivity.screeningRoleIntent(this).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
 
     override fun onStartListening() {
         super.onStartListening()
@@ -62,6 +72,7 @@ class CallShieldTileService : TileService() {
             // kill the whole process (and there is no DataStore self-heal
             // like the Room corruption recovery).
             try {
+                var needsRole = false
                 var needsPin = false
                 var needsUnlock = false
                 val held =
@@ -69,6 +80,10 @@ class CallShieldTileService : TileService() {
                         val repo = SpamRepository.getInstance(applicationContext)
                         val callsEnabled = repo.blockCallsEnabled.first()
                         val smsEnabled = repo.blockSmsEnabled.first()
+                        if (CallShieldPermissions.callsUnscreened(applicationContext, callsEnabled)) {
+                            needsRole = true
+                            return@withLock null
+                        }
                         val newState = !(callsEnabled || smsEnabled)
                         if (!newState && !unlocked) {
                             needsUnlock = true
@@ -86,6 +101,7 @@ class CallShieldTileService : TileService() {
                             .firstOrNull()
                     }
                 withContext(Dispatchers.Main) {
+                    if (needsRole) openRoleRequest()
                     if (needsUnlock) unlockAndRun { toggle(unlocked = true) }
                     if (needsPin) openPin(PinGateActivity.ACTION_PROTECTION_OFF)
                     held?.let {
@@ -104,14 +120,20 @@ class CallShieldTileService : TileService() {
         scope.launch {
             try {
                 val repo = SpamRepository.getInstance(applicationContext)
-                val active = repo.blockCallsEnabled.first() || repo.blockSmsEnabled.first()
+                val blockCalls = repo.blockCallsEnabled.first()
+                val unscreened = CallShieldPermissions.callsUnscreened(applicationContext, blockCalls)
+                val active = !unscreened && (blockCalls || repo.blockSmsEnabled.first())
                 withContext(Dispatchers.Main) {
                     val currentTile = qsTile ?: return@withContext
                     currentTile.state = if (active) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
                     currentTile.label = getString(R.string.app_name)
                     currentTile.subtitle =
                         getString(
-                            if (active) R.string.tile_protection_on else R.string.tile_protection_off,
+                            when {
+                                unscreened -> R.string.tile_calls_unscreened
+                                active -> R.string.tile_protection_on
+                                else -> R.string.tile_protection_off
+                            },
                         )
                     currentTile.updateTile()
                 }

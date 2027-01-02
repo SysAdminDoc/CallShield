@@ -2430,6 +2430,7 @@
     <string name="test_security_patch_hint">Busca actualizaciones del sistema en Ajustes → Sistema → Actualización de software</string>
     <string name="widget_protection_active">PROTECCIÓN ACTIVA</string>
     <string name="widget_protection_off">PROTECCIÓN DESACTIVADA</string>
+    <string name="widget_calls_unscreened">LLAMADAS SIN FILTRAR</string>
     <string name="widget_placeholder_zero">0</string>
     <string name="widget_placeholder_trend">0 hoy →</string>
     <string name="widget_placeholder_total">0 bloqueadas en total</string>
@@ -2442,6 +2443,7 @@
     <string name="widget_last_never">Última: nunca</string>
     <string name="tile_protection_on">Protección activada</string>
     <string name="tile_protection_off">Protección desactivada</string>
+    <string name="tile_calls_unscreened">Llamadas sin filtrar</string>
     <string name="protection_hold_after_call">Este cambio se aplica 10 minutos después de que termine tu llamada. Los estafadores suelen convencer a la gente de desactivar la protección.</string>
     <string name="protection_hold_at">Este cambio se aplica a las %1$s. Los estafadores suelen convencer a la gente de desactivar la protección.</string>
     <string name="protection_hold_pending_after_call">Se aplica 10 minutos después de que termine tu llamada</string>

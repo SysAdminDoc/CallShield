@@ -131,6 +131,7 @@ private const val HERO_WAIT_MS = 1_000L
 fun DashboardScreen(
     viewModel: MainViewModel,
     onOpenSettings: (() -> Unit)? = null,
+    screeningRoleRequestId: Int? = null,
 ) {
     val totalBlocked by viewModel.totalBlocked.collectAsStateWithLifecycle()
     val blockedToday by viewModel.blockedToday.collectAsStateWithLifecycle()
@@ -348,6 +349,14 @@ fun DashboardScreen(
             if (intent != null) screeningRoleRequest(intent) else openPermissions()
         } catch (_: Exception) {
             openPermissions()
+        }
+    }
+    // The widget or the tile asked for it. Once per tap: this screen comes back with every tab change.
+    var handledRoleRequest by rememberSaveable { mutableStateOf<Int?>(null) }
+    LaunchedEffect(screeningRoleRequestId) {
+        if (screeningRoleRequestId != null && screeningRoleRequestId != handledRoleRequest) {
+            handledRoleRequest = screeningRoleRequestId
+            if (!CallShieldPermissions.hasCallScreeningRole(roleManager)) enableCallScreening()
         }
     }
     val enableOverlay: () -> Unit = {
