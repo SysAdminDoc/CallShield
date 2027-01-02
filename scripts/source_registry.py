@@ -11,7 +11,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any, Iterable, Mapping
 
 
 REQUIRED_FIELDS = {
@@ -379,6 +379,65 @@ def source_evidence(
         if value not in (None, ""):
             evidence[field] = str(value)
     return evidence
+
+
+# How a row got here rather than where it came from.
+_CARRIED_OVER = frozenset({"github_database", "legacy_import"})
+# Rows older than the evidence records name their source in the description.
+_DESCRIBED_SOURCES = (
+    ("FCC", "fcc_complaints"),
+    ("FTC", "ftc_complaints"),
+    ("Community reported", "community_reports"),
+    ("Saracroche:", "saracroche_prefixes"),
+)
+
+
+def feeding_sources(entries: Iterable[Mapping[str, Any]]) -> list[str]:
+    """The ids of the sources these rows and ranges came from, for the published header.
+
+    Read from the rows on every write. Until 2027-01-01 the header only ever
+    gained names, so it kept listing PhoneBlock and two lists that were gone.
+    """
+
+    ids: set[str] = set()
+    for entry in entries:
+        for item in entry.get("evidence") or ():
+            if isinstance(item, Mapping):
+                ids.add(_canonical_source_id(item.get("source_id")))
+        ids.update(_canonical_source_id(name) for name in entry.get("sources") or ())
+        description = str(entry.get("description", ""))
+        ids.update(source_id for start, source_id in _DESCRIBED_SOURCES if description.startswith(start))
+    return sorted(ids - _CARRIED_OVER - {""})
+
+
+# A range gets a new date only when less than this is left of its old one.
+RANGE_RENEWAL_DAYS = 30
+
+
+def keep_running_evidence(
+    current: list[dict[str, Any]] | None,
+    incoming: list[dict[str, Any]] | None,
+) -> list[dict[str, Any]] | None:
+    """`current` when `incoming` says the same and `current` has more than 30 days left, else `incoming`.
+
+    A new date alone rewrites every shard the range sits in, and each phone then
+    downloads that shard again for nothing.
+    """
+
+    def undated(items: list[dict[str, Any]] | None) -> list[dict[str, Any]]:
+        return [
+            {key: value for key, value in item.items() if key not in ("retrieved_at", "expires_at_epoch_ms")}
+            for item in items or []
+        ]
+
+    if not current or not incoming or undated(current) != undated(incoming):
+        return incoming
+    fetched = [_parse_timestamp(item.get("retrieved_at")) for item in incoming]
+    ends = [item.get("expires_at_epoch_ms") for item in current]
+    if None in fetched or not all(isinstance(end, int) for end in ends):
+        return incoming
+    renew_from = (max(fetched) + timedelta(days=RANGE_RENEWAL_DAYS)).timestamp() * 1000
+    return current if min(ends) > renew_from else incoming
 
 
 def attach_source_evidence(

@@ -112,6 +112,10 @@ NETWORK_FAILURE = re.compile(
 # A failed request names its URL, and the FTC's carries the key.
 API_KEY_IN_URL = re.compile(r"(api_key=)[^&\s'\")]+", re.IGNORECASE)
 
+# The first release of each line with the fix for CVE-2026-103995 (a hostile
+# server can desync http.client's reading of a response). urllib3's own fix needs it.
+PATCHED_PYTHON = ((3, 12, 17), (3, 13, 19), (3, 14, 11), (3, 15, 3))
+
 # Without this flag every child opens a console window when the task runs the
 # command with pythonw.exe.
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
@@ -125,6 +129,16 @@ class Stopped(Exception):
     def __init__(self, reason: str, code: int = 1) -> None:
         super().__init__(reason)
         self.code = code
+
+
+def python_notice(version: tuple[int, int, int]) -> str:
+    """Name the Python this run uses, and say so when its line has the fix and this release doesn't."""
+    name = "Python " + ".".join(str(part) for part in version)
+    line = next((release for release in PATCHED_PYTHON if release[:2] == version[:2]), None)
+    if version >= (3, 16) or (line and version >= line):
+        return name
+    wanted = ".".join(str(part) for part in line or PATCHED_PYTHON[2])
+    return f"{name} has no fix for CVE-2026-103995 in its http.client. Run this with {wanted} or later"
 
 
 @dataclass(frozen=True)
@@ -743,6 +757,7 @@ def main(
     log = Log(args.log)
     try:
         log.say(f"Daily data run in {root}")
+        log.say(python_notice(sys.version_info[:3]))
         DailyRun(root, log, run_script, sleep, today).run(with_import=not args.no_import, push=not args.no_push)
         log.say("Done")
         return 0

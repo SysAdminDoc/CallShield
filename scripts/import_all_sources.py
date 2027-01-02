@@ -42,6 +42,8 @@ from provider_lines import ProviderLinesError, load_provider_lines
 from spam_shards import write_sharded_database
 from source_registry import (
     attach_source_evidence,
+    feeding_sources,
+    keep_running_evidence,
     load_source_manifest,
     merge_evidence,
     refresh_evidence_expiry,
@@ -1081,7 +1083,6 @@ def merge_into_database(
     all_numbers: list[dict],
     min_reports: int = 1,
     prefixes: list[dict] | None = None,
-    source_names: set[str] | None = None,
     source_stats: dict[str, dict] | None = None,
     refresh_prefix_sources: set[str] | None = None,
     provider_lines: frozenset[str] = frozenset(),
@@ -1099,7 +1100,7 @@ def merge_into_database(
             "version": 1,
             "updated": datetime.now().strftime("%Y-%m-%d"),
             "description": "CallShield community spam number database",
-            "sources": ["ftc_complaints", "fcc_complaints", "phoneblock", "toastedspam", "community_reports"],
+            "sources": [],
             "numbers": [],
             "prefixes": [],
         }
@@ -1134,8 +1135,10 @@ def merge_into_database(
         num = entry["number"]
         if num in existing:
             # Snapshot semantics (max, not +=): reruns re-fetch overlapping
-            # source windows, and accumulation inflates counts without bound —
-            # see update_ftc.py merge_into_database for the full rationale.
+            # source windows, so adding would count the same complaints every
+            # run. Counts would grow without bound, stale rows would stay on
+            # the hot list, and not-spam votes, which take one off each, could
+            # never bring a row down.
             changed = False
             reports = max(existing[num].get("reports", 0), entry["reports"])
             if reports != existing[num].get("reports", 0):
@@ -1257,6 +1260,7 @@ def merge_into_database(
         prefix = entry["prefix"]
         if prefix in existing_prefixes:
             before = existing_prefixes[prefix].copy()
+            entry = {**entry, "evidence": keep_running_evidence(before.get("evidence"), entry.get("evidence"))}
             existing_prefixes[prefix].update(
                 {
                     key: value
@@ -1289,10 +1293,7 @@ def merge_into_database(
         return
     db["version"] = db.get("version", 0) + 1
     db["updated"] = datetime.now().strftime("%Y-%m-%d")
-    db["sources"] = sorted(
-        set(db.get("sources", []))
-        | (source_names or {"ftc_complaints", "fcc_complaints", "toastedspam", "community_reports"})
-    )
+    db["sources"] = feeding_sources([*db["numbers"], *db["prefixes"]])
     db["numbers"].sort(key=lambda x: x.get("reports", 0), reverse=True)
     db["prefixes"].sort(key=lambda x: x.get("prefix", ""))
 
@@ -1469,23 +1470,10 @@ def main():
             deduped[num] = n
 
     print(f"\nTotal unique numbers from all sources: {len(deduped):,}")
-    source_names = {
-        "ftc_complaints",
-        "fcc_complaints",
-        "toastedspam",
-        "community_reports",
-    }
-    if pb:
-        source_names.add("phoneblock_bulk")
-    if nomorobo:
-        source_names.add("nomorobo_irs")
-    if saracroche_prefixes:
-        source_names.add("saracroche_prefixes")
     merge_into_database(
         list(deduped.values()),
         min_reports=args.min_reports,
         prefixes=saracroche_prefixes,
-        source_names=source_names,
         source_stats=source_stats,
         refresh_prefix_sources={"saracroche_prefixes"}
         if args.include_saracroche and saracroche_prefixes.complete

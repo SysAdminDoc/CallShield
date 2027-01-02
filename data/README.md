@@ -49,10 +49,22 @@ layout and the legacy snapshot together. Within one `format_version`:
 - `updated` is the UTC date (`YYYY-MM-DD`) of that change
 
 A breaking change increments `format_version` and ships alongside the old
-version for at least 90 days. `data/spam_numbers.json` is kept as a stable
-legacy endpoint for older clients. Current builds should read the manifest and
-the 256 content-addressed shards under `spam_number_shards/` and fetch only the
+version for at least 90 days. Current builds should read the manifest and the
+256 content-addressed shards under `spam_number_shards/` and fetch only the
 shards whose hashes changed.
+
+### Addresses to rely on
+
+Other projects read these files, so the addresses stay as they are:
+
+- `https://raw.githubusercontent.com/SysAdminDoc/CallShield/master/data/spam_numbers.txt`, one number a line
+- `https://raw.githubusercontent.com/SysAdminDoc/CallShield/master/data/spam_numbers.json`, every number and range in one file
+- `https://raw.githubusercontent.com/SysAdminDoc/CallShield/master/data/spam_numbers.manifest.json`, the shard list, with `format_version`
+
+If one of them ever has to move or change shape, `CHANGELOG.md` and the release
+notes say so first, and the old address keeps working for at least 90 days
+after that. Check `format_version` before you read the shards, and stop on a
+number you don't know.
 
 ### Schemas
 
@@ -112,7 +124,8 @@ is authoritative: every source declares its `license`, `attribution`,
 - **Saracroche** French range data is CC BY-NC-SA 4.0. Attribution must be
   retained and the non-commercial and share-alike terms pass downstream.
 - **PhoneBlock** bulk data is not redistributable and is excluded from shipped
-  builds. The app doesn't call PhoneBlock at runtime either.
+  builds. The app can ask phoneblock.net about one number at a time, and only
+  when its PhoneBlock lookup switch is on.
 
 Before redistributing any subset, read `redistributable` on every source listed
 in the `sources` array of the rows you are taking.
@@ -146,7 +159,7 @@ People with CallShield can tap **Not spam** on the number's page; those votes fe
 ```
 
 ## How the App Uses This Data
-1. On first launch (and periodically), the app fetches the signed shard manifest, then only the shards whose hash changed. `spam_numbers.json` stays for older clients and as a fallback
+1. On first launch (and periodically), the app fetches the signed shard manifest, then only the shards whose hash changed. `spam_numbers.json` stays for older versions of the app and for other projects
 2. Numbers are cached locally in a SQLite database for instant offline lookup
 3. The app checks the database version number to know when to pull updates
 4. Builds package only the five runtime protection feeds, and release verification rejects an APK that carries raw community submissions or maintainer files
@@ -164,7 +177,7 @@ People with CallShield can tap **Not spam** on the number's page; those votes fe
 | **Reviewed numbers** | Numbers the maintainer checked by hand, usually after a GitHub report, kept in `spam_numbers_approved.json` |
 | **Community Reports** | Anonymous in-app reports, stored through the report Worker |
 
-PhoneBlock requires an account for bulk downloads, so its adapter runs only when the maintainer has access, and the app itself no longer contacts PhoneBlock. Run `python scripts/import_all_sources.py --include-saracroche` to refresh the French ranges. Add `--phoneblock-limit 5000` and `PHONEBLOCK_API_KEY` only when the maintainer has bulk-feed access. Saracroche range data is published under CC BY-NC-SA 4.0, must keep its attribution and those downstream restrictions, and is accepted only as a `+33` French allocation. A successful non-empty refresh expires removed Saracroche ranges. A failed or empty response keeps the last known good set.
+PhoneBlock requires an account for bulk downloads, so its adapter runs only when the maintainer has access. The app never downloads that list. With PhoneBlock lookup switched on, it sends phoneblock.net the one number being checked. Run `python scripts/import_all_sources.py --include-saracroche` to refresh the French ranges. Add `--phoneblock-limit 5000` and `PHONEBLOCK_API_KEY` only when the maintainer has bulk-feed access. Saracroche range data is published under CC BY-NC-SA 4.0, must keep its attribution and those downstream restrictions, and is accepted only as a `+33` French allocation. A successful non-empty refresh expires removed Saracroche ranges. A failed or empty response keeps the last known good set.
 
 The Nomorobo IRS adapter takes a carrier-authorized callback-scam CSV feed without putting credentials in the app. Pass the HTTPS URL with `--nomorobo-irs-url` (or `NOMOROBO_IRS_FEED_URL`) and, if the feed needs it, the bearer token with `--nomorobo-irs-token` (or `NOMOROBO_IRS_TOKEN`). The adapter stays off unless it's configured, rejects cleartext URLs and doesn't scrape Nomorobo's restricted carrier feed.
 
@@ -183,7 +196,7 @@ The app reads two more kinds of source at runtime, and none of them feeds the da
 | **SkipCalls** | Spam flag and category, no account | Live caller enrichment for a suspicious call, and Check sources on a number's page |
 | **PhoneBlock** | Votes, a rating and a spam confidence from its community, strongest for Germany. Its `/num` lookup needs no account | The same two checks, only when PhoneBlock lookup is on (off by default) |
 | **PhishTank** | Whether a link's site is a known phishing site. It receives only the base domain | Optional link checks |
-| **OpenPhish** | A phishing feed, checked for updates after six hours of use. Matches stay on the phone | Optional link checks |
+| **OpenPhish** | A phishing feed, downloaded again once it's 12 hours old. Matches stay on the phone. [Its terms](https://openphish.com/terms.html) allow personal use only, so check them before you ship a fork to a company | Optional link checks |
 
 `scripts/probe_live_sources.py` checks that SkipCalls and PhoneBlock still answer the way the app reads them. OpenCNAM and WhoCalledMe were dropped as live sources in September 2026, along with PhoneBlock's hash lookup: those two PhoneBlock endpoints and OpenCNAM require accounts, which CallShield never asks for, and WhoCalledMe's domain is parked. PhoneBlock came back in December 2026 through its number lookup, which doesn't (#77).
 
@@ -322,20 +335,20 @@ changes.
 The database, hot lists, and on-device ML model are **maintained locally** and
 committed to the repo. There is **no CI/GitHub Actions pipeline**, and the app
 pulls the committed `data/*.json` from this repo's raw URL. Regenerate on a
-maintainer machine with Python 3.12:
+maintainer machine with Python 3.14.11 or later. Older ones run it too, but
+Python 3.11 has no release with the fix for CVE-2026-103995, and 3.12 and 3.13 have it
+from 3.12.17 and 3.13.19. The daily run says so in its log:
 
 ```bash
 pip install -r scripts/requirements.txt   # requests, scikit-learn, numpy
 
 # 1. Rebuild the number database from all free public sources
 python scripts/import_all_sources.py                       # writes data/spam_numbers.json
-# Every step that rewrites spam_numbers.json (this one, update_ftc.py and the
-# merge in step 3) rewrites its shards and spam_numbers.txt with it.
-python scripts/update_ftc.py --max 50000                   # merge recent FTC complaints
+# This step and the merge in step 3 rewrite the shards and spam_numbers.txt
+# along with spam_numbers.json.
 # The FTC API is read with api.data.gov's shared DEMO_KEY unless FTC_API_KEY is
 # set. api.ftc.gov gives DEMO_KEY 10 requests a day (reset at 00:00 UTC), so a
-# run without a key fetches the newest 400 records (800 for update_ftc.py). FTC
-# gets thousands of complaints a day, so a keyless run reads newest-first down to
+# run without a key fetches the newest 400 records. FTC gets thousands of complaints a day, so a keyless run reads newest-first down to
 # its cursor and skips whatever the budget can't reach. A free key from
 # api.data.gov lifts that to the full window, and a keyed run reads forward from
 # its cursor.

@@ -396,7 +396,7 @@ def test_merge_writes_its_records_beside_the_database():
         stats = {"ftc_complaints": {"status": "ok", "accepted": 0,
                                     "last_success_at": "2026-09-21T12:00:00+00:00",
                                     "newest_record_date": "2026-08-02"}}
-        module.merge_into_database([], min_reports=1, source_names={"ftc_complaints"}, source_stats=stats)
+        module.merge_into_database([], min_reports=1, source_stats=stats)
 
         snapshot = json.loads((directory / "source-snapshot.json").read_text(encoding="utf-8"))
         statuses = {row["id"]: row["status"] for row in snapshot["sources"]}
@@ -463,7 +463,7 @@ def test_import_moves_old_evidence_onto_the_manifest_lifetime():
             encoding="utf-8",
         )
         module.DB_FILE = db_path
-        module.merge_into_database([], min_reports=1, source_names={"ftc_complaints"})
+        module.merge_into_database([], min_reports=1)
 
         database = json.loads(db_path.read_text(encoding="utf-8"))
         assert database["version"] == 50, database["version"]
@@ -471,7 +471,7 @@ def test_import_moves_old_evidence_onto_the_manifest_lifetime():
         assert expires == int(datetime(2036, 9, 20, tzinfo=timezone.utc).timestamp() * 1000), expires
 
         # Nothing left to move: a rerun publishes nothing new.
-        module.merge_into_database([], min_reports=1, source_names={"ftc_complaints"})
+        module.merge_into_database([], min_reports=1)
         assert json.loads(db_path.read_text(encoding="utf-8"))["version"] == 50
 
 
@@ -549,7 +549,7 @@ def test_new_complaints_require_independent_caller_corroboration():
                 ],
             },
         ]
-        module.merge_into_database(entries, min_reports=1, source_names={"ftc_complaints", "fcc_complaints"})
+        module.merge_into_database(entries, min_reports=1)
         result = json.loads(db_path.read_text(encoding="utf-8"))
         numbers = {entry["number"] for entry in result["numbers"]}
         assert numbers == {"+12125561212"}
@@ -825,7 +825,7 @@ def test_merge_summary_counts_only_numbers_that_stayed():
         ]
         output = io.StringIO()
         with contextlib.redirect_stdout(output):
-            module.merge_into_database(entries, min_reports=2, source_names={"ftc_complaints", "fcc_complaints"})
+            module.merge_into_database(entries, min_reports=2)
         summary = output.getvalue()
         assert "  Added:   1\n" in summary, summary
         assert "  Total:   1\n" in summary, summary

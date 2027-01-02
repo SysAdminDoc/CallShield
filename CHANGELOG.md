@@ -4,6 +4,8 @@ All notable changes to CallShield will be documented in this file.
 
 ## Unreleased
 
+- French number ranges that didn't change no longer make your phone download their part of the database again after every data update.
+- The number database names only the sources its numbers came from. It still listed PhoneBlock and two other lists that were gone.
 - The report server takes at most 10 reports a minute in total, so a flood can't use up its daily allowance. Building it needs Node 22.19 or newer.
 - Two spam reports sent at the same moment no longer cost one of them a retry on your phone. The report service tries the second one again by itself.
 - The spam database no longer lists the main phone lines of US hospitals and nursing homes. Three hospitals and a nursing home were on it from old complaints about faked caller IDs, so their calls didn't ring. New data checks every number against Medicare's own lists and leaves those out.

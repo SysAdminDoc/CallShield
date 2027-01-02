@@ -952,6 +952,21 @@ class DailyRunTest(unittest.TestCase):
         self.assertIn("Max retries exceeded", log)
         self.assertNotIn("abc123SECRET", log)
 
+    def test_the_log_names_the_python_and_says_when_it_lacks_the_fix(self) -> None:
+        for version, fixed in (
+            ((3, 11, 9), "3.14.11"),
+            ((3, 12, 10), "3.12.17"),
+            ((3, 14, 10), "3.14.11"),
+            ((3, 14, 11), None),
+            ((3, 15, 3), None),
+            ((3, 16, 0), None),
+        ):
+            notice = daily.python_notice(version)
+            name = "Python " + ".".join(map(str, version))
+            self.assertTrue(notice.startswith(name), notice)
+            self.assertEqual(notice != name, fixed is not None, notice)
+            self.assertIn(fixed or name, notice)
+
     def test_the_log_is_appended_to(self) -> None:
         write(self.log_file, "yesterday's run")
         _, log = self.run_daily("--no-import")
