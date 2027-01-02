@@ -416,6 +416,46 @@ def check_keygen() -> None:
             raise AssertionError("a wrong key_id line was accepted")
 
 
+def check_reseal_moves_the_queue_to_a_new_key() -> None:
+    new = other_private_key()
+    with tempfile.TemporaryDirectory() as tmp:
+        data_dir = Path(tmp) / "data"
+        reports = data_dir / "reports"
+        sealed_queue(reports, 3, TIMES[0])
+        plain = reports / "r_plain.json"
+        write_json(plain, {"number": "+12122340183", "reported_at": TIMES[0]})
+        ledger = {"numbers": {"+12122340184": {"reports": 1}}}
+        report_seal.write_pending_ledger(data_dir, ledger, SEAL_PUBLIC_KEY)
+        sealed = [path for path in sorted(reports.glob("*.json")) if path != plain]
+        opened = {path.name: SEAL_OPENER.read(path) for path in sealed}
+        plain_before = plain.read_bytes()
+
+        # One file neither key opens stops it before a byte is written.
+        stranger = reports / "r_stranger.json"
+        write_json(stranger, report_seal.seal({"number": "+12122340185"}, other_private_key().public_key()))
+        before = {path.name: path.read_bytes() for path in reports.glob("*.json")}
+        try:
+            report_seal.reseal(data_dir, SEAL_OPENER.key, new)
+        except report_seal.SealError as error:
+            assert "r_stranger.json" in str(error), str(error)
+        else:
+            raise AssertionError("a file neither key opens was passed over")
+        assert {path.name: path.read_bytes() for path in reports.glob("*.json")} == before
+        stranger.unlink()
+
+        # A run cut off after its first file picks up the rest.
+        write_json(sealed[0], report_seal.seal(opened[sealed[0].name], new.public_key()))
+        assert report_seal.reseal(data_dir, SEAL_OPENER.key, new) == (3, 1)
+        for path in sealed:
+            envelope = json.loads(path.read_text(encoding="utf-8"))
+            assert report_seal.open_report(envelope, new) == opened[path.name]
+            assert envelope["reported_at"] == opened[path.name]["reported_at"]
+        envelope = json.loads((data_dir / PENDING_FILE).read_text(encoding="utf-8"))
+        assert envelope["zip"] == report_seal.ZIP_DEFLATE and report_seal.open_report(envelope, new) == ledger
+        assert plain.read_bytes() == plain_before
+        assert report_seal.reseal(data_dir, SEAL_OPENER.key, new) == (0, 4)
+
+
 CHECKS = [
     check_seal_round_trip,
     check_wrong_key_is_an_error_naming_the_key_id,
@@ -425,6 +465,7 @@ CHECKS = [
     check_queue_digest_and_dedup_need_no_key,
     check_readers_stop_without_the_key,
     check_keygen,
+    check_reseal_moves_the_queue_to_a_new_key,
 ]
 
 

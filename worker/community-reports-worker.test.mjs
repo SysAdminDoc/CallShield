@@ -325,7 +325,7 @@ test("one IPv6 /48 has a budget of its own across its /64s", async () => {
 test("the Worker has one per-minute budget across every network", async () => {
   const env = { RATE_LIMIT: createMockKV() };
   // One client per /24, so no group budget refuses first.
-  for (let i = 1; i <= 30; i++) {
+  for (let i = 1; i <= 10; i++) {
     assert.equal((await checkRateLimit(`198.51.${i}.1`, env)).allowed, true, `client ${i}`);
     assert.equal((await takeWorkerBudget(env)).allowed, true, `report ${i}`);
   }
@@ -366,11 +366,11 @@ function counterNamespace(counter = new ReportGlobalCounter()) {
   };
 }
 
-test("the Worker-wide counter takes 30 a minute, and a peek takes nothing", async () => {
+test("the Worker-wide counter takes 10 a minute, and a peek takes nothing", async () => {
   let now = 1_000_000;
   const counter = new ReportGlobalCounter(null, null, () => now);
   const ask = async (action) => (await counter.fetch(new Request(`https://global-counter/${action}`))).json();
-  for (let i = 1; i <= 30; i++) {
+  for (let i = 1; i <= 10; i++) {
     assert.equal((await ask("peek")).allowed, true, `peek ${i}`);
     assert.equal((await ask("take")).allowed, true, `take ${i}`);
   }
@@ -388,7 +388,7 @@ test("the Worker-wide counter takes 30 a minute, and a peek takes nothing", asyn
 test("every location asks the one Worker-wide counter", async () => {
   const namespace = counterNamespace();
   const env = { RATE_LIMIT: createMockKV(), REPORT_GLOBAL_COUNTER: namespace };
-  for (let i = 1; i <= 30; i++) {
+  for (let i = 1; i <= 10; i++) {
     assert.equal((await checkRateLimit(`198.51.${i}.1`, env)).allowed, true, `client ${i}`);
     assert.equal((await takeWorkerBudget(env)).allowed, true, `report ${i}`);
   }
@@ -398,11 +398,11 @@ test("every location asks the one Worker-wide counter", async () => {
   assert.equal(env.RATE_LIMIT._store.has("rlall"), false);
 });
 
-test("a full Worker-wide budget refuses before the client is charged", async () => {
+test("a full Worker-wide budget refuses a report before its markers are read", async () => {
   const namespace = counterNamespace();
-  for (let i = 0; i < 30; i++) await namespace.counter.fetch(new Request("https://global-counter/take"));
-  const charged = [];
-  const limiter = { async limit({ key }) { charged.push(key); return { success: true }; } };
+  for (let i = 0; i < 10; i++) await namespace.counter.fetch(new Request("https://global-counter/take"));
+  const markers = markerNamespace();
+  const limiter = { async limit() { return { success: true }; } };
   const response = await worker.fetch(
     new Request("https://reports.example", {
       method: "POST",
@@ -414,6 +414,7 @@ test("a full Worker-wide budget refuses before the client is charged", async () 
       REPORT_LIMITER: limiter,
       REPORT_GROUP_LIMITER: limiter,
       REPORT_GLOBAL_COUNTER: namespace,
+      REPORT_MARKERS: markers.namespace,
       GITHUB_TOKEN: "test-token",
       REPORTER_BUCKET_SECRET: "s".repeat(32),
       REPORT_SEAL_PUBLIC_KEY: SEAL_PUBLIC_KEY,
@@ -421,10 +422,11 @@ test("a full Worker-wide budget refuses before the client is charged", async () 
   );
   assert.equal(response.status, 429);
   assert.ok(Number(response.headers.get("retry-after")) > 0);
-  assert.deepEqual(charged, []);
+  assert.equal(namespace.names.length, 1);
+  assert.equal(markers.cost.calls, 0);
 });
 
-test("a report the client's own limit refuses doesn't spend the Worker-wide budget", async () => {
+test("a report the client's own limit refuses doesn't reach the Worker-wide counter", async () => {
   const namespace = counterNamespace();
   const env = {
     RATE_LIMIT: createMockKV(),
@@ -434,8 +436,7 @@ test("a report the client's own limit refuses doesn't spend the Worker-wide budg
   for (let i = 0; i < 50; i++) {
     assert.equal((await checkRateLimit("203.0.113.70", env)).allowed, false);
   }
-  const peek = await (await namespace.counter.fetch(new Request("https://global-counter/peek"))).json();
-  assert.equal(peek.remaining, 30);
+  assert.deepEqual(namespace.names, []);
 });
 
 test("an unreachable Worker-wide counter fails closed as a state error", async () => {
@@ -519,7 +520,7 @@ test("a report refused as malformed, invalid or a duplicate doesn't spend the Wo
       assert.equal(response.status, status, `${holder}: ${body}`);
     }
     const peek = await (await namespace.counter.fetch(new Request("https://global-counter/peek"))).json();
-    assert.equal(peek.remaining, 30, holder);
+    assert.equal(peek.remaining, 10, holder);
     assert.deepEqual(globalKeys, [], holder);
     assert.equal(env.RATE_LIMIT._store.has("rlall"), false, holder);
   }
@@ -551,13 +552,13 @@ test("only a report that's going to be stored spends the Worker-wide budget", as
     );
   try {
     // One client per /24, so no group budget refuses first.
-    for (let i = 1; i <= 30; i++) {
+    for (let i = 1; i <= 10; i++) {
       assert.equal((await post(`198.51.${i}.1`)).status, 200, `report ${i}`);
     }
     const refused = await post("203.0.113.200");
     assert.equal(refused.status, 429);
     assert.ok(Number(refused.headers.get("retry-after")) > 0);
-    assert.equal(commits, 30);
+    assert.equal(commits, 10);
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -1101,13 +1102,18 @@ test("a report resent under its id from another network is a duplicate", async (
 /** A Durable Object state whose storage.sql is an in-memory SQLite database, with the alarm API. */
 function sqliteState() {
   const db = new DatabaseSync(":memory:");
+  const cost = { calls: 0, rows: 0 };
   const storage = {
     alarm: null,
     sql: {
       exec(query, ...bindings) {
         const statement = db.prepare(query);
-        const rows = statement.columns().length > 0 ? statement.all(...bindings) : (statement.run(...bindings), []);
-        return { toArray: () => rows };
+        if (statement.columns().length > 0) {
+          const rows = statement.all(...bindings);
+          return { toArray: () => rows };
+        }
+        cost.rows += Number(statement.run(...bindings).changes);
+        return { toArray: () => [] };
       },
     },
     async getAlarm() {
@@ -1117,7 +1123,7 @@ function sqliteState() {
       storage.alarm = at;
     },
   };
-  return { storage, db };
+  return { storage, db, cost };
 }
 
 /** REPORT_MARKERS as the Worker sees it: every name reaches the one ReportMarkers object. */
@@ -1129,8 +1135,11 @@ function markerNamespace() {
     markers,
     state,
     names,
+    /** Calls to the object and rows it wrote, deletes included, as the free tier counts them. */
+    cost: state.cost,
     namespace: {
       idFromName(name) {
+        state.cost.calls += 1;
         names.add(name);
         return name;
       },
@@ -1207,6 +1216,45 @@ async function postReports(requests, answer, { held, log, markers, before, after
     console.log = originalLog;
   }
 }
+
+test("a day at the Worker-wide limit stays inside the free tier's object calls and written rows", async () => {
+  const at = Date.UTC(2026, 11, 30, 12);
+  const ip = "203.0.113.90";
+  const report = (n) => ({ ip, at, body: { number: `+1212234010${n}`, type: "spam", report_id: randomUUID() } });
+  /** What `requests` cost the two objects, the sweep of their markers a week later included. */
+  const cost = async (requests, { limited = false, held } = {}) => {
+    const store = markerNamespace();
+    const counter = counterNamespace();
+    const { responses } = await postReports(requests, () => 201, {
+      held,
+      env: {
+        REPORT_MARKERS: store.namespace,
+        REPORT_GLOBAL_COUNTER: counter,
+        ...(limited ? { REPORT_LIMITER: { async limit() { return { success: false }; } } } : {}),
+      },
+      after: async () => {
+        mock.timers.setTime(at + 8 * 24 * 3600 * 1000);
+        await store.markers.alarm();
+      },
+    });
+    return { statuses: responses.map((r) => r.status), calls: store.cost.calls + counter.names.length, rows: store.cost.rows };
+  };
+
+  const first = report(1);
+  const accepted = await cost([first]);
+  assert.deepEqual(accepted, { statuses: [200], calls: 5, rows: 6 });
+  const repeated = await cost([first, first]);
+  assert.deepEqual(repeated, { statuses: [200, 429], calls: 5 + 3, rows: 6 + 1 });
+  // The held number bans its sender (a marker, swept later), and the second report is that banned client's.
+  const held = await cost([report(2), report(3)], { held: ["+12122340102"] });
+  assert.deepEqual(held, { statuses: [200, 200], calls: 3 + 3, rows: 3 + 1 });
+  assert.deepEqual(await cost([report(4)], { limited: true }), { statuses: [429], calls: 0, rows: 0 });
+
+  const perDay = 10 * 24 * 60;
+  const repeats = 5_000;
+  assert.ok(perDay * accepted.calls + repeats * (repeated.calls - accepted.calls) < 100_000);
+  assert.ok(perDay * accepted.rows + repeats * (repeated.rows - accepted.rows) < 100_000);
+});
 
 test("a report whose store failed is stored when it's sent again", async () => {
   // The markers go in only after the PUT. Written any earlier, the resend would
@@ -1950,8 +1998,30 @@ test("a report GitHub took without the Worker hearing back isn't stored again wh
   assert.equal(store.rows("markers").find((row) => row.key === `dedup:report:${id}`).value, "1");
   assert.deepEqual(store.rows("daily_counts").map((row) => [row.kind, row.count]), [
     ["duplicate", 2],
+    ["failed", 1],
     ["stored", 1],
   ]);
+});
+
+test("a report that met another commit gets one more try", async () => {
+  const github = reportFiles();
+  const at = Date.UTC(2026, 11, 12, 20, 0, 0);
+  let puts = 0;
+  const { responses, store } = await sendReports(
+    [
+      { ip: "203.0.113.177", at, body: { number: "+12122340174", type: "spam", report_id: randomUUID() } },
+      { ip: "203.0.113.178", at, body: { number: "+12122340175", type: "spam" } },
+    ],
+    async (url, options) => {
+      // Every first try loses to another commit, with an id or without one.
+      if (options.method === "PUT" && puts++ % 2 === 0) return new Response('{"message":"Conflict"}', { status: 409 });
+      return github.answer(url, options);
+    },
+  );
+  assert.deepEqual(responses.map((response) => response.status), [200, 200]);
+  assert.equal(puts, 4);
+  assert.equal(github.files.size, 2);
+  assert.deepEqual(store.rows("daily_counts").map((row) => [row.kind, row.count]), [["stored", 2]]);
 });
 
 test("a report GitHub stored behind an error answer is found on the resend, and a 422 or 409 with no file there stays a failure", async () => {
@@ -1973,7 +2043,10 @@ test("a report GitHub stored behind an error answer is found on the resend, and 
   );
   assert.deepEqual(behindAnError.responses.map((response) => response.status), [500, 200]);
   assert.equal(github.files.size, 1);
-  assert.deepEqual(behindAnError.store.rows("daily_counts").map((row) => [row.kind, row.count]), [["stored", 1]]);
+  assert.deepEqual(behindAnError.store.rows("daily_counts").map((row) => [row.kind, row.count]), [
+    ["failed", 1],
+    ["stored", 1],
+  ]);
 
   // GitHub refuses the content itself, or the write met another commit: with
   // no file there nothing is stored, so nothing is marked.
@@ -1985,7 +2058,7 @@ test("a report GitHub stored behind an error answer is found on the resend, and 
     );
     assert.equal(refused.responses[0].status, 500);
     assert.deepEqual(refused.store.rows("markers"), []);
-    assert.deepEqual(refused.store.rows("daily_counts"), []);
+    assert.deepEqual(refused.store.rows("daily_counts").map((row) => [row.kind, row.count]), [["failed", 1]]);
   }
 
   // A 409 on a path that's there is the same lost answer as the 422.

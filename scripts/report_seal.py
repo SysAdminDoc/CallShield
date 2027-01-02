@@ -30,9 +30,11 @@ else ~/.callshield/report-seal-private.pem.
 
     py -3.11 scripts/report_seal.py keygen --out-private ~/.callshield/report-seal-private.pem
     py -3.11 scripts/report_seal.py public --seal-key <path>
+    py -3.11 scripts/report_seal.py reseal --old-key <path> --new-key <path>
 
 keygen prints the two lines data/report-seal-public.txt holds. `public` prints
-them again from the private key.
+them again from the private key. `reseal` moves the queue and the ledger to a
+new key.
 
 `cryptography` is imported only where a key is used: the liveness check, which
 the weekly workflow runs without the pipeline's packages, needs only
@@ -326,6 +328,44 @@ def write_pending_ledger(data_dir: Path, payload: dict, public_key: Any) -> bool
     return False
 
 
+def reseal(data_dir: Path, old_key: Any, new_key: Any) -> tuple[int, int]:
+    """Move every sealed report and the pending ledger from `old_key` to `new_key`.
+
+    Everything is opened before anything is written, so a file neither key opens
+    stops it with nothing changed. A file already under the new key is left as it
+    is, which lets a run that was cut off start over. Returns how many files were
+    resealed and how many were under the new key before.
+    """
+    data_dir = Path(data_dir)
+    new_public = new_key.public_key()
+    old_id, new_id = key_id_for(old_key.public_key()), key_id_for(new_public)
+    if old_id == new_id:
+        raise SealError(f"the old key and the new one are the same key ({old_id})")
+    waiting: list[tuple[Path, dict]] = []
+    done = 0
+    for path in [*sorted((data_dir / "reports").glob("*.json")), data_dir / PENDING_FILENAME]:
+        if not path.exists():
+            continue
+        try:
+            envelope = json.loads(path.read_text(encoding="utf-8"))
+            if not is_sealed(envelope):
+                continue
+            if envelope.get("key_id") == new_id:
+                open_report(envelope, new_key)
+                done += 1
+                continue
+            payload = open_report(envelope, old_key)
+        except (SealKeyMismatch, ValueError) as error:
+            raise SealError(f"{path.name}: {error}. Nothing was changed") from error
+        fresh = seal(payload, new_public, reported_at=envelope.get("reported_at"), compress=bool(envelope.get("zip")))
+        if open_report(fresh, new_key) != payload:
+            raise SealError(f"{path.name} didn't come back the same under the new key. Nothing was changed")
+        waiting.append((path, fresh))
+    for path, fresh in waiting:
+        atomic_write_json(path, fresh)
+    return len(waiting), done
+
+
 def keygen(out_private: Path) -> str:
     """Write a new private key to `out_private` (never over a file) and return the public key lines."""
     from cryptography.hazmat.primitives import serialization
@@ -357,10 +397,17 @@ def main(argv: list[str] | None = None) -> int:
     make.add_argument("--out-private", required=True, help="where the private key goes (PKCS#8 PEM, mode 0600)")
     show = commands.add_parser("public", help="print the public key lines for a private key")
     show.add_argument("--seal-key", help=f"the private key (default: {KEY_ENV}, else {DEFAULT_PRIVATE_KEY})")
+    move = commands.add_parser("reseal", help="move every sealed report and the pending ledger to a new key")
+    move.add_argument("--old-key", required=True, help="the private key they're sealed with now")
+    move.add_argument("--new-key", required=True, help="the private key they should open with")
+    move.add_argument("--data-dir", default=Path(__file__).resolve().parent.parent / "data", type=Path, help="the data folder")
     args = parser.parse_args(argv)
     try:
         if args.command == "keygen":
             print(keygen(Path(args.out_private)), end="")
+        elif args.command == "reseal":
+            moved, before = reseal(args.data_dir, load_private_key(args.old_key), load_private_key(args.new_key))
+            print(f"Resealed {moved} files. {before} were under the new key already.")
         else:
             print(public_key_lines(load_private_key(args.seal_key).public_key()), end="")
     except SealError as error:

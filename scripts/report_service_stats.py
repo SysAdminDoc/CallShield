@@ -3,7 +3,8 @@
 Each day shows how many reports the Worker stored, refused as a repeat, and
 dropped: "held" for a held number, "banned" for anything from a network banned
 that day. The "app" column under each drop counts the ones whose user agent was
-the app's, the reports a ban took from real users rather than a script.
+the app's, the reports a ban took from real users rather than a script. "failed"
+counts the tries GitHub didn't take, which the app sends again later.
 
 The token is the Worker's STATS_TOKEN secret, read from CALLSHIELD_STATS_TOKEN.
 Without it, or with a wrong one, the Worker answers 404.
@@ -26,6 +27,7 @@ COLUMNS = (
     ("held_app", "app"),
     ("banned", "banned"),
     ("banned_app", "app"),
+    ("failed", "failed"),
 )
 
 

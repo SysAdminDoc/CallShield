@@ -180,7 +180,11 @@ const RATE_LIMIT_MAX_REQUESTS = 5;
 // per minute so a flood spread over many networks can't turn into a flood of
 // GitHub commits.
 const GROUP_RATE_LIMIT_MAX_REQUESTS = 20;
-const GLOBAL_RATE_LIMIT_MAX_REQUESTS = 30;
+// The Durable Object free tier is 100,000 calls and 100,000 written rows a day,
+// and past it the objects don't start until midnight UTC. A stored report makes
+// 5 calls and writes 6 rows, 2 of them when its markers are swept, so 10 a
+// minute all day is 72,000 calls and 86,400 rows. The rest is for repeats.
+const GLOBAL_RATE_LIMIT_MAX_REQUESTS = 10;
 // GitHub's primary limit resets within the hour.
 const GITHUB_DEFAULT_RETRY_AFTER_S = 60;
 const GITHUB_MAX_RETRY_AFTER_S = 3600;
@@ -454,10 +458,12 @@ export function limiterGroupKey(ip) {
  * budget that refuses, or for the client budget when both allow.
  *
  * The Worker-wide budget is only peeked at here, and only when the
- * REPORT_GLOBAL_COUNTER Durable Object is bound, so a report the Worker can't
- * take doesn't spend the client's budget. takeWorkerBudget charges it once
- * the report has passed validation and the duplicate checks, so a malformed,
- * invalid or repeated report can't spend a slot everyone shares.
+ * REPORT_GLOBAL_COUNTER Durable Object is bound, so a full Worker answers
+ * without reading the markers. It comes last, because each peek is one of the
+ * day's free object calls: a client over its own budget costs none.
+ * takeWorkerBudget charges the shared budget once the report has passed
+ * validation and the duplicate checks, so a malformed, invalid or repeated
+ * report can't spend a slot everyone shares.
  *
  * When the REPORT_LIMITER rate-limiting binding is bound it is authoritative:
  * the platform evaluates its counter atomically per key, so a burst of
@@ -479,16 +485,16 @@ export async function checkRateLimit(ip, env) {
     { limiter: env?.REPORT_LIMITER, key: client, kvKey: `rl:${client}`, max: RATE_LIMIT_MAX_REQUESTS },
     { limiter: env?.REPORT_GROUP_LIMITER, key: group, kvKey: `rlg:${group}`, max: GROUP_RATE_LIMIT_MAX_REQUESTS },
   ];
-  const counter = env?.REPORT_GLOBAL_COUNTER;
-  if (counter) {
-    const open = await askGlobalCounter(counter, "peek");
-    if (!open.allowed) return open;
-  }
   let first;
   for (const budget of budgets) {
     const outcome = await consumeBudget(budget, env);
     if (!outcome.allowed) return outcome;
     first ??= outcome;
+  }
+  const counter = env?.REPORT_GLOBAL_COUNTER;
+  if (counter) {
+    const open = await askGlobalCounter(counter, "peek");
+    if (!open.allowed) return open;
   }
   return first;
 }
@@ -623,7 +629,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const DAILY_COUNT_DAYS = 90;
 // What happened to each report. "_app" counts the ones whose user agent is the
 // app's (OkHttp's default), the share a ban would cost real people.
-export const DAILY_COUNT_KINDS = ["stored", "duplicate", "held", "held_app", "banned", "banned_app"];
+export const DAILY_COUNT_KINDS = ["stored", "duplicate", "held", "held_app", "banned", "banned_app", "failed"];
 const MAX_MARKER_TTL_S = REPORT_ID_DEDUP_S;
 // A report id's marker while its store runs. GitHub takes about 2 s (6 s at
 // worst), so a claim older than two minutes belongs to a request that died.
@@ -632,6 +638,10 @@ const REPORT_CLAIM_TTL_S = 120;
 // How long a copy that arrived mid-store is asked to wait. By then the first
 // copy is stored, and the retry is answered as already stored.
 const IN_FLIGHT_RETRY_S = 60;
+// Each report is a commit. Of two at the same moment GitHub takes one and
+// answers 409 to the other, which goes in on its next try. The wait differs
+// from report to report, so a second pair doesn't meet again.
+const CONFLICT_RETRY_MS = 300;
 
 function utcDay(epochMs) {
   return new Date(epochMs).toISOString().slice(0, 10);
@@ -1454,22 +1464,29 @@ code{background:#252525;padding:2px 6px;border-radius:4px;font-size:12px;color:#
       }
       const content = JSON.stringify(await sealReport(JSON.stringify(report, null, 2), timestamp, seal), null, 2);
 
-      const githubResponse = await fetch(
-        reportFileUrl,
-        {
-          method: "PUT",
-          headers: {
-            "Authorization": `Bearer ${env.GITHUB_TOKEN}`,
-            "Content-Type": "application/json",
-            "User-Agent": "CallShield-Worker",
-          },
-          body: JSON.stringify({
-            message: reportId ? `Community report ${reportId.slice(0, 8)}` : "Community report",
-            content: btoa(content),
-            branch: "master"
-          })
+      const storeReport = async () => {
+        try {
+          return await fetch(
+            reportFileUrl,
+            {
+              method: "PUT",
+              headers: {
+                "Authorization": `Bearer ${env.GITHUB_TOKEN}`,
+                "Content-Type": "application/json",
+                "User-Agent": "CallShield-Worker",
+              },
+              body: JSON.stringify({
+                message: reportId ? `Community report ${reportId.slice(0, 8)}` : "Community report",
+                content: btoa(content),
+                branch: "master"
+              })
+            }
+          );
+        } catch (error) {
+          await countReport(env, ["failed"]);
+          throw error;
         }
-      );
+      };
 
       // GitHub answers 422 to a PUT with no sha on a path that's there. For a
       // report with an id that means an earlier try stored it and this Worker
@@ -1477,11 +1494,20 @@ code{background:#252525;padding:2px 6px;border-radius:4px;font-size:12px;color:#
       // the claim lapsed and the resend became a second file). The file is
       // looked for, since a 422 can also be GitHub refusing the content, and
       // after a 409 too, which GitHub gives a write that met another one.
-      const alreadyThere =
-        (githubResponse.status === 422 || githubResponse.status === 409) &&
+      const isThere = async (response) =>
+        (response.status === 422 || response.status === 409) &&
         reportId !== "" &&
         (await reportFileExists(reportFileUrl, env));
+      let githubResponse = await storeReport();
+      let alreadyThere = await isThere(githubResponse);
+      if (githubResponse.status === 409 && !alreadyThere) {
+        await githubResponse.body?.cancel();
+        await new Promise((resolve) => setTimeout(resolve, CONFLICT_RETRY_MS * (1 + Math.random())));
+        githubResponse = await storeReport();
+        alreadyThere = await isThere(githubResponse);
+      }
       if (!githubResponse.ok && !alreadyThere) {
+        await countReport(env, ["failed"]);
         const err = await githubResponse.text();
         console.error("GitHub API error:", githubResponse.status, err);
         // GitHub didn't take it, so the app's retry must be free to store it.

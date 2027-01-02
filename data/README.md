@@ -282,6 +282,20 @@ where the system supports it, and prints only the two lines
 `report-seal-public.txt` holds. `report_seal.py public` prints them again from
 the private key.
 
+**Changing the key.** Make the new pair with `keygen` under another file name
+and keep the old private key. Put the new public key in
+`report-seal-public.txt` and in the Worker's `REPORT_SEAL_PUBLIC_KEY`, and
+deploy the Worker. Then pull, and move the queue and the ledger over:
+
+```bash
+py -3.11 scripts/report_seal.py reseal --old-key <old private key> --new-key <new private key>
+```
+
+It opens every file before it writes one, stops with nothing changed when a
+file opens with neither key, and can be run again if it's cut off. Commit the
+result and let the next data run use the new key. A report the old Worker
+stored in between is picked up by running it once more.
+
 **Opening reports.** `merge_community_reports.py`, `generate_hot_list.py` and
 `extract_spam_domains.py` open sealed reports with the private key named by
 `--seal-key <path>`, else by `CALLSHIELD_REPORT_SEAL_KEY`, else the one at
