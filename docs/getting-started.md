@@ -76,6 +76,23 @@ The setup wizard walks through five Android permissions, one screen each. The fi
 
 Setup then checks that the required access really was granted and asks how strict to be: **Recommended**, **Strict** or **Contacts only**. You can change the level any time on Home or in Settings. After setup, Home runs the first database sync, and once it finishes CallShield is protecting you.
 
+## Setting up a parent's phone
+
+Sit down with the phone for about fifteen minutes. Each step uses a setting that's explained further down.
+
+1. Save the family, the doctors and the pharmacy as contacts first. Contacts get past the spam checks by default.
+2. Install CallShield and go through setup. Allow **Protection alerts** and **Caller ID overlay** too, and pick **Recommended**. Contacts only turns away a clinic that calls from a new line.
+3. Add the numbers that have to get through under **Rules > Trusted**. Clinics often call from a whole block of lines, so when CallShield offers **Let its whole block of lines through too**, pick the block.
+4. In **Settings > Basic**, under **Senior care**, turn on **Make calls hard to miss**. Then choose what helps: a ringer that stays loud enough, the caller's name spoken out loud, or reminders about missed calls.
+5. Turn on **Hide block buttons** in the same place, so a doctor isn't blocked by a stray tap.
+6. Under **Caregiver**, set a **Trusted person** (you, for example). Turn on **Call time limit** if long calls with strangers are the worry.
+7. Turn on **Emergency contacts on the lock screen** and pick one or two people. A tap there calls them with no PIN.
+8. Set a **Settings PIN**, so nobody can talk your parent into lowering the protection.
+9. Under **Settings > Advanced > Backup & restore**, tap **Save to this phone**, then keep a copy of that file on your own phone. What you set in CallShield comes back from it if the phone is replaced. The PIN, the permissions and any sounds of your own have to be set again.
+10. Open **More > Protection test** and tap **Run all tests**. Fix anything it lists, and then call the phone from yours to hear it ring.
+
+Look at **Activity** now and then. If someone real was blocked, open the call and tap **Not spam**.
+
 ## Recommended starting profile
 
 The defaults work well for most people. Out of the box you get:

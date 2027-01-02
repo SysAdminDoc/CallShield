@@ -36,8 +36,8 @@ val securityFloors =
         "org.apache.httpcomponents:httpclient" to "4.5.13", // GHSA-7r82-7xv7-xcpj
         "ch.qos.logback:logback-core" to "1.5.34", // GHSA-jhq6-gfmj-v8fx, GHSA-p47f-322f-whfh, GHSA-qqpg-mvqg-649v
         "ch.qos.logback:logback-classic" to "1.5.34",
-        "io.opentelemetry:opentelemetry-api" to "1.67.0", // GHSA-ccrj-gw8r-854m, GHSA-rcgg-9c38-7xpx
-        "io.opentelemetry:opentelemetry-context" to "1.67.0",
+        "io.opentelemetry:opentelemetry-api" to "1.69.0", // GHSA-ccrj-gw8r-854m, GHSA-rcgg-9c38-7xpx, GHSA-rhhp-9w3f-775x
+        "io.opentelemetry:opentelemetry-context" to "1.69.0",
         "org.bitbucket.b_c:jose4j" to "0.9.6", // GHSA-3677-xxcr-wjqv, via AGP's bundletool
         "org.freemarker:freemarker" to "2.3.35", // GHSA-27j2-h3m2-8237, via Kover's reporter
         "org.jdom:jdom2" to "2.0.6.1", // GHSA-2363-cqg2-863c, via jetifier-processor
@@ -48,8 +48,9 @@ val securityFloors =
 val securityMoves =
     mapOf(
         // GHSA-vqf4-7m7x-wgfc, GHSA-cmp6-m4wj-q63q, GHSA-xx22-p4ch-683r, GHSA-4v53-57pg-c464,
-        // GHSA-6cx8-rjf8-pr8g, GHSA-343h-94h5-c4wr, GHSA-gm45-99xc-r7wv, GHSA-mcr4-qmvw-px4g
-        "org.lz4:lz4-java" to "at.yawk.lz4:lz4-java:1.11.4",
+        // GHSA-6cx8-rjf8-pr8g, GHSA-343h-94h5-c4wr, GHSA-gm45-99xc-r7wv, GHSA-mcr4-qmvw-px4g,
+        // GHSA-7hwq-8cqw-2vx2
+        "org.lz4:lz4-java" to "at.yawk.lz4:lz4-java:1.17.1",
     )
 
 fun numericVersion(version: String): List<Int>? = version.substringBefore('-').split('.').map { it.toIntOrNull() ?: return null }

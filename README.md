@@ -56,7 +56,7 @@ The database comes from FCC consumer complaints, FTC Do Not Call complaints, num
 3. **Pick a protection level.** Recommended keeps the default call and text controls. Strict adds aggressive call checks, blocks hidden callers and turns on quiet hours. Contacts only lets contacts and trusted numbers ring. You can switch later from Home or Settings, with Undo, and **Run setup again** in Settings walks through it all once more.
 4. **Let it sync.** Home runs the first database sync by itself. After that the database is checked every six hours and the trending feeds every 30 minutes.
 
-New installs use the AMOLED theme, and Graphite, Light and System are under Appearance. Settings opens on Basic. Advanced holds detection, lists, backup and the rest. [docs/getting-started.md](docs/getting-started.md) walks through every setting with its default.
+New installs use the AMOLED theme, and Graphite, Light and System are under Appearance. Settings opens on Basic. Advanced holds detection, lists, backup and the rest. [docs/getting-started.md](docs/getting-started.md) walks through every setting with its default, and has a ten-step list for [setting up a parent's phone](docs/getting-started.md#setting-up-a-parents-phone).
 
 ## v1.16.0 Highlights
 
