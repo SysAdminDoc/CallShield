@@ -837,13 +837,8 @@ class CallShieldScreeningService : CallScreeningService() {
                 PhoneIdentityCanonicalizer
                     .cachedFromContext(applicationContext)
                     .canonicalizePhone(callDetails.handle?.schemeSpecificPart.orEmpty())
-            val shouldBlock =
-                if (number.isBlank()) {
-                    snapshot.rejectsHiddenCaller()
-                } else {
-                    snapshot.isBlocked(number) || number in snapshot.inboundOnlyNumbers
-                }
-            if (!shouldBlock) {
+            val reason = snapshot.blockReason(number)
+            if (reason == null) {
                 respondAllow(responseGate)
                 return
             }
@@ -860,6 +855,9 @@ class CallShieldScreeningService : CallScreeningService() {
                     rejectResponse(snapshot.hardBlockStyle)
                 }
             responseGate.respond(response)
+            // The log is in the database, which opens with the first unlock.
+            val blockedAt = System.currentTimeMillis()
+            applicationScope.launch { LockedCallLog.save(applicationContext, number, reason.wireValue, blockedAt) }
         } catch (exception: RuntimeException) {
             Log.w(TAG, "Direct-boot screening failed open", exception)
             respondAllow(responseGate)

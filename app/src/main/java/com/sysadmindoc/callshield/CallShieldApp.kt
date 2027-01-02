@@ -43,6 +43,7 @@ import com.sysadmindoc.callshield.service.ExternalBlocklistRefreshWorker
 import com.sysadmindoc.callshield.service.HotDataSync
 import com.sysadmindoc.callshield.service.HotListSyncWorker
 import com.sysadmindoc.callshield.service.LockScreenCall
+import com.sysadmindoc.callshield.service.LockedCallLog
 import com.sysadmindoc.callshield.service.NotificationHelper
 import com.sysadmindoc.callshield.service.PendingBlockedCallLogWorker
 import com.sysadmindoc.callshield.service.ProtectionHealthWorker
@@ -315,6 +316,14 @@ class CallShieldApp :
                 SpamRepository.getInstance(this@CallShieldApp).applyLatestEvidenceExpiryRule()
             } catch (e: Exception) {
                 Log.w("CallShieldApp", "Failed to update stored evidence expiry", e)
+            }
+        }
+
+        appScope.launch {
+            try {
+                LockedCallLog.moveIntoLog(this@CallShieldApp, SpamRepository.getInstance(this@CallShieldApp))
+            } catch (e: Exception) {
+                Log.w("CallShieldApp", "Failed to log the calls blocked before the unlock", e)
             }
         }
 

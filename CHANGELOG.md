@@ -49,6 +49,7 @@ All notable changes to CallShield will be documented in this file.
 - A spam database download that loses its connection near the end no longer starts over. The pieces that arrived are kept, and the next sync fetches only the missing ones.
 - The first sync after an install refuses a database older than the one that came with the app, and a trending list that's out of date no longer blocks anyone with entries that should have run out.
 - A subscribed blocklist that suddenly grows more than ten times over, past 10,000 numbers, is held back until you look at it. Your last good copy stays in use.
+- Calls turned away after a restart, before you first unlock the phone, now show up in the blocked log once you do, with their time and reason. Until then each one waits encrypted, and only the unlocked phone can read it.
 - Numbers reported by CallShield users are published no matter how late the next data update runs. The 30 days their reports have to agree used to end on the day of the update, so a late one threw reports away.
 - French number ranges that didn't change no longer make your phone download their part of the database again after every data update.
 - The number database names only the sources its numbers came from. It still listed PhoneBlock and two other lists that were gone.

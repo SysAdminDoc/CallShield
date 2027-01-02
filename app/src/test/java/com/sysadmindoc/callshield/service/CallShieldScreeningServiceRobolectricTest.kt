@@ -187,6 +187,37 @@ class CallShieldScreeningServiceRobolectricTest {
     }
 
     @Test
+    fun `a call blocked before the first unlock is in the log after it, once`() {
+        val number = "+12125550194"
+        LockedCallLog.prepareKeys(context)
+        runBlocking {
+            DirectBootScreeningStore.write(
+                context = context,
+                blockedNumbers = listOf(SpamNumber(number = number, type = "test", isUserBlocked = true)),
+                blockCallsEnabled = true,
+                blockUnknownEnabled = false,
+                silentVoicemailEnabled = false,
+            )
+        }
+        val users = Shadow.extract<ShadowUserManager>(context.getSystemService(UserManager::class.java))
+        users.setUserUnlocked(false)
+        val before = System.currentTimeMillis()
+        service.onScreenCall(callDetails(number))
+        assertTrue(awaitResponse().rejectCall)
+        awaitScopeIdle()
+        val after = System.currentTimeMillis()
+        assertTrue(runBlocking { fixture.dao.getAllCallLogOnce() }.isEmpty())
+
+        users.setUserUnlocked(true)
+        runBlocking { repeat(2) { LockedCallLog.moveIntoLog(context, repository) } }
+
+        val logged = runBlocking { fixture.dao.getAllCallLogOnce() }.single()
+        assertEquals(number to "user_blocklist", logged.number to logged.matchReason)
+        assertTrue(logged.timestamp in before..after)
+        assertTrue(LockedCallLog.savedFiles(context).isEmpty())
+    }
+
+    @Test
     fun `direct boot lets a hidden caller ring during an expecting-a-call window`() {
         runBlocking {
             DirectBootScreeningStore.write(

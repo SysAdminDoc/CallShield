@@ -5,6 +5,7 @@ import com.sysadmindoc.callshield.data.HardBlockStyle
 import com.sysadmindoc.callshield.data.SpamRepository
 import com.sysadmindoc.callshield.data.model.InboundOnlyNumber
 import com.sysadmindoc.callshield.data.model.SpamNumber
+import com.sysadmindoc.callshield.domain.model.BlockReasonCode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
@@ -38,6 +39,19 @@ internal object DirectBootScreeningStore {
             if (normalizedNumber !in blockedNumbers) return false
             return blockedNumbers[normalizedNumber]?.let { it > now } ?: true
         }
+
+        /** Why a call from [normalizedNumber] is turned away, as the log says it, or null when it rings. */
+        fun blockReason(
+            normalizedNumber: String,
+            now: Long = System.currentTimeMillis(),
+        ): BlockReasonCode? =
+            when {
+                normalizedNumber.isBlank() -> BlockReasonCode.HIDDEN_NUMBER.takeIf { rejectsHiddenCaller(now) }
+                normalizedNumber in inboundOnlyNumbers -> BlockReasonCode.INBOUND_ONLY
+                !isBlocked(normalizedNumber, now) -> null
+                blockedNumbers[normalizedNumber] == null -> BlockReasonCode.USER_BLOCKLIST
+                else -> BlockReasonCode.TEMPORARY_BLOCK
+            }
     }
 
     private data class MirrorInput(
@@ -88,6 +102,10 @@ internal object DirectBootScreeningStore {
                 inboundOnlyNumbers = input.inboundOnlyNumbers,
                 hardBlockStyle = input.hardBlockStyle,
             )
+            // Only a phone that can turn a call away before the unlock has one to log after it.
+            if (input.blockCallsEnabled && (input.blockUnknownEnabled || input.blockedNumbers.isNotEmpty() || input.inboundOnlyNumbers.isNotEmpty())) {
+                LockedCallLog.prepareKeys(context)
+            }
         }
     }
 
