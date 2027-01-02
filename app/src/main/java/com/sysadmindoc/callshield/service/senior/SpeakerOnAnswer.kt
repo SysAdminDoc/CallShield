@@ -6,6 +6,7 @@ import android.os.Build
 import android.os.Process
 import android.telecom.Call
 import android.telecom.CallAudioState
+import android.telecom.CallEndpoint
 import android.telecom.InCallService
 import android.util.Log
 import androidx.annotation.RequiresApi
@@ -86,6 +87,19 @@ class SpeakerInCallService : InCallService() {
     private val knownCallers = mutableMapOf<Call, Deferred<Boolean>>()
     private val callbacks = mutableMapOf<Call, Call.Callback>()
     private val switched = mutableSetOf<Call>()
+
+    internal val sound: CallSound by lazy {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            EndpointSound(
+                current = { currentCallEndpoint },
+                request = { endpoint, answer -> requestCallEndpointChange(endpoint, mainExecutor, answer) },
+            )
+        } else {
+            // Before Android 14 the audio state and its route are all there is.
+            @Suppress("DEPRECATION")
+            RouteSound(state = { callAudioState }, setRoute = { setAudioRoute(it) })
+        }
+    }
     private val lines = mutableMapOf<Call, Pair<LiveCalls.Line, Call.Callback>>()
 
     override fun onCreate() {
@@ -128,6 +142,11 @@ class SpeakerInCallService : InCallService() {
         switched.remove(call)
     }
 
+    @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+    override fun onAvailableCallEndpointsChanged(availableEndpoints: List<CallEndpoint>) {
+        (sound as? EndpointSound)?.available = availableEndpoints
+    }
+
     override fun onDestroy() {
         LiveCalls.connected(false)
         lines.clear()
@@ -162,8 +181,8 @@ class SpeakerInCallService : InCallService() {
                 // Telecom settles the answered call's route a moment after it goes
                 // active; asking before then can lose to its own pick.
                 delay(SETTLE_MS)
-                @Suppress("DEPRECATION")
-                val audio = callAudioState
+                val route = sound.route
+                val supported = sound.supportedRoutes
 
                 // Call.getState is deprecated for Details.getState, which needs Android 12.
                 @Suppress("DEPRECATION")
@@ -175,28 +194,25 @@ class SpeakerInCallService : InCallService() {
                         knownCaller = known,
                         alreadySwitched = call in switched,
                         active = state == Call.STATE_ACTIVE && call in callbacks,
-                        route = audio?.route ?: 0,
-                        supportedRoutes = audio?.supportedRouteMask ?: 0,
+                        route = route,
+                        supportedRoutes = supported,
                     )
                 if (switch) {
                     switched += call
-                    @Suppress("DEPRECATION")
-                    setAudioRoute(CallAudioState.ROUTE_SPEAKER)
-                    Log.i(TAG, "Answered call from someone known moved to the speaker")
+                    sound.moveToSpeaker()
                 } else {
                     // No number in the line, only what decided it, for "why didn't it switch?".
-                    Log.i(TAG, "Answered call left as is: known=$known route=${audio?.route} supported=${audio?.supportedRouteMask}")
+                    Log.i(SPEAKER_TAG, "Answered call left as is: known=$known route=$route supported=$supported")
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: RuntimeException) {
-                Log.w(TAG, "Couldn't move the call to the speaker", e)
+                Log.w(SPEAKER_TAG, "Couldn't move the call to the speaker", e)
             }
         }
     }
 
     private companion object {
-        const val TAG = "SpeakerOnAnswer"
         const val SETTLE_MS = 500L
     }
 }
