@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.platform.LocalContext
+import com.sysadmindoc.callshield.data.TelegramPackage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -15,15 +16,7 @@ import kotlinx.coroutines.withContext
 internal fun installedAmong(
     packageManager: PackageManager,
     packages: Collection<String>,
-): Set<String> =
-    packages.filterTo(linkedSetOf()) { packageName ->
-        try {
-            packageManager.getApplicationInfo(packageName, 0)
-            true
-        } catch (_: PackageManager.NameNotFoundException) {
-            false
-        }
-    }
+): Set<String> = packages.filterTo(linkedSetOf()) { TelegramPackage.installed(packageManager, it) != null }
 
 /**
  * Which of [packages] are installed, looked up off the main thread; null

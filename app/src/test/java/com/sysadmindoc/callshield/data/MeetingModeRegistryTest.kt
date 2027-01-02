@@ -101,6 +101,11 @@ class MeetingModeRegistryTest {
         MeetingModeRegistry.onPosted("telegram-call", "org.telegram.messenger", isOngoing = true, notificationId = 201)
         assertEquals(setOf("org.telegram.messenger"), MeetingModeRegistry.activePackages())
 
+        // The download on telegram.org has its own package name and counts as the same picked app.
+        MeetingModeRegistry.onRemoved("telegram-call")
+        MeetingModeRegistry.onPosted("telegram-call", "org.telegram.messenger.web", isOngoing = true, notificationId = 201)
+        assertEquals(setOf("org.telegram.messenger"), MeetingModeRegistry.activePackages())
+
         // The id only identifies Telegram's calls, not another messenger's.
         MeetingModeRegistry.onPosted("whatsapp-201", "com.whatsapp", isOngoing = true, notificationId = 201)
         assertEquals(setOf("org.telegram.messenger"), MeetingModeRegistry.activePackages())

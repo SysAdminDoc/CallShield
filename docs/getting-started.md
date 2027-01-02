@@ -347,6 +347,8 @@ Which messengers each feature covers:
 | Signal | yes | no |
 | MAX | no | yes |
 
+The Telegram you download from telegram.org counts too.
+
 Missed-call reminders and the call time limit are for calls through your carrier only. Calls in Facebook Messenger and other apps ring as they always did.
 
 On Android 17, an app with no screen open may set a volume or play a sound only while it shows a notice. While Senior care holds a ring, a spoken name, a reminder or the call volume, and while the caller ID popup plays its tone, a silent **Call sounds** notice shows and goes away when the sound ends. Android lets CallShield start it while it checks a call, from a reminder's alarm and while the popup shows. If the ring stays quiet on Android 17, set CallShield's battery use to Unrestricted in Android's app settings, which lets the notice start at other moments too.

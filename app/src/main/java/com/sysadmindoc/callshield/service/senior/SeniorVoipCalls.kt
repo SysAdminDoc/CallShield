@@ -4,6 +4,7 @@ import android.app.Notification
 import android.app.Person
 import android.os.Build
 import android.service.notification.StatusBarNotification
+import com.sysadmindoc.callshield.data.TelegramPackage
 
 /**
  * Tells a WhatsApp, Telegram or Signal call that's ringing apart from one
@@ -18,7 +19,7 @@ import android.service.notification.StatusBarNotification
 internal object SeniorVoipCalls {
     const val WHATSAPP = "com.whatsapp"
     const val WHATSAPP_BUSINESS = "com.whatsapp.w4b"
-    const val TELEGRAM = "org.telegram.messenger"
+    const val TELEGRAM = TelegramPackage.NAME
     const val SIGNAL = "org.thoughtcrime.securesms"
     val APPS = setOf(WHATSAPP, WHATSAPP_BUSINESS, TELEGRAM, SIGNAL)
 
@@ -30,6 +31,9 @@ internal object SeniorVoipCalls {
     const val TELEGRAM_RINGING_ID = 202
     const val TELEGRAM_ONGOING_ID = 201
 
+    /** Whether calls in [packageName] are read, under either of Telegram's package names. */
+    fun covers(packageName: String): Boolean = TelegramPackage.catalogName(packageName) in APPS
+
     @Suppress("LongParameterList")
     fun isRinging(
         packageName: String,
@@ -39,9 +43,10 @@ internal object SeniorVoipCalls {
         callType: Int,
         hasFullScreenIntent: Boolean,
     ): Boolean {
-        if (packageName !in APPS) return false
+        if (!covers(packageName)) return false
         if (callType != 0) return callType == CALL_TYPE_INCOMING
-        if (packageName == TELEGRAM && (notificationId == TELEGRAM_RINGING_ID || notificationId == TELEGRAM_ONGOING_ID)) {
+        val isTelegram = TelegramPackage.catalogName(packageName) == TELEGRAM
+        if (isTelegram && (notificationId == TELEGRAM_RINGING_ID || notificationId == TELEGRAM_ONGOING_ID)) {
             return notificationId == TELEGRAM_RINGING_ID
         }
         val isCall = category == CALL_CATEGORY || template == CALL_STYLE_TEMPLATE
@@ -49,7 +54,7 @@ internal object SeniorVoipCalls {
     }
 
     fun isRinging(sbn: StatusBarNotification): Boolean {
-        if (sbn.packageName !in APPS) return false
+        if (!covers(sbn.packageName)) return false
         val notification = sbn.notification ?: return false
         val extras = notification.extras
         return isRinging(

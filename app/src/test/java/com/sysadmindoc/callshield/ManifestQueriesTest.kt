@@ -6,6 +6,7 @@ import com.sysadmindoc.callshield.data.NotificationScreeningSources
 import com.sysadmindoc.callshield.data.OperatorReporting
 import com.sysadmindoc.callshield.data.PushAlertRegistry
 import com.sysadmindoc.callshield.data.RemoteControlApps
+import com.sysadmindoc.callshield.data.TelegramPackage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -27,6 +28,7 @@ class ManifestQueriesTest {
                 NotificationScreeningSources.catalog.map { it.packageName } +
                 MeetingModeRegistry.MEETING_APPS.keys +
                 MessengerCalls.packageNames +
+                TelegramPackage.DIRECT_DOWNLOAD +
                 RemoteControlApps.NAMES.keys +
                 OperatorReporting.TRAI_DND_PACKAGE
 

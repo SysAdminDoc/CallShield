@@ -20,7 +20,7 @@ enum class MessengerApp(
 ) {
     MAX("ru.oneme.app", "MAX"),
     WHATSAPP("com.whatsapp", "WhatsApp"),
-    TELEGRAM("org.telegram.messenger", "Telegram"),
+    TELEGRAM(TelegramPackage.NAME, "Telegram"),
     ;
 
     val accountType: String get() = packageName
@@ -113,14 +113,15 @@ internal object MessengerCalls {
                 ?.let { "+" + digits(it.substringBefore('@').substringBefore(':')) },
         ).filter { digits(it).length >= MATCH_DIGITS }
 
-    /** Opens a contact's call row in [app], which starts the call there. */
+    /** Opens a contact's call row in [app], installed as [packageName], which starts the call there. */
     fun callRowIntent(
         app: MessengerApp,
         row: ContactDataRow,
+        packageName: String = app.packageName,
     ): Intent =
         Intent(Intent.ACTION_VIEW)
             .setDataAndType(ContentUris.withAppendedId(ContactsContract.Data.CONTENT_URI, row.id), row.mimeType)
-            .setPackage(app.packageName)
+            .setPackage(packageName)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
     /**
@@ -134,6 +135,7 @@ internal object MessengerCalls {
         packageManager: PackageManager,
     ): Intent? {
         val digits = digits(number)
+        val packageName = installedName(app, packageManager)
         val link =
             when (app) {
                 MessengerApp.WHATSAPP -> "https://wa.me/$digits"
@@ -142,12 +144,17 @@ internal object MessengerCalls {
             }
         val intent =
             if (link != null && digits.isNotEmpty()) {
-                Intent(Intent.ACTION_VIEW, Uri.parse(link)).setPackage(app.packageName)
+                Intent(Intent.ACTION_VIEW, Uri.parse(link)).setPackage(packageName)
             } else {
-                packageManager.getLaunchIntentForPackage(app.packageName) ?: return null
+                packageManager.getLaunchIntentForPackage(packageName) ?: return null
             }
         return intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
+
+    private fun installedName(
+        app: MessengerApp,
+        packageManager: PackageManager,
+    ): String = TelegramPackage.installed(packageManager, app.packageName)?.packageName ?: app.packageName
 
     /**
      * The call row when [canReadContacts] and the number belongs to a
@@ -173,7 +180,7 @@ internal object MessengerCalls {
                     android.util.Log.w("MessengerCalls", "Contact call rows unreadable", e)
                     null
                 }
-            if (row != null) return MessengerCallTarget.CallRow(callRowIntent(app, row))
+            if (row != null) return MessengerCallTarget.CallRow(callRowIntent(app, row, installedName(app, packageManager)))
         }
         return fallbackIntent(app, number, packageManager)?.let { MessengerCallTarget.Fallback(it) }
     }

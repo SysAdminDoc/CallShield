@@ -1,6 +1,5 @@
 package com.sysadmindoc.callshield.ui.screens.settings
 
-import android.content.pm.PackageManager
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -44,6 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.MeetingModeRegistry
+import com.sysadmindoc.callshield.data.TelegramPackage
 import com.sysadmindoc.callshield.ui.theme.CatBlue
 import com.sysadmindoc.callshield.ui.theme.CatGreen
 import com.sysadmindoc.callshield.ui.theme.CatOverlay
@@ -86,12 +86,9 @@ fun MeetingAppsSheet(
         apps =
             MeetingModeRegistry.MEETING_APPS
                 .map { (packageName, fallbackName) ->
-                    try {
-                        val info = packageManager.getApplicationInfo(packageName, 0)
-                        MeetingAppUi(packageName, packageManager.getApplicationLabel(info).toString(), installed = true)
-                    } catch (_: PackageManager.NameNotFoundException) {
-                        MeetingAppUi(packageName, fallbackName, installed = false)
-                    }
+                    val info = TelegramPackage.installed(packageManager, packageName)
+                    val label = info?.let { packageManager.getApplicationLabel(it).toString() } ?: fallbackName
+                    MeetingAppUi(packageName, label, installed = info != null)
                 }.sortedWith(compareByDescending<MeetingAppUi> { it.installed }.thenBy { it.label.lowercase() })
     }
 

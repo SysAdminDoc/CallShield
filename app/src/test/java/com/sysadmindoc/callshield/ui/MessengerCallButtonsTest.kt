@@ -32,6 +32,7 @@ import com.sysadmindoc.callshield.ui.screens.recent.RecentCall
 import com.sysadmindoc.callshield.ui.screens.recent.RecentCallItem
 import com.sysadmindoc.callshield.ui.screens.settings.MESSENGER_SWITCH_TAG_PREFIX
 import com.sysadmindoc.callshield.ui.screens.settings.MessengerCallsSheet
+import com.sysadmindoc.callshield.ui.screens.settings.messengerSwitches
 import com.sysadmindoc.callshield.ui.theme.CallShieldTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -74,6 +75,16 @@ class MessengerCallButtonsTest {
         assertEquals(listOf(MessengerApp.WHATSAPP), messengerCallOptions(context.packageManager, setOf(TELEGRAM)).map { it.app })
         assertEquals(listOf(telegram, whatsapp), listOf(whatsapp, telegram).preferredFirst(TELEGRAM))
         assertEquals(listOf(whatsapp, telegram), listOf(whatsapp, telegram).preferredFirst(MAX))
+    }
+
+    @Test
+    fun `Telegram from its own site is the same app under another package name`() {
+        install("$TELEGRAM.web", "Telegram")
+
+        assertEquals(listOf(MessengerApp.TELEGRAM), messengerCallOptions(context.packageManager, emptySet()).map { it.app })
+        assertEquals(listOf(MessengerApp.TELEGRAM), messengerSwitches(context.packageManager).filter { it.installed }.map { it.app })
+        assertTrue(startCall(MessengerApp.TELEGRAM, "Telegram"))
+        assertEquals("$TELEGRAM.web", shadowOf(application).nextStartedActivity.`package`)
     }
 
     @Test

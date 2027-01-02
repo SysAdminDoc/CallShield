@@ -53,6 +53,7 @@ import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.MessengerApp
 import com.sysadmindoc.callshield.data.MessengerCalls
 import com.sysadmindoc.callshield.data.PhoneIdentityCanonicalizer
+import com.sysadmindoc.callshield.data.TelegramPackage
 import com.sysadmindoc.callshield.ui.theme.CatBlue
 import com.sysadmindoc.callshield.ui.theme.CatGreen
 import com.sysadmindoc.callshield.ui.theme.CatMauve
@@ -86,12 +87,7 @@ internal fun messengerCallOptions(
     switchedOff: Set<String>,
 ): List<MessengerCallOption> =
     MessengerApp.entries.filter { it.packageName !in switchedOff }.mapNotNull { app ->
-        val info =
-            try {
-                packageManager.getApplicationInfo(app.packageName, 0)
-            } catch (_: PackageManager.NameNotFoundException) {
-                return@mapNotNull null
-            }
+        val info = TelegramPackage.installed(packageManager, app.packageName) ?: return@mapNotNull null
         val label = packageManager.getApplicationLabel(info).toString().ifBlank { app.stableName }
         val icon =
             try {

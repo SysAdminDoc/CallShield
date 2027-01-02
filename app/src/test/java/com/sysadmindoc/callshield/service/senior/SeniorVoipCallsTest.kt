@@ -19,6 +19,9 @@ class SeniorVoipCallsTest {
     fun `Telegram's own ids tell ringing from talking`() {
         assertTrue(SeniorVoipCalls.isRinging(SeniorVoipCalls.TELEGRAM, null, null, 202, callType = 0, hasFullScreenIntent = false))
         assertFalse(SeniorVoipCalls.isRinging(SeniorVoipCalls.TELEGRAM, "call", null, 201, callType = 0, hasFullScreenIntent = true))
+        // The download on telegram.org has a package name of its own.
+        assertTrue(SeniorVoipCalls.isRinging("org.telegram.messenger.web", null, null, 202, callType = 0, hasFullScreenIntent = false))
+        assertFalse(SeniorVoipCalls.isRinging("org.telegram.messenger.web", "call", null, 201, callType = 0, hasFullScreenIntent = true))
     }
 
     @Test

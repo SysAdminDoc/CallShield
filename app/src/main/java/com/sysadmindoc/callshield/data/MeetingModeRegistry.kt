@@ -36,7 +36,7 @@ object MeetingModeRegistry {
             "com.discord" to "Discord",
             "com.whatsapp" to "WhatsApp",
             "org.thoughtcrime.securesms" to "Signal",
-            "org.telegram.messenger" to "Telegram",
+            TelegramPackage.NAME to "Telegram",
             "com.facebook.orca" to "Messenger",
         )
 
@@ -73,9 +73,10 @@ object MeetingModeRegistry {
         notificationId: Int? = null,
         template: String? = null,
     ) {
-        if (packageName !in MEETING_APPS && packageName != WHATSAPP_BUSINESS) return
-        val meansMeeting = isOngoing && isCall(packageName, category, notificationId, template)
-        if (meansMeeting) ongoing[key] = packageName else ongoing.remove(key)
+        val app = TelegramPackage.catalogName(packageName)
+        if (app !in MEETING_APPS && app != WHATSAPP_BUSINESS) return
+        val meansMeeting = isOngoing && isCall(app, category, notificationId, template)
+        if (meansMeeting) ongoing[key] = app else ongoing.remove(key)
     }
 
     private fun isCall(
@@ -86,7 +87,7 @@ object MeetingModeRegistry {
     ): Boolean =
         category == CALL_CATEGORY ||
             template == CALL_STYLE_TEMPLATE ||
-            (packageName == TELEGRAM && notificationId in TELEGRAM_CALL_NOTIFICATION_IDS)
+            (packageName == TelegramPackage.NAME && notificationId in TELEGRAM_CALL_NOTIFICATION_IDS)
 
     fun onRemoved(key: String) {
         ongoing.remove(key)
@@ -119,5 +120,4 @@ object MeetingModeRegistry {
 
     /** The template name of [android.app.Notification.CallStyle], a literal because the class is missing below Android 12. */
     internal const val CALL_STYLE_TEMPLATE = "android.app.Notification\$CallStyle"
-    private const val TELEGRAM = "org.telegram.messenger"
 }

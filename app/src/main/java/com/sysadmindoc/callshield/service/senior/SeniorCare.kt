@@ -248,7 +248,7 @@ internal object SeniorCare {
         context: Context,
         sbn: StatusBarNotification,
     ) {
-        if (sbn.packageName !in SeniorVoipCalls.APPS) return
+        if (!SeniorVoipCalls.covers(sbn.packageName)) return
         val app = context.applicationContext
         // The app's settings collector fills this in as the process starts (after the
         // first unlock); a ring before then goes by as it would without senior care.
@@ -275,7 +275,8 @@ internal object SeniorCare {
         key: String,
     ) {
         endRing(context.applicationContext, key)
-        if (SeniorVoipCalls.APPS.any { "|$it|" in key }) MissedCallCard.resume(context)
+        // A notification key is user|package|id|tag|uid.
+        if (key.split('|').any(SeniorVoipCalls::covers)) MissedCallCard.resume(context)
     }
 
     /** The listener lost its connection, so a VoIP call's end can't reach us. */

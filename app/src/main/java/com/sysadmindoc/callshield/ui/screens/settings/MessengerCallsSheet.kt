@@ -32,6 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.MessengerApp
+import com.sysadmindoc.callshield.data.TelegramPackage
 import com.sysadmindoc.callshield.ui.theme.CatGreen
 import com.sysadmindoc.callshield.ui.theme.CatOverlay
 import com.sysadmindoc.callshield.ui.theme.CatSubtext
@@ -52,12 +53,9 @@ internal data class MessengerSwitchUi(
 /** Every catalog app, installed or not, with the label PackageManager gives it. */
 internal fun messengerSwitches(packageManager: PackageManager): List<MessengerSwitchUi> =
     MessengerApp.entries.map { app ->
-        try {
-            val info = packageManager.getApplicationInfo(app.packageName, 0)
-            MessengerSwitchUi(app, packageManager.getApplicationLabel(info).toString().ifBlank { app.stableName }, installed = true)
-        } catch (_: PackageManager.NameNotFoundException) {
-            MessengerSwitchUi(app, app.stableName, installed = false)
-        }
+        val info = TelegramPackage.installed(packageManager, app.packageName)
+        val label = info?.let { packageManager.getApplicationLabel(it).toString() }.orEmpty().ifBlank { app.stableName }
+        MessengerSwitchUi(app, label, installed = info != null)
     }
 
 /**
