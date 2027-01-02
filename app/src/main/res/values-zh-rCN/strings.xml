@@ -41,7 +41,7 @@
     <string name="dashboard_screener_optional_short">来电拦截关闭时停用。</string>
     <string name="dashboard_overlay_needed_short">浮动来电识别提醒。</string>
     <string name="dashboard_notifications_needed_short">拦截提醒与备忘。</string>
-    <string name="dashboard_notification_access_needed_short">RCS 过滤、推送提醒来电信任和会议模式需要读取通知。</string>
+    <string name="dashboard_notification_access_needed_short">消息通知筛查、推送提醒桥接、会议模式、通话时隐藏验证码和拦截的主叫姓名都需要读取通知。</string>
     <string name="dashboard_notification_access_needed_codes">Android 17 及更高版本会将含验证码的短信延迟数小时，通话中的验证码提醒可能会漏掉它们。开启通知访问权限即可解决。</string>
     <string name="dashboard_enable_overlay">开启悬浮窗</string>
     <string name="dashboard_enable_notifications">开启通知</string>
@@ -1765,7 +1765,7 @@
     <string name="notif_role_lost_text">Android 不再将来电发送至 CallShield。恢复来电筛查以继续防护。</string>
     <string name="notif_role_lost_action">恢复防护</string>
     <string name="notif_listener_lost_title">通知使用权已关闭</string>
-    <string name="notif_listener_lost_text">没有它，会议模式和通话时隐藏验证码都无法工作。点按以重新允许。</string>
+    <string name="notif_listener_lost_text">没有它，消息通知筛查、推送提醒桥接、会议模式、通话时隐藏验证码和拦截的主叫姓名都无法工作。点按以允许。</string>
     <string name="notif_channel_caller_id_warning">来电号码警告</string>
     <string name="notif_channel_caller_id_warning_desc">联系人来电响铃时，如果运营商无法验证来电确实来自其号码，会发出提醒</string>
     <string name="notif_contact_unverified_title">核实来电者</string>

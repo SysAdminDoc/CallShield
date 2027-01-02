@@ -1,6 +1,8 @@
 package com.sysadmindoc.callshield.service
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ProtectionHealthWorkerTest {
@@ -11,7 +13,7 @@ class ProtectionHealthWorkerTest {
             codes: Boolean = false,
             granted: Boolean = false,
             shown: Boolean = false,
-        ) = evaluateListenerHealth(ListenerHealthSnapshot(meeting, codes, granted, shown))
+        ) = evaluateListenerHealth(ListenerHealthSnapshot(ListenerFeatures(meetingMode = meeting, hideCodes = codes), granted, accessEverGranted = false, shown))
 
         assertEquals(ListenerHealthAction.NOTIFY_ACCESS_LOST, listener(meeting = true))
         assertEquals(ListenerHealthAction.NOTIFY_ACCESS_LOST, listener(codes = true))
@@ -21,6 +23,41 @@ class ProtectionHealthWorkerTest {
         assertEquals(ListenerHealthAction.NONE, listener(codes = true, granted = true))
         assertEquals(ListenerHealthAction.CLEAR_ACCESS_LOSS_NOTICE, listener(codes = true, granted = true, shown = true))
         assertEquals(ListenerHealthAction.CLEAR_ACCESS_LOSS_NOTICE, listener(shown = true))
+    }
+
+    @Test
+    fun `a feature that's on by default only asks for access that was there before`() {
+        fun action(
+            features: ListenerFeatures,
+            everGranted: Boolean,
+            shown: Boolean = false,
+        ) = evaluateListenerHealth(ListenerHealthSnapshot(features, accessGranted = false, accessEverGranted = everGranted, lossNoticeShown = shown))
+
+        for (features in listOf(ListenerFeatures(messageFilter = true), ListenerFeatures(pushAlerts = true))) {
+            assertEquals(ListenerHealthAction.NOTIFY_ACCESS_LOST, action(features, everGranted = true))
+            // Setup's optional step was skipped.
+            assertEquals(ListenerHealthAction.NONE, action(features, everGranted = false))
+        }
+        // Someone turned these on, so they ask either way.
+        for (features in listOf(ListenerFeatures(meetingMode = true), ListenerFeatures(hideCodes = true), ListenerFeatures(callerNames = true))) {
+            assertEquals(ListenerHealthAction.NOTIFY_ACCESS_LOST, action(features, everGranted = true))
+            assertEquals(ListenerHealthAction.NOTIFY_ACCESS_LOST, action(features, everGranted = false))
+        }
+        assertEquals(ListenerHealthAction.NONE, action(ListenerFeatures(), everGranted = true))
+        assertEquals(ListenerHealthAction.CLEAR_ACCESS_LOSS_NOTICE, action(ListenerFeatures(), everGranted = true, shown = true))
+    }
+
+    @Test
+    fun `message filtering counts while texts are blocked or Android holds codes back, and a calendar alone needs no access`() {
+        assertTrue(ListenerFeatures.messageFilter(filterOn = true, blockSms = true, codeTextsHeld = false))
+        assertTrue(ListenerFeatures.messageFilter(filterOn = true, blockSms = false, codeTextsHeld = true))
+        assertFalse(ListenerFeatures.messageFilter(filterOn = true, blockSms = false, codeTextsHeld = false))
+        assertFalse(ListenerFeatures.messageFilter(filterOn = false, blockSms = true, codeTextsHeld = true))
+
+        assertTrue(ListenerFeatures.meetingReadsNotifications(on = true, apps = emptySet(), calendar = false))
+        assertTrue(ListenerFeatures.meetingReadsNotifications(on = true, apps = setOf("us.zoom.videomeetings"), calendar = true))
+        assertFalse(ListenerFeatures.meetingReadsNotifications(on = true, apps = emptySet(), calendar = true))
+        assertFalse(ListenerFeatures.meetingReadsNotifications(on = false, apps = emptySet(), calendar = false))
     }
 
     @Test

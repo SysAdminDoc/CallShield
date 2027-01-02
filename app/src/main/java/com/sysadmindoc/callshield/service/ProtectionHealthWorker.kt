@@ -34,14 +34,11 @@ internal enum class ProtectionHealthAction {
     CLEAR_ROLE_LOSS_NOTICE,
 }
 
-/**
- * Whether Android still lets CallShield read notifications, asked only for the
- * features that do nothing without it and are off unless someone turns them on.
- */
+/** Whether Android still lets CallShield read notifications, and whether anything that's on needs it. */
 internal data class ListenerHealthSnapshot(
-    val meetingModeOn: Boolean,
-    val hideCodesOn: Boolean,
+    val features: ListenerFeatures,
     val accessGranted: Boolean,
+    val accessEverGranted: Boolean,
     val lossNoticeShown: Boolean,
 )
 
@@ -52,10 +49,10 @@ internal enum class ListenerHealthAction {
 }
 
 internal fun evaluateListenerHealth(snapshot: ListenerHealthSnapshot): ListenerHealthAction {
-    val needed = snapshot.meetingModeOn || snapshot.hideCodesOn
+    val missing = snapshot.features.missAccess(snapshot.accessGranted, snapshot.accessEverGranted)
     return when {
-        needed && !snapshot.accessGranted && !snapshot.lossNoticeShown -> ListenerHealthAction.NOTIFY_ACCESS_LOST
-        (!needed || snapshot.accessGranted) && snapshot.lossNoticeShown -> ListenerHealthAction.CLEAR_ACCESS_LOSS_NOTICE
+        missing && !snapshot.lossNoticeShown -> ListenerHealthAction.NOTIFY_ACCESS_LOST
+        !missing && snapshot.lossNoticeShown -> ListenerHealthAction.CLEAR_ACCESS_LOSS_NOTICE
         else -> ListenerHealthAction.NONE
     }
 }
@@ -88,8 +85,7 @@ internal fun evaluateProtectionHealth(snapshot: ProtectionHealthSnapshot): Prote
 
 /**
  * Periodically verifies that Android is still routing incoming calls through
- * CallShield, and that Meeting mode and Hide codes during calls still have the
- * notification access they need.
+ * CallShield, and that the features that read notifications still can.
  */
 @HiltWorker
 class ProtectionHealthWorker
@@ -139,12 +135,15 @@ class ProtectionHealthWorker
         }
 
         private suspend fun checkListener() {
+            val granted = CallShieldPermissions.hasNotificationListenerAccess(applicationContext)
+            val everGranted = repository.listenerAccessEverGranted.first()
+            if (granted && !everGranted) repository.setListenerAccessEverGranted()
             val action =
                 evaluateListenerHealth(
                     ListenerHealthSnapshot(
-                        meetingModeOn = repository.meetingModeEnabled.first(),
-                        hideCodesOn = repository.hideCodesDuringCalls.first(),
-                        accessGranted = CallShieldPermissions.hasNotificationListenerAccess(applicationContext),
+                        features = listenerFeatures(),
+                        accessGranted = granted,
+                        accessEverGranted = granted || everGranted,
                         lossNoticeShown = repository.listenerLossNoticeShown.first(),
                     ),
                 )
@@ -165,6 +164,25 @@ class ProtectionHealthWorker
                 }
             }
         }
+
+        private suspend fun listenerFeatures() =
+            ListenerFeatures(
+                messageFilter =
+                    ListenerFeatures.messageFilter(
+                        filterOn = repository.rcsFilterEnabled.first(),
+                        blockSms = repository.blockSmsEnabled.first(),
+                        codeTextsHeld = CallShieldPermissions.codeTextsHeld(),
+                    ),
+                pushAlerts = repository.pushAlertEnabled.first(),
+                meetingMode =
+                    ListenerFeatures.meetingReadsNotifications(
+                        on = repository.meetingModeEnabled.first(),
+                        apps = repository.meetingModeApps.first(),
+                        calendar = repository.meetingModeCalendar.first(),
+                    ),
+                hideCodes = repository.hideCodesDuringCalls.first(),
+                callerNames = repository.cnapBlockPatterns.first().isNotEmpty(),
+            )
 
         companion object {
             private const val PERIODIC_WORK_NAME = BackgroundWorkNames.PROTECTION_HEALTH

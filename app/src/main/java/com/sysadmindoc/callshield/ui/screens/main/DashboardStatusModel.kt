@@ -2,6 +2,7 @@ package com.sysadmindoc.callshield.ui.screens.main
 
 import androidx.annotation.StringRes
 import com.sysadmindoc.callshield.R
+import com.sysadmindoc.callshield.service.ListenerFeatures
 import com.sysadmindoc.callshield.util.CallerVerification
 
 internal enum class DashboardHeroMode {
@@ -102,20 +103,17 @@ internal fun runnableEngineCount(
     ).count { it }
 
 /**
- * RCS filtering, push-alert caller trust and meeting mode all read
- * notifications, and two of them are on by default, so Home asks for access
- * whenever one of them is on without it. Where Android holds code texts back
- * ([codeTextsHeld]), message filtering is also what sees a code in time, with
- * text blocking on or off.
+ * Home asks for notification access by the health check's rule
+ * ([ListenerFeatures.missAccess]). Where Android holds code texts back
+ * ([missesCodes]) it also asks someone who never gave it, since nothing else
+ * tells them a code can slip past the warning.
  */
 internal fun notificationAccessNeeded(
-    rcsFilter: Boolean,
-    blockSmsEnabled: Boolean,
-    pushAlert: Boolean,
-    meetingMode: Boolean,
-    notificationAccessGranted: Boolean,
-    codeTextsHeld: Boolean = false,
-): Boolean = !notificationAccessGranted && ((rcsFilter && (blockSmsEnabled || codeTextsHeld)) || pushAlert || meetingMode)
+    features: ListenerFeatures,
+    granted: Boolean,
+    everGranted: Boolean,
+    missesCodes: Boolean = false,
+): Boolean = features.missAccess(granted, everGranted) || (missesCodes && !granted)
 
 /**
  * Home's headline. With every setup step done and only the database still to

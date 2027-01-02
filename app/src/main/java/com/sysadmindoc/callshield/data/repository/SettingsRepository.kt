@@ -246,6 +246,8 @@ class SettingsRepository(
         privateDataStore.data.map { it[SpamRepository.KEY_PROTECTION_ROLE_EVER_HELD] ?: false }
     internal val listenerLossNoticeShown: Flow<Boolean> =
         privateDataStore.data.map { it[SpamRepository.KEY_LISTENER_LOSS_NOTICE_SHOWN] ?: false }
+    internal val listenerAccessEverGranted: Flow<Boolean> =
+        privateDataStore.data.map { it[SpamRepository.KEY_LISTENER_ACCESS_EVER_GRANTED] ?: false }
     val autoCleanupEnabled: Flow<Boolean> = dataStore.data.map { it[SpamRepository.KEY_AUTO_CLEANUP] ?: false }
     val cleanupDays: Flow<Int> = dataStore.data.map { it[SpamRepository.KEY_CLEANUP_DAYS] ?: DEFAULT_CLEANUP_DAYS }
     val mlScorerEnabled: Flow<Boolean> = dataStore.data.map { it[SpamRepository.KEY_ML_SCORER] ?: true }
@@ -674,6 +676,8 @@ class SettingsRepository(
         }
 
     internal suspend fun setProtectionRoleEverHeld() = privateDataStore.edit { it[SpamRepository.KEY_PROTECTION_ROLE_EVER_HELD] = true }
+
+    internal suspend fun setListenerAccessEverGranted() = privateDataStore.edit { it[SpamRepository.KEY_LISTENER_ACCESS_EVER_GRANTED] = true }
 
     val settingsPinSet: Flow<Boolean> =
         privateDataStore.data.map { it[SpamRepository.KEY_SETTINGS_PIN] != null }.distinctUntilChanged()

@@ -82,6 +82,7 @@ import com.sysadmindoc.callshield.data.areacodes.AreaCodeLookup
 import com.sysadmindoc.callshield.permissions.BackgroundExecutionRisk
 import com.sysadmindoc.callshield.permissions.BackgroundExecutionStatus
 import com.sysadmindoc.callshield.permissions.CallShieldPermissions
+import com.sysadmindoc.callshield.service.ListenerFeatures
 import com.sysadmindoc.callshield.service.ProtectionHold
 import com.sysadmindoc.callshield.ui.CardSnackbarHost
 import com.sysadmindoc.callshield.ui.ContactsOnlyPausedNote
@@ -155,6 +156,9 @@ fun DashboardScreen(
     val meetingMode by viewModel.meetingModeEnabled.collectAsStateWithLifecycle()
     val meetingApps by viewModel.meetingModeApps.collectAsStateWithLifecycle()
     val meetingCalendar by viewModel.meetingModeCalendar.collectAsStateWithLifecycle()
+    val hideCodes by viewModel.hideCodesDuringCalls.collectAsStateWithLifecycle()
+    val callerNames by viewModel.cnapBlockPatterns.collectAsStateWithLifecycle()
+    val listenerAccessEverGranted by viewModel.listenerAccessEverGranted.collectAsStateWithLifecycle()
     val freqEscalation by viewModel.freqEscalationEnabled.collectAsStateWithLifecycle()
     val blockedThisWeek by viewModel.blockedThisWeek.collectAsStateWithLifecycle()
     val blockedCallsThisWeek by viewModel.blockedCallsThisWeek.collectAsStateWithLifecycle()
@@ -787,13 +791,17 @@ fun DashboardScreen(
             notificationsGranted = notificationsGranted,
             notificationAccessNeeded =
                 notificationAccessNeeded(
-                    rcsFilter = rcsFilter,
-                    blockSmsEnabled = blockSmsEnabled,
-                    pushAlert = pushAlert,
-                    // Calendar events alone don't need it.
-                    meetingMode = meetingMode && (meetingApps.isNotEmpty() || !meetingCalendar),
-                    notificationAccessGranted = notificationAccessGranted,
-                    codeTextsHeld = CallShieldPermissions.codeTextsHeld(),
+                    features =
+                        ListenerFeatures(
+                            messageFilter = ListenerFeatures.messageFilter(rcsFilter, blockSmsEnabled, CallShieldPermissions.codeTextsHeld()),
+                            pushAlerts = pushAlert,
+                            meetingMode = ListenerFeatures.meetingReadsNotifications(meetingMode, meetingApps, meetingCalendar),
+                            hideCodes = hideCodes,
+                            callerNames = callerNames.isNotEmpty(),
+                        ),
+                    granted = notificationAccessGranted,
+                    everGranted = listenerAccessEverGranted,
+                    missesCodes = rcsFilter && CallShieldPermissions.codeTextsHeld(),
                 ),
             notificationAccessDetail = notificationAccessNeededDetail(rcsFilter, CallShieldPermissions.codeTextsHeld()),
             onReviewPermissions = openPermissions,

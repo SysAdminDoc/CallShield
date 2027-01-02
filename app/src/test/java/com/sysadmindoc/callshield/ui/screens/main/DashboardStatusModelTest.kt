@@ -1,6 +1,7 @@
 package com.sysadmindoc.callshield.ui.screens.main
 
 import com.sysadmindoc.callshield.R
+import com.sysadmindoc.callshield.service.ListenerFeatures
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -163,26 +164,20 @@ class DashboardStatusModelTest {
     }
 
     @Test
-    fun `Home asks for notification access only when a feature that reads notifications is on`() {
-        assertTrue(notificationAccessNeeded(rcsFilter = true, blockSmsEnabled = true, pushAlert = false, meetingMode = false, notificationAccessGranted = false))
-        assertTrue(notificationAccessNeeded(rcsFilter = false, blockSmsEnabled = false, pushAlert = true, meetingMode = false, notificationAccessGranted = false))
-        assertTrue(notificationAccessNeeded(rcsFilter = false, blockSmsEnabled = false, pushAlert = false, meetingMode = true, notificationAccessGranted = false))
-        assertFalse(notificationAccessNeeded(rcsFilter = true, blockSmsEnabled = false, pushAlert = false, meetingMode = false, notificationAccessGranted = false))
-        assertFalse(notificationAccessNeeded(rcsFilter = true, blockSmsEnabled = true, pushAlert = true, meetingMode = true, notificationAccessGranted = true))
+    fun `Home asks for notification access by the health check's rule`() {
+        val byDefault = ListenerFeatures(messageFilter = true, pushAlerts = true)
+        assertTrue(notificationAccessNeeded(byDefault, granted = false, everGranted = true))
+        assertFalse("never given, as when setup's step was skipped", notificationAccessNeeded(byDefault, granted = false, everGranted = false))
+        assertTrue(notificationAccessNeeded(ListenerFeatures(callerNames = true), granted = false, everGranted = false))
+        assertFalse(notificationAccessNeeded(ListenerFeatures(), granted = false, everGranted = true))
+        assertFalse(notificationAccessNeeded(byDefault.copy(meetingMode = true, hideCodes = true, callerNames = true), granted = true, everGranted = true))
     }
 
     @Test
     fun `where Android holds code texts back Home asks for notification access and says why`() {
-        fun needed(
-            rcsFilter: Boolean = true,
-            granted: Boolean = false,
-        ) = notificationAccessNeeded(rcsFilter, blockSmsEnabled = false, pushAlert = false, meetingMode = false, granted, codeTextsHeld = true)
-
-        // Text blocking is off, but reading notifications is still what sees the code in time.
-        assertTrue(needed())
-        assertFalse(needed(granted = true))
-        // With message filtering off no notification is read, so access wouldn't help.
-        assertFalse(needed(rcsFilter = false))
+        // Access was never given, but reading notifications is still what sees the code in time.
+        assertTrue(notificationAccessNeeded(ListenerFeatures(), granted = false, everGranted = false, missesCodes = true))
+        assertFalse(notificationAccessNeeded(ListenerFeatures(), granted = true, everGranted = true, missesCodes = true))
 
         assertEquals(R.string.dashboard_notification_access_needed_codes, notificationAccessNeededDetail(rcsFilter = true, codeTextsHeld = true))
         assertEquals(R.string.dashboard_notification_access_needed_short, notificationAccessNeededDetail(rcsFilter = false, codeTextsHeld = true))

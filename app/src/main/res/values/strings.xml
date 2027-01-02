@@ -61,7 +61,7 @@
     <string name="dashboard_screener_optional_short">Off while call blocking is disabled.</string>
     <string name="dashboard_overlay_needed_short">Floating caller ID alerts.</string>
     <string name="dashboard_notifications_needed_short">Blocking alerts and reminders.</string>
-    <string name="dashboard_notification_access_needed_short">RCS filtering, push-alert caller trust and meeting mode read notifications.</string>
+    <string name="dashboard_notification_access_needed_short">Message notification screening, the push-alert bridge, Meeting mode, Hide codes during calls and blocked caller names read notifications.</string>
     <string name="dashboard_notification_access_needed_codes">Android 17 and later delay texts with codes for hours, so the warning about a code during a call can miss them. Notification access fixes that.</string>
     <string name="dashboard_enable_overlay">Enable overlay</string>
     <string name="dashboard_enable_notifications">Enable notifications</string>
@@ -2321,7 +2321,7 @@
     <string name="notif_role_lost_text">Android is no longer sending incoming calls to CallShield. Restore the call screener to resume protection.</string>
     <string name="notif_role_lost_action">Restore protection</string>
     <string name="notif_listener_lost_title">Notification access is off</string>
-    <string name="notif_listener_lost_text">Meeting mode and Hide codes during calls can\'t work without it. Tap to allow it again.</string>
+    <string name="notif_listener_lost_text">Message notification screening, the push-alert bridge, Meeting mode, Hide codes during calls and blocked caller names can\'t work without it. Tap to allow it.</string>
     <string name="notif_channel_caller_id_warning">Caller ID warnings</string>
     <string name="notif_channel_caller_id_warning_desc">Warns while a contact\'s call rings if the carrier couldn\'t verify it comes from their number</string>
     <string name="notif_contact_unverified_title">Check who\'s calling</string>

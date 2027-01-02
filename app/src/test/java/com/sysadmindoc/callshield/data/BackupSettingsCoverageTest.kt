@@ -59,6 +59,7 @@ class BackupSettingsCoverageTest {
             "KEY_SETTINGS_PIN_LOCKED_UNTIL" to "wrong-PIN throttling on this phone",
             "KEY_PROTECTION_ROLE_LOSS_NOTICE_SHOWN" to "a notice this phone already showed",
             "KEY_LISTENER_LOSS_NOTICE_SHOWN" to "a notice this phone already showed",
+            "KEY_LISTENER_ACCESS_EVER_GRANTED" to "this install's access history",
             "KEY_SMS_CAPABILITY_API" to "a measurement of this phone",
             "KEY_SMS_CAPABILITY_LATENCY" to "a measurement of this phone",
             "KEY_SMS_CAPABILITY_OBSERVED_AT" to "a measurement of this phone",

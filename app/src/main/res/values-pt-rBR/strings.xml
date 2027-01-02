@@ -59,7 +59,7 @@
     <string name="dashboard_screener_optional_short">Desativado enquanto o bloqueio de chamadas estiver desligado.</string>
     <string name="dashboard_overlay_needed_short">Alertas flutuantes do identificador de chamadas.</string>
     <string name="dashboard_notifications_needed_short">Alertas de bloqueio e lembretes.</string>
-    <string name="dashboard_notification_access_needed_short">A filtragem de RCS, a confiança em quem liga por alertas push e o modo reunião leem as notificações.</string>
+    <string name="dashboard_notification_access_needed_short">A filtragem de notificações de mensagens, a ponte de alertas push, Modo reunião, Ocultar códigos durante as chamadas e os nomes de quem liga bloqueados leem as notificações.</string>
     <string name="dashboard_notification_access_needed_codes">O Android 17 e as versões mais novas atrasam por horas as mensagens com códigos, então o aviso de um código durante uma chamada pode não ver essas mensagens. O acesso às notificações resolve isso.</string>
     <string name="dashboard_enable_overlay">Ativar janela flutuante</string>
     <string name="dashboard_enable_notifications">Ativar notificações</string>
@@ -2238,7 +2238,7 @@
     <string name="notif_role_lost_text">O Android não está mais enviando as chamadas recebidas ao CallShield. Restaure o filtro de chamadas para retomar a proteção.</string>
     <string name="notif_role_lost_action">Restaurar proteção</string>
     <string name="notif_listener_lost_title">O acesso às notificações está desativado</string>
-    <string name="notif_listener_lost_text">Modo reunião e Ocultar códigos durante as chamadas não funcionam sem ele. Toque para permitir de novo.</string>
+    <string name="notif_listener_lost_text">A filtragem de notificações de mensagens, a ponte de alertas push, Modo reunião, Ocultar códigos durante as chamadas e os nomes de quem liga bloqueados não funcionam sem ele. Toque para permitir.</string>
     <string name="notif_channel_caller_id_warning">Avisos de identificador de chamadas</string>
     <string name="notif_channel_caller_id_warning_desc">Avisa enquanto a chamada de um contato toca se a operadora não conseguiu verificar que ela vem do número dele</string>
     <string name="notif_contact_unverified_title">Confira quem está ligando</string>

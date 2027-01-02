@@ -701,6 +701,7 @@ class MainViewModel
 
         /** "Hide codes during calls" (#75). */
         val hideCodesDuringCalls get() = settingsDelegate.hideCodesDuringCalls
+        internal val listenerAccessEverGranted get() = settingsDelegate.listenerAccessEverGranted
         val liveCallerEnrichmentEnabled get() = settingsDelegate.liveCallerEnrichmentEnabled
         val phoneBlockLookupEnabled get() = settingsDelegate.phoneBlockLookupEnabled
         val contactWhitelistEnabled get() = settingsDelegate.contactWhitelistEnabled

@@ -61,6 +61,7 @@ internal class SettingsViewModelDelegate(
     val messengerCallDefaults = repo.messengerCallDefaults.screenState(scope, emptyMap())
     val twoGCallNotice = repo.twoGCallNotice.screenState(scope, false)
     val hideCodesDuringCalls = repo.hideCodesDuringCalls.screenState(scope, false)
+    val listenerAccessEverGranted = repo.listenerAccessEverGranted.screenState(scope, false)
     val liveCallerEnrichmentEnabled = repo.liveCallerEnrichmentEnabled.screenState(scope, false)
     val phoneBlockLookupEnabled = repo.phoneBlockLookupEnabled.screenState(scope, false)
     val contactWhitelistEnabled = repo.contactWhitelistEnabled.screenState(scope, true)
