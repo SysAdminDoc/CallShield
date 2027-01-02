@@ -34,6 +34,8 @@ CallShield blocks spam calls and flags spam texts, all on your phone. Every call
 
 The database comes from FCC consumer complaints, FTC Do Not Call complaints, numbers the maintainer checked by hand, and community reports that several people confirmed or that a recent FCC complaint backs up. Everything the app downloads is signed, and it refuses any file that doesn't verify against a key built into it.
 
+> This page describes the code as it is today, so a few features are ahead of the APK. They come with the next release and aren't in the v1.16.0 download yet: PhoneBlock lookup, Meeting mode during calendar events, blocking calls from other countries, Italy's 0844, Chile's 809 and Peru's 500 under Regulatory prefixes, keyword list files, and emergency contacts on the lock screen. The [changelog](CHANGELOG.md) has the full list under Unreleased.
+
 ## Screenshots
 
 <p align="center">

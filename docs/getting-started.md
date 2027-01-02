@@ -4,6 +4,8 @@
 
 Download `CallShield-vX.Y.Z.apk` from the Assets of the [latest GitHub release](https://github.com/SysAdminDoc/CallShield/releases/latest) and install it. The Source code (zip) and (tar.gz) files listed beside it are the code, not the app, and can't be installed. Android will ask to allow installs from this source if you haven't already.
 
+A few things in this guide are ahead of that APK. They come with the next release and aren't in the v1.16.0 download yet: PhoneBlock lookup, Meeting mode during calendar events, blocking calls from other countries, Italy's 0844, Chile's 809 and Peru's 500 under Regulatory prefixes, keyword list files, and emergency contacts on the lock screen. The [changelog](../CHANGELOG.md) has the full list under Unreleased.
+
 ### Upgrading from before v1.7.37
 
 Every release from v1.7.37 on is signed with a new key, because the password for the old one was lost. Android refuses to replace an app with a build signed by a different key, so an install over an older release can fail with a signature mismatch. Uninstalling erases your rules and logs, so export them first:
