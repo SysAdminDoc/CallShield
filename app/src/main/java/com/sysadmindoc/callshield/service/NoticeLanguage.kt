@@ -3,6 +3,7 @@ package com.sysadmindoc.callshield.service
 import android.content.Context
 import android.util.Log
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.edit
 import com.sysadmindoc.callshield.data.SpamRepository
 import com.sysadmindoc.callshield.i18n.LanguageFiles
 import com.sysadmindoc.callshield.service.senior.MissedCallReminders
@@ -37,7 +38,8 @@ internal object NoticeLanguage {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val before = prefs.getString(KEY_POSTED, null)
         if (before == now) return@withLock
-        prefs.edit().putString(KEY_POSTED, now).apply()
+        // Saved on this thread. Waiting on Android's shared writer while holding the lock could keep later changes out.
+        prefs.edit(commit = true) { putString(KEY_POSTED, now) }
         // Nothing to compare with yet: this start made the channels, and a first look can't tell what's old.
         if (before != null) postAgain(context, repo)
     }
