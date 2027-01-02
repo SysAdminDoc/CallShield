@@ -71,6 +71,34 @@ class CallTimeLimitPolicyTest {
     }
 
     @Test
+    fun `a national number is read by the phone's own country`() {
+        fun same(
+            first: String,
+            second: String,
+            vararg homes: String,
+        ): Boolean {
+            val result = CallTimeLimitPolicy.sameNumber(first, second, homes.toList())
+            assertEquals("either way round", result, CallTimeLimitPolicy.sameNumber(second, first, homes.toList()))
+            return result
+        }
+
+        assertTrue(same("0612345678", "+33612345678", "FR"))
+        assertTrue(same("07700 900123", "+44 7700 900123", "GB"))
+        assertTrue(same("912 345 678", "+351 912 345 678", "PT"))
+        assertTrue("Italy keeps its 0", same("06 1234 5678", "+39 06 1234 5678", "IT"))
+        assertTrue("dialed with the 00 prefix", same("0033612345678", "06 12 34 56 78", "FR"))
+        assertTrue("the second SIM's country", same("0612345678", "+33612345678", "US", "FR"))
+        assertTrue(same("2125551234", "+1 212-555-1234", "US"))
+
+        assertFalse("Rome isn't a French mobile", same("0612345678", "+390612345678", "FR"))
+        assertFalse(same("+33 6 12 34 56 78", "+39 06 1234 5678", "FR"))
+        assertFalse(same("+33 6 12 34 56 78", "+39 06 1234 5678", "IT"))
+        assertFalse(same("+1 212-555-1234", "+1 646-555-1234", "US"))
+        assertFalse(same("0612345679", "+33612345678", "FR"))
+        assertFalse(same("0712345678", "+33612345678", "FR"))
+    }
+
+    @Test
     fun `call instead isn't offered when the trusted person is the one on the line`() {
         val ann = TrustedPerson("Ann", "5551234567")
         assertFalse(CallTimeLimitPolicy.offersCallInstead(null, "+12025550143"))

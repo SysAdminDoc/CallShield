@@ -277,7 +277,10 @@ object CallTimeLimit {
                     .commit()
                 latest.deadline
             }
-        val callInstead = settings.trustedPerson?.takeIf { CallTimeLimitPolicy.offersCallInstead(it, session.number) }
+        val callInstead =
+            settings.trustedPerson?.takeIf {
+                CallTimeLimitPolicy.offersCallInstead(it, session.number, PhoneIdentityCanonicalizer.cachedHomeRegions(context))
+            }
         val now = wallClock()
         NotificationHelper.showCallTimeLimitWarning(
             context,
@@ -374,7 +377,7 @@ object CallTimeLimit {
                 val prefs = prefs(context)
                 if (readSession(context, prefs) != null) null else prefs.getString(KEY_RINGING_NUMBER, null)
             }
-        if (!CallTimeLimitPolicy.sameNumber(ringing, number)) return false
+        if (!CallTimeLimitPolicy.sameNumber(ringing, number, PhoneIdentityCanonicalizer.cachedHomeRegions(context))) return false
         if (callControl.callState(context) != TelephonyManager.CALL_STATE_RINGING) return false
         return try {
             callControl.endCall(context)
@@ -438,7 +441,7 @@ object CallTimeLimit {
     ): Boolean {
         // A hidden number can't be looked up, so it's never known.
         if (number.isEmpty()) return false
-        if (CallTimeLimitPolicy.sameNumber(number, settings.trustedPerson?.number)) return true
+        if (CallTimeLimitPolicy.sameNumber(number, settings.trustedPerson?.number, PhoneIdentityCanonicalizer.cachedHomeRegions(context))) return true
         return isKnownCaller(context, number)
     }
 

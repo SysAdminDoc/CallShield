@@ -163,7 +163,7 @@ internal object LockScreenCall {
         val to = prefs.getString(KEY_PLACED_NUMBER, null) ?: return false
         // The clock starts over with the phone, so a time still to come is from before that.
         if (now - prefs.getLong(KEY_PLACED_AT, 0L) !in 0 until window) return false
-        return number.isBlank() || CallTimeLimitPolicy.sameNumber(to, number)
+        return number.isBlank() || CallTimeLimitPolicy.sameNumber(to, number, PhoneIdentityCanonicalizer.cachedHomeRegions(context))
     }
 
     /** Only the channel's own importance keeps it off "silent" notifications, which many phones leave off the lock screen. */

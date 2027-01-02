@@ -21,6 +21,7 @@ import androidx.core.app.NotificationManagerCompat
 import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.NightHours
 import com.sysadmindoc.callshield.data.PhoneFormatter
+import com.sysadmindoc.callshield.data.PhoneIdentityCanonicalizer
 import com.sysadmindoc.callshield.data.PrivateText
 import com.sysadmindoc.callshield.data.SeniorCareSettings
 import com.sysadmindoc.callshield.data.SoundTuning
@@ -125,7 +126,8 @@ internal object MissedCallReminders {
         val later = rows.filter { it.type in MissedCallFinder.TALKED_TYPES && it.date > since }
         if (later.isEmpty()) return
         val sameContact = SeniorCallers.sameContact(context, calls.map { it.number }, later.map { it.number })
-        val left = ReminderBook.unsettled(calls, later) { logged, missed -> ReminderBook.sameNumber(logged, missed) || missed to logged in sameContact }
+        val same = sameNumber(context)
+        val left = ReminderBook.unsettled(calls, later) { logged, missed -> same(logged, missed) || missed to logged in sameContact }
         close(context, calls - left.toSet())
     }
 
@@ -137,7 +139,14 @@ internal object MissedCallReminders {
         val calls = load(context)
         if (calls.isEmpty()) return
         val sameContact = SeniorCallers.sameContact(context, calls.map { it.number }, listOf(number))
-        close(context, calls.filter { ReminderBook.sameNumber(it.number, number) || it.number to number in sameContact })
+        val same = sameNumber(context)
+        close(context, calls.filter { same(it.number, number) || it.number to number in sameContact })
+    }
+
+    /** The reminder book's comparison, with this phone's own countries to read a national number by. */
+    private fun sameNumber(context: Context): (String, String) -> Boolean {
+        val homes = PhoneIdentityCanonicalizer.cachedHomeRegions(context)
+        return { first, second -> ReminderBook.sameNumber(first, second, homes) }
     }
 
     /** Takes [done] off the list, with their notifications and card. A newer missed call from one of them stays. */
@@ -149,7 +158,8 @@ internal object MissedCallReminders {
         ReminderAlert.stop()
         val left = change(context) { calls -> calls.filterNot { call -> done.any { it.number == call.number && it.missedAt == call.missedAt } } }
         val manager = NotificationManagerCompat.from(context)
-        done.filterNot { gone -> left.any { ReminderBook.sameNumber(it.number, gone.number) } }.forEach { manager.cancel(ReminderBook.notificationId(it.number)) }
+        val same = sameNumber(context)
+        done.filterNot { gone -> left.any { same(it.number, gone.number) } }.forEach { manager.cancel(ReminderBook.notificationId(it.number)) }
         MissedCallCard.keepOnly(left)
     }
 
@@ -174,13 +184,21 @@ internal object MissedCallReminders {
         // The name can be a trusted caller's private name, so the stored
         // reminder keeps it sealed, as the trusted list does.
         val sealed = call.copy(name = sealedName(call.name))
-        val calls = change(context) { ReminderBook.add(it, sealed) }
+        val same = sameNumber(context)
+        // A notice goes by how its number was written, so the same caller written another way would leave the old one up.
+        val id = ReminderBook.notificationId(call.number)
+        load(context)
+            .filter { same(it.number, call.number) }
+            .map { ReminderBook.notificationId(it.number) }
+            .filter { it != id }
+            .forEach { NotificationManagerCompat.from(context).cancel(it) }
+        val calls = change(context) { ReminderBook.add(it, sealed, same) }
         val locked = noteLock(context)
         // The notice pops up over the card and hides who called, so with the card there it only goes to the shade.
         notify(context, call, quiet = settings.showReminderCard && !locked && MissedCallCard.canShow(context))
         schedule(context, ReminderBook.nextAlarmAt(calls, System.currentTimeMillis(), settings.reminderMinutes, settings.gapSource()))
         if (settings.showReminderCard) {
-            MissedCallCard.add(context, call.copy(count = calls.firstOrNull { ReminderBook.sameNumber(it.number, call.number) }?.count ?: call.count))
+            MissedCallCard.add(context, call.copy(count = calls.firstOrNull { same(it.number, call.number) }?.count ?: call.count))
         }
     }
 
@@ -251,7 +269,7 @@ internal object MissedCallReminders {
         number: String,
     ) {
         ReminderAlert.stop()
-        val left = change(context) { ReminderBook.remove(it, number) }
+        val left = change(context) { ReminderBook.remove(it, number, sameNumber(context)) }
         NotificationManagerCompat.from(context).cancel(ReminderBook.notificationId(number))
         MissedCallCard.keepOnly(left)
     }

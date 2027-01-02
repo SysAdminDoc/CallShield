@@ -85,38 +85,33 @@ internal object MessengerCalls {
      * the contact's numbers is never used, and neither is a guess: between
      * several rows that name none (Telegram hides some numbers), or for the only
      * one when the contact has other numbers it could belong to
-     * ([hasOneNumber]). Null opens a chat with [number] instead.
+     * ([hasOneNumber]). Null opens a chat with [number] instead. Numbers are
+     * compared whole, since a contact's work and home numbers can share their
+     * last seven digits, and [homes] are the phone's own countries.
      */
     fun pickCallRow(
         rows: List<ContactDataRow>,
         number: String,
+        homes: List<String> = emptyList(),
         hasOneNumber: () -> Boolean = { true },
     ): ContactDataRow? {
         val calls = rows.filter { isVoiceCallMime(it.mimeType) }
-        return calls.firstOrNull { row -> namedNumbers(row).any { sameLine(it, number) } }
+        return calls.firstOrNull { row -> namedNumbers(row).any { CallTimeLimitPolicy.sameNumber(it, number, homes) } }
             ?: calls.singleOrNull()?.takeIf { namedNumbers(it).isEmpty() && hasOneNumber() }
     }
 
-    /** The numbers [row] says it calls. DATA1 is only a number in WhatsApp's "number@server"; in Telegram it's a user ID. */
+    /**
+     * The numbers [row] says it calls. DATA1 is only a number in WhatsApp's
+     * "number@server", where it starts with the country code; in Telegram it's
+     * a user ID.
+     */
     private fun namedNumbers(row: ContactDataRow): List<String> =
         listOfNotNull(
-            row.summary,
+            row.summary?.let { (if ('+' in it) "+" else "") + digits(it) },
             row.data1
                 ?.takeIf { "@" in it }
-                ?.substringBefore('@')
-                ?.substringBefore(':'),
-        ).map(::digits)
-            .filter { it.length >= MATCH_DIGITS }
-
-    /**
-     * The same number, with or without a country code or a leading 0. Matching
-     * only the last seven digits took a contact's work and home numbers for one
-     * when just the area code differs.
-     */
-    private fun sameLine(
-        first: String,
-        second: String,
-    ): Boolean = CallTimeLimitPolicy.sameNumber(digits(first).trimStart('0'), digits(second).trimStart('0'))
+                ?.let { "+" + digits(it.substringBefore('@').substringBefore(':')) },
+        ).filter { digits(it).length >= MATCH_DIGITS }
 
     /** Opens a contact's call row in [app], which starts the call there. */
     fun callRowIntent(
@@ -166,12 +161,13 @@ internal object MessengerCalls {
         canReadContacts: Boolean,
         resolver: ContentResolver,
         packageManager: PackageManager,
+        homes: List<String> = emptyList(),
     ): MessengerCallTarget? {
         if (canReadContacts) {
             val row =
                 try {
                     val contacts = contactIds(resolver, number)
-                    pickCallRow(contactRows(resolver, app, contacts), number) { hasOneNumber(resolver, contacts) }
+                    pickCallRow(contactRows(resolver, app, contacts), number, homes) { hasOneNumber(resolver, contacts, homes) }
                 } catch (e: Exception) {
                     // A contacts provider that refuses or fails leaves the fallback.
                     android.util.Log.w("MessengerCalls", "Contact call rows unreadable", e)
@@ -201,6 +197,7 @@ internal object MessengerCalls {
     private fun hasOneNumber(
         resolver: ContentResolver,
         contactIds: List<Long>,
+        homes: List<String>,
     ): Boolean {
         val numbers = mutableListOf<String>()
         resolver
@@ -213,7 +210,7 @@ internal object MessengerCalls {
             )?.use { cursor ->
                 while (cursor.moveToNext()) {
                     val saved = cursor.getString(0) ?: continue
-                    if (numbers.none { sameLine(it, saved) }) numbers += saved
+                    if (numbers.none { CallTimeLimitPolicy.sameNumber(it, saved, homes) }) numbers += saved
                 }
             }
         return numbers.size <= 1

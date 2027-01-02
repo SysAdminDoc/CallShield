@@ -21,6 +21,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import com.sysadmindoc.callshield.R
+import com.sysadmindoc.callshield.data.PhoneIdentityCanonicalizer
 import com.sysadmindoc.callshield.data.SpamRepository
 import com.sysadmindoc.callshield.service.CallPlacer
 import com.sysadmindoc.callshield.service.CallerIdOverlayPalette
@@ -105,16 +106,21 @@ internal object MissedCallCard {
         call: MissedCall,
     ) = onMain {
         app = context.applicationContext
-        calls = ReminderBook.remove(calls, call.number) + call
+        calls = ReminderBook.remove(calls, call.number, ::sameNumber) + call
         render()
     }
 
     /** Drops every caller that isn't in [left]. */
     fun keepOnly(left: List<MissedCall>) =
         onMain {
-            calls = calls.filter { call -> left.any { ReminderBook.sameNumber(it.number, call.number) } }
+            calls = calls.filter { call -> left.any { sameNumber(it.number, call.number) } }
             render()
         }
+
+    private fun sameNumber(
+        first: String,
+        second: String,
+    ): Boolean = ReminderBook.sameNumber(first, second, app?.let(PhoneIdentityCanonicalizer::cachedHomeRegions).orEmpty())
 
     /** A call rings or is on: the card would cover its buttons. */
     fun pause() =

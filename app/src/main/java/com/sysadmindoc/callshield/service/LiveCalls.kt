@@ -162,13 +162,17 @@ internal object LiveCalls {
     /**
      * Ends each incoming call from [number], ringing or answered, and no
      * other. The count of calls ended, or null when the calls can't be seen
-     * because the in-call service isn't connected.
+     * because the in-call service isn't connected. [homes] are the countries
+     * this phone is at home in, for a caller the network shows the national way.
      */
-    fun endCallsFrom(number: String): Int? {
+    fun endCallsFrom(
+        number: String,
+        homes: List<String> = emptyList(),
+    ): Int? {
         val matching =
             synchronized(lock) {
                 if (!connected) return null
-                lines.filter { !it.outgoing && !it.emergency && it.state !in ENDED && CallTimeLimitPolicy.sameNumber(it.number, number) }
+                lines.filter { !it.outgoing && !it.emergency && it.state !in ENDED && CallTimeLimitPolicy.sameNumber(it.number, number, homes) }
             }
         var ended = 0
         for (line in matching) {

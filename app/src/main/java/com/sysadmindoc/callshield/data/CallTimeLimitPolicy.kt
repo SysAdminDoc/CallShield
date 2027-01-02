@@ -1,5 +1,7 @@
 package com.sysadmindoc.callshield.data
 
+import com.sysadmindoc.callshield.util.cleanPhoneText
+
 /**
  * The rules of the call time limit: how long a call may run, which calls it
  * covers and what its warning offers. The timing and the hang-up itself live
@@ -24,6 +26,9 @@ object CallTimeLimitPolicy {
     const val MAX_NUMBER_LENGTH = 32
     private const val MIN_NUMBER_DIGITS = 3
     private const val MIN_SUFFIX_MATCH_DIGITS = 7
+
+    /** Countries whose numbers keep their leading 0 after the country code. */
+    private val KEEPS_LEADING_ZERO = setOf("IT", "SM", "VA")
 
     enum class Scope(
         val storageKey: String,
@@ -111,11 +116,14 @@ object CallTimeLimitPolicy {
     /**
      * The same phone number, allowing for a country code or trunk prefix on
      * one side only ("5551234567" and "+15551234567"). A hidden number matches
-     * nothing.
+     * nothing. With [homes], the countries this phone is at home in, a number
+     * written the national way is read as one of theirs: on a French phone
+     * "0612345678" is "+33612345678", and never Italy's "+390612345678".
      */
     fun sameNumber(
         first: String?,
         second: String?,
+        homes: List<String> = emptyList(),
     ): Boolean {
         val a = first.orEmpty().filter(Char::isDigit)
         val b = second.orEmpty().filter(Char::isDigit)
@@ -123,12 +131,44 @@ object CallTimeLimitPolicy {
         if (a == b) return true
         val shorter = if (a.length <= b.length) a else b
         val longer = if (a.length <= b.length) b else a
-        return shorter.length >= MIN_SUFFIX_MATCH_DIGITS && longer.endsWith(shorter)
+        if (shorter.length < MIN_SUFFIX_MATCH_DIGITS || shorter.takeLast(MIN_SUFFIX_MATCH_DIGITS) != longer.takeLast(MIN_SUFFIX_MATCH_DIGITS)) return false
+        // A 0 right where the two part is a trunk 0 in one country and part of the number in another.
+        val zeroDecides = shorter.startsWith('0') || longer.getOrNull(longer.length - shorter.length - 1) == '0'
+        val suffix = longer.endsWith(shorter)
+        if (homes.isEmpty() || (suffix && !zeroDecides)) return suffix
+        return internationalForms(first, homes).any(internationalForms(second, homes)::contains)
+    }
+
+    /** [raw] as the digits after the +, once for each way one of [homes] could read it. */
+    private fun internationalForms(
+        raw: String?,
+        homes: List<String>,
+    ): Set<String> {
+        val number = normalizePhoneNumber(cleanPhoneText(raw.orEmpty()))
+        return when {
+            number.isEmpty() -> emptySet()
+            number.startsWith("+") -> setOf(number.drop(1))
+            else -> homes.flatMapTo(mutableSetOf()) { nationalForms(number, it) }
+        }
+    }
+
+    private fun nationalForms(
+        number: String,
+        home: String,
+    ): List<String> {
+        val bare = RegionCallingCodes.readBareNumber(number, home)
+        if (bare is RegionCallingCodes.BareNumber.International) return listOf(bare.digits)
+        val canonical = PhoneIdentityCanonicalizer(home).canonicalizePhone(number).takeIf { it.startsWith("+") }?.drop(1)
+        // Android only knows the number ranges it shipped with, so the plain reading counts too.
+        val code = RegionCallingCodes.forRegion(home) ?: return listOfNotNull(canonical)
+        val national = if (number.startsWith('0') && home !in KEEPS_LEADING_ZERO) listOf(number, number.drop(1)) else listOf(number)
+        return listOfNotNull(canonical) + national.map { code + it }
     }
 
     /** "Call <name> instead" needs someone to call, and isn't offered when that person is the one on the line. */
     fun offersCallInstead(
         person: TrustedPerson?,
         caller: String,
-    ): Boolean = person != null && !sameNumber(caller, person.number)
+        homes: List<String> = emptyList(),
+    ): Boolean = person != null && !sameNumber(caller, person.number, homes)
 }

@@ -110,7 +110,7 @@ class MessengerCallsTest {
         assertNull(MessengerCalls.pickCallRow(listOf(newYork), "+13105550123"))
         assertEquals("no country code", losAngeles, MessengerCalls.pickCallRow(listOf(newYork, losAngeles), "(310) 555-0123"))
         val london = ContactDataRow(9, WHATSAPP_VOICE, data1 = "447700900123:4@s.whatsapp.net")
-        assertEquals("a leading 0 for the country code", london, MessengerCalls.pickCallRow(listOf(london), "07700 900123"))
+        assertEquals("a leading 0 for the country code", london, MessengerCalls.pickCallRow(listOf(london), "07700 900123", homes = listOf("GB")))
     }
 
     /** A hidden Telegram number is the contact's only one or it could be any of them. */

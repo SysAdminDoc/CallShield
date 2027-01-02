@@ -2,6 +2,7 @@ package com.sysadmindoc.callshield.service
 
 import android.content.Context
 import android.util.Log
+import com.sysadmindoc.callshield.data.PhoneIdentityCanonicalizer
 
 /**
  * Blocking a number while its call rings, or is answered, ends that call too
@@ -19,7 +20,7 @@ internal object BlockedCallEnder {
         number: String,
     ): Boolean =
         try {
-            LiveCalls.endCallsFrom(number)?.let { it > 0 }
+            LiveCalls.endCallsFrom(number, PhoneIdentityCanonicalizer.cachedHomeRegions(context))?.let { it > 0 }
                 ?: CallTimeLimit.endRingingCallFrom(context.applicationContext, number)
         } catch (e: RuntimeException) {
             Log.w(TAG, "Couldn't end the blocked number's call", e)

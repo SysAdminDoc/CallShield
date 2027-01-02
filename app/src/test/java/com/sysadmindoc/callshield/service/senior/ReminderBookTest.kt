@@ -23,6 +23,18 @@ class ReminderBookTest {
         assertEquals(3, ReminderBook.add(calls, MissedCall("+15551234567", "Daughter", start + 2 * minute)).single().count)
     }
 
+    @Test
+    fun `a French number logged with its 0 is the caller whose call was missed`() {
+        val missed = MissedCall("+33612345678", "Daughter", start)
+        val french = { a: String, b: String -> ReminderBook.sameNumber(a, b, listOf("FR")) }
+        val calledBack = MissedCallFinder.Row("0612345678", start + minute, CallLog.Calls.OUTGOING_TYPE, null)
+
+        assertEquals(emptyList<MissedCall>(), ReminderBook.unsettled(listOf(missed), listOf(calledBack), french))
+        assertEquals(2, ReminderBook.add(listOf(missed), missed.copy(number = "0612345678", missedAt = start + minute), french).single().count)
+        assertTrue(ReminderBook.sameNumber("sip-desk", "sip-desk"))
+        assertFalse(ReminderBook.sameNumber("sip-desk", "sip-shop"))
+    }
+
     /** #78 */
     @Test
     fun `a call that was seen makes no more sound, and a new one after it counts by itself`() {

@@ -1,6 +1,7 @@
 package com.sysadmindoc.callshield.service.senior
 
 import android.provider.CallLog
+import com.sysadmindoc.callshield.data.CallTimeLimitPolicy
 import kotlin.random.Random
 
 /**
@@ -40,8 +41,9 @@ internal object ReminderBook {
     fun add(
         calls: List<MissedCall>,
         call: MissedCall,
+        same: (String, String) -> Boolean = ::sameNumber,
     ): List<MissedCall> {
-        val (earlier, others) = calls.partition { sameNumber(it.number, call.number) }
+        val (earlier, others) = calls.partition { same(it.number, call.number) }
         return (others + call.copy(count = call.count + earlier.filterNot { it.seen }.sumOf { it.count }))
             .sortedBy { it.missedAt }
             .takeLast(MAX_CALLS)
@@ -50,7 +52,8 @@ internal object ReminderBook {
     fun remove(
         calls: List<MissedCall>,
         number: String,
-    ): List<MissedCall> = calls.filterNot { sameNumber(it.number, number) }
+        same: (String, String) -> Boolean = ::sameNumber,
+    ): List<MissedCall> = calls.filterNot { same(it.number, number) }
 
     /** [calls] without the ones a later call to or from their number has dealt with (#78). */
     fun unsettled(
@@ -134,10 +137,12 @@ internal object ReminderBook {
 
     private fun digits(number: String): String = number.filter { it in '0'..'9' }.takeLast(MATCH_DIGITS)
 
+    /** [CallTimeLimitPolicy.sameNumber], and two callers with no digits at all (an internet address) are compared as text. */
     fun sameNumber(
         a: String,
         b: String,
-    ): Boolean = digits(a).ifEmpty { a } == digits(b).ifEmpty { b }
+        homes: List<String> = emptyList(),
+    ): Boolean = if (digits(a).isEmpty() && digits(b).isEmpty()) a == b else CallTimeLimitPolicy.sameNumber(a, b, homes)
 }
 
 /** Missed calls in the call log, read after each call ends. */

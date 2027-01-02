@@ -52,6 +52,7 @@ import androidx.core.graphics.drawable.toBitmap
 import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.MessengerApp
 import com.sysadmindoc.callshield.data.MessengerCalls
+import com.sysadmindoc.callshield.data.PhoneIdentityCanonicalizer
 import com.sysadmindoc.callshield.ui.theme.CatBlue
 import com.sysadmindoc.callshield.ui.theme.CatGreen
 import com.sysadmindoc.callshield.ui.theme.CatMauve
@@ -137,7 +138,8 @@ internal fun Context.startMessengerCall(
             ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
         val target =
             withContext(Dispatchers.IO) {
-                MessengerCalls.target(app, number, canReadContacts, context.contentResolver, context.packageManager)
+                val homes = PhoneIdentityCanonicalizer.cachedHomeRegions(context)
+                MessengerCalls.target(app, number, canReadContacts, context.contentResolver, context.packageManager, homes)
             }
         val unavailable = { Toast.makeText(context, context.getString(R.string.messenger_call_unavailable, label), Toast.LENGTH_SHORT).show() }
         if (target == null) {
