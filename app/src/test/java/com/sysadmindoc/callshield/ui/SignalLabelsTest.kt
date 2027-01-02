@@ -35,9 +35,11 @@ class SignalLabelsTest {
             }.toSet()
     }
 
-    private fun english(): Context =
+    private fun english(): Context = inLanguage(Locale.ENGLISH)
+
+    private fun inLanguage(locale: Locale): Context =
         context.createConfigurationContext(
-            Configuration(context.resources.configuration).apply { setLocale(Locale.ENGLISH) },
+            Configuration(context.resources.configuration).apply { setLocale(locale) },
         )
 
     @Test
@@ -53,13 +55,15 @@ class SignalLabelsTest {
     }
 
     @Test
-    fun `no label contains a list separator in either language`() {
+    fun `no label contains a list separator in any shipped language`() {
         // BlockReasoning splits a stored list on these to rebuild the bullets.
         val separators = charArrayOf(',', '，', '、')
-        for (language in listOf(context, english())) {
+        val shipped = AppLanguage.options(includePseudoLocales = false).map { it.languageTag }.filter { it.isNotEmpty() }
+        for (tag in shipped) {
+            val language = inLanguage(Locale.forLanguageTag(tag))
             for (token in analyzerTokens()) {
                 val label = signalLabel(language, token)
-                assertFalse("\"$label\" ($token) would split", label.any { it in separators })
+                assertFalse("$tag: \"$label\" ($token) would split", label.any { it in separators })
             }
         }
     }
