@@ -1570,6 +1570,12 @@ object NotificationHelper {
         return safeNotify(context, stableId(packageName, REMOTE_CONTROL_APP_ID_SALT), builder)
     }
 
+    /** Takes down the warning about [packageName], which isn't on the phone any more. */
+    fun cancelRemoteControlApp(
+        context: Context,
+        packageName: String,
+    ) = NotificationManagerCompat.from(context).cancel(stableId(packageName, REMOTE_CONTROL_APP_ID_SALT))
+
     /**
      * Non-destructive warning for opted-in private messenger and email
      * notifications. The original app notification remains visible and its

@@ -38,6 +38,9 @@ import kotlin.coroutines.cancellation.CancellationException
  * too: every minute of the call and once as the 10 minutes run out. That look
  * goes by when each app was first installed, so an app that was there before
  * the call, or one that only updated, is never warned about.
+ *
+ * Removing the app takes its warning down ([RemoteControlAppRemovedReceiver]),
+ * and putting it back during the same call warns again.
  */
 internal object RemoteControlAppWarning {
     private const val TAG = "RemoteControlAppWarning"
@@ -120,6 +123,23 @@ internal object RemoteControlAppWarning {
                 }
             }
         }
+
+    /** [packageName] is gone from the phone, so there's nothing left to remove. [done] runs at the end, whatever happens. */
+    fun appRemoved(
+        context: Context,
+        packageName: String,
+        done: () -> Unit = {},
+    ) = inBackground {
+        try {
+            NotificationHelper.cancelRemoteControlApp(context, packageName)
+            mutex.withLock {
+                val now = watched ?: readStored(context)
+                if (now != null && packageName in now.warned) watch(context, now.copy(warned = now.warned - packageName))
+            }
+        } finally {
+            done()
+        }
+    }
 
     internal fun schedule(
         context: Context,
@@ -276,5 +296,18 @@ internal object RemoteControlAppWarning {
                 }
             }
         }
+    }
+}
+
+/** Android tells this one about a removed app even while CallShield isn't running. */
+class RemoteControlAppRemovedReceiver : BroadcastReceiver() {
+    override fun onReceive(
+        context: Context,
+        intent: Intent,
+    ) {
+        if (intent.action != Intent.ACTION_PACKAGE_FULLY_REMOVED) return
+        val removed = intent.data?.schemeSpecificPart?.takeIf { it in RemoteControlApps.NAMES } ?: return
+        val pending: PendingResult? = goAsync()
+        RemoteControlAppWarning.appRemoved(context.applicationContext, removed) { pending?.finish() }
     }
 }

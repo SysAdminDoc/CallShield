@@ -374,6 +374,16 @@
             android:name=".service.SpamActionReceiver"
             android:exported="false" />
 
+        <!-- One of the few package broadcasts Android still sends to a manifest receiver. -->
+        <receiver
+            android:name=".service.RemoteControlAppRemovedReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.PACKAGE_FULLY_REMOVED" />
+                <data android:scheme="package" />
+            </intent-filter>
+        </receiver>
+
         <receiver
             android:name=".service.senior.SeniorCareReceiver"
             android:exported="false" />

@@ -89,7 +89,22 @@ class RemoteControlAppWarningTest {
         assertEquals(Uri.parse("package:$ANYDESK"), opens.data)
     }
 
-    /** Removing it and installing it again under the caller's eye is still the one warning. */
+    @Test
+    fun `removing the app takes its warning down, and putting it back warns again`() {
+        strangerCalls()
+        install(ANYDESK)
+        install(RUSTDESK)
+
+        val gone = Intent(Intent.ACTION_PACKAGE_FULLY_REMOVED, Uri.parse("package:$ANYDESK"))
+        RemoteControlAppRemovedReceiver().onReceive(context, gone)
+        assertEquals("Hang up and remove RustDesk", warnings().single().extras.getString(Notification.EXTRA_TITLE))
+
+        now += MINUTE
+        install(ANYDESK)
+        assertEquals(2, warnings().size)
+    }
+
+    /** Hearing about it twice is still the one warning. */
     @Test
     fun `the same app warns once per call and another one still warns`() {
         strangerCalls()
