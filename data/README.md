@@ -24,7 +24,7 @@ This directory contains the spam number database that the CallShield app pulls f
 - `spam_domains_review.json`: Generated domain candidates awaiting approval
 - `not_spam_review.json`: Generated community false-positive review candidates
 - `merged_report_ids.json`: Ids of reports merged in the last 14 days, so a report the app resends after its original was merged counts once. The ids are random and already appear in the report files
-- `community_pending.sealed.json`: Community-only reports waiting for the promotion threshold: two reports 24 hours apart, and three same-day reporter buckets when the reports carry buckets. It's sealed, so it doesn't show which numbers are waiting (see [Sealed reports](#sealed-reports))
+- `community_pending.sealed.json`: Community-only reports waiting for the promotion threshold: two reports 24 hours apart, and three same-day reporter buckets when the reports carry buckets, all within 30 days. The 30 days run between the reports, so a late merge publishes what a daily one would have. It's sealed, so it doesn't show which numbers are waiting (see [Sealed reports](#sealed-reports))
 - `reports/*.json`: Pending community reports, each sealed by the report Worker. Files from before sealing are plain JSON. `reports/rejected/` holds quarantined files
 - `report-seal-public.txt`: The public key reports and the pending ledger are sealed with, and its `key_id`
 - `nanp-area-codes.csv`: Pinned NANP registry snapshot used to generate the app's area-code table

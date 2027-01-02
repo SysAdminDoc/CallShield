@@ -2311,6 +2311,73 @@ def assert_one_report_and_an_fcc_complaint_publish(data_dir: Path) -> None:
     )
 
 
+def assert_a_late_merge_judges_reports_by_their_filing_day(data_dir: Path) -> None:
+    """A merge weeks late publishes what a merge on the last report's day would.
+    Until 2027-01-01 the 30 days were counted back from the merge."""
+    write_json(
+        data_dir / "spam_numbers.json",
+        {"version": 1, "updated": BASE_DAY, "sources": ["community_reports"], "numbers": [], "prefixes": []},
+    )
+
+    def days_ago(days: int) -> str:
+        return (datetime.now(timezone.utc) - timedelta(days=days)).date().isoformat()
+
+    published, held_back, ledger = [], [], {}
+    line = 730
+    for late in (0, 45):
+        for gap, outcome in ((30, published), (31, held_back)):
+            for in_ledger in (False, True):
+                number = f"+1212234{line:04d}"
+                line += 1
+                outcome.append(number)
+                first_day, last_day = days_ago(late + gap), days_ago(late)
+                if in_ledger:
+                    # What a merge on the first day left behind.
+                    ledger[number] = {
+                        "published": False,
+                        "entry": {"number": number, "type": "spam", "reports": 0, "first_seen": first_day,
+                                  "last_seen": first_day, "description": "Community reported", "sources": ["community"]},
+                        "events": [
+                            {"key": f"id:{uuid.uuid4()}", "day": first_day, "bucket": bucket, "count": 1,
+                             "at": f"{first_day}T12:00:00+00:00"}
+                            for bucket in BUCKETS[:3]
+                        ],
+                        "watch_events": [],
+                        "not_spam_days": [],
+                    }
+                else:
+                    for index, bucket in enumerate(BUCKETS[:3]):
+                        write_report(data_dir, f"z{number[1:]}_{index}.json", number, bucket, f"{first_day}T12:0{index}:00+00:00")
+                # Named to come first in the folder, so only the dates give the order.
+                write_report(data_dir, f"a{number[1:]}.json", number, BUCKETS[3], f"{last_day}T00:05:00+00:00")
+    write_pending(data_dir, {"schema_version": 1, "retention_days": 30, "watch_retention_days": 90, "numbers": ledger})
+
+    # One report 60 days ago. A complaint counts until the report would have
+    # aged out, 30 days on.
+    agreed, too_late = "+12122340750", "+12122340751"
+    for number in (agreed, too_late):
+        write_report(data_dir, f"{number[1:]}.json", number, BUCKETS[0], f"{days_ago(60)}T12:00:00+00:00")
+    write_json(fcc_complaints_file(data_dir), [
+        {"caller_id_number": f"{number[2:5]}-{number[5:8]}-{number[8:]}", "issue_date": f"{day}T00:00:00.000",
+         "issue": "Unwanted Calls", "type_of_call_or_messge": "Prerecorded Voice"}
+        for number, day in ((agreed, days_ago(140)), (too_late, days_ago(29)))
+    ])
+    run_drain(data_dir)
+    fcc_complaints_file(data_dir).unlink()
+
+    for number in published:
+        assert reports_for(data_dir, number) == 4, f"{number}: four reports within 30 days did not publish"
+    for number in (*held_back, too_late):
+        assert reports_for(data_dir, number) == 0, f"{number}: reports more than 30 days apart published"
+    assert reports_for(data_dir, agreed) == 1, "a complaint within the report's 90 days did not publish it"
+    # What can't meet a later report any more leaves the ledger.
+    pending = read_pending(data_dir)["numbers"]
+    oldest = min((event["day"] for state in pending.values() for event in state["events"]), default=TODAY)
+    assert oldest >= days_ago(30), oldest
+    # Its watch-list evidence has 90 days.
+    assert pending[too_late]["events"] == [] and pending[too_late]["watch_events"], pending[too_late]
+
+
 def assert_fcc_lookup_failures_publish_nothing() -> None:
     """Every way the live FCC lookup can fail leaves the merge running with no
     complaints. Checked in-process with urlopen replaced, so nothing asks FCC."""
@@ -2355,7 +2422,7 @@ def assert_fcc_lookup_failures_publish_nothing() -> None:
             urllib.request.urlopen = urlopen
             printed = io.StringIO()
             with contextlib.redirect_stdout(printed):
-                days = merge_community_reports.fcc_complaint_lookup(["+12122340701"], BASE_DAY, TODAY)
+                days = merge_community_reports.fcc_complaint_lookup({"+12122340701": [BASE_DAY]}, TODAY)
             assert days == {}, f"{name} still published on a complaint"
             assert "Couldn't check FCC complaints" in printed.getvalue(), f"{name} wasn't reported"
     finally:
@@ -2490,6 +2557,8 @@ def main() -> None:
 
     with tempfile.TemporaryDirectory() as tmp:
         assert_one_report_and_an_fcc_complaint_publish(Path(tmp) / "data")
+    with tempfile.TemporaryDirectory() as tmp:
+        assert_a_late_merge_judges_reports_by_their_filing_day(Path(tmp) / "data")
 
     with tempfile.TemporaryDirectory() as tmp:
         assert_brazilian_reports_publish_on_quorum(Path(tmp) / "data")

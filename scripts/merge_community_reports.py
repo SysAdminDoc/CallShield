@@ -160,6 +160,10 @@ def _is_valid_day(day: str, today: str) -> bool:
     return day <= today
 
 
+def days_before(day: str, days: int) -> str:
+    return (date.fromisoformat(day) - timedelta(days=days)).isoformat()
+
+
 def load_community_pending(today: str, opener: ReportOpener) -> dict[str, dict]:
     """Read promotion and advisory evidence with their separate retention windows."""
     source = COMMUNITY_PENDING_FILE if COMMUNITY_PENDING_FILE.exists() else LEGACY_COMMUNITY_PENDING_FILE
@@ -169,8 +173,7 @@ def load_community_pending(today: str, opener: ReportOpener) -> dict[str, dict]:
             return {}
         if payload["schema_version"] != 1 or not isinstance(payload["numbers"], dict):
             raise ValueError("unsupported pending ledger")
-        cutoff = (date.fromisoformat(today) - timedelta(days=COMMUNITY_PENDING_DAYS)).isoformat()
-        watch_cutoff = (date.fromisoformat(today) - timedelta(days=COMMUNITY_WATCH_DAYS)).isoformat()
+        watch_cutoff = days_before(today, COMMUNITY_WATCH_DAYS)
         pending = {}
         for number, state in payload["numbers"].items():
             if in_designated_series(number):
@@ -197,8 +200,9 @@ def load_community_pending(today: str, opener: ReportOpener) -> dict[str, dict]:
                     or ("at" in event and parse_reported_at(event["at"]) is None)
                 ):
                     raise ValueError(f"invalid pending event for {number}")
-                if event["day"] >= cutoff:
-                    events.append(event)
+                # Kept whatever their age: a queued report filed within 30 days
+                # of one still counts with it. main drops the old ones at the end.
+                events.append(event)
             raw_watch_events = state.get("watch_events")
             if raw_watch_events is None:
                 # Older promotion ledgers kept only the /48 bucket. Treat it as
@@ -542,7 +546,24 @@ def community_has_quorum(state: dict) -> bool:
     return reports_a_day_apart(events)
 
 
-def promote_community_row(state: dict) -> None:
+def quorum_around(events: list[dict], day: str) -> list[dict] | None:
+    """The reports that publish a number now that one filed on [day] is in, or None.
+
+    They lie within 30 days of each other. Until 2027-01-01 the 30 days ended on
+    the day of the merge, so each day without a run threw away a day of reports.
+    The days a row from before the ledger can prove count whatever their age.
+    """
+    for end in sorted({event["day"] for event in events if event["day"] >= day}):
+        start = days_before(end, COMMUNITY_PENDING_DAYS)
+        if start > day:
+            return None
+        window = [event for event in events if start <= event["day"] <= end or event["key"].startswith("legacy:")]
+        if community_has_quorum({"events": window}):
+            return window
+    return None
+
+
+def promote_community_row(state: dict, events: list[dict] | None = None) -> None:
     """Publish a row and record whether three reporters carried it.
 
     Only the pending window's events are kept, so a row promoted by three
@@ -551,7 +572,7 @@ def promote_community_row(state: dict) -> None:
     is still rechecked when bucket evidence appears.
     """
     state["published"] = True
-    state["bucket_quorum"] = same_day_reporters(state["events"]) >= COMMUNITY_REPORTER_QUORUM
+    state["bucket_quorum"] = same_day_reporters(state["events"] if events is None else events) >= COMMUNITY_REPORTER_QUORUM
 
 
 def keeps_its_place(state: dict) -> bool:
@@ -612,14 +633,16 @@ def fcc_complaint_rows(numbers: list[str], since: str) -> list[dict]:
     return rows
 
 
-def fcc_complaint_days(rows: list[dict], numbers: list[str], since: str, today: str) -> dict[str, str]:
+def fcc_complaint_days(rows: list[dict], reported: dict[str, list[str]], today: str) -> dict[str, str]:
     """number -> the newest complaint day that agrees with its reports.
 
-    The row must name the number as the caller ID. A complaint that calls the
-    caller ID spoofed says the number was borrowed, so it never counts, the
-    same as in the import.
+    [reported] holds the days each number was reported. A complaint counts from
+    90 days before one of them until 30 days after it, which is as long as the
+    report waits. The row must name the number as the caller ID. A complaint
+    that calls the caller ID spoofed says the number was borrowed, so it never
+    counts, the same as in the import.
     """
-    by_caller_id = {fcc_caller_id(number): number for number in numbers}
+    by_caller_id = {fcc_caller_id(number): number for number in reported}
     days: dict[str, str] = {}
     for row in rows:
         if not isinstance(row, dict):
@@ -627,20 +650,32 @@ def fcc_complaint_days(rows: list[dict], numbers: list[str], since: str, today: 
         number = by_caller_id.get(str(row.get("caller_id_number") or ""))
         day = str(row.get("issue_date") or "")[:10]
         context = f"{row.get('issue') or ''} {row.get('type_of_call_or_messge') or ''}".lower()
-        if number is None or not _is_valid_day(day, today) or day < since or "spoof" in context:
+        if number is None or not _is_valid_day(day, today) or "spoof" in context:
+            continue
+        if not any(
+            days_before(report, FCC_COMPLAINT_DAYS) <= day <= days_before(report, -COMMUNITY_PENDING_DAYS)
+            for report in reported[number]
+        ):
             continue
         days[number] = max(days.get(number, ""), day)
     return days
 
 
-def fcc_complaint_lookup(numbers: list[str], since: str, today: str) -> dict[str, str]:
-    """fcc_complaint_days for [numbers], or none when FCC can't be asked. The merge goes on either way."""
+def fcc_complaint_lookup(reported: dict[str, list[str]], today: str) -> dict[str, str]:
+    """fcc_complaint_days for [reported], or none when FCC can't be asked. The merge goes on either way."""
+    since = days_before(min(min(days) for days in reported.values()), FCC_COMPLAINT_DAYS)
     try:
-        return fcc_complaint_days(fcc_complaint_rows(numbers, since), numbers, since, today)
+        return fcc_complaint_days(fcc_complaint_rows(list(reported), since), reported, today)
     except (OSError, ValueError, http.client.HTTPException) as error:
         # A body cut off mid-read raises IncompleteRead, which isn't an OSError.
-        print(f"Couldn't check FCC complaints for {len(numbers)} pending numbers ({error}). None published on one this run.")
+        print(f"Couldn't check FCC complaints for {len(reported)} pending numbers ({error}). None published on one this run.")
         return {}
+
+
+def filed_at(report: dict | None) -> datetime:
+    """When a report was filed. One that doesn't say, or can't be read, sorts last."""
+    at = parse_reported_at(report.get("reported_at")) if report else None
+    return at.astimezone(timezone.utc) if at else datetime.max.replace(tzinfo=timezone.utc)
 
 
 def remember_merged_report_ids(merged: dict[str, str], counted: set[str], today: str) -> None:
@@ -1078,8 +1113,7 @@ def merge(args: argparse.Namespace, opener: ReportOpener) -> int | None:
         }
 
     today = datetime.now(timezone.utc).date().isoformat()
-    pending_cutoff = (date.fromisoformat(today) - timedelta(days=COMMUNITY_PENDING_DAYS)).isoformat()
-    watch_cutoff = (date.fromisoformat(today) - timedelta(days=COMMUNITY_WATCH_DAYS)).isoformat()
+    watch_cutoff = days_before(today, COMMUNITY_WATCH_DAYS)
     pending = load_community_pending(today, opener)
     sanitize_dates(db, today)
 
@@ -1120,6 +1154,12 @@ def merge(args: argparse.Namespace, opener: ReportOpener) -> int | None:
         except (OSError, ValueError):
             continue
         opened[report_file] = peek
+    # In the order they were filed, so a late merge meets them as a daily one would.
+    report_files.sort(key=lambda report_file: (filed_at(opened.get(report_file)), report_file.name))
+    for report_file in report_files:
+        peek = opened.get(report_file)
+        if peek is None:
+            continue
         peeked_number = validated_report_number(peek.get("number", ""))
         if not peeked_number:
             continue
@@ -1274,7 +1314,7 @@ def merge(args: argparse.Namespace, opener: ReportOpener) -> int | None:
     processed_files = []
     counted_ids: set[str] = set()
     already_merged = 0
-    expired_reports = 0
+    queued_events: set[tuple[str, str]] = set()
     not_spam_votes: dict[str, set[str]] = {}
     rejected_dir = REPORTS_DIR / "rejected"
 
@@ -1368,85 +1408,83 @@ def merge(args: argparse.Namespace, opener: ReportOpener) -> int | None:
                         state = empty_community_state(number, spam_type, reported_at)
                         pending[number] = state
                     add_watch_event(state, reported_at, identity, has_report_id=bool(report_id))
-                if reported_at < pending_cutoff and number not in existing:
-                    # Too old to count toward promoting a new row. A row that is already
-                    # in the database (FCC-backed or published) still takes the report.
-                    expired_reports += 1
-                else:
-                    bucket = validated_reporter_bucket(report.get("reporter_bucket"))
-                    key = f"id:{report_id}" if report_id else f"file:{report_file.name}"
-                    event = {"key": key, "day": reported_at, "bucket": bucket, "count": 1}
-                    if parsed_at and parsed_at.astimezone(timezone.utc).date().isoformat() == reported_at:
-                        event["at"] = parsed_at.astimezone(timezone.utc).isoformat(timespec="seconds")
-                    state = pending.get(number)
-                    if state and (
-                        any(event["key"] == key for event in state["events"])
-                        or (bucket and any(event["bucket"] == bucket and event["day"] == reported_at for event in state["events"]))
-                        # Reports without an app id are one reporter between them.
-                        or (not report_id and any(event["key"].startswith("file:") and event["day"] == reported_at for event in state["events"]))
-                    ):
-                        collapsed += 1
-                    elif number in existing:
-                        entry = existing[number]
-                        entry["reports"] += 1
-                        entry["sources"] = sorted(set(entry.get("sources", [])) | {COMMUNITY_SOURCE})
-                        if reported_at > entry.get("last_seen", ""):
-                            entry["last_seen"] = reported_at
-                        if state is None and keeps_community_ledger(entry):
-                            state = {
-                                "published": False,
-                                "entry": {
-                                    "number": number,
-                                    "type": entry.get("type", spam_type),
-                                    "reports": 0,
-                                    "first_seen": reported_at,
-                                    "last_seen": reported_at,
-                                    "description": COMMUNITY_DESCRIPTION,
-                                    "sources": [COMMUNITY_SOURCE],
-                                },
-                                "events": [],
-                                "watch_events": [],
-                                "not_spam_days": [],
-                            }
-                            pending[number] = state
-                        if state:
-                            state["events"].append(event)
-                            if state["published"]:
-                                state["entry"] = entry
-                            if (
-                                bucket
-                                and state["published"]
-                                and not keeps_its_place(state)
-                                and not has_maintainer_review(entry)
-                                and not community_has_quorum(state)
-                            ):
-                                state["published"] = False
-                                del existing[number]
-                                demoted += 1
-                        updated += 1
-                    else:
-                        if state is None:
-                            entry = {
+                bucket = validated_reporter_bucket(report.get("reporter_bucket"))
+                key = f"id:{report_id}" if report_id else f"file:{report_file.name}"
+                event = {"key": key, "day": reported_at, "bucket": bucket, "count": 1}
+                if parsed_at and parsed_at.astimezone(timezone.utc).date().isoformat() == reported_at:
+                    event["at"] = parsed_at.astimezone(timezone.utc).isoformat(timespec="seconds")
+                state = pending.get(number)
+                if state and (
+                    any(event["key"] == key for event in state["events"])
+                    or (bucket and any(event["bucket"] == bucket and event["day"] == reported_at for event in state["events"]))
+                    # Reports without an app id are one reporter between them.
+                    or (not report_id and any(event["key"].startswith("file:") and event["day"] == reported_at for event in state["events"]))
+                ):
+                    collapsed += 1
+                elif number in existing:
+                    entry = existing[number]
+                    entry["reports"] += 1
+                    entry["sources"] = sorted(set(entry.get("sources", [])) | {COMMUNITY_SOURCE})
+                    if reported_at > entry.get("last_seen", ""):
+                        entry["last_seen"] = reported_at
+                    if state is None and keeps_community_ledger(entry):
+                        state = {
+                            "published": False,
+                            "entry": {
                                 "number": number,
-                                "type": spam_type,
+                                "type": entry.get("type", spam_type),
                                 "reports": 0,
                                 "first_seen": reported_at,
                                 "last_seen": reported_at,
                                 "description": COMMUNITY_DESCRIPTION,
                                 "sources": [COMMUNITY_SOURCE],
-                            }
-                            state = {"published": False, "entry": entry, "events": []}
-                            pending[number] = state
+                            },
+                            "events": [],
+                            "watch_events": [],
+                            "not_spam_days": [],
+                        }
+                        pending[number] = state
+                    if state:
                         state["events"].append(event)
-                        if community_has_quorum(state) and number not in provider_lines:
-                            days = [event["day"] for event in state["events"]]
-                            entry = state["entry"]
-                            entry["reports"] = sum(event["count"] for event in state["events"])
-                            entry["first_seen"] = min(days)
-                            entry["last_seen"] = max(days)
-                            existing[number] = entry
-                            promote_community_row(state)
-                            added += 1
+                        queued_events.add((number, key))
+                        if state["published"]:
+                            state["entry"] = entry
+                        if (
+                            bucket
+                            and state["published"]
+                            and not keeps_its_place(state)
+                            and not has_maintainer_review(entry)
+                            and quorum_around(state["events"], reported_at) is None
+                        ):
+                            state["published"] = False
+                            del existing[number]
+                            demoted += 1
+                    updated += 1
+                else:
+                    if state is None:
+                        entry = {
+                            "number": number,
+                            "type": spam_type,
+                            "reports": 0,
+                            "first_seen": reported_at,
+                            "last_seen": reported_at,
+                            "description": COMMUNITY_DESCRIPTION,
+                            "sources": [COMMUNITY_SOURCE],
+                        }
+                        state = {"published": False, "entry": entry, "events": []}
+                        pending[number] = state
+                    state["events"].append(event)
+                    queued_events.add((number, key))
+                    window = quorum_around(state["events"], reported_at)
+                    if window and number not in provider_lines:
+                        days = [event["day"] for event in window]
+                        entry = state["entry"]
+                        entry["reports"] = sum(event["count"] for event in window)
+                        entry["first_seen"] = min(days)
+                        entry["last_seen"] = max(days)
+                        existing[number] = entry
+                        promote_community_row(state, window)
+                        added += 1
                 if report_id:
                     counted_ids.add(report_id)
 
@@ -1481,12 +1519,14 @@ def merge(args: argparse.Namespace, opener: ReportOpener) -> int | None:
     )
     fcc_published = 0
     if fcc_candidates:
-        since = (date.fromisoformat(today) - timedelta(days=FCC_COMPLAINT_DAYS)).isoformat()
-        for number, day in sorted(fcc_complaint_lookup(fcc_candidates, since, today).items()):
+        reported = {number: [event["day"] for event in pending[number]["events"]] for number in fcc_candidates}
+        for number, day in sorted(fcc_complaint_lookup(reported, today).items()):
             state = pending[number]
-            days = [event["day"] for event in state["events"]]
+            since = days_before(max(reported[number]), COMMUNITY_PENDING_DAYS)
+            events = [event for event in state["events"] if event["day"] >= since]
+            days = [event["day"] for event in events]
             entry = state["entry"]
-            entry["reports"] = sum(event["count"] for event in state["events"])
+            entry["reports"] = sum(event["count"] for event in events)
             entry["first_seen"] = min(days)
             entry["last_seen"] = max(days)
             existing[number] = entry
@@ -1531,6 +1571,16 @@ def merge(args: argparse.Namespace, opener: ReportOpener) -> int | None:
     if args.apply_reviewed_corrections:
         decayed, removed = apply_approved_corrections(existing, review_candidates, today)
 
+    # Every report filed up to today has been judged by now, and the next one is
+    # filed today or later, so these can't be within 30 days of it.
+    pending_cutoff = days_before(today, COMMUNITY_PENDING_DAYS)
+    expired_reports = 0
+    for number, state in pending.items():
+        if not state["published"]:
+            expired_reports += sum(
+                event["day"] < pending_cutoff and (number, event["key"]) in queued_events for event in state["events"]
+            )
+        state["events"] = [event for event in state["events"] if event["day"] >= pending_cutoff]
     pending = {
         number: state for number, state in pending.items()
         if (state["published"] and number in existing)
