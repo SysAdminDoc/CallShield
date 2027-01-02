@@ -123,8 +123,9 @@ def check(source: Source, fetcher: Fetch) -> tuple[bool, str]:
     return True, "answers in the shape the app parses, and still flags a known spam number"
 
 
-# Well-known US customer-service lines. SkipCalls naming one of these as spam
-# would be a false alarm the app shows to the user.
+# Well-known US customer-service and FBI lines: the +1 ones in the app's
+# OfficialLines.kt. SkipCalls naming one of these as spam would be a false
+# alarm the app shows to the user.
 BUSINESS_LINES = (
     "+18002752273",  # Apple Support
     "+18008291040",  # IRS
@@ -176,6 +177,8 @@ BUSINESS_LINES = (
     "+18887519000",  # TD Bank
     "+18008472911",  # Visa
     "+18006278372",  # Mastercard
+    "+18002255324",  # FBI
+    "+12023243000",  # FBI headquarters
 )
 
 SKIPCALLS_FLAGGED_CATEGORIES = frozenset({"scam", "robocall", "telemarketer", "fraud"})

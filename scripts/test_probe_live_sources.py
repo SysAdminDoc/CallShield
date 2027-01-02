@@ -154,7 +154,7 @@ class SampleTest(unittest.TestCase):
 
     def test_business_lines_are_distinct_e164_numbers(self):
         lines = probe_live_sources.BUSINESS_LINES
-        self.assertEqual(50, len(lines))
+        self.assertEqual(52, len(lines))
         self.assertEqual(len(lines), len(set(lines)))
         for line in lines:
             self.assertRegex(line, r"^\+1\d{10}$")
