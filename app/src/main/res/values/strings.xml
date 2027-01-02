@@ -66,6 +66,7 @@
     <string name="dashboard_enable_overlay">Enable overlay</string>
     <string name="dashboard_enable_notifications">Enable notifications</string>
     <string name="dashboard_enable_notification_access">Allow access</string>
+    <string name="dashboard_allow_phone">Allow Phone</string>
     <string name="dashboard_optional_extras">Optional extras</string>
     <string name="dashboard_synced_just_now">Checked just now</string>
     <!-- %1$s is how long ago from Android, such as "5 minutes ago", "Yesterday" or a date. -->
@@ -1953,6 +1954,7 @@
     <string name="recent_reason_screening_silenced">Silenced by a call screening app</string>
     <string name="recent_reason_filters_timeout">Call checks took too long</string>
     <string name="recent_reason_emergency">Missed during an emergency call</string>
+    <string name="recent_reason_unwanted">Turned away as unwanted</string>
     <string name="recent_reason_max_ringing">Another call was already ringing</string>
     <string name="recent_reason_max_dialing">Came in while a call was being dialed</string>
     <string name="recent_reason_declined">Declined by you</string>
@@ -2329,6 +2331,7 @@
     <string name="notif_role_lost_action">Restore protection</string>
     <string name="notif_listener_lost_title">Notification access is off</string>
     <string name="notif_listener_lost_text">Message notification screening, the push-alert bridge, Meeting mode, Hide codes during calls and blocked caller names can\'t work without it. Tap to allow it.</string>
+    <string name="notif_lock_screen_call_broken_title">Lock-screen emergency buttons can\'t call</string>
     <string name="notif_channel_caller_id_warning">Caller ID warnings</string>
     <string name="notif_channel_caller_id_warning_desc">Warns while a contact\'s call rings if the carrier couldn\'t verify it comes from their number</string>
     <string name="notif_contact_unverified_title">Check who\'s calling</string>

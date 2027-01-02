@@ -2,6 +2,7 @@ package com.sysadmindoc.callshield.service
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -58,6 +59,16 @@ class ProtectionHealthWorkerTest {
         assertTrue(ListenerFeatures.meetingReadsNotifications(on = true, apps = setOf("us.zoom.videomeetings"), calendar = true))
         assertFalse(ListenerFeatures.meetingReadsNotifications(on = true, apps = emptySet(), calendar = true))
         assertFalse(ListenerFeatures.meetingReadsNotifications(on = false, apps = emptySet(), calendar = false))
+    }
+
+    @Test
+    fun `emergency buttons that can't call are reported once, and cleared when they can`() {
+        assertEquals(true, lockScreenCallNotice(buttonsShown = true, canCall = false, noticeShown = false))
+        assertNull("once", lockScreenCallNotice(buttonsShown = true, canCall = false, noticeShown = true))
+        assertEquals(false, lockScreenCallNotice(buttonsShown = true, canCall = true, noticeShown = true))
+        assertEquals("buttons turned off", false, lockScreenCallNotice(buttonsShown = false, canCall = false, noticeShown = true))
+        assertNull(lockScreenCallNotice(buttonsShown = false, canCall = false, noticeShown = false))
+        assertNull(lockScreenCallNotice(buttonsShown = true, canCall = true, noticeShown = false))
     }
 
     @Test

@@ -82,7 +82,10 @@ import com.sysadmindoc.callshield.data.areacodes.AreaCodeLookup
 import com.sysadmindoc.callshield.permissions.BackgroundExecutionRisk
 import com.sysadmindoc.callshield.permissions.BackgroundExecutionStatus
 import com.sysadmindoc.callshield.permissions.CallShieldPermissions
+import com.sysadmindoc.callshield.service.CallPlacer
 import com.sysadmindoc.callshield.service.ListenerFeatures
+import com.sysadmindoc.callshield.service.LockScreenCall
+import com.sysadmindoc.callshield.service.ProtectionHealthWorker
 import com.sysadmindoc.callshield.service.ProtectionHold
 import com.sysadmindoc.callshield.service.UncheckedCalls
 import com.sysadmindoc.callshield.ui.CardSnackbarHost
@@ -164,6 +167,7 @@ fun DashboardScreen(
     val callerNames by viewModel.cnapBlockPatterns.collectAsStateWithLifecycle()
     val listenerAccessEverGranted by viewModel.listenerAccessEverGranted.collectAsStateWithLifecycle()
     val freqEscalation by viewModel.freqEscalationEnabled.collectAsStateWithLifecycle()
+    val lockScreenCall by viewModel.lockScreenCall.collectAsStateWithLifecycle()
     val blockedThisWeek by viewModel.blockedThisWeek.collectAsStateWithLifecycle()
     val blockedCallsThisWeek by viewModel.blockedCallsThisWeek.collectAsStateWithLifecycle()
     val blockedSmsThisWeek by viewModel.blockedSmsThisWeek.collectAsStateWithLifecycle()
@@ -350,6 +354,13 @@ fun DashboardScreen(
     val smsPermissionRequest =
         rememberPermissionRequest(R.string.permission_sms_in_app_info) { permissionRefreshTick++ }
     val askForTexts = rememberTextPermissionRequest { permissionRefreshTick++ }
+    val canPlaceCalls = remember(context, permissionRefreshTick) { CallPlacer.canPlace(context) }
+    val phonePermissionRequest =
+        rememberPermissionRequest(R.string.settings_phone_in_app_info) {
+            permissionRefreshTick++
+            LockScreenCall.refresh(context.applicationContext)
+            ProtectionHealthWorker.checkNow(context)
+        }
     val enableCallScreening: () -> Unit = {
         val intent = roleManager?.createRequestRoleIntent(RoleManager.ROLE_CALL_SCREENING)
         try {
@@ -833,6 +844,8 @@ fun DashboardScreen(
             onEnableOverlay = enableOverlay,
             onEnableNotifications = enableNotifications,
             onEnableNotificationAccess = enableNotificationAccess,
+            lockScreenCallBroken = lockScreenCall.active && !canPlaceCalls,
+            onAllowPhone = { phonePermissionRequest(listOf(Manifest.permission.CALL_PHONE)) },
         )
 
         if (backgroundExecutionRisk != BackgroundExecutionRisk.Ok && !backgroundWarningDismissed) {

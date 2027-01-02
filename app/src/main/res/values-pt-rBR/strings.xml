@@ -64,6 +64,7 @@
     <string name="dashboard_enable_overlay">Ativar janela flutuante</string>
     <string name="dashboard_enable_notifications">Ativar notificações</string>
     <string name="dashboard_enable_notification_access">Permitir acesso</string>
+    <string name="dashboard_allow_phone">Permitir Telefone</string>
     <string name="dashboard_optional_extras">Extras opcionais</string>
     <string name="dashboard_synced_just_now">Verificado agora mesmo</string>
     <string name="dashboard_synced_ago">Última verificação: %1$s</string>
@@ -1899,6 +1900,7 @@
     <string name="recent_reason_screening_silenced">Silenciada por um app de triagem de chamadas</string>
     <string name="recent_reason_filters_timeout">A verificação da chamada demorou demais</string>
     <string name="recent_reason_emergency">Perdida durante uma chamada de emergência</string>
+    <string name="recent_reason_unwanted">Recusada como indesejada</string>
     <string name="recent_reason_max_ringing">Outra chamada já estava tocando</string>
     <string name="recent_reason_max_dialing">Chegou enquanto outra chamada era discada</string>
     <string name="recent_reason_declined">Recusada por você</string>
@@ -2246,6 +2248,7 @@
     <string name="notif_role_lost_action">Restaurar proteção</string>
     <string name="notif_listener_lost_title">O acesso às notificações está desativado</string>
     <string name="notif_listener_lost_text">A filtragem de notificações de mensagens, a ponte de alertas push, Modo reunião, Ocultar códigos durante as chamadas e os nomes de quem liga bloqueados não funcionam sem ele. Toque para permitir.</string>
+    <string name="notif_lock_screen_call_broken_title">Os botões de emergência da tela de bloqueio não conseguem ligar</string>
     <string name="notif_channel_caller_id_warning">Avisos de identificador de chamadas</string>
     <string name="notif_channel_caller_id_warning_desc">Avisa enquanto a chamada de um contato toca se a operadora não conseguiu verificar que ela vem do número dele</string>
     <string name="notif_contact_unverified_title">Confira quem está ligando</string>

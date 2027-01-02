@@ -137,6 +137,7 @@ object NotificationHelper {
     internal const val LISTENER_LOST_NOTIFICATION_ID = 15
     internal const val CONTACT_UNVERIFIED_NOTIFICATION_ID = 16
     internal const val LOCK_SCREEN_CALL_NOTIFICATION_ID = 17
+    internal const val LOCK_SCREEN_CALL_BROKEN_NOTIFICATION_ID = 18
 
     /**
      * Notification ID for the after-call "Was this spam?" feedback notice.
@@ -846,6 +847,35 @@ object NotificationHelper {
                 .setTimeoutAfter(CONTACT_UNVERIFIED_TIMEOUT_MS)
         return safeNotify(context, CONTACT_UNVERIFIED_NOTIFICATION_ID, builder)
     }
+
+    /** The lock screen's emergency buttons can't call without the Phone permission. Home has the row that asks for it. */
+    fun notifyLockScreenCallBroken(context: Context): Boolean {
+        val openIntent =
+            PendingIntent.getActivity(
+                context,
+                LOCK_SCREEN_CALL_BROKEN_NOTIFICATION_ID,
+                Intent(context, MainActivity::class.java).apply {
+                    flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                },
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+        val text = context.getString(R.string.settings_lock_screen_call_permission)
+        val builder =
+            NotificationCompat
+                .Builder(context, CHANNEL_PROTECTION_HEALTH)
+                .setSmallIcon(R.drawable.ic_launcher_monochrome)
+                .setContentTitle(context.getString(R.string.notif_lock_screen_call_broken_title))
+                .setContentText(text)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+                .setContentIntent(openIntent)
+                .setCategory(NotificationCompat.CATEGORY_ERROR)
+                .setAutoCancel(true)
+                .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+        return safeNotify(context, LOCK_SCREEN_CALL_BROKEN_NOTIFICATION_ID, builder)
+    }
+
+    fun dismissLockScreenCallBroken(context: Context) =
+        (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(LOCK_SCREEN_CALL_BROKEN_NOTIFICATION_ID)
 
     fun dismissNotificationAccessLost(context: Context) {
         val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager

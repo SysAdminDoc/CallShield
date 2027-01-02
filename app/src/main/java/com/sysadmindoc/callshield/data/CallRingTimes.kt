@@ -86,6 +86,17 @@ object CallRingTimes {
         return result.toList()
     }
 
+    /**
+     * When the phone was last busy: from the first ring or dialing to the change
+     * back to idle, with any call waiting in between. Null while a call is up.
+     */
+    fun lastBusy(changes: List<Transition>): LongRange? {
+        val sorted = changes.sortedBy { it.at }
+        val end = sorted.lastOrNull()?.takeIf { it.state == State.IDLE } ?: return null
+        val start = sorted.dropLast(1).takeLastWhile { it.state != State.IDLE }.firstOrNull() ?: return null
+        return start.at..end.at
+    }
+
     private fun incomingRing(
         call: LoggedCall,
         sorted: List<Transition>,

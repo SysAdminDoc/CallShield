@@ -1,6 +1,7 @@
 package com.sysadmindoc.callshield.service.senior
 
 import android.provider.CallLog
+import com.sysadmindoc.callshield.data.CallRingTimes
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -184,10 +185,42 @@ class ReminderBookTest {
                 MissedCallFinder.Row("5556667777", now - 5 * minute, CallLog.Calls.MISSED_TYPE, null),
                 MissedCallFinder.Row("", now - 10_000, CallLog.Calls.MISSED_TYPE, null),
                 MissedCallFinder.Row("5558889999", now - 90_000, CallLog.Calls.MISSED_TYPE, null),
+                MissedCallFinder.Row("5550001111", now - 15_000, CallLog.Calls.MISSED_TYPE, null, missedReason = CallLog.Calls.AUTO_MISSED_UNWANTED),
             )
 
-        val missed = MissedCallFinder.newMissed(rows, since = now - 60_000, now = now)
+        val missed = MissedCallFinder.newMissed(rows, since = now - 60_000)
 
         assertEquals(listOf("5551234567"), missed.map { it.number })
+    }
+
+    @Test
+    fun `a call missed during a longer call is still found once that one ends`() {
+        val now = start + 100 * minute
+
+        fun busy(vararg changes: Pair<CallRingTimes.State, Long>) =
+            CallRingTimes.lastBusy(changes.map { (state, minutesAgo) -> CallRingTimes.Transition(state, now - minutesAgo * minute) })
+
+        // A 25-minute call with another ring 20 minutes ago, which just ended.
+        val long =
+            busy(
+                CallRingTimes.State.OFFHOOK to 50,
+                CallRingTimes.State.IDLE to 40,
+                CallRingTimes.State.RINGING to 25,
+                CallRingTimes.State.OFFHOOK to 24,
+                CallRingTimes.State.RINGING to 20,
+                CallRingTimes.State.OFFHOOK to 19,
+                CallRingTimes.State.IDLE to 0,
+            )
+        assertEquals(now - 25 * minute, MissedCallFinder.lookBackTo(long, now))
+        // No further back than reminders last.
+        val all = busy(CallRingTimes.State.OFFHOOK to 90, CallRingTimes.State.IDLE to 1)
+        assertEquals(now - ReminderBook.CAP_MS, MissedCallFinder.lookBackTo(all, now))
+
+        // A short call, one that ended a while ago, as after a restart, and one still up.
+        val usual = now - MissedCallFinder.LOOKBACK_MS
+        assertEquals(usual, MissedCallFinder.lookBackTo(busy(CallRingTimes.State.RINGING to 1, CallRingTimes.State.IDLE to 0), now))
+        assertEquals(usual, MissedCallFinder.lookBackTo(busy(CallRingTimes.State.OFFHOOK to 25, CallRingTimes.State.IDLE to 10), now))
+        assertEquals(usual, MissedCallFinder.lookBackTo(busy(CallRingTimes.State.OFFHOOK to 25), now))
+        assertEquals(usual, MissedCallFinder.lookBackTo(null, now))
     }
 }

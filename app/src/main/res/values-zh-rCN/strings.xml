@@ -46,6 +46,7 @@
     <string name="dashboard_enable_overlay">开启悬浮窗</string>
     <string name="dashboard_enable_notifications">开启通知</string>
     <string name="dashboard_enable_notification_access">允许访问</string>
+    <string name="dashboard_allow_phone">允许“电话”权限</string>
     <string name="dashboard_optional_extras">可选增强</string>
     <string name="dashboard_synced_just_now">刚刚检查过</string>
     <string name="dashboard_synced_ago">上次检查：%1$s</string>
@@ -1556,6 +1557,7 @@
     <string name="recent_reason_screening_silenced">被来电过滤应用静音</string>
     <string name="recent_reason_filters_timeout">来电检查用时过长</string>
     <string name="recent_reason_emergency">紧急呼叫期间未接</string>
+    <string name="recent_reason_unwanted">被当作骚扰电话拒接</string>
     <string name="recent_reason_max_ringing">已有另一个来电在响铃</string>
     <string name="recent_reason_max_dialing">在拨出另一个电话时打来</string>
     <string name="recent_reason_declined">你拒接了</string>
@@ -1773,6 +1775,7 @@
     <string name="notif_role_lost_action">恢复防护</string>
     <string name="notif_listener_lost_title">通知使用权已关闭</string>
     <string name="notif_listener_lost_text">没有它，消息通知筛查、推送提醒桥接、会议模式、通话时隐藏验证码和拦截的主叫姓名都无法工作。点按以允许。</string>
+    <string name="notif_lock_screen_call_broken_title">锁屏上的紧急联系人按钮无法拨打电话</string>
     <string name="notif_channel_caller_id_warning">来电号码警告</string>
     <string name="notif_channel_caller_id_warning_desc">联系人来电响铃时，如果运营商无法验证来电确实来自其号码，会发出提醒</string>
     <string name="notif_contact_unverified_title">核实来电者</string>

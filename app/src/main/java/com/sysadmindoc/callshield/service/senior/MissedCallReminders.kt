@@ -19,6 +19,7 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.sysadmindoc.callshield.R
+import com.sysadmindoc.callshield.data.CallRingTimes
 import com.sysadmindoc.callshield.data.NightHours
 import com.sysadmindoc.callshield.data.PhoneFormatter
 import com.sysadmindoc.callshield.data.PhoneIdentityCanonicalizer
@@ -27,6 +28,7 @@ import com.sysadmindoc.callshield.data.SeniorCareSettings
 import com.sysadmindoc.callshield.data.SoundTuning
 import com.sysadmindoc.callshield.data.TrustedMedia
 import com.sysadmindoc.callshield.permissions.CallShieldPermissions
+import com.sysadmindoc.callshield.service.CallTimingLog
 import com.sysadmindoc.callshield.service.NotificationHelper
 import com.sysadmindoc.callshield.service.ShortWakeLock
 import com.sysadmindoc.callshield.service.SoundHold
@@ -79,8 +81,8 @@ internal object MissedCallReminders {
 
     /**
      * Looks in the call log for missed calls since the last look. Returns
-     * whether the log has anything newer, which tells the caller the call
-     * that just ended has been written.
+     * whether the log has a newer call that ended just now, which tells the
+     * caller the one that ended has been written.
      */
     suspend fun scanCallLog(
         context: Context,
@@ -89,15 +91,16 @@ internal object MissedCallReminders {
         scanLock.withLock {
             val prefs = prefs(context)
             val now = System.currentTimeMillis()
-            val since = prefs.getLong(KEY_SCANNED_UNTIL, 0L).coerceAtLeast(now - MissedCallFinder.LOOKBACK_MS)
+            val lastBusy = CallRingTimes.lastBusy(withContext(Dispatchers.IO) { CallTimingLog.read(context) })
+            val since = prefs.getLong(KEY_SCANNED_UNTIL, 0L).coerceAtLeast(MissedCallFinder.lookBackTo(lastBusy, now))
             val rows = queryCallLog(context, since) ?: return@withLock true
             rows.maxOfOrNull { it.date }?.let { newest -> prefs.edit().putLong(KEY_SCANNED_UNTIL, newest).apply() }
-            MissedCallFinder.newMissed(rows, since, now).forEach { row ->
+            MissedCallFinder.newMissed(rows, since).forEach { row ->
                 val name = SeniorCallers.forReminder(context, row.number, row.cachedName) ?: return@forEach
                 add(context, MissedCall(row.number, name, row.date), settings)
             }
             settle(context, rows)
-            rows.isNotEmpty()
+            rows.any { it.endedAt > now - MissedCallFinder.LOOKBACK_MS }
         }
 
     /** Whether any missed call still has its notice up, heard or not. */
@@ -410,12 +413,14 @@ internal object MissedCallReminders {
         since: Long,
     ): List<MissedCallFinder.Row>? {
         if (!CallShieldPermissions.isPermissionGranted(context, Manifest.permission.READ_CALL_LOG)) return null
+        val columns = arrayOf(CallLog.Calls.NUMBER, CallLog.Calls.DATE, CallLog.Calls.TYPE, CallLog.Calls.CACHED_NAME, CallLog.Calls.DURATION)
+        val hasMissedReason = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
         return withContext(Dispatchers.IO) {
             try {
                 context.contentResolver
                     .query(
                         CallLog.Calls.CONTENT_URI,
-                        arrayOf(CallLog.Calls.NUMBER, CallLog.Calls.DATE, CallLog.Calls.TYPE, CallLog.Calls.CACHED_NAME),
+                        if (hasMissedReason) columns + CallLog.Calls.MISSED_REASON else columns,
                         "${CallLog.Calls.DATE} > ?",
                         arrayOf(since.toString()),
                         "${CallLog.Calls.DATE} DESC",
@@ -428,6 +433,8 @@ internal object MissedCallReminders {
                                     date = cursor.getLong(1),
                                     type = cursor.getInt(2),
                                     cachedName = cursor.getString(3),
+                                    durationSeconds = cursor.getLong(4),
+                                    missedReason = if (hasMissedReason) cursor.getLong(5) else 0L,
                                 )
                         }
                         rows

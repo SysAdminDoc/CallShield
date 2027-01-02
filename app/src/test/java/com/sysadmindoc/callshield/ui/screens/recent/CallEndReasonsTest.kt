@@ -67,6 +67,7 @@ class CallEndReasonsTest {
         )
         val single =
             mapOf(
+                CallLog.Calls.AUTO_MISSED_UNWANTED to R.string.recent_reason_unwanted,
                 CallLog.Calls.AUTO_MISSED_EMERGENCY_CALL to R.string.recent_reason_emergency,
                 CallLog.Calls.AUTO_MISSED_MAXIMUM_RINGING to R.string.recent_reason_max_ringing,
                 CallLog.Calls.AUTO_MISSED_MAXIMUM_DIALING to R.string.recent_reason_max_dialing,

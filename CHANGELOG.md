@@ -14,6 +14,9 @@ All notable changes to CallShield will be documented in this file.
 - The widget says "Calls not screened" and the Quick Settings tile "Calls aren't screened" when Android has taken the call screening role away. They showed CallShield as on. A tap on either one opens the request to give the role back.
 - Setup can finish with Calls only when you don't want to give SMS access. Calls are checked, and text checks stay off until you turn them on. The instructions for Android's permission page name the permissions as Android does.
 - Home says so when two or more calls in a week rang without a check, and the Protection test shows why: Android didn't hand the call over, the check ran out of time, or it failed. Contacts, hidden numbers and calls around an emergency call aren't counted. Only the time and the reason are kept, never the number.
+- If the Phone permission goes away, the lock-screen emergency buttons can't call anyone. A notification says so now, and Home has a button to allow it again.
+- Senior care reminds about a call you missed during a longer call. It looked back only three minutes, so a call that came in early in a long one got no reminder.
+- On phones that mark them, calls turned away as unwanted are labeled that way in Recent, get no missed call reminder, and don't count as the caller trying again.
 - Numbers reported by CallShield users are published no matter how late the next data update runs. The 30 days their reports have to agree used to end on the day of the update, so a late one threw reports away.
 - French number ranges that didn't change no longer make your phone download their part of the database again after every data update.
 - The number database names only the sources its numbers came from. It still listed PhoneBlock and two other lists that were gone.

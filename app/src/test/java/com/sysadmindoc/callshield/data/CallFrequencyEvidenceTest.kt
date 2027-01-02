@@ -93,6 +93,7 @@ class CallFrequencyEvidenceTest {
                     CallRow(number, now - 300_000L, CallLog.Calls.MISSED_TYPE, CallLog.Calls.USER_MISSED_DND_MODE),
                     CallRow(number, now - 360_000L, CallLog.Calls.INCOMING_TYPE),
                     CallRow(number, now - 420_000L, CallLog.Calls.MISSED_TYPE, CallLog.Calls.AUTO_MISSED_MAXIMUM_RINGING),
+                    CallRow(number, now - 480_000L, CallLog.Calls.MISSED_TYPE, CallLog.Calls.AUTO_MISSED_UNWANTED),
                 )
 
             assertEquals(PipelineTraceVerdict.PASS, frequencyVerdict())

@@ -316,6 +316,8 @@ class SpamRepository(
             booleanPreferencesKey("listener_loss_notice_shown")
         internal val KEY_LISTENER_ACCESS_EVER_GRANTED =
             booleanPreferencesKey("listener_access_ever_granted")
+        internal val KEY_LOCK_SCREEN_CALL_NOTICE_SHOWN =
+            booleanPreferencesKey("lock_screen_call_notice_shown")
 
         // Settings PIN (caregiver lock), in the private no-backup store only:
         // the salted hash, the wrong tries in a row and the lockout they earned.
@@ -598,6 +600,8 @@ class SpamRepository(
         settingsRepository.listenerLossNoticeShown
     internal val listenerAccessEverGranted: Flow<Boolean> =
         settingsRepository.listenerAccessEverGranted
+    internal val lockScreenCallNoticeShown: Flow<Boolean> =
+        settingsRepository.lockScreenCallNoticeShown
     val autoCleanupEnabled: Flow<Boolean> = settingsRepository.autoCleanupEnabled
     val cleanupDays: Flow<Int> = settingsRepository.cleanupDays
     val mlScorerEnabled: Flow<Boolean> = settingsRepository.mlScorerEnabled
@@ -785,6 +789,8 @@ class SpamRepository(
     internal suspend fun setListenerLossNoticeShown(shown: Boolean) = settingsRepository.setListenerLossNoticeShown(shown)
 
     internal suspend fun setListenerAccessEverGranted() = settingsRepository.setListenerAccessEverGranted()
+
+    internal suspend fun setLockScreenCallNoticeShown(shown: Boolean) = settingsRepository.setLockScreenCallNoticeShown(shown)
 
     /** Whether a Settings PIN is set. */
     val settingsPinSet: Flow<Boolean> = settingsRepository.settingsPinSet

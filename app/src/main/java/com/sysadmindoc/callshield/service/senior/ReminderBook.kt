@@ -2,6 +2,7 @@ package com.sysadmindoc.callshield.service.senior
 
 import android.provider.CallLog
 import com.sysadmindoc.callshield.data.CallTimeLimitPolicy
+import com.sysadmindoc.callshield.data.MISSED_AS_UNWANTED
 import kotlin.random.Random
 
 /**
@@ -153,20 +154,38 @@ internal object MissedCallFinder {
     /** Rows that mean the two of them have been in touch: the phone called, or the call was picked up here or on another device. */
     val TALKED_TYPES = setOf(CallLog.Calls.OUTGOING_TYPE, CallLog.Calls.INCOMING_TYPE, CallLog.Calls.ANSWERED_EXTERNALLY_TYPE)
 
+    /** [date] is when the call came in, [missedReason] the phone's own reasons for a missed one, from Android 12 on. */
     data class Row(
         val number: String,
         val date: Long,
         val type: Int,
         val cachedName: String?,
-    )
+        val durationSeconds: Long = 0,
+        val missedReason: Long = 0,
+    ) {
+        val endedAt: Long get() = date + durationSeconds * 1000
+    }
 
-    /** The missed calls among [rows] newer than [since] and recent enough to remind about, oldest first. */
+    /**
+     * The earliest call to look at. With [lastBusy] ending in the last three
+     * minutes that's its start, since a call waiting can go unanswered long
+     * before the other call is over, but never further back than reminders last.
+     */
+    fun lookBackTo(
+        lastBusy: LongRange?,
+        now: Long,
+    ): Long {
+        val usual = now - LOOKBACK_MS
+        if (lastBusy == null || lastBusy.last !in usual..now) return usual
+        return lastBusy.first.coerceIn(now - ReminderBook.CAP_MS, usual)
+    }
+
+    /** The missed calls among [rows] newer than [since], oldest first. One turned away as unwanted is no one to call back. */
     fun newMissed(
         rows: List<Row>,
         since: Long,
-        now: Long,
     ): List<Row> =
         rows
-            .filter { it.type == CallLog.Calls.MISSED_TYPE && it.date > since && now - it.date <= LOOKBACK_MS && it.number.isNotBlank() }
+            .filter { it.type == CallLog.Calls.MISSED_TYPE && it.date > since && it.number.isNotBlank() && it.missedReason and MISSED_AS_UNWANTED == 0L }
             .sortedBy { it.date }
 }

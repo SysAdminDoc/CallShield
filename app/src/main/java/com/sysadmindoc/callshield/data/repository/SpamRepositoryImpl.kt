@@ -6,6 +6,7 @@ import android.provider.CallLog
 import androidx.datastore.preferences.core.Preferences
 import com.sysadmindoc.callshield.data.CategoryCallPolicy
 import com.sysadmindoc.callshield.data.EmergencyNumberFloor
+import com.sysadmindoc.callshield.data.MISSED_AS_UNWANTED
 import com.sysadmindoc.callshield.data.PhoneIdentityCanonicalizer
 import com.sysadmindoc.callshield.data.SenderProvenance
 import com.sysadmindoc.callshield.data.SenderProvenanceResolver
@@ -266,7 +267,8 @@ class SpamRepositoryImpl(
                             CallLog.Calls.USER_MISSED_DND_MODE or
                             CallLog.Calls.AUTO_MISSED_EMERGENCY_CALL or
                             CallLog.Calls.AUTO_MISSED_MAXIMUM_RINGING or
-                            CallLog.Calls.AUTO_MISSED_MAXIMUM_DIALING
+                            CallLog.Calls.AUTO_MISSED_MAXIMUM_DIALING or
+                            MISSED_AS_UNWANTED
                     var count = 0
                     while (rows.moveToNext()) {
                         val rowNumber = rows.getString(numberIndex) ?: continue

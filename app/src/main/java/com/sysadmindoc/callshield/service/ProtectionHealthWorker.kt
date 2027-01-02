@@ -58,6 +58,19 @@ internal fun evaluateListenerHealth(snapshot: ListenerHealthSnapshot): ListenerH
     }
 }
 
+/**
+ * What to do about emergency buttons on the lock screen that can't call by
+ * themselves: true posts the notice, false takes it back, null leaves things be.
+ */
+internal fun lockScreenCallNotice(
+    buttonsShown: Boolean,
+    canCall: Boolean,
+    noticeShown: Boolean,
+): Boolean? {
+    val broken = buttonsShown && !canCall
+    return if (broken == noticeShown) null else broken
+}
+
 internal fun evaluateProtectionHealth(snapshot: ProtectionHealthSnapshot): ProtectionHealthAction {
     val shouldProtectCalls =
         snapshot.onboardingDone &&
@@ -86,7 +99,8 @@ internal fun evaluateProtectionHealth(snapshot: ProtectionHealthSnapshot): Prote
 
 /**
  * Periodically verifies that Android is still routing incoming calls through
- * CallShield, and that the features that read notifications still can.
+ * CallShield, that the features that read notifications still can, and that
+ * the emergency buttons on the lock screen may still call.
  */
 @HiltWorker
 class ProtectionHealthWorker
@@ -118,6 +132,7 @@ class ProtectionHealthWorker
                 )
 
             checkListener()
+            checkLockScreenCall()
             when (action) {
                 ProtectionHealthAction.NONE -> {
                     Unit
@@ -164,6 +179,30 @@ class ProtectionHealthWorker
                     if (NotificationHelper.notifyNotificationAccessLost(applicationContext)) {
                         repository.setListenerLossNoticeShown(true)
                     }
+                }
+            }
+        }
+
+        /** A restore turns the buttons on without the permission, and Android takes it back from an app left unused. */
+        private suspend fun checkLockScreenCall() {
+            val notice =
+                lockScreenCallNotice(
+                    buttonsShown = repository.lockScreenCall.first().active,
+                    canCall = CallPlacer.canPlace(applicationContext),
+                    noticeShown = repository.lockScreenCallNoticeShown.first(),
+                )
+            when (notice) {
+                true -> {
+                    if (NotificationHelper.notifyLockScreenCallBroken(applicationContext)) repository.setLockScreenCallNoticeShown(true)
+                }
+
+                false -> {
+                    repository.setLockScreenCallNoticeShown(false)
+                    NotificationHelper.dismissLockScreenCallBroken(applicationContext)
+                }
+
+                null -> {
+                    Unit
                 }
             }
         }

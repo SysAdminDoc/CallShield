@@ -330,8 +330,10 @@ class MissedCallSettledTest {
             sortOrder: String?,
         ): Cursor {
             val after = requireNotNull(selectionArgs).single().toLong()
-            return MatrixCursor(arrayOf(CallLog.Calls.NUMBER, CallLog.Calls.DATE, CallLog.Calls.TYPE, CallLog.Calls.CACHED_NAME)).apply {
-                rows.filter { it.date > after }.forEach { addRow(arrayOf<Any?>(it.number, it.date, it.type, null)) }
+            return MatrixCursor(requireNotNull(projection)).apply {
+                rows.filter { it.date > after }.forEach { row ->
+                    newRow().add(CallLog.Calls.NUMBER, row.number).add(CallLog.Calls.DATE, row.date).add(CallLog.Calls.TYPE, row.type)
+                }
             }
         }
 

@@ -574,6 +574,8 @@ internal fun DashboardSetupChecklistCard(
     onEnableOverlay: () -> Unit,
     onEnableNotifications: () -> Unit,
     onEnableNotificationAccess: () -> Unit,
+    lockScreenCallBroken: Boolean = false,
+    onAllowPhone: () -> Unit = {},
 ) {
     val numberFormatter = remember { NumberFormat.getIntegerInstance() }
     Column(
@@ -642,6 +644,19 @@ internal fun DashboardSetupChecklistCard(
             actionLabel = if (spamDatabaseReady) null else stringResource(R.string.dashboard_sync),
             onAction = if (spamDatabaseReady) null else onSyncDatabase,
         )
+        // Someone counts on these buttons in an emergency, so the row isn't one of the optional extras.
+        if (lockScreenCallBroken) {
+            GradientDivider()
+            SetupChecklistRow(
+                icon = Icons.Default.PhoneDisabled,
+                title = stringResource(R.string.settings_lock_screen_call),
+                detail = stringResource(R.string.settings_lock_screen_call_permission),
+                ready = false,
+                accentColor = CatRed,
+                actionLabel = stringResource(R.string.dashboard_allow_phone),
+                onAction = onAllowPhone,
+            )
+        }
         if (!overlayGranted || !notificationsGranted || notificationAccessNeeded) {
             GradientDivider(modifier = Modifier.padding(top = 2.dp))
             Text(

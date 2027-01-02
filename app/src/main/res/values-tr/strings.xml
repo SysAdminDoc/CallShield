@@ -54,6 +54,7 @@
     <string name="dashboard_enable_overlay">Katmanı aç</string>
     <string name="dashboard_enable_notifications">Bildirimleri aç</string>
     <string name="dashboard_enable_notification_access">Erişime izin ver</string>
+    <string name="dashboard_allow_phone">Telefon\'a izin ver</string>
     <string name="dashboard_optional_extras">İsteğe bağlı ekstralar</string>
     <string name="dashboard_synced_just_now">Az önce kontrol edildi</string>
     <string name="dashboard_synced_ago">Son kontrol: %1$s</string>
@@ -220,6 +221,7 @@
     <string name="recent_reason_screening_silenced">Bir arama filtreleme uygulaması sessize aldı</string>
     <string name="recent_reason_filters_timeout">Arama kontrolleri çok uzun sürdü</string>
     <string name="recent_reason_emergency">Acil durum araması sırasında kaçırıldı</string>
+    <string name="recent_reason_unwanted">İstenmeyen arama olarak geri çevrildi</string>
     <string name="recent_reason_max_ringing">Başka bir arama zaten çalıyordu</string>
     <string name="recent_reason_max_dialing">Başka bir arama yapılırken geldi</string>
     <string name="recent_reason_declined">Siz reddettiniz</string>
@@ -373,6 +375,7 @@
     <string name="notif_role_lost_action">Korumayı geri yükle</string>
     <string name="notif_listener_lost_title">Bildirim erişimi kapalı</string>
     <string name="notif_listener_lost_text">Mesaj bildirimi filtreleme, push uyarısı köprüsü, Toplantı modu, Aramalar sırasında kodları gizle ve engellenen arayan adları onsuz çalışmaz. İzin vermek için dokunun.</string>
+    <string name="notif_lock_screen_call_broken_title">Kilit ekranındaki acil durum düğmeleri arama yapamıyor</string>
     <string name="notif_channel_caller_id_warning">Arayan kimliği uyarıları</string>
     <string name="notif_channel_caller_id_warning_desc">Bir kişinin araması çalarken, operatör aramanın onun numarasından geldiğini doğrulayamadıysa uyarır</string>
     <string name="notif_contact_unverified_title">Kimin aradığını kontrol edin</string>

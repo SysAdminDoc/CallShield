@@ -5,6 +5,7 @@ import android.os.Build
 import android.provider.CallLog
 import androidx.annotation.StringRes
 import com.sysadmindoc.callshield.R
+import com.sysadmindoc.callshield.data.MISSED_AS_UNWANTED
 import com.sysadmindoc.callshield.service.CallerNameBlock
 
 /** Telecom's USER_MISSED_NEVER_RANG bit: hidden in the SDK, but Android 12 and later write it. */
@@ -67,6 +68,7 @@ internal fun callEndReasons(
 @SuppressLint("InlinedApi")
 private val MAIN_MISSED_REASONS =
     listOf(
+        MISSED_AS_UNWANTED to R.string.recent_reason_unwanted,
         CallLog.Calls.AUTO_MISSED_EMERGENCY_CALL to R.string.recent_reason_emergency,
         CallLog.Calls.AUTO_MISSED_MAXIMUM_RINGING to R.string.recent_reason_max_ringing,
         CallLog.Calls.AUTO_MISSED_MAXIMUM_DIALING to R.string.recent_reason_max_dialing,

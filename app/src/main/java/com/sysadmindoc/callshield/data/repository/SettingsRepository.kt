@@ -248,6 +248,8 @@ class SettingsRepository(
         privateDataStore.data.map { it[SpamRepository.KEY_LISTENER_LOSS_NOTICE_SHOWN] ?: false }
     internal val listenerAccessEverGranted: Flow<Boolean> =
         privateDataStore.data.map { it[SpamRepository.KEY_LISTENER_ACCESS_EVER_GRANTED] ?: false }
+    internal val lockScreenCallNoticeShown: Flow<Boolean> =
+        privateDataStore.data.map { it[SpamRepository.KEY_LOCK_SCREEN_CALL_NOTICE_SHOWN] ?: false }
     val autoCleanupEnabled: Flow<Boolean> = dataStore.data.map { it[SpamRepository.KEY_AUTO_CLEANUP] ?: false }
     val cleanupDays: Flow<Int> = dataStore.data.map { it[SpamRepository.KEY_CLEANUP_DAYS] ?: DEFAULT_CLEANUP_DAYS }
     val mlScorerEnabled: Flow<Boolean> = dataStore.data.map { it[SpamRepository.KEY_ML_SCORER] ?: true }
@@ -672,6 +674,15 @@ class SettingsRepository(
                 preferences[SpamRepository.KEY_LISTENER_LOSS_NOTICE_SHOWN] = true
             } else {
                 preferences.remove(SpamRepository.KEY_LISTENER_LOSS_NOTICE_SHOWN)
+            }
+        }
+
+    internal suspend fun setLockScreenCallNoticeShown(shown: Boolean) =
+        privateDataStore.edit { preferences ->
+            if (shown) {
+                preferences[SpamRepository.KEY_LOCK_SCREEN_CALL_NOTICE_SHOWN] = true
+            } else {
+                preferences.remove(SpamRepository.KEY_LOCK_SCREEN_CALL_NOTICE_SHOWN)
             }
         }
 
