@@ -84,6 +84,7 @@ import com.sysadmindoc.callshield.permissions.BackgroundExecutionStatus
 import com.sysadmindoc.callshield.permissions.CallShieldPermissions
 import com.sysadmindoc.callshield.service.ListenerFeatures
 import com.sysadmindoc.callshield.service.ProtectionHold
+import com.sysadmindoc.callshield.service.UncheckedCalls
 import com.sysadmindoc.callshield.ui.CardSnackbarHost
 import com.sysadmindoc.callshield.ui.ContactsOnlyPausedNote
 import com.sysadmindoc.callshield.ui.ExchangeBlock
@@ -132,6 +133,7 @@ private const val HERO_WAIT_MS = 1_000L
 fun DashboardScreen(
     viewModel: MainViewModel,
     onOpenSettings: (() -> Unit)? = null,
+    onOpenProtectionTest: () -> Unit = {},
     screeningRoleRequestId: Int? = null,
 ) {
     val totalBlocked by viewModel.totalBlocked.collectAsStateWithLifecycle()
@@ -252,6 +254,9 @@ fun DashboardScreen(
             BackgroundExecutionStatus.evaluate(context)
         }
     var backgroundWarningDismissed by rememberSaveable { mutableStateOf(false) }
+    val uncheckedCalls by produceState(0, permissionRefreshTick) {
+        value = withContext(Dispatchers.IO) { UncheckedCalls.recent(context).size }
+    }
 
     LaunchedEffect(backgroundExecutionRisk) {
         if (backgroundExecutionRisk == BackgroundExecutionRisk.Ok) {
@@ -623,6 +628,10 @@ fun DashboardScreen(
                     )
                 }
             }
+        }
+
+        if (uncheckedCalls >= UncheckedCalls.WORTH_TELLING && blockCallsEnabled && callScreenerReady) {
+            UncheckedCallsCard(uncheckedCalls, onOpenProtectionTest)
         }
 
         if (blockedThisWeek > 0 || blockedLastWeek > 0) {

@@ -63,6 +63,7 @@ import com.sysadmindoc.callshield.ui.screens.main.BlocklistScreen
 import com.sysadmindoc.callshield.ui.screens.main.DashboardScreen
 import com.sysadmindoc.callshield.ui.screens.more.MY_REPORTS_VIEW
 import com.sysadmindoc.callshield.ui.screens.more.MoreScreen
+import com.sysadmindoc.callshield.ui.screens.more.PROTECTION_TEST_VIEW
 import com.sysadmindoc.callshield.ui.screens.onboarding.OnboardingScreen
 import com.sysadmindoc.callshield.ui.theme.*
 import com.sysadmindoc.callshield.util.hasMinAsciiDigits
@@ -482,6 +483,10 @@ private fun ShellContent(
                                 onOpenSettings = {
                                     onSelectTab(4)
                                     onMoreViewChange(2)
+                                },
+                                onOpenProtectionTest = {
+                                    onSelectTab(4)
+                                    onMoreViewChange(PROTECTION_TEST_VIEW)
                                 },
                                 screeningRoleRequestId = screeningRoleRequestId,
                             )

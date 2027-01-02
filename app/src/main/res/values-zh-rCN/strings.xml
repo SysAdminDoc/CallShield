@@ -59,6 +59,8 @@
     <string name="dashboard_last_blocked">最近拦截：%s</string>
     <string name="dashboard_no_recent_blocked_calls">最近没有拦截的来电</string>
     <string name="dashboard_no_recent_blocked_calls_body">CallShield 拦截的来电会显示在这里。</string>
+    <string name="dashboard_unchecked_calls_title">本周有 %1$s 个来电未经检查就响铃</string>
+    <string name="dashboard_unchecked_calls_body">通讯录联系人的来电不计算在内。打开防护测试查看原因。</string>
     <string name="dashboard_time_just_now">刚刚</string>
     <string name="dashboard_quick_controls">快捷控制</string>
     <string name="dashboard_block_calls">拦截通话</string>
@@ -1433,6 +1435,9 @@
     <string name="protection_test_fix_update_app">请安装最新版 CallShield。同步无法解决这个问题。</string>
     <string name="protection_test_feed_trust">防护数据服务器</string>
     <string name="protection_test_feed_trust_fail">此版本无法验证服务器证书，因此收不到新的防护数据</string>
+    <string name="protection_test_unchecked_calls">过去 7 天未经检查就响铃的来电</string>
+    <string name="protection_test_unchecked_calls_detail">Android 未转交：%1$s。检查超时：%2$s。检查失败：%3$s。</string>
+    <string name="protection_test_unchecked_calls_fix">请确认 CallShield 仍是来电身份和垃圾电话应用，然后重启手机。如果检查仍然超时，请允许 CallShield 不受电池限制运行。</string>
     <string name="protection_test_fix_overlay">若希望在来电时显示浮动来电识别提醒，请允许悬浮窗权限。</string>
     <string name="protection_test_fix_notifications">若希望接收提醒与 RCS 过滤，请启用通知或监听器权限。</string>
     <string name="protection_test_db_empty">尚未加载垃圾数据</string>

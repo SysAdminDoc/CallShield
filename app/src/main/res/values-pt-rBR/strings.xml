@@ -79,6 +79,8 @@
     <string name="dashboard_last_blocked">Último bloqueio: %s</string>
     <string name="dashboard_no_recent_blocked_calls">Nenhuma chamada bloqueada recentemente</string>
     <string name="dashboard_no_recent_blocked_calls_body">As chamadas barradas pelo CallShield aparecerão aqui.</string>
+    <string name="dashboard_unchecked_calls_title">%1$s chamadas tocaram sem verificação nesta semana</string>
+    <string name="dashboard_unchecked_calls_body">As chamadas dos seus contatos não entram na conta. Abra o teste de proteção para ver o motivo.</string>
     <string name="dashboard_time_just_now">Agora mesmo</string>
     <string name="dashboard_quick_controls">Controles rápidos</string>
     <string name="dashboard_block_calls">Bloquear chamadas</string>
@@ -1700,6 +1702,9 @@
     <string name="protection_test_fix_update_app">Instale a versão mais recente do CallShield. Uma sincronização não resolve este caso.</string>
     <string name="protection_test_feed_trust">Servidor de dados de proteção</string>
     <string name="protection_test_feed_trust_fail">Esta versão não consegue verificar o certificado do servidor, então nenhum dado de proteção novo está chegando</string>
+    <string name="protection_test_unchecked_calls">Chamadas que tocaram sem verificação, últimos 7 dias</string>
+    <string name="protection_test_unchecked_calls_detail">Não entregues pelo Android: %1$s. Sem tempo para verificar: %2$s. Falha na verificação: %3$s.</string>
+    <string name="protection_test_unchecked_calls_fix">Confira se o CallShield ainda é o app de identificador de chamadas e spam e reinicie o celular. Se as verificações continuarem sem tempo, permita que o CallShield funcione sem limites de bateria.</string>
     <string name="protection_test_caller_name">Nomes de quem liga bloqueados</string>
     <string name="protection_test_caller_name_ready">O CallShield consegue ler o nome de quem liga e desligar</string>
     <string name="protection_test_caller_name_unavailable">Seus nomes bloqueados não vão funcionar até o CallShield ter acesso às notificações, Telefone e Registros de chamadas.</string>

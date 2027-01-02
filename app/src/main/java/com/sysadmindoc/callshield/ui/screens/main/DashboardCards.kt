@@ -162,6 +162,43 @@ internal fun AppReleaseNoticeCard(
     }
 }
 
+/** Calls rang this week that CallShield never checked; the Protection test shows what went wrong. */
+@Composable
+internal fun UncheckedCallsCard(
+    count: Int,
+    onOpenProtectionTest: () -> Unit,
+) {
+    PremiumCard(modifier = Modifier.fillMaxWidth(), accentColor = CatYellow, onClick = onOpenProtectionTest) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            PremiumIconTile(
+                icon = Icons.Default.Warning,
+                color = CatYellow,
+                size = 38.dp,
+                iconSize = 20.dp,
+                showContainer = true,
+            )
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Text(
+                    text = stringResource(R.string.dashboard_unchecked_calls_title, NumberFormat.getIntegerInstance().format(count)),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = CatText,
+                )
+                Text(
+                    text = stringResource(R.string.dashboard_unchecked_calls_body),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = CatSubtext,
+                )
+            }
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = CatOverlay, modifier = Modifier.size(16.dp))
+        }
+    }
+}
+
 @Composable
 internal fun BackgroundExecutionWarning(
     risk: BackgroundExecutionRisk,

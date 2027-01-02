@@ -481,6 +481,8 @@ class CallShieldScreeningServiceRobolectricTest {
                 },
             )
         val startedAt = System.nanoTime()
+        UncheckedCalls.resetForTests(context)
+        UncheckedCalls.isContact = { _, _ -> false }
 
         service.onScreenCall(callDetails("+12125550184"))
 
@@ -490,6 +492,16 @@ class CallShieldScreeningServiceRobolectricTest {
         assertFalse(response.disallowCall)
         assertFalse(response.rejectCall)
         assertFalse(response.silenceCall)
+        // Home counts it, and its own ring afterwards doesn't count it again.
+        val noted =
+            runBlocking {
+                withTimeout(5_000L) {
+                    while (UncheckedCalls.recent(context).isEmpty()) delay(20)
+                    UncheckedCalls.recent(context)
+                }
+            }
+        assertEquals(listOf(UncheckedCalls.Reason.TIMED_OUT), noted.map { it.reason })
+        UncheckedCalls.resetForTests(context)
     }
 
     @Test

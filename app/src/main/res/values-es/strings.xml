@@ -79,6 +79,8 @@
     <string name="dashboard_last_blocked">Último bloqueo: %s</string>
     <string name="dashboard_no_recent_blocked_calls">No hay llamadas bloqueadas recientes</string>
     <string name="dashboard_no_recent_blocked_calls_body">Las llamadas que CallShield detenga aparecerán aquí.</string>
+    <string name="dashboard_unchecked_calls_title">%1$s llamadas sonaron sin comprobarse esta semana</string>
+    <string name="dashboard_unchecked_calls_body">No se cuentan las llamadas de tus contactos. Abre la prueba de protección para ver por qué.</string>
     <string name="dashboard_time_just_now">Hace un momento</string>
     <string name="dashboard_quick_controls">Controles rápidos</string>
     <string name="dashboard_block_calls">Bloquear llamadas</string>
@@ -1700,6 +1702,9 @@
     <string name="protection_test_fix_update_app">Instala la versión más reciente de CallShield. Sincronizar no soluciona esto.</string>
     <string name="protection_test_feed_trust">Servidor de datos de protección</string>
     <string name="protection_test_feed_trust_fail">Esta versión no puede verificar el certificado del servidor, así que no están llegando datos de protección nuevos</string>
+    <string name="protection_test_unchecked_calls">Llamadas que sonaron sin comprobarse, últimos 7 días</string>
+    <string name="protection_test_unchecked_calls_detail">No entregadas por Android: %1$s. Sin tiempo para comprobarlas: %2$s. Comprobación fallida: %3$s.</string>
+    <string name="protection_test_unchecked_calls_fix">Comprueba que CallShield siga siendo la app de identificador de llamadas y spam y reinicia el teléfono. Si las comprobaciones siguen quedándose sin tiempo, permite que CallShield funcione sin límites de batería.</string>
     <string name="protection_test_caller_name">Nombres de llamante bloqueados</string>
     <string name="protection_test_caller_name_ready">CallShield puede leer el nombre de quien llama y colgar</string>
     <string name="protection_test_caller_name_unavailable">Tus nombres bloqueados no funcionarán hasta que CallShield tenga acceso a notificaciones, Teléfono y Registros de llamadas.</string>

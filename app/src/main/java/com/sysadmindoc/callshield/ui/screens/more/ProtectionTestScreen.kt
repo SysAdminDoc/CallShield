@@ -46,6 +46,7 @@ import com.sysadmindoc.callshield.permissions.PermissionCapabilityPriority
 import com.sysadmindoc.callshield.permissions.PermissionCapabilityStatus
 import com.sysadmindoc.callshield.service.CallerNameBlock
 import com.sysadmindoc.callshield.service.HotDataSync
+import com.sysadmindoc.callshield.service.UncheckedCalls
 import com.sysadmindoc.callshield.service.WorkerDiagnostic
 import com.sysadmindoc.callshield.service.WorkerDiagnostics
 import com.sysadmindoc.callshield.ui.reasonCodeLabelRes
@@ -690,6 +691,29 @@ private fun TestResultCard(result: TestResult) {
     }
 }
 
+/** Calls that rang without a check this week, by reason; null when there were none. */
+internal fun uncheckedCallsResult(
+    context: Context,
+    calls: List<UncheckedCalls.Entry>,
+): TestResult? {
+    if (calls.isEmpty()) return null
+
+    fun count(reason: UncheckedCalls.Reason) = NumberFormat.getIntegerInstance().format(calls.count { it.reason == reason })
+    return TestResult(
+        name = context.getString(R.string.protection_test_unchecked_calls),
+        passed = false,
+        detail =
+            context.getString(
+                R.string.protection_test_unchecked_calls_detail,
+                count(UncheckedCalls.Reason.NOT_ASKED),
+                count(UncheckedCalls.Reason.TIMED_OUT),
+                count(UncheckedCalls.Reason.FAILED),
+            ),
+        priority = TestPriority.Recommended,
+        recoveryHint = context.getString(R.string.protection_test_unchecked_calls_fix),
+    )
+}
+
 private suspend fun runTests(context: Context): List<TestResult> =
     withContext(Dispatchers.IO) {
         val results = mutableListOf<TestResult>()
@@ -722,6 +746,8 @@ private suspend fun runTests(context: Context): List<TestResult> =
                 ),
             )
         }
+
+        uncheckedCallsResult(context, UncheckedCalls.recent(context))?.let(results::add)
 
         results.add(messageCapabilityTestResult(context, repo.smsMessageCapabilityStatus.first()))
         results.add(messageCapabilityTestResult(context, repo.notificationMessageCapabilityStatus.first()))

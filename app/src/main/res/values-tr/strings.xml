@@ -69,6 +69,8 @@
     <string name="dashboard_last_blocked">Son engellenen: %s</string>
     <string name="dashboard_no_recent_blocked_calls">Yakında engellenen arama yok</string>
     <string name="dashboard_no_recent_blocked_calls_body">CallShield\'in durdurduğu aramalar burada görünecek.</string>
+    <string name="dashboard_unchecked_calls_title">Bu hafta %1$s arama kontrol edilmeden çaldı</string>
+    <string name="dashboard_unchecked_calls_body">Kişilerinizden gelen aramalar sayılmaz. Nedenini görmek için Koruma testini açın.</string>
     <string name="dashboard_time_just_now">Az önce</string>
     <string name="dashboard_quick_controls">Hızlı kontroller</string>
     <string name="dashboard_block_calls">Aramaları engelle</string>
@@ -2289,6 +2291,9 @@
     <string name="protection_test_fix_update_app">En son CallShield sürümünü kurun. Bunu bir eşitleme düzeltemez.</string>
     <string name="protection_test_feed_trust">Koruma verisi sunucusu</string>
     <string name="protection_test_feed_trust_fail">Bu sürüm sunucunun sertifikasını doğrulayamıyor, bu yüzden yeni koruma verisi gelmiyor</string>
+    <string name="protection_test_unchecked_calls">Kontrol edilmeden çalan aramalar, son 7 gün</string>
+    <string name="protection_test_unchecked_calls_detail">Android\'in iletmediği: %1$s. Kontrol süresi dolan: %2$s. Kontrolü başarısız olan: %3$s.</string>
+    <string name="protection_test_unchecked_calls_fix">CallShield\'in hâlâ arayan kimliği ve spam uygulaması olduğunu kontrol edin, sonra telefonu yeniden başlatın. Kontrollerin süresi dolmaya devam ederse CallShield\'in pil kısıtlaması olmadan çalışmasına izin verin.</string>
     <string name="protection_test_caller_name">Engellenen arayan adları</string>
     <string name="protection_test_caller_name_ready">CallShield arayanın adını okuyup aramayı kapatabilir</string>
     <string name="protection_test_caller_name_unavailable">CallShield\'in bildirim erişimi, Telefon ve Arama günlükleri izinleri olana kadar engellenen adlarınız çalışmaz.</string>

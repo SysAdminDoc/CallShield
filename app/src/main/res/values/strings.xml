@@ -82,6 +82,8 @@
     <string name="dashboard_last_blocked">Last blocked: %s</string>
     <string name="dashboard_no_recent_blocked_calls">No recent blocked calls</string>
     <string name="dashboard_no_recent_blocked_calls_body">Calls stopped by CallShield will appear here.</string>
+    <string name="dashboard_unchecked_calls_title">%1$s calls rang without a check this week</string>
+    <string name="dashboard_unchecked_calls_body">Calls from your contacts aren\'t counted. Run the Protection test to see why.</string>
     <string name="dashboard_time_just_now">Just now</string>
     <string name="dashboard_quick_controls">Quick controls</string>
     <string name="dashboard_block_calls">Block calls</string>
@@ -1747,6 +1749,9 @@
     <string name="protection_test_fix_update_app">Install the latest CallShield release. A sync can\'t fix this one.</string>
     <string name="protection_test_feed_trust">Protection data server</string>
     <string name="protection_test_feed_trust_fail">This version can\'t verify the server\'s certificate, so no new protection data is arriving</string>
+    <string name="protection_test_unchecked_calls">Calls that rang without a check, last 7 days</string>
+    <string name="protection_test_unchecked_calls_detail">Not handed over by Android: %1$s. Check ran out of time: %2$s. Check failed: %3$s.</string>
+    <string name="protection_test_unchecked_calls_fix">Check that CallShield is still the caller ID and spam app, then restart the phone. If checks keep running out of time, let CallShield run without battery limits.</string>
     <string name="protection_test_caller_name">Blocked caller names</string>
     <string name="protection_test_caller_name_ready">CallShield can read the caller\'s name and hang up</string>
     <string name="protection_test_caller_name_unavailable">Your blocked caller names can\'t work until CallShield has notification access, Phone and Call logs.</string>

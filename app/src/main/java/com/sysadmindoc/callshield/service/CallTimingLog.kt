@@ -69,6 +69,7 @@ object CallTimingLog {
             executor.execute {
                 try {
                     record(app, change)
+                    if (parsed == State.RINGING && !number.isNullOrEmpty()) UncheckedCalls.onRing(app, number, change.at)
                 } catch (e: RuntimeException) {
                     Log.w(TAG, "Couldn't note the call state", e)
                 } finally {

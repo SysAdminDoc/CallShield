@@ -78,7 +78,7 @@ fun MoreScreen(
                 ChangelogScreen()
             }
 
-            4 -> {
+            PROTECTION_TEST_VIEW -> {
                 ProtectionTestScreen()
             }
 
@@ -92,7 +92,7 @@ fun MoreScreen(
                     onStats = { onViewChange(1) },
                     onSettings = { onViewChange(2) },
                     onChangelog = { onViewChange(3) },
-                    onTest = { onViewChange(4) },
+                    onTest = { onViewChange(PROTECTION_TEST_VIEW) },
                     onReports = { onViewChange(MY_REPORTS_VIEW) },
                     onReportNumber = onOpenLookup,
                 )
@@ -685,3 +685,6 @@ private fun launchExternalLink(
 
 /** More's view number for My reports; MainActivity titles it. */
 internal const val MY_REPORTS_VIEW = 5
+
+/** The sub-view id for the Protection test. Home opens it for calls that rang unchecked. */
+internal const val PROTECTION_TEST_VIEW = 4

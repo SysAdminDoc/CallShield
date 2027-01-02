@@ -116,6 +116,10 @@ class CallShieldScreeningService : CallScreeningService() {
         if (callDetails.callDirection != Call.Details.DIRECTION_OUTGOING) {
             AnswerHangUpController.onIncomingScreeningStarted()
         }
+        // A call without a direction isn't checked, so it isn't noted as one that was.
+        if (callDetails.callDirection == Call.Details.DIRECTION_INCOMING) {
+            UncheckedCalls.asked(callDetails.handle?.schemeSpecificPart)
+        }
 
         val userManager = getSystemService(UserManager::class.java)
         if (userManager?.isUserUnlocked == false) {
@@ -275,7 +279,7 @@ class CallShieldScreeningService : CallScreeningService() {
                     } catch (e: Exception) {
                         // Guarantee a response even on error — fail-open (allow call through).
                         try {
-                            allowUnscreened(responseGate, callDetails)
+                            allowUnscreened(responseGate, callDetails, UncheckedCalls.Reason.FAILED)
                         } catch (_: Exception) {
                         }
                         // SQLite has already swapped a damaged database for an empty
@@ -287,7 +291,7 @@ class CallShieldScreeningService : CallScreeningService() {
                         }
                     }
                 }
-                    ?: allowUnscreened(responseGate, callDetails)
+                    ?: allowUnscreened(responseGate, callDetails, UncheckedCalls.Reason.TIMED_OUT)
             } catch (_: CancellationException) {
                 // Even a service-scope cancellation must leave Telecom with an
                 // explicit response; otherwise it waits until its hard timeout.
@@ -1127,15 +1131,27 @@ class CallShieldScreeningService : CallScreeningService() {
     /**
      * Lets a call ring that the checks never looked at: blocking is off, the
      * direction is unknown, or screening failed or ran out of time. It's
-     * watched for one-time codes unless the user trusts the number.
+     * watched for one-time codes unless the user trusts the number. With
+     * [unchecked], a check was due, so Home counts the call.
      */
     private fun allowUnscreened(
         responseGate: ScreeningResponseGate<CallResponse>,
         callDetails: Call.Details,
+        unchecked: UncheckedCalls.Reason? = null,
     ) {
         val unanswered = !responseGate.hasResponded
         respondAllow(responseGate)
         if (!unanswered) return
+        if (unchecked != null) {
+            val number = callDetails.handle?.schemeSpecificPart.orEmpty()
+            applicationScope.launch(Dispatchers.IO) {
+                try {
+                    UncheckedCalls.note(applicationContext, number, unchecked)
+                } catch (e: RuntimeException) {
+                    Log.w(TAG, "Couldn't note an unchecked call", e)
+                }
+            }
+        }
         try {
             val number =
                 PhoneIdentityCanonicalizer
