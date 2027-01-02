@@ -150,8 +150,15 @@ internal class PrefsFloorMemory(
 
     override fun clear() = prefs.edit().clear().apply()
 
+    override var refused: Boolean
+        get() = prefs.getBoolean(KEY_REFUSED, false)
+        set(value) {
+            if (value != refused) prefs.edit().putBoolean(KEY_REFUSED, value).apply()
+        }
+
     private companion object {
         const val PREFS = "senior_care_floor"
+        const val KEY_REFUSED = "refused"
         const val KEY_FROM = "from_"
         const val KEY_TO = "to_"
     }

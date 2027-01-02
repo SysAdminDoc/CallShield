@@ -243,6 +243,13 @@ object CallTimeLimit {
         if (warnedWhileRinging) cancelWarning(context)
     }
 
+    /**
+     * An emergency contact was called from the lock screen just now (#80). With
+     * a limited call already up, Android sends no broadcast for the second one
+     * and [arm] doesn't run again, so the limit stops here, for both calls.
+     */
+    fun onEmergencyContactCalled(context: Context) = standDown(context)
+
     /** Thirty seconds to go: shows the warning, or stands the limit down for a call it doesn't cover. */
     suspend fun warn(context: Context) {
         val session = current(context) ?: return

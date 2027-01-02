@@ -726,6 +726,7 @@
     <string name="settings_senior_ringer_floor_value">%1$d%%</string>
     <string name="settings_senior_dnd_access">Acceso a No molestar</string>
     <string name="settings_senior_dnd_access_note">Permite que el teléfono pase de silencio a sonar otra vez. No molestar nunca se desactiva.</string>
+    <string name="settings_senior_ringer_refused">Android bloqueó el último intento de subir el timbre en segundo plano. CallShield lo intenta de nuevo cuando llega una llamada o un recordatorio.</string>
     <string name="settings_senior_escalating_ring">Sonar más fuerte si no se contesta</string>
     <string name="settings_senior_escalating_ring_desc">Después de unos segundos, el timbre sube hasta el volumen máximo y baja otra vez cuando termina la llamada. Puedes silenciar la llamada con un botón de volumen, como siempre.</string>
     <string name="settings_senior_escalate_after">Empezar a subir después de</string>

@@ -755,6 +755,7 @@
     <string name="settings_senior_ringer_floor_value">%1$d%%</string>
     <string name="settings_senior_dnd_access">Do Not Disturb access</string>
     <string name="settings_senior_dnd_access_note">Lets the ringer switch from Silent back to ringing. Do Not Disturb itself is never turned off.</string>
+    <string name="settings_senior_ringer_refused">Android blocked the last try to turn the ringer up in the background. CallShield tries again when a call or reminder comes in.</string>
     <string name="settings_senior_escalating_ring">Ring louder if not answered</string>
     <string name="settings_senior_escalating_ring_desc">After a few seconds the ring climbs to full volume, then goes back down when the call ends. A volume button still silences the call.</string>
     <string name="settings_senior_escalate_after">Start getting louder after</string>

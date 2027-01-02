@@ -14,6 +14,9 @@ class RingerFloorTest {
         ring: Int = 3,
         notification: Int = 3,
         val refuseSilentExit: Boolean = false,
+        /** Android 17 without a visible screen or a foreground service: changes are dropped, or thrown back under its test switch. */
+        val blocked: Boolean = false,
+        val throwBlocked: Boolean = false,
     ) : RingerFloor.Audio {
         val levels = mutableMapOf(AudioManager.STREAM_RING to ring, AudioManager.STREAM_NOTIFICATION to notification)
         val writes = mutableListOf<Pair<Int, Int>>()
@@ -28,6 +31,8 @@ class RingerFloorTest {
             index: Int,
         ) {
             if (ringerMode == AudioManager.RINGER_MODE_SILENT && !policyAccess) throw SecurityException("zen")
+            if (throwBlocked) throw IllegalStateException("AudioHardening")
+            if (blocked) return
             levels[stream] = index
             writes += stream to index
             ringerMode = AudioManager.RINGER_MODE_NORMAL
@@ -37,6 +42,7 @@ class RingerFloorTest {
             if (ringerMode == AudioManager.RINGER_MODE_SILENT && (refuseSilentExit || !policyAccess)) {
                 throw SecurityException("Not allowed to change Do Not Disturb state")
             }
+            if (blocked) return
             ringerMode = AudioManager.RINGER_MODE_NORMAL
         }
     }
@@ -130,6 +136,23 @@ class RingerFloorTest {
         }
 
         override fun clear() = raises.clear()
+
+        override var refused: Boolean = false
+    }
+
+    /** Android 17 drops a volume change from the background without a word, and the floor used to call that RAISED. */
+    @Test
+    fun `a change Android drops or throws back reads as refused, and nothing is remembered`() {
+        listOf(FakeAudio(ring = 2, blocked = true), FakeAudio(ring = 2, throwBlocked = true)).forEach { audio ->
+            val memory = FakeMemory()
+
+            assertEquals(RingerFloor.Outcome.REFUSED, RingerFloor.apply(audio, 60, memory = memory))
+
+            assertEquals(2, audio.levels[AudioManager.STREAM_RING])
+            assertEquals(emptyMap<Int, RingerFloor.Raise>(), memory.raises)
+        }
+        val vibrating = FakeAudio(ringerMode = AudioManager.RINGER_MODE_VIBRATE, ring = 13, notification = 12, blocked = true)
+        assertEquals(RingerFloor.Outcome.REFUSED, RingerFloor.apply(vibrating, 60))
     }
 
     @Test

@@ -545,6 +545,7 @@
     <string name="settings_senior_ringer_floor_value">%1$d%%</string>
     <string name="settings_senior_dnd_access">勿扰模式权限</string>
     <string name="settings_senior_dnd_access_note">让手机从静音模式恢复响铃。勿扰模式本身绝不会被关闭。</string>
+    <string name="settings_senior_ringer_refused">Android 阻止了上次在后台调高铃声的操作。有来电或提醒时，CallShield 会再试一次。</string>
     <string name="settings_senior_escalating_ring">无人接听时铃声变大</string>
     <string name="settings_senior_escalating_ring_desc">几秒后铃声会升到最大音量，通话结束后再降回来。按音量键仍可将来电静音。</string>
     <string name="settings_senior_escalate_after">多久后开始调高音量</string>

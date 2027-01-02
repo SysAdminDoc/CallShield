@@ -726,6 +726,7 @@
     <string name="settings_senior_ringer_floor_value">%1$d%%</string>
     <string name="settings_senior_dnd_access">Acesso ao Não perturbe</string>
     <string name="settings_senior_dnd_access_note">Permite que o telefone saia do modo silencioso e volte a tocar. O Não perturbe nunca é desativado.</string>
+    <string name="settings_senior_ringer_refused">O Android bloqueou a última tentativa de aumentar o toque em segundo plano. O CallShield tenta de novo quando chega uma chamada ou um lembrete.</string>
     <string name="settings_senior_escalating_ring">Tocar mais alto se ninguém atender</string>
     <string name="settings_senior_escalating_ring_desc">Depois de alguns segundos, o toque sobe até o volume máximo e volta a baixar quando a chamada termina. Você ainda pode silenciar a chamada com um botão de volume.</string>
     <string name="settings_senior_escalate_after">Começar a aumentar após</string>

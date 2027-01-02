@@ -1492,6 +1492,7 @@
     <string name="settings_senior_ringer_floor_value">%%%1$d</string>
     <string name="settings_senior_dnd_access">Rahatsız Etmeyin erişimi</string>
     <string name="settings_senior_dnd_access_note">Zilin Sessiz moddan yeniden çalmaya geçmesini sağlar. Rahatsız Etmeyin modu asla kapatılmaz.</string>
+    <string name="settings_senior_ringer_refused">Android, zil sesini arka planda açma girişimini engelledi. CallShield bir arama veya hatırlatma geldiğinde yeniden dener.</string>
     <string name="settings_senior_escalating_ring">Cevaplanmazsa daha yüksek sesle çal</string>
     <string name="settings_senior_escalating_ring_desc">Birkaç saniye sonra zil sesi en yüksek seviyeye çıkar, arama bitince yeniden düşer. Ses tuşlarından birine basarak aramayı yine sessize alabilirsiniz.</string>
     <string name="settings_senior_escalate_after">Şu kadar sonra sesi artırmaya başla</string>

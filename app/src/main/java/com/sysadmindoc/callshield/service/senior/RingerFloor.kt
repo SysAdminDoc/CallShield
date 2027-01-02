@@ -23,6 +23,10 @@ import kotlin.math.floor
  * With "Softer at night" (#53) on, the floor never goes above the night's cap,
  * and a call that has to stay soft leaves a muted ringer muted.
  *
+ * Android 17 ignores a volume change from an app with nothing on screen and no
+ * foreground service, without telling it, so each change is read back and one
+ * that didn't take is [Outcome.REFUSED], never RAISED.
+ *
  * What the volume was before the first raise is written down, so turning the
  * floor off can put it back ([release]). Vibrate and Silent aren't put back:
  * weeks later that would mute a phone whose owner has got used to hearing it.
@@ -32,7 +36,7 @@ internal object RingerFloor {
     private const val PERCENT = 100.0
     val STREAMS = listOf(AudioManager.STREAM_RING, AudioManager.STREAM_NOTIFICATION)
 
-    enum class Outcome { RAISED, ALREADY_AUDIBLE, DO_NOT_DISTURB, SILENT_NEEDS_ACCESS, FIXED_VOLUME, LEFT_MUTED }
+    enum class Outcome { RAISED, ALREADY_AUDIBLE, DO_NOT_DISTURB, SILENT_NEEDS_ACCESS, FIXED_VOLUME, LEFT_MUTED, REFUSED }
 
     interface Audio {
         val ringerMode: Int
@@ -67,6 +71,9 @@ internal object RingerFloor {
         )
 
         fun clear()
+
+        /** Whether Android turned down the floor's last change, which Senior care's card says. */
+        var refused: Boolean
     }
 
     /** The lowest volume step at or above [percent] of [max]; never 0 while the stream has steps. */
@@ -91,21 +98,17 @@ internal object RingerFloor {
         if (audio.volumeFixed) return Outcome.FIXED_VOLUME
         if (audio.doNotDisturb) return Outcome.DO_NOT_DISTURB
         if (!unmute && audio.ringerMode != AudioManager.RINGER_MODE_NORMAL) return Outcome.LEFT_MUTED
+        if (audio.ringerMode == AudioManager.RINGER_MODE_SILENT && !audio.policyAccess) return Outcome.SILENT_NEEDS_ACCESS
+        val muted = audio.ringerMode != AudioManager.RINGER_MODE_NORMAL
         return try {
             var raised = false
-            when (audio.ringerMode) {
-                AudioManager.RINGER_MODE_SILENT -> {
-                    if (!audio.policyAccess) return Outcome.SILENT_NEEDS_ACCESS
-                    audio.setRingerModeNormal()
-                    raised = true
-                }
-
-                AudioManager.RINGER_MODE_VIBRATE -> {
-                    // Back to Normal first, which brings back the volume the ring had,
-                    // so a floor below it doesn't pull a loud ringer down.
-                    audio.setRingerModeNormal()
-                    raised = true
-                }
+            var refused = false
+            if (muted) {
+                // Back to Normal first, which brings back the volume the ring had,
+                // so a floor below it doesn't pull a loud ringer down.
+                audio.setRingerModeNormal()
+                if (audio.ringerMode != AudioManager.RINGER_MODE_NORMAL) return Outcome.REFUSED
+                raised = true
             }
             STREAMS.forEach { stream ->
                 val max = audio.maxVolume(stream)
@@ -113,15 +116,25 @@ internal object RingerFloor {
                 val target = if (capPercent == null) lowest else minOf(lowest, capIndex(max, capPercent))
                 val level = audio.volume(stream)
                 if (level < target && (unmute || level > 0)) {
-                    memory?.save(stream, Raise(memory.load(stream)?.from ?: level, target))
                     audio.setVolume(stream, target)
-                    raised = true
+                    if (audio.volume(stream) > level) {
+                        memory?.save(stream, Raise(memory.load(stream)?.from ?: level, target))
+                        raised = true
+                    } else {
+                        refused = true
+                    }
                 }
             }
-            if (raised) Outcome.RAISED else Outcome.ALREADY_AUDIBLE
-        } catch (_: SecurityException) {
-            // Android refused: the grant was taken back, or this phone guards more than AOSP does.
-            Outcome.SILENT_NEEDS_ACCESS
+            when {
+                refused -> Outcome.REFUSED
+                raised -> Outcome.RAISED
+                else -> Outcome.ALREADY_AUDIBLE
+            }
+        } catch (e: RuntimeException) {
+            // On a muted phone the grant was taken back, or this phone guards more than AOSP does.
+            // Otherwise it's Android 17's refusal, which its test switch throws.
+            Log.w(TAG, "Android refused the ringer change", e)
+            if (e is SecurityException && audio.ringerMode == AudioManager.RINGER_MODE_SILENT) Outcome.SILENT_NEEDS_ACCESS else Outcome.REFUSED
         }
     }
 
@@ -132,7 +145,8 @@ internal object RingerFloor {
         unmute: Boolean = true,
     ): Outcome =
         try {
-            apply(SystemAudio(context), percent, capPercent, unmute, PrefsFloorMemory(context))
+            val memory = PrefsFloorMemory(context)
+            apply(SystemAudio(context), percent, capPercent, unmute, memory).also { memory.refused = it == Outcome.REFUSED }
         } catch (e: RuntimeException) {
             Log.w(TAG, "Couldn't check the ringer", e)
             Outcome.ALREADY_AUDIBLE
@@ -167,6 +181,9 @@ internal object RingerFloor {
             Log.w(TAG, "Couldn't put the volume back", e)
         }
     }
+
+    /** Whether Android turned down the last change, so the ringer may sit under the floor until the next ring. */
+    fun lastChangeRefused(context: Context): Boolean = PrefsFloorMemory(context).refused
 
     /** Whether Do Not Disturb holds anything back now. */
     fun doNotDisturbOn(notificationManager: NotificationManager?): Boolean {

@@ -7,6 +7,7 @@ import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.os.Looper
+import android.os.SystemClock
 import android.provider.Settings
 import android.telecom.Call
 import android.telephony.TelephonyManager
@@ -19,6 +20,8 @@ import androidx.test.core.app.ApplicationProvider
 import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.CallTimeLimitPolicy
 import com.sysadmindoc.callshield.data.IsolatedRepositoryFixture
+import com.sysadmindoc.callshield.data.LockScreenCallSettings
+import com.sysadmindoc.callshield.data.OutgoingCallGuard
 import com.sysadmindoc.callshield.data.SpamRepository
 import com.sysadmindoc.callshield.ui.CallInsteadActivity
 import kotlinx.coroutines.CoroutineScope
@@ -105,6 +108,37 @@ class CallTimeLimitTest {
         assertTrue(CallTimeLimit.current(context)!!.exempt)
         CallTimeLimit.onOutgoingAnswered(context)
         assertNull("the answer doesn't start one either", alarms.at[CallTimeLimit.ACTION_END])
+    }
+
+    /** #80: Android sends no broadcast for a second call, so the limit of the first one would end it. */
+    @Test
+    fun `an emergency contact called beside a limited call stops the limit for good`() {
+        val person = CallTimeLimitPolicy.TrustedPerson("Ann", "+15551234567")
+        LockScreenCall.clock = { now }
+        LockScreenCall.apply(context, LockScreenCallSettings(enabled = true, people = listOf(person)))
+        try {
+            calls.state = TelephonyManager.CALL_STATE_OFFHOOK
+            answer(STRANGER)
+            assertFalse("no Phone permission, so Android doesn't take the call", LockScreenCall.call(context, person.number))
+            assertNotNull("a call that wasn't placed leaves the limit running", alarms.at[CallTimeLimit.ACTION_END])
+
+            shadowOf(context).grantPermissions(Manifest.permission.CALL_PHONE)
+            assertTrue(LockScreenCall.call(context, person.number))
+            now += 11 * MINUTE
+            runBlocking {
+                CallTimeLimit.warn(context)
+                CallTimeLimit.end(context)
+            }
+
+            assertEquals("nothing is hung up", 0, calls.endCalls)
+            assertNull(alarms.at[CallTimeLimit.ACTION_END])
+            assertNull(warning())
+        } finally {
+            LockScreenCall.apply(context, LockScreenCallSettings())
+            LockScreenCallService.resetForTest()
+            LockScreenCall.clock = SystemClock::elapsedRealtime
+            OutgoingCallGuard.resetForTests()
+        }
     }
 
     /** #59, #53: the time a call rings before it's answered doesn't count. */

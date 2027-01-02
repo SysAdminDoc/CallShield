@@ -33,6 +33,7 @@ import com.sysadmindoc.callshield.permissions.CallShieldPermissions
 import com.sysadmindoc.callshield.service.CallPlacer
 import com.sysadmindoc.callshield.service.senior.MissedCall
 import com.sysadmindoc.callshield.service.senior.ReminderAlert
+import com.sysadmindoc.callshield.service.senior.RingerFloor
 import com.sysadmindoc.callshield.service.senior.SeniorCaller
 import com.sysadmindoc.callshield.service.senior.SeniorCallers
 import com.sysadmindoc.callshield.service.senior.SpeakerAccess
@@ -246,6 +247,14 @@ private fun RingerFloorControls(
             note = stringResource(R.string.settings_senior_dnd_access_note),
             icon = Icons.Default.DoNotDisturbOn,
             onGrant = onGrant,
+        )
+    }
+    if (access.ringerRefused) {
+        Text(
+            stringResource(R.string.settings_senior_ringer_refused),
+            style = MaterialTheme.typography.labelSmall,
+            color = CatPeach,
+            modifier = Modifier.padding(start = 4.dp, bottom = 6.dp),
         )
     }
 }
@@ -500,6 +509,8 @@ private data class SeniorAccess(
     val speaker: Boolean,
     val overlay: Boolean,
     val placeCalls: Boolean,
+    /** Android turned down the ringer floor's last change. */
+    val ringerRefused: Boolean,
 ) {
     companion object {
         val CALLER_PERMISSIONS = listOf(Manifest.permission.READ_CALL_LOG, Manifest.permission.READ_CONTACTS)
@@ -515,6 +526,7 @@ private data class SeniorAccess(
                 speaker = SpeakerAccess.granted(context),
                 overlay = Settings.canDrawOverlays(context),
                 placeCalls = CallPlacer.canPlace(context),
+                ringerRefused = RingerFloor.lastChangeRefused(context),
             )
     }
 }
