@@ -11,7 +11,7 @@ language.
 
 The general translation thread is
 [issue #7](https://github.com/SysAdminDoc/CallShield/issues/7). Comment there to
-claim a language so two people don't translate the same 2,000+ strings.
+claim a language so two people don't translate the same 2,500 strings.
 
 You can also try a translation on your own phone without building anything.
 CallShield loads a JSON language file at runtime. See
@@ -19,8 +19,8 @@ CallShield loads a JSON language file at runtime. See
 
 ## What to translate
 
-The source of truth is `app/src/main/res/values/strings.xml` (about 2,095 strings
-and 87 `<plurals>`). Create `app/src/main/res/values-<locale>/` and put your
+The source of truth is `app/src/main/res/values/strings.xml` (about 2,500 strings
+and 100 `<plurals>`). Create `app/src/main/res/values-<locale>/` and put your
 translated `<string>` and `<plurals>` elements there. Either layout works,
 everything in one `strings.xml` or split into `strings.xml` + `plurals.xml`.
 Resource filenames carry no meaning to the Android build.
