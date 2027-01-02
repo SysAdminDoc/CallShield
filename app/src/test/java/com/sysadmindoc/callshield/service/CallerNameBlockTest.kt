@@ -182,6 +182,19 @@ class CallerNameBlockTest {
     }
 
     @Test
+    fun `another caller while it rings doesn't save a call with a blocked name`() {
+        CallerNameBlock.endCall = { _, number -> number == CALLER && endedCalls.add(number) }
+        letThrough()
+        letThrough(number = "+12125550188")
+        letThrough(number = "+12125550199", matchSource = "manual_whitelist")
+
+        listener.onNotificationPosted(ringing("Scam Likely"))
+
+        awaitLog()
+        assertEquals(listOf(CALLER), log().map { it.number })
+    }
+
+    @Test
     fun `a call that stopped ringing isn't logged as blocked`() {
         telephony.setCallState(TelephonyManager.CALL_STATE_OFFHOOK)
         letThrough()
@@ -201,9 +214,12 @@ class CallerNameBlockTest {
         assertNothingEnded()
     }
 
-    private fun letThrough(matchSource: String = "") {
+    private fun letThrough(
+        matchSource: String = "",
+        number: String = CALLER,
+    ) {
         val prefs = runBlocking { fixture.repository.readPrefsSnapshot() }
-        CallerNameBlock.onCallLetThrough(CALLER, matchSource, prefs)
+        CallerNameBlock.onCallLetThrough(number, matchSource, prefs)
     }
 
     private fun notices() =

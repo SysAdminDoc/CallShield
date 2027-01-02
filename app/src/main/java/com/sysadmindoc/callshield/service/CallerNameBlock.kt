@@ -19,7 +19,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Blocked caller names (Settings, Region & caller-name rules).
@@ -29,7 +28,9 @@ import java.util.concurrent.atomic.AtomicReference
  * notification once the phone rings, so a call the checks let through with no
  * allow rule behind it waits here, and [RcsNotificationListener] passes that
  * notification on. A name that matches ends the call with [BlockedCallEnder],
- * which never touches another one.
+ * which never touches another one. The notification doesn't say which number
+ * rings, and a second caller is screened while the first still rings, so every
+ * waiting call is tried and only the one ringing ends.
  */
 internal object CallerNameBlock {
     const val MATCH_SOURCE = "caller_name"
@@ -55,7 +56,8 @@ internal object CallerNameBlock {
         val since: Long,
     )
 
-    private val waiting = AtomicReference<Waiting?>()
+    /** Guarded by itself. */
+    private val waiting = mutableListOf<Waiting>()
 
     @Volatile private var ended: Waiting? = null
 
@@ -73,7 +75,11 @@ internal object CallerNameBlock {
         prefs: Preferences,
     ) {
         val patterns = prefs[SpamRepository.KEY_CNAP_BLOCK_PATTERNS].orEmpty()
-        waiting.set(if (matchSource.isEmpty() && patterns.isNotEmpty()) Waiting(number, patterns, clock()) else null)
+        val now = clock()
+        synchronized(waiting) {
+            waiting.removeAll { it.number == number || now - it.since >= RINGING_MS }
+            if (matchSource.isEmpty() && patterns.isNotEmpty()) waiting += Waiting(number, patterns, now)
+        }
     }
 
     /** Whether the last call from [number] was ended here, so nothing asks about it afterwards. */
@@ -84,17 +90,22 @@ internal object CallerNameBlock {
         sbn: StatusBarNotification,
         scope: CoroutineScope,
     ) {
-        val call = waiting.get() ?: return
-        if (clock() - call.since >= RINGING_MS) {
-            waiting.compareAndSet(call, null)
-            return
-        }
+        val now = clock()
+        val fresh =
+            synchronized(waiting) {
+                waiting.removeAll { now - it.since >= RINGING_MS }
+                waiting.toList()
+            }
+        if (fresh.isEmpty()) return
         val name = ringingName(sbn) ?: return
-        if (!RegionRules.matchesPresentedName(name, call.patterns)) return
-        if (!isPhoneApp(context, sbn.packageName) || !waiting.compareAndSet(call, null)) return
+        val calls = fresh.filter { RegionRules.matchesPresentedName(name, it.patterns) }
+        if (calls.isEmpty() || !isPhoneApp(context, sbn.packageName)) return
+        if (!synchronized(waiting) { waiting.removeAll(calls) }) return
         scope.launch {
             try {
-                hangUp(context.applicationContext, call)
+                val hungUp = hangUp(context.applicationContext, calls) ?: return@launch
+                // The others haven't shown their own name yet.
+                synchronized(waiting) { waiting += calls.filter { call -> call !== hungUp && waiting.none { it.number == call.number } } }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -103,24 +114,28 @@ internal object CallerNameBlock {
         }
     }
 
+    /** Ends and logs the one of [calls] that's ringing, and returns it. Null when none was ended. */
     private suspend fun hangUp(
         context: Context,
-        call: Waiting,
-    ) {
+        calls: List<Waiting>,
+    ): Waiting? {
         // With contacts not trusted they're screened like anyone, and the name shown is the one the user gave them.
-        if (isContact(context, call.number)) return
+        val strangers = calls.filterNot { isContact(context, it.number) }
+        if (strangers.isEmpty()) return null
         repeat(END_ATTEMPTS) {
-            if (!isRinging(context)) return
-            if (endCall(context, call.number)) {
+            if (!isRinging(context)) return null
+            val call = strangers.firstOrNull { endCall(context, it.number) }
+            if (call != null) {
                 ended = call
                 val repository = SpamRepository.getInstance(context)
                 val loggedAt = System.currentTimeMillis()
                 repository.logBlockedCall(number = call.number, matchReason = MATCH_SOURCE, timestamp = loggedAt)
                 repository.awaitCallSim(loggedAt, simLookupWaits)
-                return
+                return call
             }
             delay(END_RETRY_MS)
         }
+        return null
     }
 
     /** The name on a phone app's ringing call, or null for another notification or a caller shown by number. */
@@ -151,7 +166,7 @@ internal object CallerNameBlock {
         }
 
     internal fun resetForTests() {
-        waiting.set(null)
+        synchronized(waiting) { waiting.clear() }
         ended = null
         clock = SystemClock::elapsedRealtime
         endCall = BlockedCallEnder::afterBlock
