@@ -193,7 +193,11 @@ object BlockReasoning {
                 }
 
                 BlockReasonCode.EMERGENCY_CALLBACK -> {
-                    trustSignal(R.string.reasoning_emergency_callback_headline, R.string.reasoning_emergency_callback_detail)
+                    reasoning(
+                        s(R.string.reasoning_emergency_callback_headline),
+                        s(R.string.reasoning_emergency_callback_detail),
+                        s(R.string.reasoning_still_win_emergency_callback),
+                    )
                 }
 
                 BlockReasonCode.ANSWERED_CALLER -> {

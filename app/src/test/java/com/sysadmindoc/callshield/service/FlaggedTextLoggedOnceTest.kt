@@ -94,6 +94,7 @@ class FlaggedTextLoggedOnceTest {
         assertEquals("+447911123456", RcsNotificationListener.senderNumber("\u2066+44 7911 123456\u2069"))
         assertEquals("2125550106", RcsNotificationListener.senderNumber("(212) 555-0106"))
         assertEquals("", RcsNotificationListener.senderNumber("Mum"))
+        assertEquals("", RcsNotificationListener.senderNumber("x2125550106@example.com"))
     }
 
     @Test

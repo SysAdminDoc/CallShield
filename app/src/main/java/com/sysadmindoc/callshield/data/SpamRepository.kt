@@ -612,6 +612,7 @@ class SpamRepository(
     internal val notificationMessageCapabilityStatus: Flow<MessageCapabilityStatus> =
         settingsRepository.notificationMessageCapabilityStatus
     val lastSyncTimestamp: Flow<Long> = settingsRepository.lastSyncTimestamp
+    val databaseUpdated: Flow<String> = settingsRepository.databaseUpdated
     val lastSyncSource: Flow<String> = settingsRepository.lastSyncSource
     val activeProfileName: Flow<String?> = settingsRepository.activeProfileName
     val appTheme: Flow<String> = settingsRepository.appTheme

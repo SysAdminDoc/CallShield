@@ -2,6 +2,7 @@ package com.sysadmindoc.callshield.data
 
 import android.content.Context
 import android.provider.CallLog
+import androidx.datastore.preferences.core.Preferences
 import com.sysadmindoc.callshield.util.filterAsciiDigits
 import com.sysadmindoc.callshield.util.filterAsciiDigitsLast
 import kotlinx.coroutines.Dispatchers
@@ -199,15 +200,34 @@ class CallbackDetector
                 false
             }
 
+        /**
+         * Whether unknown callers ring because of an emergency call: the
+         * Emergency callback setting is on and its window is still open.
+         */
+        suspend fun inEmergencyGrace(
+            context: Context,
+            prefs: Preferences,
+        ): Boolean {
+            if (prefs[SpamRepository.KEY_EMERGENCY_CALLBACK_GRACE] == false) return false
+            val window = prefs[SpamRepository.KEY_EMERGENCY_CALLBACK_WINDOW_MINUTES] ?: DEFAULT_EMERGENCY_CALLBACK_WINDOW_MINUTES
+            return hasRecentEmergencyCall(context, window.coerceAtLeast(1))
+        }
+
+        /**
+         * What CallShield saw itself comes first: most carriers keep emergency
+         * calls out of the call log, which stays as the fallback.
+         */
         suspend fun hasRecentEmergencyCall(
             context: Context,
             windowMinutes: Int = DEFAULT_EMERGENCY_CALLBACK_WINDOW_MINUTES,
         ): Boolean =
             withContext(Dispatchers.IO) {
+                val now = System.currentTimeMillis()
+                if (EmergencyCallMemory.isWithin(context, windowMinutes, now)) return@withContext true
                 try {
                     val query =
                         buildRecentEmergencyCallQuery(
-                            nowMillis = System.currentTimeMillis(),
+                            nowMillis = now,
                             windowMinutes = windowMinutes,
                         )
                     val cursor =
@@ -222,7 +242,7 @@ class CallbackDetector
                         val numIdx = c.getColumnIndex(CallLog.Calls.NUMBER)
                         if (numIdx < 0) return@withContext false
                         while (c.moveToNext()) {
-                            if (isEmergencyNumberCandidate(c.getString(numIdx) ?: "")) {
+                            if (isLoggedEmergencyCall(context, c.getString(numIdx) ?: "")) {
                                 return@withContext true
                             }
                         }
@@ -329,6 +349,14 @@ class CallbackDetector
             )
         }
 
+        /** A short number in the log is also asked about in Android's own list, which knows 110, 113, 190 and the rest. */
+        private fun isLoggedEmergencyCall(
+            context: Context,
+            number: String,
+        ): Boolean =
+            isEmergencyNumberCandidate(number) ||
+                (filterAsciiDigits(number).length <= MAX_EMERGENCY_DIGITS && EmergencyNumbers.isEmergency(context, number))
+
         internal fun isEmergencyNumberCandidate(number: String): Boolean {
             val digits = filterAsciiDigits(number)
             return digits in EMERGENCY_NUMBERS ||
@@ -350,6 +378,7 @@ class CallbackDetector
             const val MIN_URGENT_RETRY_INTERVAL_MILLIS = 15_000L
             private const val MILLIS_PER_DAY = 86_400_000L
             private const val MILLIS_PER_MINUTE = 60_000L
+            private const val MAX_EMERGENCY_DIGITS = 6
             private const val EMERGENCY_COUNTRY_PREFIXED_DIGITS = 4
             private const val EMERGENCY_COUNTRY_PREFIX = "1"
             private val EMERGENCY_NUMBERS = setOf("000", "111", "112", "118", "119", "911", "999")
@@ -391,6 +420,11 @@ class CallbackDetector
                 context: Context,
                 windowMinutes: Int = DEFAULT_EMERGENCY_CALLBACK_WINDOW_MINUTES,
             ): Boolean = shared.hasRecentEmergencyCall(context, windowMinutes)
+
+            suspend fun inEmergencyGrace(
+                context: Context,
+                prefs: Preferences,
+            ): Boolean = shared.inEmergencyGrace(context, prefs)
 
             internal fun buildRecentlyDialedQuery(
                 nowMillis: Long,

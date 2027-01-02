@@ -16,6 +16,8 @@ data class SpamCheckResult(
     /** A trusted match's reminder question (sealed) and photo file name; see BlockResult. */
     val trustedReminder: String = "",
     val trustedPhoto: String = "",
+    /** Not a live call: Contacts only would stop one from this number, whatever the verdict says about it. */
+    val stoppedByContactsOnly: Boolean = false,
 )
 
 /** A heuristic [score] too low to block, and the first [reason] behind it. */

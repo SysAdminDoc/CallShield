@@ -5,14 +5,15 @@ import android.content.Context
 import android.content.Intent
 import android.telephony.TelephonyManager
 import android.util.Log
+import com.sysadmindoc.callshield.data.EmergencyCallMemory
 import com.sysadmindoc.callshield.service.senior.SeniorCare
 
 /**
  * Forwards protected PHONE_STATE broadcasts to the pending answer-and-hang-up sequence, to
  * a microphone mute still to undo, which can outlive the process that set it, to the call
  * time limit, to senior care, which works on a ringing call and looks for a missed one
- * after it ends, to the call timing log behind Recent's ring times, and to the notice for a
- * call on 2G.
+ * after it ends, to the call timing log behind Recent's ring times, to the notice for a
+ * call on 2G, and to the memory of the last emergency call.
  */
 class AnswerHangUpReceiver : BroadcastReceiver() {
     @Suppress("DEPRECATION")
@@ -21,6 +22,11 @@ class AnswerHangUpReceiver : BroadcastReceiver() {
         intent: Intent,
     ) {
         if (intent.action != TelephonyManager.ACTION_PHONE_STATE_CHANGED) return
+        EmergencyCallMemory.onPhoneState(
+            context,
+            state = intent.getStringExtra(TelephonyManager.EXTRA_STATE),
+            number = intent.getStringExtra(TelephonyManager.EXTRA_INCOMING_NUMBER),
+        )
         trackCallTimeLimit(context, intent)
         try {
             SeniorCare.onPhoneState(

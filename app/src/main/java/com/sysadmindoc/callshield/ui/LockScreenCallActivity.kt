@@ -56,6 +56,10 @@ class LockScreenCallActivity : Activity() {
                     },
                 )
                 people.forEach { person ->
+                    if (LockScreenCall.needsEmergencyButton(applicationContext, person.number)) {
+                        addView(note(LockScreenCall.emergencyNote(applicationContext, person.number)))
+                        return@forEach
+                    }
                     addView(
                         button(callLabel(person), CALL_COLOR) { call(person) }.apply {
                             contentDescription = LockScreenCall.label(applicationContext, person)
@@ -72,6 +76,14 @@ class LockScreenCallActivity : Activity() {
             addView(list)
         }
     }
+
+    private fun note(line: String): TextView =
+        TextView(this).apply {
+            text = line
+            textSize = 22f
+            setTextColor(Color.WHITE)
+            setPadding(0, dp(16f), 0, 0)
+        }
 
     private fun callLabel(person: TrustedPerson): CharSequence =
         buildSpannedString {

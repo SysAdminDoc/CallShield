@@ -248,6 +248,7 @@ class MainViewModel
 
         // Sync, external lists, feed mirror, and inbox/call-log scans
         val lastSyncTimestamp: StateFlow<Long> get() = syncDelegate.lastSyncTimestamp
+        val databaseUpdated: StateFlow<String> get() = syncDelegate.databaseUpdated
         val lastSyncSource: StateFlow<String> get() = syncDelegate.lastSyncSource
         val externalBlocklistSubscriptions: StateFlow<List<ExternalBlocklistSubscription>> get() = syncDelegate.externalBlocklistSubscriptions
         val listCatalog: StateFlow<List<ListCatalogEntry>> get() = syncDelegate.listCatalog

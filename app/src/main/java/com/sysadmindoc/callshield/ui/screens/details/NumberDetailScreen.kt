@@ -373,6 +373,13 @@ fun NumberDetailScreen(
                                 }
                             }
                         }
+                        if (r.stoppedByContactsOnly) {
+                            Text(
+                                stringResource(R.string.contacts_only_would_block),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = CatText,
+                            )
+                        }
                         if (reasoning.bullets.isNotEmpty()) {
                             GradientDivider(color = accent)
                             reasoning.bullets.take(3).forEach { bullet ->

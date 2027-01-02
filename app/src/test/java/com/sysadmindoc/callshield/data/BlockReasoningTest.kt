@@ -126,7 +126,9 @@ class BlockReasoningTest {
                 text.contains("database prefix expansion"),
             )
             assertEquals("$code vs prefix list", priority < CheckerPriority.PREFIX_MATCH, text.contains("downloaded prefix list"))
-            assertEquals("$code vs contacts-only", priority < CheckerPriority.CONTACTS_ONLY, text.contains("Contacts-only mode"))
+            // Contacts only ranks above an emergency call back and stands aside for it.
+            val contactsOnlyWins = priority < CheckerPriority.CONTACTS_ONLY && code != BlockReasonCode.EMERGENCY_CALLBACK
+            assertEquals("$code vs contacts-only", contactsOnlyWins, text.contains("Contacts-only mode"))
             assertEquals(
                 "$code vs Android block list",
                 priority < CheckerPriority.SYSTEM_BLOCK_LIST,

@@ -124,6 +124,7 @@ class SyncRepository(
                             currentShardHashes != null &&
                             dao.getCountBySource(GITHUB_SOURCE) > 0
                         ) {
+                            settingsRepository.recordSyncChecked()
                             return@withContext SyncResult(
                                 success = true,
                                 message = context.getString(R.string.sync_database_up_to_date),

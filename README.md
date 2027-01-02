@@ -135,9 +135,9 @@ Every call and text runs through the layers in a fixed order, and the first one 
 1. **Always ring.** Emergency numbers, and texts that carry a one-time code.
 2. **Your allow list and contacts.** Contacts-only mode then blocks everyone else.
 3. **Your blocks and rules.** A failed STIR/SHAKEN check, then your own blocks, Android's block list, and your wildcard and range rules.
-4. **Short-term allows.** Expecting a call, and a temporary allow from the Blocked log.
+4. **Short-term allows.** A call back after you called an emergency number, expecting a call, and a temporary allow from the Blocked log.
 5. **Downloaded data.** Premium and wangiri prefixes, telemarketing ranges, then the spam database. A carrier-verified call rings past heuristic and ML suspicion, and past a database match only when that row's newest evidence is over a year old.
-6. **Callback signals.** Numbers you dialed, callers you answer, a quick second try, a call back after an emergency call, and an Uber, DoorDash or Amazon alert about an arriving call.
+6. **Callback signals.** Numbers you dialed, callers you answer, a quick second try, and an Uber, DoorDash or Amazon alert about an arriving call.
 7. **Heuristics and ML.** Region rules, quiet hours, repeat callers, the heuristic engine, campaign bursts and the ML scorer.
 8. **Meeting mode.** It only silences, and only while you're in a meeting.
 9. **Blocked caller names.** Android shows the name only once the phone rings, so a name you block ends the call then, unless an allow rule let it through.

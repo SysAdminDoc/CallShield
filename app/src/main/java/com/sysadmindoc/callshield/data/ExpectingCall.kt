@@ -64,15 +64,17 @@ internal object ExpectingCall {
      * ring. A window lets it ring: the expected caller may withhold their number,
      * and the window promises unknown callers get through, so it outranks both
      * "block hidden numbers" (set by the Contacts only, Personal, Sleep and
-     * Maximum profiles) and meeting mode.
+     * Maximum profiles) and meeting mode. So does [afterEmergencyCall]: emergency
+     * services often call back with no number.
      */
     fun withheldCallBlockSource(
         prefs: Preferences,
         now: Long,
         meeting: String?,
+        afterEmergencyCall: Boolean = false,
     ): String? =
         when {
-            isActive(prefs, now) -> null
+            afterEmergencyCall || isActive(prefs, now) -> null
             prefs[SpamRepository.KEY_BLOCK_UNKNOWN] ?: false -> "hidden_number"
             meeting != null -> MeetingModeChecker.MATCH_SOURCE
             else -> null

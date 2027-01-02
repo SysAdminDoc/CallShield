@@ -2,10 +2,9 @@ package com.sysadmindoc.callshield.service.senior
 
 import android.Manifest
 import android.content.Context
-import android.telephony.TelephonyManager
 import android.util.Log
 import com.sysadmindoc.callshield.data.CallbackDetector
-import com.sysadmindoc.callshield.data.EmergencyNumberFloor
+import com.sysadmindoc.callshield.data.EmergencyNumbers
 import com.sysadmindoc.callshield.data.NightHours
 import com.sysadmindoc.callshield.data.SeniorCareSettings
 import com.sysadmindoc.callshield.data.SpamRepository
@@ -69,14 +68,4 @@ internal object NightRules {
                 ?: CallbackDetector.DEFAULT_EMERGENCY_CALLBACK_WINDOW_MINUTES
         return CallbackDetector.hasRecentEmergencyCall(context, window)
     }
-
-    private fun isEmergencyNumber(
-        context: Context,
-        number: String,
-    ): Boolean =
-        number.isNotBlank() &&
-            (
-                EmergencyNumberFloor.isProtected(number) ||
-                    context.getSystemService(TelephonyManager::class.java)?.isEmergencyNumber(number) == true
-            )
 }

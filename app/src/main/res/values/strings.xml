@@ -67,9 +67,11 @@
     <string name="dashboard_enable_notifications">Enable notifications</string>
     <string name="dashboard_enable_notification_access">Allow access</string>
     <string name="dashboard_optional_extras">Optional extras</string>
-    <string name="dashboard_synced_just_now">Synced just now</string>
+    <string name="dashboard_synced_just_now">Checked just now</string>
     <!-- %1$s is how long ago from Android, such as "5 minutes ago", "Yesterday" or a date. -->
-    <string name="dashboard_synced_ago">Last sync: %1$s</string>
+    <string name="dashboard_synced_ago">Last checked: %1$s</string>
+    <string name="dashboard_data_from">Data from %1$s</string>
+    <string name="dashboard_data_old">The spam list itself hasn\'t been updated in over two weeks. Nothing is wrong with this phone.</string>
     <string name="dashboard_database_bundled_ready">Protection snapshot ready</string>
     <string name="dashboard_not_synced">Not synced yet</string>
     <string name="dashboard_stat_today">Today</string>
@@ -288,7 +290,7 @@
     <string name="settings_push_alert_sources">Configure trusted sources</string>
     <string name="settings_push_alert_sources_count">%1$d of %2$d enabled</string>
     <string name="push_alert_sources_title">Trusted notification sources</string>
-    <string name="push_alert_sources_body">Alerts from these apps can vouch for unknown callers within 30 minutes. Turn off any source you don\'t want to influence call screening.</string>
+    <string name="push_alert_sources_body">Alerts from these apps can vouch for unknown callers within 10 minutes. Turn off any source you don\'t want to influence call screening.</string>
     <string name="push_alert_sources_loading">Checking installed apps</string>
     <string name="push_alert_sources_installed_count">%1$d/%2$d installed sources active</string>
     <string name="push_alert_sources_catalog_count">%d supported sources</string>
@@ -1096,6 +1098,7 @@
     <string name="settings_contacts_only">Contacts-only mode</string>
     <string name="settings_contacts_only_desc">Allow only contacts and explicit trusted numbers</string>
     <string name="contacts_only_paused">Contacts only is paused because CallShield can\'t read your contacts. Until you allow Contacts, calls from anyone can ring.</string>
+    <string name="contacts_only_would_block">Contacts only would block a call from this number.</string>
     <string name="contacts_only_allow">Allow Contacts</string>
     <string name="contacts_only_allow_in_app_info">Turn on Contacts in App info, under Permissions.</string>
     <string name="permission_core_in_app_info">Android won\'t ask again. Turn on Call logs, Contacts and SMS in App info, under Permissions.</string>
@@ -1239,6 +1242,7 @@
     <string name="lock_screen_call_removed">Emergency contact removed</string>
     <string name="lock_screen_call_title">Emergency contacts</string>
     <string name="lock_screen_call_button">Call %1$s</string>
+    <string name="lock_screen_call_emergency_number">Apps can\'t call %1$s. Use the Emergency button on the lock screen.</string>
     <string name="lock_screen_call_close">Close</string>
     <string name="lock_screen_call_failed">The call didn\'t go through</string>
     <string name="notif_channel_lock_screen_call_desc">The buttons that call your emergency contacts from the lock screen</string>
@@ -2706,6 +2710,7 @@
     <string name="reasoning_expecting_call_headline">You were expecting a call</string>
     <string name="reasoning_expecting_call_detail">Unknown callers ring until the window you set ends.</string>
     <string name="reasoning_still_win_expecting_call">Your blocked numbers, wildcard rules and a failed caller ID check still block.</string>
+    <string name="reasoning_still_win_emergency_callback">Your blocklist, wildcard and range rules, and numbers you blocked in Android still win.</string>
     <string name="reasoning_still_win_protected_series">Contacts-only mode, a failed carrier check, your blocklist, wildcard and range rules, numbers you blocked in Android, quiet hours and meeting mode still win.</string>
     <string name="reasoning_still_win_trust_signals">Contacts-only mode, a failed carrier check, your blocklist, wildcard and range rules, numbers you blocked in Android, the downloaded prefix list, telemarketing ranges you block, database prefix expansion and the spam database still win.</string>
     <string name="reasoning_user_blocklist_headline">You blocked this number.</string>

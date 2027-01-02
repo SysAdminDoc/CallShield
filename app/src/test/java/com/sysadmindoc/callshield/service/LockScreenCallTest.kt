@@ -20,6 +20,7 @@ import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.CallTimeLimitPolicy.TrustedPerson
 import com.sysadmindoc.callshield.data.LockScreenCallSettings
 import com.sysadmindoc.callshield.data.OutgoingCallGuard
+import com.sysadmindoc.callshield.data.PhoneFormatter
 import com.sysadmindoc.callshield.data.PhoneIdentityCanonicalizer
 import com.sysadmindoc.callshield.ui.LockScreenCallActivity
 import org.junit.After
@@ -325,6 +326,21 @@ class LockScreenCallTest {
         val screen = Robolectric.buildActivity(LockScreenCallActivity::class.java).setup().get()
 
         assertTrue(screen.isFinishing)
+    }
+
+    @Test
+    fun `911 saved earlier says what to use instead of a button that can't call it`() {
+        on(TrustedPerson("Help", "911"))
+        val note = context.getString(R.string.lock_screen_call_emergency_number, PhoneFormatter.formatIsolated("911"))
+
+        val button = buttons(shown()!!.contentView.apply(context, FrameLayout(context))).single()
+        assertEquals("Help", button.text.toString())
+        assertEquals(note, button.contentDescription)
+        assertFalse(button.hasOnClickListeners())
+
+        val screen = Robolectric.buildActivity(LockScreenCallActivity::class.java).setup().get()
+        val labels = texts(screen.window.decorView)
+        assertTrue(labels.toString(), note in labels && labels.none { it.startsWith("Call Help") })
     }
 
     private fun on(vararg people: TrustedPerson) = LockScreenCall.apply(context, LockScreenCallSettings(enabled = true, people = people.toList()))

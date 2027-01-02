@@ -160,15 +160,19 @@ internal class ContactsOnlyChecker(
         CallShieldPermissions.isPermissionGranted(it, Manifest.permission.READ_CONTACTS)
     },
     private val now: () -> Long = System::currentTimeMillis,
+    private val callbackDetector: CallbackDetector = CallbackDetector.shared,
 ) : IChecker {
     override val priority = CheckerPriority.CONTACTS_ONLY
     override val name = "contacts_only"
 
     // Calls-only, per the documented contract — an SMS from a non-contact
     // (OTP shortcode, bank, delivery) must not be logged as a blocked call.
+    // Live calls only: it says who may ring, nothing about the number, so a
+    // lookup, Recent and the call log scan must not read a stranger as spam.
     // An "Expecting a call" window is for exactly the stranger this mode rejects.
     override suspend fun isEnabled(ctx: CheckContext): Boolean =
-        ctx.smsBody == null &&
+        ctx.realtimeCall &&
+            ctx.smsBody == null &&
             (ctx.prefs[SpamRepository.KEY_CONTACTS_ONLY] ?: false) &&
             !ExpectingCall.isActive(ctx.prefs, now())
 
@@ -178,11 +182,10 @@ internal class ContactsOnlyChecker(
         // documented contract (CallShieldPermissions) is no opinion while the
         // permission is missing: fail open.
         if (!contactsReadable(appContext)) return null
-        return if (!spamHeuristics.isInContacts(appContext, ctx.number)) {
-            BlockResult.block("contacts_only", description = appContext.getString(R.string.block_reason_contacts_only))
-        } else {
-            null
-        }
+        if (spamHeuristics.isInContacts(appContext, ctx.number)) return null
+        // After a call to 911 the one calling back is a stranger too.
+        if (callbackDetector.inEmergencyGrace(appContext, ctx.prefs)) return null
+        return BlockResult.block("contacts_only", description = appContext.getString(R.string.block_reason_contacts_only))
     }
 }
 
@@ -359,7 +362,9 @@ internal class StirShakenTrustChecker(
  * Gated on both the user setting and the runtime ability to read a
  * verification status (non-null); skipped for historical scans and SMS.
  */
-internal class StirShakenChecker : IChecker {
+internal class StirShakenChecker(
+    private val callbackDetector: CallbackDetector = CallbackDetector.shared,
+) : IChecker {
     override val priority = CheckerPriority.STIR_SHAKEN
     override val name = "stir_shaken_failed"
     override val isAutomatic = true
@@ -369,7 +374,8 @@ internal class StirShakenChecker : IChecker {
     override suspend fun check(ctx: CheckContext): BlockResult? {
         @Suppress("DEPRECATION")
         val failed = ctx.verificationStatus == android.telecom.Connection.VERIFICATION_STATUS_FAILED
-        return if (failed) {
+        // A dispatcher's line often goes out through a switch that can't sign it.
+        return if (failed && !callbackDetector.inEmergencyGrace(ctx.appContext, ctx.prefs)) {
             BlockResult.block(
                 matchSource = "stir_shaken_failed",
                 type = "spoofed",
@@ -714,21 +720,11 @@ internal class EmergencyCallbackChecker(
     override val priority = CheckerPriority.EMERGENCY_CALLBACK
     override val name = "emergency_callback"
 
-    override suspend fun isEnabled(ctx: CheckContext): Boolean = ctx.prefs[SpamRepository.KEY_EMERGENCY_CALLBACK_GRACE] ?: true
+    // Live calls only: above the downloaded lists, it would clear every number in a scan of the call log.
+    override suspend fun isEnabled(ctx: CheckContext): Boolean = ctx.realtimeCall && ctx.smsBody == null
 
-    override suspend fun check(ctx: CheckContext): BlockResult? {
-        val windowMinutes =
-            (
-                ctx.prefs[SpamRepository.KEY_EMERGENCY_CALLBACK_WINDOW_MINUTES]
-                    ?: CallbackDetector.DEFAULT_EMERGENCY_CALLBACK_WINDOW_MINUTES
-            ).coerceAtLeast(1)
-
-        return if (callbackDetector.hasRecentEmergencyCall(appContext, windowMinutes)) {
-            BlockResult.allow("emergency_callback")
-        } else {
-            null
-        }
-    }
+    override suspend fun check(ctx: CheckContext): BlockResult? =
+        if (callbackDetector.inEmergencyGrace(appContext, ctx.prefs)) BlockResult.allow("emergency_callback") else null
 }
 
 internal class RepeatedUrgentChecker(

@@ -165,6 +165,7 @@ fun DashboardScreen(
     val scanResult by viewModel.scanResult.collectAsStateWithLifecycle()
     val smsScanResult by viewModel.smsScanResult.collectAsStateWithLifecycle()
     val lastSync by viewModel.lastSyncTimestamp.collectAsStateWithLifecycle()
+    val databaseUpdated by viewModel.databaseUpdated.collectAsStateWithLifecycle()
     val lastSyncSource by viewModel.lastSyncSource.collectAsStateWithLifecycle()
     val activeProfile by viewModel.activeProfile.collectAsStateWithLifecycle()
     val settingsPinSet by viewModel.settingsPinSet.collectAsStateWithLifecycle()
@@ -543,6 +544,7 @@ fun DashboardScreen(
             databaseCount = spamCount,
             lastSync = lastSync,
             lastSyncSource = lastSyncSource,
+            databaseUpdated = databaseUpdated,
             syncState = syncState,
             strictOffline = strictOffline,
             heroAction = heroAction,

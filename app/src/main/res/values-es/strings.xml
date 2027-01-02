@@ -65,8 +65,10 @@
     <string name="dashboard_enable_notifications">Activar notificaciones</string>
     <string name="dashboard_enable_notification_access">Permitir acceso</string>
     <string name="dashboard_optional_extras">Extras opcionales</string>
-    <string name="dashboard_synced_just_now">Sincronizado hace un momento</string>
-    <string name="dashboard_synced_ago">Última sincronización: %1$s</string>
+    <string name="dashboard_synced_just_now">Comprobado hace un momento</string>
+    <string name="dashboard_synced_ago">Última comprobación: %1$s</string>
+    <string name="dashboard_data_from">Datos del %1$s</string>
+    <string name="dashboard_data_old">La propia lista de spam lleva más de dos semanas sin actualizarse. Este teléfono no tiene ningún problema.</string>
     <string name="dashboard_database_bundled_ready">Copia de protección lista</string>
     <string name="dashboard_not_synced">Aún sin sincronizar</string>
     <string name="dashboard_stat_today">Hoy</string>
@@ -279,7 +281,7 @@
     <string name="settings_push_alert_sources">Configurar fuentes de confianza</string>
     <string name="settings_push_alert_sources_count">%1$d de %2$d activadas</string>
     <string name="push_alert_sources_title">Fuentes de notificaciones de confianza</string>
-    <string name="push_alert_sources_body">Las alertas de estas apps pueden dar confianza a llamadas desconocidas durante 30 minutos. Desactiva las fuentes que no quieras que influyan en el filtrado de llamadas.</string>
+    <string name="push_alert_sources_body">Las alertas de estas apps pueden dar confianza a llamadas desconocidas durante 10 minutos. Desactiva las fuentes que no quieras que influyan en el filtrado de llamadas.</string>
     <string name="push_alert_sources_loading">Revisando las apps instaladas</string>
     <string name="push_alert_sources_installed_count">%1$d/%2$d fuentes instaladas activas</string>
     <string name="push_alert_sources_catalog_count">%d fuentes compatibles</string>
@@ -1060,6 +1062,7 @@
     <string name="settings_contacts_only">Modo solo contactos</string>
     <string name="settings_contacts_only_desc">Permite solo contactos y números de confianza que agregaste a mano</string>
     <string name="contacts_only_paused">Solo contactos está en pausa porque CallShield no puede leer tus contactos. Hasta que permitas Contactos, pueden sonar llamadas de cualquiera.</string>
+    <string name="contacts_only_would_block">Solo contactos bloquearía una llamada de este número.</string>
     <string name="contacts_only_allow">Permitir Contactos</string>
     <string name="contacts_only_allow_in_app_info">Activa Contactos en Información de la app, en Permisos.</string>
     <string name="permission_core_in_app_info">Android no volverá a preguntar. Activa Registros de llamadas, Contactos y SMS en Información de la app, en Permisos.</string>
@@ -1203,6 +1206,7 @@
     <string name="lock_screen_call_removed">Contacto de emergencia eliminado</string>
     <string name="lock_screen_call_title">Contactos de emergencia</string>
     <string name="lock_screen_call_button">Llamar a %1$s</string>
+    <string name="lock_screen_call_emergency_number">Las apps no pueden llamar al %1$s. Usa el botón Emergencia de la pantalla de bloqueo.</string>
     <string name="lock_screen_call_close">Cerrar</string>
     <string name="lock_screen_call_failed">No se pudo hacer la llamada</string>
     <string name="notif_channel_lock_screen_call_desc">Los botones que llaman a tus contactos de emergencia desde la pantalla de bloqueo</string>
@@ -2608,6 +2612,7 @@
     <string name="reasoning_expecting_call_headline">Esperabas una llamada</string>
     <string name="reasoning_expecting_call_detail">Las llamadas desconocidas suenan hasta que termine el periodo que configuraste.</string>
     <string name="reasoning_still_win_expecting_call">Tus números bloqueados, reglas de comodín y una verificación fallida del identificador de llamadas siguen bloqueando.</string>
+    <string name="reasoning_still_win_emergency_callback">Tu lista de bloqueados, las reglas de comodín y de rango, y los números que bloqueaste en Android siguen ganando.</string>
     <string name="reasoning_still_win_protected_series">El modo Solo contactos, una verificación fallida de la operadora, tu lista de bloqueados, las reglas de comodín y de rango, los números que bloqueaste en Android, las horas de silencio y el modo reunión siguen ganando.</string>
     <string name="reasoning_still_win_trust_signals">El modo Solo contactos, una verificación fallida de la operadora, tu lista de bloqueados, las reglas de comodín y de rango, los números que bloqueaste en Android, la lista de prefijos descargada, los rangos de telemarketing que bloqueas, la expansión de prefijos de la base de datos y la base de datos de spam siguen ganando.</string>
     <string name="reasoning_user_blocklist_headline">Bloqueaste este número.</string>

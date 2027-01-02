@@ -670,6 +670,30 @@ class CallTimeLimitTest {
     }
 
     @Test
+    fun `the phone state receiver notes a call to 911, and not one that rang here`() {
+        fun state(
+            state: String,
+            number: String,
+        ) = AnswerHangUpReceiver().onReceive(
+            context,
+            Intent(TelephonyManager.ACTION_PHONE_STATE_CHANGED)
+                .putExtra(TelephonyManager.EXTRA_STATE, state)
+                .putExtra(TelephonyManager.EXTRA_INCOMING_NUMBER, number),
+        )
+        val recent = { EmergencyCallMemory.isWithin(context, 240, System.currentTimeMillis()) }
+        EmergencyCallMemory.clear(context)
+
+        state(TelephonyManager.EXTRA_STATE_RINGING, "911")
+        state(TelephonyManager.EXTRA_STATE_OFFHOOK, "911")
+        state(TelephonyManager.EXTRA_STATE_IDLE, "911")
+        assertFalse("a call in that shows 911 is a faked number", recent())
+
+        state(TelephonyManager.EXTRA_STATE_OFFHOOK, "911")
+        assertTrue(recent())
+        EmergencyCallMemory.clear(context)
+    }
+
+    @Test
     fun `Call instead hangs up and opens the dialer at the trusted person's number`() {
         answer(STRANGER)
         val activity =

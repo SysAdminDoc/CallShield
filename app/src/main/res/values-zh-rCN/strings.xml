@@ -47,8 +47,10 @@
     <string name="dashboard_enable_notifications">开启通知</string>
     <string name="dashboard_enable_notification_access">允许访问</string>
     <string name="dashboard_optional_extras">可选增强</string>
-    <string name="dashboard_synced_just_now">刚刚同步</string>
-    <string name="dashboard_synced_ago">上次同步：%1$s</string>
+    <string name="dashboard_synced_just_now">刚刚检查过</string>
+    <string name="dashboard_synced_ago">上次检查：%1$s</string>
+    <string name="dashboard_data_from">数据日期：%1$s</string>
+    <string name="dashboard_data_old">垃圾号码列表本身已超过两周没有更新，这部手机没有问题。</string>
     <string name="dashboard_stat_today">今日</string>
     <string name="dashboard_stat_total">总计</string>
     <string name="dashboard_trend_more">较上周变化：+%s</string>
@@ -212,7 +214,7 @@
     <string name="settings_push_alert_sources">配置可信来源</string>
     <string name="settings_push_alert_sources_count">已启用 %1$d / %2$d</string>
     <string name="push_alert_sources_title">可信通知来源</string>
-    <string name="push_alert_sources_body">来自这些应用的提醒可在 30 分钟内为未知来电者背书。关闭任何你不想影响来电筛查的来源。</string>
+    <string name="push_alert_sources_body">来自这些应用的提醒可在 10 分钟内为未知来电者背书。关闭任何你不想影响来电筛查的来源。</string>
     <string name="push_alert_sources_loading">正在检查已安装应用</string>
     <string name="push_alert_sources_installed_count">%1$d/%2$d 已安装来源已激活</string>
     <string name="push_alert_sources_catalog_count">%d 个受支持来源</string>
@@ -851,6 +853,7 @@
     <string name="settings_contacts_only">仅联系人模式</string>
     <string name="settings_contacts_only_desc">仅允许联系人和明确的白名单条目</string>
     <string name="contacts_only_paused">“仅限联系人”已暂停，因为 CallShield 无法读取你的联系人。在你允许访问联系人之前，任何人来电都会响铃。</string>
+    <string name="contacts_only_would_block">“仅限联系人”会拦截此号码的来电。</string>
     <string name="contacts_only_allow">允许访问联系人</string>
     <string name="contacts_only_allow_in_app_info">请在应用信息的“权限”中开启“通讯录”。</string>
     <string name="permission_core_in_app_info">Android 不会再询问。请在应用信息的“权限”中开启“通话记录”、“通讯录”和“短信”。</string>
@@ -1030,6 +1033,7 @@
     <string name="lock_screen_call_removed">已移除紧急联系人</string>
     <string name="lock_screen_call_title">紧急联系人</string>
     <string name="lock_screen_call_button">拨打给 %1$s</string>
+    <string name="lock_screen_call_emergency_number">应用无法拨打 %1$s，请使用锁屏上的“紧急呼叫”按钮。</string>
     <string name="lock_screen_call_close">关闭</string>
     <string name="lock_screen_call_failed">电话没有打出去</string>
     <string name="notif_channel_lock_screen_call_desc">在锁屏上拨打紧急联系人的按钮</string>
@@ -2081,6 +2085,7 @@
     <string name="reasoning_expecting_call_headline">你正在等待来电</string>
     <string name="reasoning_expecting_call_detail">在你设定的时段结束前，陌生来电会响铃。</string>
     <string name="reasoning_still_win_expecting_call">你拦截的号码、通配规则以及来电号码验证失败仍会拦截。</string>
+    <string name="reasoning_still_win_emergency_callback">你的拦截列表、通配符和号段规则，以及你在 Android 中拦截的号码仍然优先。</string>
     <string name="reasoning_still_win_protected_series">仅联系人模式、运营商验证失败、你的拦截列表、通配符和号段规则、你在 Android 中拦截的号码、勿扰时段以及会议模式仍然优先。</string>
     <string name="reasoning_still_win_trust_signals">仅联系人模式、运营商验证失败、你的拦截列表、通配符和号段规则、你在 Android 中拦截的号码、下载的前缀列表、你拦截的电话营销号段、号码库前缀扩展以及垃圾号码库仍然优先。</string>
     <string name="reasoning_user_blocklist_headline">你已拦截此号码。</string>

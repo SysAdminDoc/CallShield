@@ -55,8 +55,10 @@
     <string name="dashboard_enable_notifications">Bildirimleri aç</string>
     <string name="dashboard_enable_notification_access">Erişime izin ver</string>
     <string name="dashboard_optional_extras">İsteğe bağlı ekstralar</string>
-    <string name="dashboard_synced_just_now">Az önce eşitlendi</string>
-    <string name="dashboard_synced_ago">Son eşitleme: %1$s</string>
+    <string name="dashboard_synced_just_now">Az önce kontrol edildi</string>
+    <string name="dashboard_synced_ago">Son kontrol: %1$s</string>
+    <string name="dashboard_data_from">%1$s tarihli veriler</string>
+    <string name="dashboard_data_old">Spam listesinin kendisi iki haftadan uzun süredir güncellenmedi. Bu telefonda bir sorun yok.</string>
     <string name="dashboard_database_bundled_ready">Koruma anlık görüntüsü hazır</string>
     <string name="dashboard_not_synced">Henüz eşitlenmedi</string>
     <string name="dashboard_stat_today">Bugün</string>
@@ -901,6 +903,7 @@
     <string name="onboarding_profile_strict">Sıkı</string>
     <string name="emergency_number_block_refused">Acil durum hatları engellenemez.</string>
     <string name="contacts_only_paused">CallShield kişilerinizi okuyamadığı için Yalnızca rehber modu duraklatıldı. Kişilere izin verene kadar herkesin araması çalabilir.</string>
+    <string name="contacts_only_would_block">Yalnızca rehber modu bu numaradan gelen bir aramayı engeller.</string>
     <string name="contacts_only_allow">Kişilere izin ver</string>
     <string name="contacts_only_allow_in_app_info">Uygulama bilgisi\'nde, İzinler altından Kişiler\'i açın.</string>
     <string name="permission_core_in_app_info">Android bir daha sormayacaktır. Uygulama bilgisi\'nde, İzinler altından Arama günlükleri, Kişiler ve SMS\'i açın.</string>
@@ -1137,7 +1140,7 @@
     <string name="accessibility_message_reason_category">Bu mesaj, kategori kurallarınızdan biriyle eşleştiği için işaretlendi.</string>
     <string name="accessibility_message_reason_unknown">Bu mesaj, bir CallShield koruma kuralı tarafından işaretlendi.</string>
 <string name="push_alert_sources_title">Güvenilir bildirim kaynakları</string>
-    <string name="push_alert_sources_body">Bu uygulamalardan gelen uyarılar 30 dakika içinde bilinmeyen arayanları savunabilir. Arama filtrelemesini etklemesini istemediğiniz kaynakları kapatın.</string>
+    <string name="push_alert_sources_body">Bu uygulamalardan gelen uyarılar 10 dakika içinde bilinmeyen arayanları savunabilir. Arama filtrelemesini etklemesini istemediğiniz kaynakları kapatın.</string>
     <string name="push_alert_sources_loading">Kurulu uygulamalar kontrol ediliyor</string>
     <string name="push_alert_sources_installed_count">%2$d kaynaklı %1$d tanesi etkin</string>
     <string name="push_alert_sources_catalog_count">%d desteklenen kaynak</string>
@@ -1880,6 +1883,7 @@
     <string name="lock_screen_call_removed">Acil durum kişisi kaldırıldı</string>
     <string name="lock_screen_call_title">Acil durum kişileri</string>
     <string name="lock_screen_call_button">Ara: %1$s</string>
+    <string name="lock_screen_call_emergency_number">Uygulamalar %1$s numarasını arayamaz. Kilit ekranındaki Acil durum düğmesini kullanın.</string>
     <string name="lock_screen_call_close">Kapat</string>
     <string name="lock_screen_call_failed">Arama yapılamadı</string>
     <string name="notif_channel_lock_screen_call_desc">Kilit ekranından acil durum kişilerinizi arayan düğmeler</string>
@@ -2390,6 +2394,7 @@
     <string name="reasoning_expecting_call_headline">Bir arama bekliyordunuz</string>
     <string name="reasoning_expecting_call_detail">Belirlediğiniz pencere bitene kadar bilinmeyen arayanlar çalar.</string>
     <string name="reasoning_still_win_expecting_call">Engellediğiniz numaralar, joker kurallarınız ve başarısız bir arayan kimliği kontrolü yine de engeller.</string>
+    <string name="reasoning_still_win_emergency_callback">Engelleme listeniz, joker ve aralık kurallarınız ve Android\'de engellediğiniz numaralar yine de önceliklidir.</string>
     <string name="reasoning_still_win_protected_series">Yalnızca rehber modu, başarısız bir operatör kontrolü, engelleme listeniz, joker ve aralık kurallarınız, Android\'de engellediğiniz numaralar, sessiz saatler ve toplantı modu yine de önceliklidir.</string>
     <string name="reasoning_still_win_trust_signals">Yalnızca rehber modu, başarısız bir operatör kontrolü, engelleme listeniz, joker ve aralık kurallarınız, Android\'de engellediğiniz numaralar, indirilen ön ek listesi, engellediğiniz pazarlama aralıkları, veritabanı ön ek genişletmesi ve spam veritabanı yine de önceliklidir.</string>
     <string name="reasoning_user_blocklist_headline">Bu numarayı engellediniz.</string>

@@ -65,8 +65,10 @@
     <string name="dashboard_enable_notifications">Ativar notificações</string>
     <string name="dashboard_enable_notification_access">Permitir acesso</string>
     <string name="dashboard_optional_extras">Extras opcionais</string>
-    <string name="dashboard_synced_just_now">Sincronizado agora mesmo</string>
-    <string name="dashboard_synced_ago">Última sincronização: %1$s</string>
+    <string name="dashboard_synced_just_now">Verificado agora mesmo</string>
+    <string name="dashboard_synced_ago">Última verificação: %1$s</string>
+    <string name="dashboard_data_from">Dados de %1$s</string>
+    <string name="dashboard_data_old">A própria lista de spam não é atualizada há mais de duas semanas. Não há nada de errado com este telefone.</string>
     <string name="dashboard_database_bundled_ready">Cópia de proteção pronta</string>
     <string name="dashboard_not_synced">Ainda não sincronizado</string>
     <string name="dashboard_stat_today">Hoje</string>
@@ -279,7 +281,7 @@
     <string name="settings_push_alert_sources">Configurar fontes confiáveis</string>
     <string name="settings_push_alert_sources_count">%1$d de %2$d ativadas</string>
     <string name="push_alert_sources_title">Fontes de notificação confiáveis</string>
-    <string name="push_alert_sources_body">Alertas desses apps podem dar credibilidade a números desconhecidos por até 30 minutos. Desative qualquer fonte que você não queira que influencie a filtragem de chamadas.</string>
+    <string name="push_alert_sources_body">Alertas desses apps podem dar credibilidade a números desconhecidos por até 10 minutos. Desative qualquer fonte que você não queira que influencie a filtragem de chamadas.</string>
     <string name="push_alert_sources_loading">Verificando os apps instalados</string>
     <string name="push_alert_sources_installed_count">%1$d/%2$d fontes instaladas ativas</string>
     <string name="push_alert_sources_catalog_count">%d fontes compatíveis</string>
@@ -1060,6 +1062,7 @@
     <string name="settings_contacts_only">Modo só contatos</string>
     <string name="settings_contacts_only_desc">Permitir somente contatos e números confiáveis definidos por você</string>
     <string name="contacts_only_paused">O modo só contatos está pausado porque o CallShield não consegue ler os seus contatos. Até você permitir o acesso aos Contatos, chamadas de qualquer pessoa podem tocar.</string>
+    <string name="contacts_only_would_block">O modo Só contatos bloquearia uma chamada deste número.</string>
     <string name="contacts_only_allow">Permitir Contatos</string>
     <string name="contacts_only_allow_in_app_info">Ative Contatos em Informações do app, em Permissões.</string>
     <string name="permission_core_in_app_info">O Android não vai perguntar de novo. Ative Registros de chamadas, Contatos e SMS em Informações do app, em Permissões.</string>
@@ -1203,6 +1206,7 @@
     <string name="lock_screen_call_removed">Contato de emergência removido</string>
     <string name="lock_screen_call_title">Contatos de emergência</string>
     <string name="lock_screen_call_button">Ligar para %1$s</string>
+    <string name="lock_screen_call_emergency_number">Os apps não podem ligar para %1$s. Use o botão Emergência da tela de bloqueio.</string>
     <string name="lock_screen_call_close">Fechar</string>
     <string name="lock_screen_call_failed">Não foi possível fazer a ligação</string>
     <string name="notif_channel_lock_screen_call_desc">Os botões que ligam para seus contatos de emergência pela tela de bloqueio</string>
@@ -2608,6 +2612,7 @@
     <string name="reasoning_expecting_call_headline">Você estava esperando uma ligação</string>
     <string name="reasoning_expecting_call_detail">Números desconhecidos tocam até o fim do período que você definiu.</string>
     <string name="reasoning_still_win_expecting_call">Seus números bloqueados, regras curinga e uma falha na verificação do identificador de chamadas continuam bloqueando.</string>
+    <string name="reasoning_still_win_emergency_callback">Sua lista de bloqueio, as regras curinga e de faixa e os números que você bloqueou no Android ainda valem mais.</string>
     <string name="reasoning_still_win_protected_series">O modo Só contatos, uma falha na verificação da operadora, sua lista de bloqueio, as regras curinga e de faixa, os números que você bloqueou no Android, o horário silencioso e o modo reunião ainda valem mais.</string>
     <string name="reasoning_still_win_trust_signals">O modo Só contatos, uma falha na verificação da operadora, sua lista de bloqueio, as regras curinga e de faixa, os números que você bloqueou no Android, a lista de prefixos baixada, as faixas de telemarketing que você bloqueia, a expansão de prefixos do banco de dados e o banco de dados de spam ainda valem mais.</string>
     <string name="reasoning_user_blocklist_headline">Você bloqueou este número.</string>

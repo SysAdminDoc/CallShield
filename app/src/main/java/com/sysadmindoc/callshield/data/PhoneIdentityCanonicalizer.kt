@@ -96,7 +96,7 @@ class PhoneIdentityCanonicalizer internal constructor(
 
     fun canonicalizeIdentity(raw: String): String {
         val trimmed = raw.trim()
-        if (trimmed.any(Char::isLetter)) {
+        if (!isPhoneSender(trimmed)) {
             val opaque =
                 trimmed
                     .takeIf { it.length <= MAX_OPAQUE_SENDER_LENGTH && OPAQUE_SENDER_PATTERN.matches(it) }
@@ -121,6 +121,16 @@ class PhoneIdentityCanonicalizer internal constructor(
     }
 
     companion object {
+        /**
+         * Whether a text's sender is a phone number, so its digits may be
+         * looked up. A name or an email address can hold someone else's number
+         * (`x2125551234@example.com`), and cut down to its digits it would get
+         * that person's trust or their blocks. Only what software adds to a
+         * number passes: a `tel:` scheme and a `/TYPE=PLMN` ending.
+         */
+        fun isPhoneSender(raw: String): Boolean = cleanPhoneText(raw).replace(PLMN_SUFFIX, "").none { it.isLetter() || it == '@' }
+
+        private val PLMN_SUFFIX = Regex("(?i)/TYPE=PLMN\\s*$")
         private const val MAX_SHORT_CODE_DIGITS = 6
         private const val MAX_OPAQUE_SENDER_LENGTH = 64
         private const val HASHED_SENDER_BYTES = 8

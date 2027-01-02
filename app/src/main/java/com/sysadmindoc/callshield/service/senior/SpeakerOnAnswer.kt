@@ -7,10 +7,9 @@ import android.os.Process
 import android.telecom.Call
 import android.telecom.CallAudioState
 import android.telecom.InCallService
-import android.telephony.TelephonyManager
 import android.util.Log
 import androidx.annotation.RequiresApi
-import com.sysadmindoc.callshield.data.EmergencyNumberFloor
+import com.sysadmindoc.callshield.data.EmergencyNumbers
 import com.sysadmindoc.callshield.service.LiveCalls
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -223,17 +222,8 @@ private class TelecomLine(
         get() = call.state
 
     override val emergency: Boolean
-        get() {
-            val number = number
-            if (EmergencyNumberFloor.isProtected(number)) return true
-            return try {
-                context.getSystemService(TelephonyManager::class.java)?.isEmergencyNumber(number) == true
-            } catch (e: RuntimeException) {
-                // An unknown answer counts as an emergency number, so it's never hung up.
-                Log.w("TelecomLine", "Couldn't ask whether a number is an emergency number", e)
-                true
-            }
-        }
+        // An unknown answer counts as an emergency number, so it's never hung up.
+        get() = EmergencyNumbers.isEmergency(context, number, ifUnknown = true)
 
     override fun reject() = call.reject(false, null)
 

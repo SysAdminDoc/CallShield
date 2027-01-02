@@ -17,6 +17,7 @@ import androidx.core.content.ContextCompat
 import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.CallTimeLimitPolicy
 import com.sysadmindoc.callshield.data.CallTimeLimitPolicy.TrustedPerson
+import com.sysadmindoc.callshield.data.EmergencyNumbers
 import com.sysadmindoc.callshield.data.LockScreenCallSettings
 import com.sysadmindoc.callshield.data.OutgoingCallGuard
 import com.sysadmindoc.callshield.data.PhoneFormatter
@@ -60,6 +61,9 @@ internal object LockScreenCall {
     /** The same for a call whose number the phone doesn't tell. */
     private const val UNKNOWN_NUMBER_WINDOW_MS = 15_000L
 
+    /** From this many digits on a number is an ordinary one, whatever Android's emergency list says. */
+    private const val ORDINARY_NUMBER_DIGITS = 7
+
     internal var clock: () -> Long = SystemClock::elapsedRealtime
 
     /** The settings as they are now: the copy the lock screen uses, then the notification. */
@@ -99,6 +103,12 @@ internal object LockScreenCall {
         }
         LockScreenCallService.start(context)
     }
+
+    /** 911 and the like: Android lets no app call them, so the lock screen's own Emergency button has to. */
+    fun needsEmergencyButton(
+        context: Context,
+        number: String,
+    ): Boolean = number.count(Char::isDigit) < ORDINARY_NUMBER_DIGITS && EmergencyNumbers.isEmergency(context, number)
 
     /**
      * Calls the person with [number], if they're still one of the contacts.
@@ -226,6 +236,13 @@ internal object LockScreenCall {
                     setViewVisibility(view, View.GONE)
                     return@forEachIndexed
                 }
+                if (needsEmergencyButton(context, person.number)) {
+                    // Saved before such a number was refused. With no tap of its own, the notification's opens
+                    // the full-size screen, which says what to use instead.
+                    setTextViewText(view, shownName(person))
+                    setContentDescription(view, emergencyNote(context, person.number))
+                    return@forEachIndexed
+                }
                 setTextViewText(view, label(context, person))
                 setContentDescription(view, label(context, person))
                 // Without the Phone permission Android asks for the unlock, then opens the dialer with the number.
@@ -238,7 +255,15 @@ internal object LockScreenCall {
     fun label(
         context: Context,
         person: TrustedPerson,
-    ): String = context.getString(R.string.lock_screen_call_button, person.name.ifBlank { PhoneFormatter.formatIsolated(person.number) })
+    ): String = context.getString(R.string.lock_screen_call_button, shownName(person))
+
+    private fun shownName(person: TrustedPerson): String = person.name.ifBlank { PhoneFormatter.formatIsolated(person.number) }
+
+    /** What to do instead of calling a number [needsEmergencyButton] is true for. */
+    fun emergencyNote(
+        context: Context,
+        number: String,
+    ): String = context.getString(R.string.lock_screen_call_emergency_number, PhoneFormatter.formatIsolated(number))
 
     private fun dialer(
         context: Context,

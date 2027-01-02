@@ -32,6 +32,7 @@ internal class SyncViewModelDelegate(
     private val actionFailed: CoroutineExceptionHandler,
 ) {
     val lastSyncTimestamp = repo.lastSyncTimestamp.screenState(scope, 0L)
+    val databaseUpdated = repo.databaseUpdated.screenState(scope, "")
     val lastSyncSource = repo.lastSyncSource.screenState(scope, "")
     val externalBlocklistSubscriptions = repo.externalBlocklistSubscriptions.screenState(scope, emptyList())
     val listCatalog = repo.listCatalog.screenState(scope, emptyList())

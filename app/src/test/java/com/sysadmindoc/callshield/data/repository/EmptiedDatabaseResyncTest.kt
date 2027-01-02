@@ -1,8 +1,10 @@
 package com.sysadmindoc.callshield.data.repository
 
 import android.content.Context
+import androidx.datastore.preferences.core.edit
 import androidx.test.core.app.ApplicationProvider
 import com.sysadmindoc.callshield.data.IsolatedRepositoryFixture
+import com.sysadmindoc.callshield.data.SpamRepository
 import com.sysadmindoc.callshield.data.model.SpamDatabase
 import com.sysadmindoc.callshield.data.model.SpamDatabaseShard
 import com.sysadmindoc.callshield.data.model.SpamShardDescriptor
@@ -11,6 +13,7 @@ import com.sysadmindoc.callshield.data.remote.GitHubDataSource
 import com.sysadmindoc.callshield.data.remote.SpamDataSource
 import com.sysadmindoc.callshield.data.remote.sha256Hex
 import com.sysadmindoc.callshield.data.remote.spamShardIdFor
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -61,6 +64,19 @@ class EmptiedDatabaseResyncTest {
 
         assertTrue(remote.fetched.isEmpty())
         assertEquals(NUMBERS.toSet(), storedNumbers())
+    }
+
+    /** Home shows when the phone last checked, so a check that finds the same data counts. */
+    @Test
+    fun `a check that finds nothing new is recorded as a check`() {
+        sync()
+        runBlocking { fixture.settingsStore.edit { it[SpamRepository.KEY_LAST_SYNC] = 1_000L } }
+        remote.fetched.clear()
+
+        sync()
+
+        assertTrue(remote.fetched.isEmpty())
+        assertTrue(runBlocking { fixture.repository.lastSyncTimestamp.first() } > 1_000L)
     }
 
     @Test

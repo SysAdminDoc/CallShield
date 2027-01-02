@@ -11,6 +11,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -28,6 +29,7 @@ import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.CallTimeLimitPolicy.TrustedPerson
 import com.sysadmindoc.callshield.data.IsolatedRepositoryFixture
 import com.sysadmindoc.callshield.data.LockScreenCallSettings
+import com.sysadmindoc.callshield.data.PhoneFormatter
 import com.sysadmindoc.callshield.data.repository.SpamRepositoryAdapter
 import com.sysadmindoc.callshield.domain.usecase.ExportLogsUseCase
 import com.sysadmindoc.callshield.domain.usecase.ManageBlocklistUseCase
@@ -110,6 +112,24 @@ class LockScreenCallControlsTest {
         assertTrue(saved().enabled)
         composeRule.waitUntil(TIMEOUT_MS) { count(LOCK_SCREEN_CALL_PERSON_TAG + 1) == 1 }
         assertEquals("nothing is missing", 0, texts(R.string.settings_lock_screen_call_permission))
+    }
+
+    @Test
+    fun `911 is refused with what calls it, and nothing is saved`() {
+        show()
+        composeRule.onNodeWithTag(LOCK_SCREEN_CALL_TOGGLE_TAG).performScrollTo().performClick()
+        composeRule.waitUntil(TIMEOUT_MS) { count(TRUSTED_PERSON_NUMBER_TAG) == 1 }
+        composeRule.onNodeWithTag(TRUSTED_PERSON_NUMBER_TAG).performTextInput("911")
+
+        val note = context.getString(R.string.lock_screen_call_emergency_number, PhoneFormatter.formatIsolated("911"))
+        composeRule.waitUntil(TIMEOUT_MS) { composeRule.onAllNodes(hasText(note, substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        composeRule
+            .onNode(hasText(context.getString(R.string.settings_save)))
+            .performScrollTo()
+            .assertIsNotEnabled()
+            .performClick()
+        composeRule.waitForIdle()
+        assertEquals(emptyList<TrustedPerson>(), saved().people)
     }
 
     @Test

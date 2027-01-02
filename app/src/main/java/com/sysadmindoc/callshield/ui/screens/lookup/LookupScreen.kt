@@ -529,6 +529,13 @@ fun LookupScreen(viewModel: MainViewModel) {
                                     color = CatSubtext,
                                 )
                             }
+                            if (lookupResult.stoppedByContactsOnly) {
+                                Text(
+                                    stringResource(R.string.contacts_only_would_block),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = CatText,
+                                )
+                            }
 
                             GradientDivider(color = resultAccent)
 

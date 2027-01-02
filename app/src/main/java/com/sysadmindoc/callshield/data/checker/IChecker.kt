@@ -305,11 +305,17 @@ object CheckerPriority {
     // community reports included, is older than a year and the number isn't
     // trending (StirShakenTrustChecker.decidePure).
     // Paired with STIR_SHAKEN (block side) above.
+    // EMERGENCY_CALLBACK: this phone called an emergency number within the
+    // grace window, so the dispatcher may be calling back. Under the user's own
+    // blocks and wildcard rules, above everything downloaded; contacts-only mode
+    // and a failed caller ID check stand aside for it (CallbackDetector.inEmergencyGrace).
+    //
     // EXPECTING_CALL: the user said a call from an unknown number is coming.
     // It sits under their blocklist, system list and wildcard rules and under a
     // failed STIR/SHAKEN check, which still block; contacts-only mode stands
     // aside for it (ContactsOnlyChecker), and it beats everything downloaded or
     // statistical below.
+    const val EMERGENCY_CALLBACK = 5_370 // callback grace after a local emergency call
     const val EXPECTING_CALL = 5_360
     const val TEMPORARY_ALLOW = 5_350 // one-off false-positive recovery
     const val PREFIX_MATCH = 5_320 // downloaded prefix reputation rows (country/NPA ranges)
@@ -318,7 +324,6 @@ object CheckerPriority {
     const val GITHUB_DATABASE = 5_200 // downloaded exact reputation rows
     const val DB_PREFIX_EXPANSION = 5_150 // auto-block last-2-digit siblings of DB entries
     const val RECENTLY_DIALED = 5_000 // user just called this number
-    const val EMERGENCY_CALLBACK = 4_980 // callback grace after local emergency call
     const val ANSWERED_CALLER = 4_950 // user has answered this number repeatedly
     const val REPEATED_URGENT = 4_900 // same number called 2+ times in 5 min
     const val PUSH_ALERT_BRIDGE = 4_700 // reserved for A3 — notification-bridged allow

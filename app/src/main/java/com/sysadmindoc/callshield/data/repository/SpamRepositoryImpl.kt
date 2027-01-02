@@ -6,6 +6,7 @@ import android.provider.CallLog
 import androidx.datastore.preferences.core.Preferences
 import com.sysadmindoc.callshield.data.CategoryCallPolicy
 import com.sysadmindoc.callshield.data.EmergencyNumberFloor
+import com.sysadmindoc.callshield.data.PhoneIdentityCanonicalizer
 import com.sysadmindoc.callshield.data.SenderProvenance
 import com.sysadmindoc.callshield.data.SenderProvenanceResolver
 import com.sysadmindoc.callshield.data.SmsTextNormalizer
@@ -339,13 +340,33 @@ class SpamRepositoryImpl(
             )
 
         val pipelineRun = CheckerPipeline.runWithDiagnostics(callChain, ctx)
+        val stoppedByContactsOnly = smsBody == null && !realtimeCall && contactsOnlyWouldStop(ctx)
         val verdict = pipelineRun.result
         if (verdict == null) {
-            return SpamCheckResult(isSpam = false, screeningDiagnostics = pipelineRun.diagnostics, suspicion = ctx.suspicion)
+            return SpamCheckResult(
+                isSpam = false,
+                screeningDiagnostics = pipelineRun.diagnostics,
+                suspicion = ctx.suspicion,
+                stoppedByContactsOnly = stoppedByContactsOnly,
+            )
         }
 
-        val result = verdict.toSpamCheckResult(pipelineRun.diagnostics).copy(suspicion = ctx.suspicion)
+        val result =
+            verdict
+                .toSpamCheckResult(pipelineRun.diagnostics)
+                .copy(suspicion = ctx.suspicion, stoppedByContactsOnly = stoppedByContactsOnly)
         return if (smsBody == null) CategoryCallPolicy.apply(result, prefs) else result
+    }
+
+    /**
+     * Whether Contacts only would stop a live call from this number. That's a
+     * rule about who may ring, so a lookup gets it as a note and never as its
+     * verdict on the number. Only the checks that outrank the mode are asked.
+     */
+    private suspend fun contactsOnlyWouldStop(ctx: CheckContext): Boolean {
+        if (ctx.prefs[SpamRepository.KEY_CONTACTS_ONLY] != true) return false
+        val upToContactsOnly = callChain.filter { it.priority >= CheckerPriority.CONTACTS_ONLY }
+        return CheckerPipeline.run(upToContactsOnly, ctx.copy(realtimeCall = true))?.matchSource == "contacts_only"
     }
 
     suspend fun isSpamSms(
@@ -358,7 +379,8 @@ class SpamRepositoryImpl(
     ): SpamCheckResult {
         val prefs = prefsSnapshot ?: settingsRepository.readPrefsSnapshot()
         val senderProvenance = senderProvenanceResolver.resolve(number, senderRegionIso())
-        val canonicalPhone = normalizePhone(number)
+        // A sender with letters or an "@" has no number to trust or block by.
+        val canonicalPhone = if (PhoneIdentityCanonicalizer.isPhoneSender(number)) normalizePhone(number) else ""
         val smsContextTrusted =
             canonicalPhone.isNotBlank() &&
                 checkerDependencies.smsContextChecker.isTrustedSender(context, canonicalPhone)

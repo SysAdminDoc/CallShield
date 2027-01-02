@@ -40,6 +40,7 @@ import com.sysadmindoc.callshield.data.AppUpdateStatus
 import com.sysadmindoc.callshield.data.FileShareIntent
 import com.sysadmindoc.callshield.permissions.CallShieldPermissions
 import com.sysadmindoc.callshield.service.CrashReporter
+import com.sysadmindoc.callshield.ui.DatabaseDateLines
 import com.sysadmindoc.callshield.ui.MainViewModel
 import com.sysadmindoc.callshield.ui.SettingsPinGate
 import com.sysadmindoc.callshield.ui.rememberPredictiveBack
@@ -135,6 +136,7 @@ fun MoreHub(
     val blockCallsEnabled by viewModel.blockCallsEnabled.collectAsStateWithLifecycle()
     val blockSmsEnabled by viewModel.blockSmsEnabled.collectAsStateWithLifecycle()
     val lastSync by viewModel.lastSyncTimestamp.collectAsStateWithLifecycle()
+    val databaseUpdated by viewModel.databaseUpdated.collectAsStateWithLifecycle()
     val appUpdateChecksEnabled by viewModel.appUpdateChecksEnabled.collectAsStateWithLifecycle()
     val strictOffline by viewModel.strictOfflineEnabled.collectAsStateWithLifecycle()
     val appUpdateState by viewModel.appUpdateState.collectAsStateWithLifecycle()
@@ -162,7 +164,7 @@ fun MoreHub(
             blockSmsEnabled -> stringResource(R.string.more_snapshot_texts)
             else -> stringResource(R.string.more_snapshot_paused)
         }
-    // Re-emits every minute so "Last sync: 5 minutes ago" advances while the screen is open,
+    // Re-emits every minute so "Last checked: 5 minutes ago" advances while the screen is open,
     // matching the Dashboard's rolling clock instead of freezing at composition.
     val now = rememberNowTick()
     val syncLabel =
@@ -218,6 +220,7 @@ fun MoreHub(
                             color = if (setupNeeded) CatYellow else CatText,
                         )
                         Text(syncLabel, style = MaterialTheme.typography.bodyMedium, color = CatSubtext)
+                        DatabaseDateLines(databaseUpdated, now)
                     }
                 }
                 Spacer(Modifier.height(2.dp))

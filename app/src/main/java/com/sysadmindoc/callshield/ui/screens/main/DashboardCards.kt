@@ -82,6 +82,7 @@ import com.sysadmindoc.callshield.data.ExpectingCall
 import com.sysadmindoc.callshield.data.SpamRepository
 import com.sysadmindoc.callshield.data.model.AppReleaseNotice
 import com.sysadmindoc.callshield.permissions.BackgroundExecutionRisk
+import com.sysadmindoc.callshield.ui.DatabaseDateLines
 import com.sysadmindoc.callshield.ui.SyncState
 import com.sysadmindoc.callshield.ui.theme.CatBlue
 import com.sysadmindoc.callshield.ui.theme.CatGreen
@@ -260,6 +261,7 @@ internal fun DashboardHeroCard(
     engineCount: Int,
     lastSync: Long,
     lastSyncSource: String,
+    databaseUpdated: String = "",
     syncState: SyncState,
     heroAction: HeroAction?,
     strictOffline: Boolean = false,
@@ -348,7 +350,10 @@ internal fun DashboardHeroCard(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.Sync, contentDescription = null, tint = heroColor, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text(syncLabel, style = MaterialTheme.typography.bodyMedium, color = CatSubtext)
+                    Column {
+                        Text(syncLabel, style = MaterialTheme.typography.bodyMedium, color = CatSubtext)
+                        DatabaseDateLines(databaseUpdated, now)
+                    }
                 }
                 if (showSyncButton) {
                     PremiumActionButton(
@@ -369,12 +374,10 @@ internal fun DashboardHeroCard(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Icon(Icons.Default.Sync, contentDescription = null, tint = heroColor, modifier = Modifier.size(20.dp))
-                Text(
-                    syncLabel,
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = CatSubtext,
-                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(syncLabel, style = MaterialTheme.typography.bodyMedium, color = CatSubtext)
+                    DatabaseDateLines(databaseUpdated, now)
+                }
                 if (showSyncButton) {
                     PremiumActionButton(
                         label = stringResource(R.string.dashboard_sync_database),

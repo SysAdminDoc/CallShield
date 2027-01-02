@@ -19,8 +19,6 @@ private val PUSH_ALERT_SOURCE_LABELS =
         "com.google.android.apps.messaging" to "Google Messages",
         "com.samsung.android.messaging" to "Samsung Messages",
         "com.android.mms" to "AOSP Messages",
-        "com.google.android.calendar" to "Google Calendar",
-        "com.microsoft.office.outlook" to "Outlook",
     )
 
 internal fun pushAlertSourceDisplayName(packageName: String): String =
@@ -32,7 +30,7 @@ internal fun pushAlertSourceDisplayName(packageName: String): String =
 
 /**
  * In-memory ring buffer of recent notifications from messaging / delivery /
- * rideshare apps (Uber, DoorDash, Amazon, USPS, Gmail, Google Messages…).
+ * rideshare apps (Uber, DoorDash, Amazon, USPS, Google Messages…).
  *
  * When an unknown number calls, the [com.sysadmindoc.callshield.data.checker.PushAlertChecker]
  * scans this buffer for a regex match — if we just got "Your Uber driver
@@ -57,12 +55,8 @@ internal fun pushAlertSourceDisplayName(packageName: String): String =
  *   thread writes, the call-screening coroutine reads.
  */
 object PushAlertRegistry {
-    /**
-     * Default allowlist of packages whose notifications carry
-     * trust-building context about an unknown caller. The settings source
-     * picker lets users opt individual packages out.
-     */
-    val ALERT_SOURCE_PACKAGES =
+    /** Apps that write their own notices about a ride or a delivery, so "your driver" in one means a driver. */
+    val DELIVERY_AND_RIDE_PACKAGES =
         setOf(
             // Rideshare
             "com.ubercab",
@@ -79,14 +73,25 @@ object PushAlertRegistry {
             "com.ups.mobile.android",
             // USPS Informed Delivery
             "gov.usps.mobile",
-            // Messaging bridges — a verification text from Google/Apple can precede the call
-            "com.google.android.apps.messaging",
-            "com.samsung.android.messaging",
-            "com.android.mms",
-            // Generic business (calendar alerts often precede an expected call)
-            "com.google.android.calendar",
-            "com.microsoft.office.outlook",
         )
+
+    /**
+     * Default allowlist of packages whose notifications carry
+     * trust-building context about an unknown caller. The settings source
+     * picker lets users opt individual packages out.
+     *
+     * No email or calendar app: a stranger writes the message or the invite,
+     * so a phrase or a number in it is the stranger's own. An opt-out saved
+     * for one that used to be here does nothing.
+     */
+    val ALERT_SOURCE_PACKAGES =
+        DELIVERY_AND_RIDE_PACKAGES +
+            setOf(
+                // Messaging bridges — a verification text from Google/Apple can precede the call
+                "com.google.android.apps.messaging",
+                "com.samsung.android.messaging",
+                "com.android.mms",
+            )
 
     /** Default TTL — how long a notification stays relevant. */
     const val DEFAULT_TTL_MS = 30L * 60L * 1000L // 30 minutes

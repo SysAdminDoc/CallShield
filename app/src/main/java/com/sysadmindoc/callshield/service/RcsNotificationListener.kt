@@ -18,6 +18,7 @@ import com.sysadmindoc.callshield.data.MessageCapabilityDetector
 import com.sysadmindoc.callshield.data.NotificationScreeningCategory
 import com.sysadmindoc.callshield.data.NotificationScreeningSource
 import com.sysadmindoc.callshield.data.NotificationScreeningSources
+import com.sysadmindoc.callshield.data.PhoneIdentityCanonicalizer
 import com.sysadmindoc.callshield.data.PushAlertRegistry
 import com.sysadmindoc.callshield.data.SmsContentAnalyzer
 import com.sysadmindoc.callshield.data.SpamRepository
@@ -161,10 +162,9 @@ class RcsNotificationListener : NotificationListenerService() {
 
         // A3: Feed the push-alert registry for any allowlisted source app the
         // user hasn't opted out of — BEFORE the screening allowlist check.
-        // Four packages (Google/Samsung Messages, AOSP MMS, Outlook) sit in
-        // both catalogs; gating capture on the screening opt-in silently
-        // killed documented push-alert sources (Outlook is screening-opt-in
-        // but a push-alert default). A capture racing an opt-out still being
+        // Three packages (Google/Samsung Messages, AOSP MMS) sit in both
+        // catalogs; gating capture on the screening opt-in silently killed
+        // documented push-alert sources. A capture racing an opt-out still being
         // loaded is pruned when applyOptOuts fires.
         if (pushAlertEnabled && PushAlertRegistry.isAllowedSource(sbn.packageName)) {
             captureAlert(sbn)
@@ -561,9 +561,11 @@ class RcsNotificationListener : NotificationListenerService() {
          * The number in a notification's sender, digits only but with its
          * leading "+" kept. Without the "+", a +44 sender read as a national
          * number: the spam check looked up the wrong line, and the text the SMS
-         * receiver had already logged under +44 was logged again.
+         * receiver had already logged under +44 was logged again. Empty for a name
+         * or an email address, whatever digits it holds.
          */
         internal fun senderNumber(sender: String): String {
+            if (!PhoneIdentityCanonicalizer.isPhoneSender(sender)) return ""
             val digits = filterAsciiDigits(sender)
             val international = sender.firstOrNull { it == '+' || it in '0'..'9' } == '+'
             return if (international && digits.isNotEmpty()) "+$digits" else digits

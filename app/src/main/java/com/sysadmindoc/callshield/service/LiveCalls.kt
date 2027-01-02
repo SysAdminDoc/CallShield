@@ -7,6 +7,7 @@ import android.widget.Toast
 import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.CallTimeLimitPolicy
 import com.sysadmindoc.callshield.data.CallerDisplayName
+import com.sysadmindoc.callshield.data.EmergencyCallMemory
 import com.sysadmindoc.callshield.data.SpamRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -118,8 +119,12 @@ internal object LiveCalls {
         context: Context,
         line: Line,
     ) {
-        // A new call is going out, 911 included, so the last one's "Call again" is done with.
-        if (line.outgoing) NotificationHelper.cancelCallAgain(context)
+        if (line.outgoing) {
+            // A new call is going out, 911 included, so the last one's "Call again" is done with.
+            NotificationHelper.cancelCallAgain(context)
+            // Android sends no phone state for a second call, so 911 dialed beside another one shows only here.
+            EmergencyCallMemory.onPlaced(context, line.number)
+        }
         synchronized(lock) {
             lines += line
             if (line.outgoing) newestPlaced = line

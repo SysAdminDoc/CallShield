@@ -6,6 +6,7 @@ import android.os.UserManager
 import android.telecom.Call
 import android.telecom.CallScreeningService
 import android.util.Log
+import com.sysadmindoc.callshield.data.CallbackDetector
 import com.sysadmindoc.callshield.data.CallerLabelText
 import com.sysadmindoc.callshield.data.CategoryCallAction
 import com.sysadmindoc.callshield.data.CategoryCallPolicy
@@ -193,9 +194,15 @@ class CallShieldScreeningService : CallScreeningService() {
 
                         if (number.isEmpty()) {
                             // A withheld number never reaches the checkers, so the
-                            // expecting-a-call window, "block unknown" and meeting mode
-                            // are applied here, in that order.
-                            val source = ExpectingCall.withheldCallBlockSource(prefs, now, MeetingModeChecker.meetingNow(appContext, prefs))
+                            // expecting-a-call window, the time after an emergency call,
+                            // "block unknown" and meeting mode are applied here.
+                            val source =
+                                ExpectingCall.withheldCallBlockSource(
+                                    prefs,
+                                    now,
+                                    MeetingModeChecker.meetingNow(appContext, prefs),
+                                    afterEmergencyCall = CallbackDetector.inEmergencyGrace(appContext, prefs),
+                                )
                             if (source == null) {
                                 respondAllow(responseGate)
                                 CodeDuringCallWarning.onCallAllowed(applicationScope, appContext, number, matchSource = "")

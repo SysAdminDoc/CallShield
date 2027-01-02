@@ -5,6 +5,9 @@ All notable changes to CallShield will be documented in this file.
 ## Unreleased
 
 - When Android refuses to let CallShield turn the ringer up in the background, Senior care now says so instead of showing the ringer as raised.
+- 911 and other emergency numbers can't be picked as an emergency contact on the lock screen anymore. Android lets no app call them, so that button did nothing. CallShield points to the Emergency button on the lock screen instead, also for one you saved earlier.
+- With Contacts only on, Lookup, a number's page, Recent and the call log scan no longer call every stranger spam. They judge the number itself, and Lookup and the number's page add that Contacts only would block its call.
+- Home and More show when CallShield last checked for new spam data and, on a line of its own, the day the data is from. A check that found nothing new used to be left out, so a healthy phone looked days behind. If the list itself hasn't been updated in over two weeks, they say that too.
 - Numbers reported by CallShield users are published no matter how late the next data update runs. The 30 days their reports have to agree used to end on the day of the update, so a late one threw reports away.
 - French number ranges that didn't change no longer make your phone download their part of the database again after every data update.
 - The number database names only the sources its numbers came from. It still listed PhoneBlock and two other lists that were gone.

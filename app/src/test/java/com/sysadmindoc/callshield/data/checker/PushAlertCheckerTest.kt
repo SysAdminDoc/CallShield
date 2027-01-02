@@ -29,6 +29,7 @@ class PushAlertCheckerTest {
     @Test fun `sender identity requires a phone-like value`() {
         assertEquals("+15551234567", senderNumber("tel:+1 (555) 123-4567"))
         assertNull(senderNumber("Alice"))
+        assertNull(senderNumber("x2125551234@example.com"))
     }
 
     // ── H1: anchored digit match ───────────────────────────────────────
@@ -107,37 +108,40 @@ class PushAlertCheckerTest {
         )
     }
 
+    @Test fun `a number in any punctuation is the caller's`() {
+        val caller = anchoredDigitRegex("12125551234")
+        listOf(
+            "Your UPS driver is on the way, call 212-555-1234",
+            "Call (212) 555-1234",
+            "Call +1 212.555.1234 now",
+            "Call 12125551234",
+            "Call 555-1234",
+        ).forEach { assertTrue(it, caller.containsMatchIn(it)) }
+        listOf(
+            "Call 415-555-1234",
+            "Tracking 212555123499",
+            "Order 555-12345",
+        ).forEach { assertFalse(it, caller.containsMatchIn(it)) }
+    }
+
     // ── H2: tightened trust-phrase list ───────────────────────────────
 
     @Test fun `bare calendar word no longer qualifies`() {
         // Pre-H2, any alert body containing the word "calendar" fired the
-        // push-alert bridge. v1.6.1 drops the bare regex; only
-        // "appointment reminder" (from calendar apps) remains.
-        val bareCalendar = "Your calendar for today has three events"
-        val hit =
-            TRUST_PHRASES.any { phrase ->
-                phrase.allowedFromPackages == null &&
-                    phrase.regex.containsMatchIn(bareCalendar)
-            }
-        assertFalse(hit)
+        // push-alert bridge.
+        assertFalse(TRUST_PHRASES.any { it.regex.containsMatchIn("Your calendar for today has three events") })
     }
 
     @Test fun `bare outside word no longer qualifies alone`() {
         // "Dress warm — it's 28 degrees outside" previously fired the rule.
-        val weatherAlert = "Dress warm — it's 28 degrees outside today"
-        val hit =
-            TRUST_PHRASES.any { phrase ->
-                phrase.allowedFromPackages == null &&
-                    phrase.regex.containsMatchIn(weatherAlert)
-            }
-        assertFalse(hit)
+        assertFalse(TRUST_PHRASES.any { it.regex.containsMatchIn("Dress warm — it's 28 degrees outside today") })
     }
 
     @Test fun `driver outside still matches after tightening`() {
         val deliveryAlert = "Your driver is outside"
         val hit =
             TRUST_PHRASES.any { phrase ->
-                phrase.allowedFromPackages == null &&
+                phrase.appliesTo("com.dd.doordash") &&
                     phrase.regex.containsMatchIn(deliveryAlert)
             }
         assertTrue(hit)
@@ -165,37 +169,21 @@ class PushAlertCheckerTest {
         assertTrue(hit)
     }
 
-    @Test fun `appointment reminder only fires for calendar apps`() {
-        val reminder = "Appointment reminder: dentist at 3pm"
-        val fromCalendar =
-            TRUST_PHRASES.any { phrase ->
-                phrase.appliesTo("com.google.android.calendar") &&
-                    phrase.regex.containsMatchIn(reminder)
-            }
-        val fromEmail =
-            TRUST_PHRASES.any { phrase ->
-                phrase.appliesTo("com.microsoft.office.outlook") &&
-                    phrase.regex.containsMatchIn(reminder)
-            }
-        assertTrue(fromCalendar)
-        assertFalse(fromEmail)
-    }
+    // ── Driver / delivery phrases fire only for the apps that send drivers ──
 
-    // ── Driver / delivery phrases fire for any package ────────────────
-
-    @Test fun `driver phrase fires regardless of sender package`() {
+    @Test fun `driver phrase fires only for ride and delivery apps`() {
         val deliveryBody = "Your driver Michael is arriving soon"
         val fromUber =
             TRUST_PHRASES.any { phrase ->
                 phrase.appliesTo("com.ubercab") &&
                     phrase.regex.containsMatchIn(deliveryBody)
             }
-        val fromRandom =
+        val fromTextMessage =
             TRUST_PHRASES.any { phrase ->
-                phrase.appliesTo("com.random.unknown") &&
+                phrase.appliesTo("com.google.android.apps.messaging") &&
                     phrase.regex.containsMatchIn(deliveryBody)
             }
         assertTrue(fromUber)
-        assertTrue(fromRandom)
+        assertFalse(fromTextMessage)
     }
 }

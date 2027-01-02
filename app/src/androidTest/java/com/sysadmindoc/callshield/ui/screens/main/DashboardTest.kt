@@ -96,7 +96,7 @@ class DashboardTest {
 
         composeRule.onNodeWithText("Protection Active").assertIsDisplayed()
         composeRule.onNodeWithText("Calls and texts are actively protected.").assertIsDisplayed()
-        composeRule.onNodeWithText("Synced just now").assertIsDisplayed()
+        composeRule.onNodeWithText("Checked just now").assertIsDisplayed()
         composeRule.onNodeWithText("Setup").assertIsDisplayed()
         composeRule.onNodeWithText("3/3").assertIsDisplayed()
         composeRule.onNodeWithText("Engines").assertIsDisplayed()

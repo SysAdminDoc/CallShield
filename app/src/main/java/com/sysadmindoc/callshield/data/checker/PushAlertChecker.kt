@@ -1,11 +1,11 @@
 package com.sysadmindoc.callshield.data.checker
 
+import com.sysadmindoc.callshield.data.PhoneIdentityCanonicalizer
 import com.sysadmindoc.callshield.data.PushAlertRegistry
 import com.sysadmindoc.callshield.data.SmsContextChecker
 import com.sysadmindoc.callshield.data.SpamHeuristics
 import com.sysadmindoc.callshield.data.SpamRepository
 import com.sysadmindoc.callshield.util.filterAsciiDigits
-import com.sysadmindoc.callshield.util.filterAsciiDigitsLast
 
 /**
  * Trust-allows an unknown caller when a messaging / delivery / rideshare
@@ -25,11 +25,12 @@ import com.sysadmindoc.callshield.util.filterAsciiDigitsLast
  * direct-number matches was found to be too permissive. Each alert in
  * the window gets two chances to allow:
  *
- *   1. **Anchored digit match against the body**: the last 7 digits of
- *      the caller appear in the alert *body* AS A WHOLE DIGIT RUN. The
- *      anchor prevents a 7-digit order ID / tracking number / PIN
- *      inside a longer digit sequence from accidentally unblocking a
- *      completely unrelated caller.
+ *   1. **Anchored digit match against the body**: the caller's number
+ *      appears in the alert *body*, in any punctuation ("212-555-1234"),
+ *      or its last 7 digits do AS A WHOLE NUMBER. The anchor prevents a
+ *      7-digit order ID / tracking number / PIN inside a longer digit
+ *      sequence from accidentally unblocking a completely unrelated
+ *      caller.
  *
  *      v1.6.3: restricted to the body only. Previously the match ran
  *      against `title + "\n" + body`, and since `\n` counts as a
@@ -42,9 +43,10 @@ import com.sysadmindoc.callshield.util.filterAsciiDigitsLast
  *
  *   2. **Package-gated phrase match**: the alert title or body contains
  *      a trust phrase (`your driver`, `out for delivery`, …) AND the
- *      phrase is allowed to fire for the alert's package. Verification
- *      /MFA phrases only match for messaging apps that actually send
- *      SMS codes — an Outlook MFA push no longer unblocks random callers.
+ *      phrase is allowed to fire for the alert's package. Ride and
+ *      delivery phrases only match for the ride and delivery apps.
+ *      Verification/MFA phrases only match for messaging apps that
+ *      actually send SMS codes.
  */
 internal class PushAlertChecker(
     private val spamHeuristics: SpamHeuristics,
@@ -75,27 +77,15 @@ internal class PushAlertChecker(
         /** Messaging notification text is written by the remote sender. */
         internal val USER_AUTHORED_MESSAGE_PACKAGES = VERIFICATION_SENDERS
 
-        /**
-         * Packages with a meaningful "appointment" / meeting-reminder
-         * surface. Everything else (including Outlook mail notifications
-         * that happen to contain the word "calendar") is a non-signal.
-         */
-        private val CALENDAR_APPS =
-            setOf(
-                "com.google.android.calendar",
-            )
-
-        /**
-         * Gated trust phrase. When [allowedFromPackages] is `null` the
-         * phrase applies regardless of sender; otherwise only alerts
-         * from one of the listed packages can fire it.
-         */
+        /** A trust phrase, and the packages whose alerts can fire it. */
         internal data class TrustPhrase(
             val regex: Regex,
-            val allowedFromPackages: Set<String>? = null,
+            val allowedFromPackages: Set<String>,
         ) {
-            fun appliesTo(pkg: String): Boolean = allowedFromPackages == null || pkg in allowedFromPackages
+            fun appliesTo(pkg: String): Boolean = pkg in allowedFromPackages
         }
+
+        private fun rideOrDelivery(pattern: String) = TrustPhrase(Regex(pattern), PushAlertRegistry.DELIVERY_AND_RIDE_PACKAGES)
 
         /**
          * Phrases that imply "this app is about to cause an unknown call
@@ -104,14 +94,14 @@ internal class PushAlertChecker(
          */
         val TRUST_PHRASES: List<TrustPhrase> =
             listOf(
-                // Rideshare / delivery — broad, any sender
-                TrustPhrase(Regex("(?i)your driver")),
-                TrustPhrase(Regex("(?i)your (ride|trip) is (arriving|nearby|close)")),
-                TrustPhrase(Regex("(?i)arriving (in |now|soon)")),
-                TrustPhrase(Regex("(?i)(is |has |arriving |i'?m |we'?re )outside")),
-                TrustPhrase(Regex("(?i)your (order|package|delivery|shipment)")),
-                TrustPhrase(Regex("(?i)delivery (driver|partner|courier)")),
-                TrustPhrase(Regex("(?i)out for delivery")),
+                // Rideshare / delivery — only from those apps
+                rideOrDelivery("(?i)your driver"),
+                rideOrDelivery("(?i)your (ride|trip) is (arriving|nearby|close)"),
+                rideOrDelivery("(?i)arriving (in |now|soon)"),
+                rideOrDelivery("(?i)(is |has |arriving |i'?m |we'?re )outside"),
+                rideOrDelivery("(?i)your (order|package|delivery|shipment)"),
+                rideOrDelivery("(?i)delivery (driver|partner|courier)"),
+                rideOrDelivery("(?i)out for delivery"),
                 // Verification — only from messaging apps that actually send SMS codes
                 TrustPhrase(
                     Regex("(?i)(verify|verification) (code|pin)"),
@@ -121,23 +111,34 @@ internal class PushAlertChecker(
                     Regex("(?i)(one-?time|otp) (passcode|password|pin|code)"),
                     allowedFromPackages = VERIFICATION_SENDERS,
                 ),
-                // Appointment reminders — only from calendar apps
-                TrustPhrase(
-                    Regex("(?i)appointment reminder"),
-                    allowedFromPackages = CALENDAR_APPS,
-                ),
             )
 
+        private const val LOCAL_DIGITS = 7
+        private const val NATIONAL_DIGITS = 10
+
+        /** What people put between the digits of a phone number. */
+        private const val SEPARATORS = "[\\s\\p{Z}\\p{Pd}()./]{0,3}"
+
         /**
-         * Anchor a digit suffix so it only matches a standalone 7-digit
-         * run. Lookbehind / lookahead reject adjacent digits — prevents
-         * "5551234" from matching inside "15551234567".
+         * Finds the caller's [digits] (7 or more) written as a whole phone
+         * number: the last ten in any punctuation, with or without a country
+         * code or a leading 0, or the last seven alone. Adjacent digits are
+         * rejected — prevents "5551234" from matching inside "15551234567" —
+         * and so are seven that follow another area code.
          */
-        internal fun anchoredDigitRegex(last7: String): Regex = Regex("(?<!\\d)${Regex.escape(last7)}(?!\\d)")
+        internal fun anchoredDigitRegex(digits: String): Regex {
+            val full = spelled(digits.takeLast(NATIONAL_DIGITS))
+            val local = spelled(digits.takeLast(LOCAL_DIGITS))
+            return Regex("(?:(?<!\\d)(?:\\d{1,3}$SEPARATORS)?$full|(?<!\\d$SEPARATORS)$local)(?!\\d)")
+        }
+
+        private fun spelled(digits: String): String = digits.toList().joinToString(SEPARATORS)
 
         internal fun senderNumber(identity: String): String? {
-            val digits = filterAsciiDigits(identity.substringBefore('?'))
-            return digits.takeIf { it.length >= 7 }?.let { "+$it" }
+            val sender = identity.substringBefore('?')
+            if (!PhoneIdentityCanonicalizer.isPhoneSender(sender)) return null
+            val digits = filterAsciiDigits(sender)
+            return digits.takeIf { it.length >= LOCAL_DIGITS }?.let { "+$it" }
         }
 
         internal fun alertSourceCanAuthorize(
@@ -150,14 +151,13 @@ internal class PushAlertChecker(
         val alerts = PushAlertRegistry.snapshot(ttlMs = TRUST_WINDOW_MS)
         if (alerts.isEmpty()) return null
 
-        val last7 = filterAsciiDigitsLast(ctx.number, 7)
-        val digitMatcher = if (last7.length == 7) anchoredDigitRegex(last7) else null
+        val digitMatcher = filterAsciiDigits(ctx.number).takeIf { it.length >= LOCAL_DIGITS }?.let(::anchoredDigitRegex)
 
         for (alert in alerts) {
             // A messaging notification's title/body is controlled by the
             // remote sender. It cannot create trust for itself: the structured
             // conversation sender must already be a contact or have outbound
-            // history. First-party rideshare/delivery/calendar notifications
+            // history. First-party rideshare/delivery notifications
             // remain trusted by their explicit package allowlist.
             val trustedSender =
                 senderNumber(alert.senderIdentity)?.let { sender ->

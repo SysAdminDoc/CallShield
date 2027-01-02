@@ -10,7 +10,9 @@ import com.sysadmindoc.callshield.domain.model.SpamCheckResult
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -81,6 +83,22 @@ class LookupBlockNoteTest {
             blockFromLookup(result)
 
             assertEquals("landlord's old line", fixture.dao.findByNumber(number)?.description)
+        }
+
+    @Test
+    fun `Contacts only is a note beside a lookup's verdict, never the verdict`() =
+        runBlocking {
+            Shadows.shadowOf(context as Application).grantPermissions(Manifest.permission.READ_CONTACTS)
+            fixture.repository.setContactsOnly(true)
+
+            // Recent and the call log scan read the same answer.
+            val looked = fixture.repository.isSpam(number, realtimeCall = false)
+            assertFalse(looked.isSpam)
+            assertTrue(looked.stoppedByContactsOnly)
+            assertEquals("contacts_only", fixture.repository.isSpam(number).matchSource)
+
+            fixture.repository.addToWhitelist(number)
+            assertFalse(fixture.repository.isSpam(number, realtimeCall = false).stoppedByContactsOnly)
         }
 
     @Test

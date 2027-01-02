@@ -462,7 +462,8 @@ internal fun CaregiverNote(
 /**
  * Picks the trusted person, or an emergency contact for the lock screen (#80),
  * from the system contact picker, which hands back just the one row picked, so CallShield needs no Contacts access for it, or
- * takes a typed name and number.
+ * takes a typed name and number. A number [refusal] has a line for can't be
+ * saved, and the line shows under it.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -473,12 +474,14 @@ internal fun TrustedPersonSheet(
     onSave: (CallTimeLimitPolicy.TrustedPerson) -> Unit,
     onRemove: () -> Unit,
     onDismiss: () -> Unit,
+    refusal: (String) -> String? = { null },
 ) {
     val context = LocalContext.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var name by rememberSaveable { mutableStateOf(current?.name.orEmpty()) }
     var number by rememberSaveable { mutableStateOf(current?.number.orEmpty()) }
     val person = CallTimeLimitPolicy.trustedPerson(name, number)
+    val refused = person?.let { refusal(it.number) }
     val picker =
         rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             if (result.resultCode != Activity.RESULT_OK) return@rememberLauncherForActivityResult
@@ -539,6 +542,8 @@ internal fun TrustedPersonSheet(
                 onValueChange = { number = it.take(CallTimeLimitPolicy.MAX_NUMBER_LENGTH) },
                 label = { Text(stringResource(R.string.dialog_phone_number)) },
                 singleLine = true,
+                isError = refused != null,
+                supportingText = refused?.let { line -> { Text(line) } },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                 modifier = Modifier.fillMaxWidth().testTag(TRUSTED_PERSON_NUMBER_TAG),
             )
@@ -577,7 +582,7 @@ internal fun TrustedPersonSheet(
                         onDismiss()
                     },
                     modifier = Modifier.weight(1f),
-                    enabled = person != null,
+                    enabled = person != null && refused == null,
                 )
             }
         }

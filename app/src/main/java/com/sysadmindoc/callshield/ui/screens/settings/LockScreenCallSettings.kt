@@ -66,6 +66,7 @@ internal fun LockScreenCallControls(
     val scope = rememberCoroutineScope()
     val removedMessage = stringResource(R.string.lock_screen_call_removed)
     val undoLabel = stringResource(R.string.profile_undo)
+    val refusal = { number: String -> number.takeIf { LockScreenCall.needsEmergencyButton(context, it) }?.let { LockScreenCall.emergencyNote(context, it) } }
     // Back from Android's settings, the notification may be allowed or its buttons may call by themselves now.
     // MainActivity puts the notification itself up to date.
     DisposableEffect(lifecycleOwner, context) {
@@ -112,9 +113,12 @@ internal fun LockScreenCallControls(
     listOf(R.string.settings_lock_screen_call_first, R.string.settings_lock_screen_call_second)
         .take((settings.people.size + 1).coerceAtMost(LockScreenCallSettings.MAX_PEOPLE))
         .forEachIndexed { index, title ->
+            val person = settings.people.getOrNull(index)
             SettingsLinkRow(
                 title = stringResource(title),
-                value = settings.people.getOrNull(index)?.let(::trustedPersonSummary) ?: stringResource(R.string.settings_lock_screen_call_pick),
+                value =
+                    person?.let { refusal(it.number) ?: trustedPersonSummary(it) }
+                        ?: stringResource(R.string.settings_lock_screen_call_pick),
                 icon = if (index == 0) Icons.Default.ContactPhone else Icons.Default.Person,
                 modifier = Modifier.testTag(LOCK_SCREEN_CALL_PERSON_TAG + index),
                 stackValue = true,
@@ -138,6 +142,7 @@ internal fun LockScreenCallControls(
             }
         },
         onDismiss = { editing = NOBODY },
+        refusal = refusal,
     )
 }
 

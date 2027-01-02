@@ -298,7 +298,11 @@ class SettingsRepository(
                 currentApiLevel = Build.VERSION.SDK_INT,
             )
         }
+    /** When a sync last worked, also one that found nothing new. */
     val lastSyncTimestamp: Flow<Long> = dataStore.data.map { it[SpamRepository.KEY_LAST_SYNC] ?: 0L }
+
+    /** The day the spam data itself was made, as it says: "2026-12-19", or empty before the first download. */
+    val databaseUpdated: Flow<String> = dataStore.data.map { it[SpamRepository.KEY_DB_UPDATED] ?: "" }
     val lastSyncSource: Flow<String> = dataStore.data.map { it[SpamRepository.KEY_LAST_SYNC_SOURCE] ?: "" }
     val activeProfileName: Flow<String?> = dataStore.data.map { it[SpamRepository.KEY_ACTIVE_PROFILE] }
     val appTheme: Flow<String> = dataStore.data.map { sanitizeAppTheme(it[SpamRepository.KEY_APP_THEME]) }
@@ -1172,6 +1176,9 @@ class SettingsRepository(
                     externalBlocklistAdapter.toJson(subscriptions.sortedBy { it.label.lowercase() })
             }
         }
+
+    /** A sync that reached the server and found the data here is the newest there is. */
+    suspend fun recordSyncChecked() = dataStore.edit { it[SpamRepository.KEY_LAST_SYNC] = System.currentTimeMillis() }
 
     suspend fun recordSyncSuccess(
         sha: String?,

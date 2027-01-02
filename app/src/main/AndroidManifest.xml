@@ -67,7 +67,6 @@
         <package android:name="com.dd.doordash" />
         <package android:name="com.fedex.ida.android" />
         <package android:name="com.google.android.apps.messaging" />
-        <package android:name="com.google.android.calendar" />
         <package android:name="com.grubhub.android" />
         <package android:name="com.instacart.client" />
         <package android:name="com.lyft.android" />
