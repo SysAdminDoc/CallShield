@@ -101,6 +101,18 @@ FTC_PAGE_INTERVAL = 3.0
 # 5,000 requests. A run that reaches it keeps its place and the next resumes.
 FTC_KEYED_MAX_RECORDS = 250_000
 FTC_PROGRESS_EVERY = 10_000
+# A month's backlog reads for hours, and until 2027-01-01 a run that was stopped
+# part-way (the PC ran short of memory 83 minutes in) started over. Each piece
+# is saved as it arrives, outside data/, and the next run reads on from the
+# last one. None saves nothing.
+FTC_PIECE_RECORDS = 5_000
+FTC_PIECES_DIR: Path | None = (
+    Path(os.environ.get("LOCALAPPDATA") or Path.home() / ".cache") / "CallShield" / "ftc-window"
+)
+# When api.ftc.gov still answers 429 after every retry, a longer wait usually
+# clears it. The run gives up after this many waits with nothing read between.
+FTC_PAUSE_SECONDS = 600
+FTC_PAUSES = 3
 FCC_PAGE_SIZE = 5000
 SOURCE_CURSOR_SCHEMA_VERSION = 1
 RETRYABLE_STATUS_CODES = {403, 429}
@@ -118,11 +130,14 @@ class SourceFetchResult(list[dict]):
         cursor: dict[str, str] | None,
         complete: bool,
         error: str | None = None,
+        records: int = 0,
     ) -> None:
         super().__init__(entries)
         self.cursor = cursor
         self.complete = complete
         self.error = error
+        # How many records the source served, numbers that repeat included.
+        self.records = records
 
 
 def _cursor_key(timestamp: str, record_id: str) -> tuple[str, tuple[int, int | str]]:
@@ -519,7 +534,95 @@ def fetch_ftc(
         cursor=next_cursor,
         complete=True,
         error=stop_error,
+        records=records_fetched,
     )
+
+
+def _add_complaints(rows: dict[str, dict], more: list[dict]) -> None:
+    """Add a later piece's numbers to the ones in hand, in place."""
+
+    for row in more:
+        have = rows.get(row["number"])
+        if have is None:
+            rows[row["number"]] = dict(row)
+            continue
+        have["reports"] += row["reports"]
+        have["first_seen"] = min(have["first_seen"], row["first_seen"])
+        have["last_seen"] = max(have["last_seen"], row["last_seen"])
+        for part in row["description"].split("; "):
+            if part not in have["description"]:
+                have["description"] += f"; {part}"
+
+
+def _saved_ftc_pieces(folder: Path, cursor: dict[str, str]) -> list[dict]:
+    """The saved pieces that follow on from cursor, oldest first. Any others are deleted."""
+
+    pieces: list[dict] = []
+    for path in sorted(folder.glob("piece-*.json")):
+        try:
+            piece = json.loads(path.read_text(encoding="utf-8"))
+            follows = piece["from"] == cursor and isinstance(piece["numbers"], list)
+            reached = _valid_cursor(piece["cursor"])
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            follows, reached = False, None
+        if not follows or reached is None:
+            path.unlink(missing_ok=True)
+            continue
+        pieces.append(piece)
+        cursor = reached
+    return pieces
+
+
+def fetch_ftc_window(
+    max_records: int = FTC_KEYED_MAX_RECORDS,
+    cursor: dict[str, str] | None = None,
+) -> SourceFetchResult:
+    """fetch_ftc, with every 5,000 records saved as they arrive.
+
+    The pieces follow on from the stored cursor, so they're used until an
+    import that finished has moved it past them.
+    """
+
+    at = _valid_cursor(cursor)
+    if FTC_PIECES_DIR is None or at is None or ftc_api_key() == FTC_DEMO_KEY:
+        return fetch_ftc(max_records=max_records, cursor=cursor)
+    rows: dict[str, dict] = {}
+    pieces = _saved_ftc_pieces(FTC_PIECES_DIR, at)
+    for piece in pieces:
+        _add_complaints(rows, piece["numbers"])
+        at = _valid_cursor(piece["cursor"])
+    if pieces:
+        print(f"\n  {len(pieces)} saved FTC pieces read up to {at['timestamp']}; reading on from there")
+    saved = len(pieces)
+    left = max_records
+    pauses = 0
+    while left > 0:
+        size = min(FTC_PIECE_RECORDS, left)
+        got = fetch_ftc(max_records=size, cursor=at)
+        left -= got.records
+        moved = got.cursor is not None and got.cursor != at
+        if moved:
+            saved += 1
+            atomic_write_json(
+                FTC_PIECES_DIR / f"piece-{saved:04d}.json",
+                {"from": at, "cursor": got.cursor, "numbers": list(got)},
+                indent=0,
+            )
+            _add_complaints(rows, got)
+            at = got.cursor
+            pauses = 0
+        if got.error and "429" in got.error and pauses < FTC_PAUSES:
+            pauses += 1
+            print(f"  FTC asked for a longer pause; waiting {FTC_PAUSE_SECONDS // 60} minutes")
+            time.sleep(FTC_PAUSE_SECONDS)
+            continue
+        if got.error or got.records < size:
+            break
+        time.sleep(FTC_PAGE_INTERVAL)
+    if not saved:
+        return got
+    print(f"  The FTC window holds {len(rows):,} unique numbers and ends at {at['timestamp']}")
+    return SourceFetchResult(list(rows.values()), cursor=at, complete=True, error=got.error, records=max_records - left)
 
 
 # ── Source 2: FCC Unwanted Calls (Socrata) ─────────────────────────────
@@ -1275,7 +1378,7 @@ def main():
     cursors = load_source_cursors()
     next_cursors = dict(cursors)
 
-    ftc = fetch_ftc(
+    ftc = fetch_ftc_window(
         max_records=min(args.max, FTC_KEYED_MAX_RECORDS),
         cursor=cursors.get("ftc_complaints"),
     )

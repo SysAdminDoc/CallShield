@@ -20,6 +20,7 @@ def load_importer():
     )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
+    module.FTC_PIECES_DIR = None
     return module
 
 
@@ -830,6 +831,49 @@ def test_merge_summary_counts_only_numbers_that_stayed():
         assert "  Total:   1\n" in summary, summary
 
 
+def test_a_stopped_ftc_read_goes_on_from_its_saved_pieces():
+    # On 2027-01-01 a catch-up was stopped 83 minutes in and had nothing to show for it.
+    module = load_importer()
+    original_get = module.requests.get
+    original_sleep = module.time.sleep
+    module.ftc_api_key = lambda: "a-key-of-its-own"
+    requests_seen = []
+    try:
+        serve, rows = _ftc_window_server(12_000, requests_seen)
+        cursor = {"timestamp": rows[0]["attributes"]["created-date"], "id": rows[0]["id"]}
+        module.time.sleep = lambda _seconds: None
+
+        def stopped_halfway(url, **kwargs):
+            if len(requests_seen) >= 150:
+                raise KeyboardInterrupt
+            return serve(url, **kwargs)
+
+        with tempfile.TemporaryDirectory() as directory, contextlib.redirect_stdout(io.StringIO()):
+            module.FTC_PIECES_DIR = Path(directory) / "ftc-window"
+            module.requests.get = stopped_halfway
+            try:
+                module.fetch_ftc_window(cursor=cursor)
+                raise AssertionError("the read wasn't stopped")
+            except KeyboardInterrupt:
+                pass
+            requests_seen.clear()
+            module.requests.get = serve
+            result = module.fetch_ftc_window(cursor=cursor)
+            assert len(requests_seen) < 150, len(requests_seen)
+            kept = [entry["number"] for entry in result for _ in range(entry["reports"])]
+            assert sorted(kept) == sorted(row["attributes"]["company-phone-number"] for row in rows[1:])
+            assert result.complete and result.error is None, result.error
+            assert result.cursor["id"] == rows[-1]["id"], result.cursor
+
+            # Once an import has moved the cursor to the end, the pieces are spent.
+            after = module.fetch_ftc_window(cursor=result.cursor)
+            assert list(after) == [] and after.cursor == result.cursor, after.cursor
+            assert list(module.FTC_PIECES_DIR.glob("*")) == []
+    finally:
+        module.requests.get = original_get
+        module.time.sleep = original_sleep
+
+
 def test_fcc_read_reaches_back_to_a_lagging_ftc_cursor():
     # On 2026-12-22 the FTC cursor stood at 11-18 and the FCC's at 12-18. The
     # import read a month of FTC complaints beside four days of FCC ones, so a
@@ -957,6 +1001,7 @@ def main():
     test_keyed_ftc_run_keeps_what_it_read_before_a_429()
     test_keyed_ftc_run_stays_under_the_per_minute_limit()
     test_merge_summary_counts_only_numbers_that_stayed()
+    test_a_stopped_ftc_read_goes_on_from_its_saved_pieces()
     test_fcc_read_reaches_back_to_a_lagging_ftc_cursor()
     test_ftc_cursor_waits_for_the_fcc()
     print("incremental source tests: OK")
