@@ -20,6 +20,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -44,6 +45,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.CallerLabelFiles
 import com.sysadmindoc.callshield.data.ExternalBlocklistParser
+import com.sysadmindoc.callshield.data.ListRefreshProblem
 import com.sysadmindoc.callshield.data.model.ExternalBlocklistPreview
 import com.sysadmindoc.callshield.data.model.ExternalBlocklistSubscription
 import com.sysadmindoc.callshield.data.model.ListCatalogEntry
@@ -872,7 +874,7 @@ internal fun ExternalBlocklistSubscriptionRow(
                 )
             }
             if (subscription.lastError.isNotBlank()) {
-                Text(subscription.lastError, style = MaterialTheme.typography.labelSmall, color = CatPeach)
+                Text(ListRefreshProblem.text(LocalResources.current, subscription.lastError), style = MaterialTheme.typography.labelSmall, color = CatPeach)
             }
         }
         if (toggleable) {

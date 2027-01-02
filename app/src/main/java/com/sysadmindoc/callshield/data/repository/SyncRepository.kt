@@ -8,6 +8,7 @@ import com.sysadmindoc.callshield.data.ExternalBlocklistParser
 import com.sysadmindoc.callshield.data.ExternalBlocklistRefreshPolicy
 import com.sysadmindoc.callshield.data.ExternalBlocklistValidationException
 import com.sysadmindoc.callshield.data.ListCatalog
+import com.sysadmindoc.callshield.data.ListRefreshProblem
 import com.sysadmindoc.callshield.data.ListStorageFullException
 import com.sysadmindoc.callshield.data.ParsedCallerLabels
 import com.sysadmindoc.callshield.data.ParsedExternalBlocklist
@@ -1243,13 +1244,8 @@ class SyncRepository(
         nextRows: Int,
         currentRows: Int,
     ): ExternalBlocklistRefreshOutcome {
-        val held =
-            if (nextRows > currentRows) {
-                R.string.external_blocklist_refresh_held_growth
-            } else {
-                R.string.external_blocklist_refresh_held
-            }
-        recordExternalBlocklistAttempt(subscription.id, now, context.getString(held, nextRows, currentRows))
+        val held = if (nextRows > currentRows) ListRefreshProblem.HELD_GROWTH else ListRefreshProblem.HELD
+        recordExternalBlocklistAttempt(subscription.id, now, held.saved(nextRows, currentRows))
         return ExternalBlocklistRefreshOutcome.HELD
     }
 
@@ -1262,7 +1258,7 @@ class SyncRepository(
         // The cause can embed the list's full URL, so it goes to the log only.
         android.util.Log.w("SyncRepository", "External blocklist refresh failed", error)
         try {
-            recordExternalBlocklistAttempt(subscription.id, now, externalBlocklistFailureText(error, subscription.isLabelList))
+            recordExternalBlocklistAttempt(subscription.id, now, externalBlocklistProblem(error, subscription.isLabelList))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -1275,39 +1271,21 @@ class SyncRepository(
      * What went wrong, without the URL. A list that moved (HTTP 404) or grew past
      * the caps reads differently on its row from one that was briefly unreachable.
      */
-    private fun externalBlocklistFailureText(
+    private fun externalBlocklistProblem(
         error: Exception,
         labelList: Boolean,
     ): String {
         val reason = (error as? ExternalBlocklistValidationException)?.reason
+        val tooLarge = reason == ExternalBlocklistFailureReason.OVERSIZE
+        val tooManyRows = reason == ExternalBlocklistFailureReason.ROW_LIMIT
         return when {
-            error is ExternalBlocklistHttpException -> {
-                context.getString(R.string.external_blocklist_refresh_http, error.code)
-            }
-
-            labelList && (reason == ExternalBlocklistFailureReason.OVERSIZE || reason == ExternalBlocklistFailureReason.ROW_LIMIT) -> {
-                context.getString(R.string.caller_label_list_refresh_too_large, labelListLimitMegabytes())
-            }
-
-            reason == ExternalBlocklistFailureReason.OVERSIZE -> {
-                context.getString(R.string.external_blocklist_refresh_too_large)
-            }
-
-            reason == ExternalBlocklistFailureReason.ROW_LIMIT -> {
-                context.getString(R.string.external_blocklist_refresh_too_many_rows)
-            }
-
-            reason != null -> {
-                context.getString(R.string.external_blocklist_refresh_unreadable)
-            }
-
-            HttpClient.isCertificateTrustFailure(error) -> {
-                context.getString(R.string.external_blocklist_refresh_certificate)
-            }
-
-            else -> {
-                context.getString(R.string.external_blocklist_refresh_failed)
-            }
+            error is ExternalBlocklistHttpException -> ListRefreshProblem.HTTP.saved(error.code)
+            labelList && (tooLarge || tooManyRows) -> ListRefreshProblem.LABELS_TOO_LARGE.saved(labelListLimitMegabytes())
+            tooLarge -> ListRefreshProblem.TOO_LARGE.saved()
+            tooManyRows -> ListRefreshProblem.TOO_MANY_ROWS.saved()
+            reason != null -> ListRefreshProblem.UNREADABLE.saved()
+            HttpClient.isCertificateTrustFailure(error) -> ListRefreshProblem.CERTIFICATE.saved()
+            else -> ListRefreshProblem.FAILED.saved()
         }
     }
 

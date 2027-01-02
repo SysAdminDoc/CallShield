@@ -13,6 +13,7 @@ data class ExternalBlocklistSubscription(
     val lastNumberCount: Int = 0,
     val lastAdded: Int = 0,
     val lastRemoved: Int = 0,
+    /** Why the last refresh kept the previous copy, as ListRefreshProblem saves it, or "". */
     val lastError: String = "",
     /** Hours between refreshes that the list declares in an `Expires:` line, or 0 for none. */
     val declaredRefreshHours: Int = 0,

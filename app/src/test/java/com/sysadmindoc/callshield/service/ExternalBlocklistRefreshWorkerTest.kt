@@ -9,6 +9,7 @@ import androidx.work.testing.TestListenableWorkerBuilder
 import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.ExternalBlocklistParser
 import com.sysadmindoc.callshield.data.IsolatedRepositoryFixture
+import com.sysadmindoc.callshield.data.ListRefreshProblem
 import com.sysadmindoc.callshield.data.model.ExternalBlocklistSubscription
 import com.sysadmindoc.callshield.data.remote.ExternalBlocklistDataSource
 import com.sysadmindoc.callshield.data.remote.ExternalBlocklistHttpException
@@ -17,10 +18,12 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.io.IOException
 import java.util.concurrent.TimeUnit
@@ -68,7 +71,7 @@ class ExternalBlocklistRefreshWorkerTest {
         val failed = subscription()
         assertEquals("the last good sync still stands", addedAt + 25 * hour, failed.lastSyncedAt)
         assertEquals(addedAt + 50 * hour, failed.lastAttemptAt)
-        assertEquals(context.getString(R.string.external_blocklist_refresh_failed), failed.lastError)
+        assertEquals(context.getString(R.string.external_blocklist_refresh_failed), problem(failed))
 
         runWorkerAt(addedAt + 52 * hour)
         assertEquals("a failing list is left alone for six hours", 3, feed.fetches)
@@ -88,8 +91,23 @@ class ExternalBlocklistRefreshWorkerTest {
         feed.failure = ExternalBlocklistHttpException(404)
         runWorkerAt(addedAt + 25 * hour)
 
-        assertEquals(context.getString(R.string.external_blocklist_refresh_http, 404), subscription().lastError)
+        assertEquals(context.getString(R.string.external_blocklist_refresh_http, 404), problem())
         assertEquals(setOf("+12125550101"), rows())
+    }
+
+    @Test
+    fun `what went wrong reads in the language the app is in now`() {
+        feed.body = "+12125550101"
+        val addedAt = subscribe()
+        feed.failure = ExternalBlocklistHttpException(404)
+        runWorkerAt(addedAt + 25 * hour)
+        val english = problem()
+
+        RuntimeEnvironment.setQualifiers("+tr")
+
+        assertNotEquals(english, problem())
+        assertEquals(context.getString(R.string.external_blocklist_refresh_http, 404), problem())
+        assertEquals("a sentence saved before the codes is shown as it is", english, ListRefreshProblem.text(context.resources, english))
     }
 
     @Test
@@ -104,7 +122,7 @@ class ExternalBlocklistRefreshWorkerTest {
         assertEquals(original, rows())
         val held = subscription()
         assertEquals(addedAt, held.lastSyncedAt)
-        assertEquals(context.getString(R.string.external_blocklist_refresh_held, 1, 4), held.lastError)
+        assertEquals(context.getString(R.string.external_blocklist_refresh_held, 1, 4), problem(held))
     }
 
     @Test
@@ -116,7 +134,7 @@ class ExternalBlocklistRefreshWorkerTest {
         runWorkerAt(addedAt + 25 * hour)
 
         assertEquals(setOf("+12125550101", "+12125550102"), rows())
-        assertEquals(context.getString(R.string.external_blocklist_refresh_held, 0, 2), subscription().lastError)
+        assertEquals(context.getString(R.string.external_blocklist_refresh_held, 0, 2), problem())
     }
 
     @Test
@@ -130,7 +148,7 @@ class ExternalBlocklistRefreshWorkerTest {
         runWorkerAt(addedAt + 25 * hour)
 
         assertEquals(setOf("+12125550101"), rows())
-        assertEquals(context.getString(R.string.external_blocklist_refresh_held, 0, 1), subscription().lastError)
+        assertEquals(context.getString(R.string.external_blocklist_refresh_held, 0, 1), problem())
     }
 
     @Test
@@ -204,6 +222,8 @@ class ExternalBlocklistRefreshWorkerTest {
                 .first()
                 .single()
         }
+
+    private fun problem(of: ExternalBlocklistSubscription = subscription()): String = ListRefreshProblem.text(context.resources, of.lastError)
 
     private fun rows(): Set<String> =
         runBlocking {
