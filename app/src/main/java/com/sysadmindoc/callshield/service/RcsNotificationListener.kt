@@ -690,12 +690,12 @@ class RcsNotificationListener : NotificationListenerService() {
         private const val DEFAULT_CONTENT_THRESHOLD = 50
 
         /**
-         * Encryption-keyword roots across the Latin-script locales CallShield
-         * targets (en/es/pt/fr/de/it/nl). Placeholder detection is
-         * keyword-anchored AND length-bounded so it can't swallow real short
-         * spam like "You won! bit.ly/x", which carries a URL/offer rather than
-         * an encryption keyword. Non-Latin locales (ar/zh/ru) still need their
-         * own strings — tracked as future work.
+         * Encryption-keyword roots across the languages CallShield ships or
+         * screens texts in. Placeholder detection is keyword-anchored AND
+         * length-bounded so it can't swallow real short spam like
+         * "You won! bit.ly/x", which carries a URL/offer rather than an
+         * encryption keyword. Left out on purpose: a bare Turkish "şifre" is a
+         * password, and a bare Chinese 加密 starts the word for cryptocurrency.
          */
         private val ENCRYPTION_KEYWORD_ROOTS =
             listOf(
@@ -705,6 +705,18 @@ class RcsNotificationListener : NotificationListenerService() {
                 "verschlüsselt", // de
                 "crittograf", // it (crittografato)
                 "versleuteld", // nl
+                "criptograf", // pt-BR (criptografada / criptografia)
+                "encriptad", // es / pt-PT
+                "зашифрован", // ru / uk
+                "şifrelen", // tr (şifrelendi / şifrelenmiş)
+                "şifreli mesaj", // tr
+                "zaszyfrowan", // pl
+                "已加密", // zh-CN
+                "加密消息", // zh-CN
+                "加密信息", // zh-CN
+                "加密訊息", // zh-TW
+                "端到端加密", // zh-CN
+                "端對端加密", // zh-TW
             )
 
         /**

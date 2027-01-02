@@ -84,6 +84,10 @@ class RcsEncryptedPlaceholderTest {
         assertTrue(RcsNotificationListener.isEncryptedPlaceholder("Message chiffré")) // fr
         assertTrue(RcsNotificationListener.isEncryptedPlaceholder("Verschlüsselte Nachricht")) // de
         assertTrue(RcsNotificationListener.isEncryptedPlaceholder("Messaggio crittografato")) // it
+        assertTrue(RcsNotificationListener.isEncryptedPlaceholder("Mensagem criptografada")) // pt-BR
+        assertTrue(RcsNotificationListener.isEncryptedPlaceholder("Сообщение зашифровано")) // ru
+        assertTrue(RcsNotificationListener.isEncryptedPlaceholder("Şifrelenmiş mesaj")) // tr
+        assertTrue(RcsNotificationListener.isEncryptedPlaceholder("此消息已加密")) // zh-CN
     }
 
     @Test
@@ -96,6 +100,9 @@ class RcsEncryptedPlaceholderTest {
         assertFalse(RcsNotificationListener.isEncryptedPlaceholder("You won! bit.ly/x"))
         assertFalse(RcsNotificationListener.isEncryptedPlaceholder("Your code is 483920"))
         assertFalse(RcsNotificationListener.isEncryptedPlaceholder("Call me back please"))
+        // A password in Turkish and cryptocurrency in Chinese share the words' roots.
+        assertFalse(RcsNotificationListener.isEncryptedPlaceholder("Şifreniz sona erdi: ornek.test/x"))
+        assertFalse(RcsNotificationListener.isEncryptedPlaceholder("加密货币投资，日赚5000"))
     }
 
     @Test

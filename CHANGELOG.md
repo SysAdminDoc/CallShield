@@ -11,6 +11,7 @@ All notable changes to CallShield will be documented in this file.
 - A call from an unknown number that nobody answered no longer counts as a conversation. CallShield used to warn about one-time codes for the next 10 minutes, make you wait to lower protection, and warn about a remote control app you opened.
 - Stop calls to flagged numbers also holds a call to a saved contact once you've blocked that number yourself, the way their calls to you are already blocked. Before, a scammer saved as a contact could still be called back.
 - A call with a blocked caller name is ended also when another call comes in while it rings. The second call used to take its place, so the first one rang on.
+- Message notifications that only say a message is encrypted are recognized in Brazilian Portuguese, Russian, Ukrainian, Turkish, Polish and Chinese too. Their wording was checked for spam as if the sender wrote it.
 - A recommended list that stopped updating now says since when, both before and after you add it. Turkish Spam Numbers is the first, last updated on August 11, 2026.
 - The call time limit never ends a call for help. That covers 911 and other emergency numbers, your emergency contacts and any call in the hours after an emergency call, also when you make it while another call is on hold.
 - When Android refuses to let CallShield turn the ringer up in the background, Senior care now says so instead of showing the ringer as raised.
