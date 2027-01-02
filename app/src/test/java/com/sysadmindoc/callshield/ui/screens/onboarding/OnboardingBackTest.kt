@@ -1,5 +1,6 @@
 package com.sysadmindoc.callshield.ui.screens.onboarding
 
+import android.Manifest
 import android.app.Application
 import android.content.Context
 import android.os.Looper
@@ -228,6 +229,23 @@ class OnboardingBackTest {
             assertFalse(viewModel.reviewingSetup.value)
             await { count(hasTestTag(NAV_BAR_TAG)) == 1 }
         }
+    }
+
+    @Test
+    fun `with SMS refused, calls only goes on to the next step`() {
+        shadowOf(context as Application).denyPermissions(Manifest.permission.READ_SMS, Manifest.permission.RECEIVE_SMS)
+        showFirstRun()
+        next()
+        awaitStep(2)
+
+        composeRule.onNodeWithTag(ONBOARDING_CALLS_ONLY_BUTTON_TAG).performClick()
+        awaitStep(3)
+
+        pressBack()
+        awaitStep(2)
+        assertEquals("already chosen", 0, count(hasTestTag(ONBOARDING_CALLS_ONLY_BUTTON_TAG)))
+        next()
+        awaitStep(3)
     }
 
     private fun showFirstRun() {

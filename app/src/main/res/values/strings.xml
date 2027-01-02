@@ -1855,6 +1855,8 @@
     <string name="onboarding_keep_settings_hint">Finish keeps your current settings, or choose a level to switch.</string>
     <string name="onboarding_back">Back</string>
     <string name="onboarding_skip_optional">Skip for now</string>
+    <string name="onboarding_calls_only">Calls only</string>
+    <string name="onboarding_calls_only_hint">Calls are checked without SMS access. Text checks stay off until you turn them on in Settings.</string>
     <string name="onboarding_optional">Optional access</string>
     <string name="onboarding_optional_hint">You can skip this and enable it later from Settings.</string>
     <string name="onboarding_setup_label">GUIDED SETUP</string>
@@ -1870,7 +1872,7 @@
     <string name="onboarding_runtime_title">Phone &amp; messages</string>
     <string name="onboarding_runtime_body">Allow on-device access to calls, contacts, and messages so screening and spam checks can work.</string>
     <string name="onboarding_runtime_instruction">Android will show a short series of permission prompts. Choose Allow for each one. CallShield checks every grant before continuing.</string>
-    <string name="onboarding_runtime_settings_instruction">Android will open App info. Tap Permissions, allow Phone, Contacts, and SMS, then press Back to return here.</string>
+    <string name="onboarding_runtime_settings_instruction">Android will open App info. Tap Permissions, allow Call logs, Contacts and SMS, then press Back to return here.</string>
     <string name="onboarding_call_screening_title">Call screening</string>
     <string name="onboarding_call_screening_body">Make CallShield the call-screening app so Android can check unknown calls before they ring.</string>
     <string name="onboarding_call_screening_instruction">Select CallShield in the Android prompt and confirm. Android returns you here automatically.</string>

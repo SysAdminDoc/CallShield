@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.sysadmindoc.callshield.R
+import com.sysadmindoc.callshield.permissions.CallShieldPermissions
 import com.sysadmindoc.callshield.util.startActivitySafely
 
 /**
@@ -248,6 +249,17 @@ fun rememberRoleRequest(
     return { intent ->
         launchedAt = SystemClock.elapsedRealtime()
         launcher.launch(intent)
+    }
+}
+
+/** Returns a function that asks for whatever text checks still lack, for the switches that turn them on. Setup can finish without SMS. */
+@Composable
+fun rememberTextPermissionRequest(onResult: () -> Unit = {}): () -> Unit {
+    val context = LocalContext.current
+    val request = rememberPermissionRequest(R.string.permission_sms_in_app_info) { onResult() }
+    return {
+        val missing = CallShieldPermissions.smsProtectionPermissions.filterNot { CallShieldPermissions.isPermissionGranted(context, it) }
+        if (missing.isNotEmpty()) request(missing)
     }
 }
 

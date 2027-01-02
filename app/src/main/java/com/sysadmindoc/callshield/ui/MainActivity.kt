@@ -228,7 +228,7 @@ fun CallShieldRoot(
             onboardingDone == false || reviewingSetup -> {
                 OnboardingScreen(
                     viewModel = viewModel,
-                    onComplete = { stayOffline -> viewModel.completeOnboarding(stayOffline) },
+                    onComplete = viewModel::completeOnboarding,
                     reviewing = reviewingSetup,
                     onLeaveReview = viewModel::leaveSetupReview,
                 )

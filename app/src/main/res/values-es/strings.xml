@@ -1804,6 +1804,8 @@
     <string name="onboarding_keep_settings_hint">Terminar conserva tus ajustes actuales, o elige un nivel para cambiarlos.</string>
     <string name="onboarding_back">Atrás</string>
     <string name="onboarding_skip_optional">Omitir por ahora</string>
+    <string name="onboarding_calls_only">Solo llamadas</string>
+    <string name="onboarding_calls_only_hint">Las llamadas se comprueban sin acceso a SMS. Las comprobaciones de mensajes quedan desactivadas hasta que las actives en Ajustes.</string>
     <string name="onboarding_optional">Acceso opcional</string>
     <string name="onboarding_optional_hint">Puedes omitirlo y activarlo más tarde en Ajustes.</string>
     <string name="onboarding_setup_label">CONFIGURACIÓN GUIADA</string>
@@ -1819,7 +1821,7 @@
     <string name="onboarding_runtime_title">Teléfono y mensajes</string>
     <string name="onboarding_runtime_body">Permite el acceso en el dispositivo a llamadas, contactos y mensajes para que funcionen el filtrado y las comprobaciones de spam.</string>
     <string name="onboarding_runtime_instruction">Android mostrará una serie corta de solicitudes de permiso. Elige Permitir en cada una. CallShield comprueba cada permiso antes de continuar.</string>
-    <string name="onboarding_runtime_settings_instruction">Android abrirá la información de la app. Toca Permisos, permite Teléfono, Contactos y SMS, y luego presiona Atrás para volver aquí.</string>
+    <string name="onboarding_runtime_settings_instruction">Android abrirá la información de la app. Toca Permisos, permite Registros de llamadas, Contactos y SMS, y luego presiona Atrás para volver aquí.</string>
     <string name="onboarding_call_screening_title">Filtrado de llamadas</string>
     <string name="onboarding_call_screening_body">Haz de CallShield la app de filtrado de llamadas para que Android revise las llamadas desconocidas antes de que suenen.</string>
     <string name="onboarding_call_screening_instruction">Selecciona CallShield en el aviso de Android y confirma. Android te regresa aquí automáticamente.</string>

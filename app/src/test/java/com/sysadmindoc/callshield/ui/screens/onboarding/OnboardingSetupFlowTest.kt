@@ -79,6 +79,23 @@ class OnboardingSetupFlowTest {
     }
 
     @Test
+    fun `setup can finish without SMS once the person picks calls only`() {
+        val refused = readyState().copy(runtimePermissionsGranted = false, callPermissionsGranted = true)
+        assertTrue(refused.offersCallsOnly)
+        assertFalse(refused.isReady)
+
+        val callsOnly = refused.copy(callsOnly = true)
+        assertTrue(callsOnly.isReady)
+        assertTrue(callsOnly.skipsTexts)
+        // SMS allowed after all, in App info.
+        assertFalse(callsOnly.copy(runtimePermissionsGranted = true).skipsTexts)
+
+        val noCallLog = refused.copy(callPermissionsGranted = false)
+        assertFalse(noCallLog.offersCallsOnly)
+        assertFalse("calls can't be checked either", noCallLog.copy(callsOnly = true).isReady)
+    }
+
+    @Test
     fun `unsupported call screening is explicitly skipped`() {
         val state =
             readyState().copy(

@@ -1804,6 +1804,8 @@
     <string name="onboarding_keep_settings_hint">Concluir mantém suas configurações atuais, ou escolha um nível para trocar.</string>
     <string name="onboarding_back">Voltar</string>
     <string name="onboarding_skip_optional">Pular por enquanto</string>
+    <string name="onboarding_calls_only">Somente chamadas</string>
+    <string name="onboarding_calls_only_hint">As chamadas são verificadas sem acesso a SMS. As verificações de mensagens ficam desativadas até você ativá-las em Configurações.</string>
     <string name="onboarding_optional">Acesso opcional</string>
     <string name="onboarding_optional_hint">Você pode pular isto e ativar depois em Configurações.</string>
     <string name="onboarding_setup_label">CONFIGURAÇÃO GUIADA</string>
@@ -1819,7 +1821,7 @@
     <string name="onboarding_runtime_title">Telefone e mensagens</string>
     <string name="onboarding_runtime_body">Permita o acesso no aparelho a chamadas, contatos e mensagens para que a filtragem e as verificações de spam funcionem.</string>
     <string name="onboarding_runtime_instruction">O Android vai mostrar uma sequência curta de pedidos de permissão. Escolha Permitir em cada um. O CallShield confere cada permissão antes de continuar.</string>
-    <string name="onboarding_runtime_settings_instruction">O Android vai abrir as Informações do app. Toque em Permissões, permita Telefone, Contatos e SMS e depois toque em Voltar para retornar aqui.</string>
+    <string name="onboarding_runtime_settings_instruction">O Android vai abrir as Informações do app. Toque em Permissões, permita Registros de chamadas, Contatos e SMS e depois toque em Voltar para retornar aqui.</string>
     <string name="onboarding_call_screening_title">Filtragem de chamadas</string>
     <string name="onboarding_call_screening_body">Torne o CallShield o app de filtragem de chamadas para que o Android possa verificar chamadas desconhecidas antes de tocarem.</string>
     <string name="onboarding_call_screening_instruction">Selecione o CallShield no aviso do Android e confirme. O Android traz você de volta aqui automaticamente.</string>

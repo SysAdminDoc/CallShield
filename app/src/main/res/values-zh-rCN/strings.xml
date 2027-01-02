@@ -1513,6 +1513,8 @@
     <string name="onboarding_keep_settings_hint">点完成会保留当前设置，也可以选择一个级别来切换。</string>
     <string name="onboarding_back">返回</string>
     <string name="onboarding_skip_optional">暂时跳过</string>
+    <string name="onboarding_calls_only">仅来电</string>
+    <string name="onboarding_calls_only_hint">没有短信权限也能检查来电。短信检查会保持关闭，直到您在设置中开启。</string>
     <string name="onboarding_optional">可选权限</string>
     <string name="onboarding_optional_hint">可以跳过此步骤，稍后在设置中启用。</string>
     <string name="onboarding_restricted_settings_hint">对于从应用商店以外安装的应用，Android 可能会阻止此设置。如果系统提示该设置受限，请打开应用信息，点按右上角的三点菜单，选择“允许受限设置”，然后重试。</string>
@@ -2298,7 +2300,7 @@
     <string name="onboarding_review_ready_title">防护已就绪</string>
     <string name="onboarding_runtime_body">允许设备端访问通话、联系人和消息，以便进行筛选和垃圾检查。</string>
     <string name="onboarding_runtime_instruction">Android 会显示一系列简短的权限提示。请为每一项选择允许。CallShield 会在继续前检查每一项授权。</string>
-    <string name="onboarding_runtime_settings_instruction">Android 会打开应用信息。点击权限，允许电话、联系人和短信，然后按返回键回到本页面。</string>
+    <string name="onboarding_runtime_settings_instruction">Android 会打开应用信息。点击“权限”，允许“通话记录”、“通讯录”和“短信”，然后按返回键回到本页面。</string>
     <string name="onboarding_runtime_title">电话与消息</string>
     <string name="onboarding_setup_label">引导式设置</string>
     <string name="onboarding_skipped">已跳过</string>

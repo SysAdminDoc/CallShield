@@ -23,7 +23,17 @@ internal data class OnboardingSetupState(
     val notificationAccessGranted: Boolean,
     val screenerGranted: Boolean,
     val screenerSupported: Boolean,
+    /** Call log and contacts, without the texts [runtimePermissionsGranted] also covers. */
+    val callPermissionsGranted: Boolean = runtimePermissionsGranted,
+    /** The person chose to go on without SMS. */
+    val callsOnly: Boolean = false,
 ) {
+    /** Only SMS is missing, so setup offers to go on with calls alone. */
+    val offersCallsOnly: Boolean get() = callPermissionsGranted && !runtimePermissionsGranted && !callsOnly
+
+    /** Setup finishes with text checks off. SMS given after all puts them back. */
+    val skipsTexts: Boolean get() = callsOnly && callPermissionsGranted && !runtimePermissionsGranted
+
     fun isComplete(step: OnboardingSetupStep): Boolean =
         when (step) {
             OnboardingSetupStep.Intro,
@@ -31,7 +41,7 @@ internal data class OnboardingSetupState(
             OnboardingSetupStep.Profile,
             -> true
 
-            OnboardingSetupStep.RuntimePermissions -> runtimePermissionsGranted
+            OnboardingSetupStep.RuntimePermissions -> runtimePermissionsGranted || skipsTexts
 
             OnboardingSetupStep.CallScreening -> !screenerSupported || screenerGranted
 

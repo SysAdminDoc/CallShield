@@ -129,6 +129,7 @@ internal const val ONBOARDING_OVERLAY_BUTTON_TAG = "onboarding_overlay_button"
 internal const val ONBOARDING_SCREENER_BUTTON_TAG = "onboarding_screener_button"
 internal const val ONBOARDING_NOTIFICATION_ACCESS_BUTTON_TAG = "onboarding_notification_access_button"
 internal const val ONBOARDING_SKIP_OPTIONAL_BUTTON_TAG = "onboarding_skip_optional_button"
+internal const val ONBOARDING_CALLS_ONLY_BUTTON_TAG = "onboarding_calls_only_button"
 internal const val ONBOARDING_PROFILE_RECOMMENDED_TAG = "onboarding_profile_recommended"
 internal const val ONBOARDING_PROFILE_STRICT_TAG = "onboarding_profile_strict"
 internal const val ONBOARDING_PROFILE_CONTACTS_ONLY_TAG = "onboarding_profile_contacts_only"
@@ -137,8 +138,8 @@ internal const val ONBOARDING_STAY_OFFLINE_TAG = "onboarding_stay_offline"
 @Composable
 fun OnboardingScreen(
     viewModel: MainViewModel,
-    /** Called with the Stay offline choice, which has to be saved before the first sync. */
-    onComplete: (stayOffline: Boolean) -> Unit,
+    /** Called with the Stay offline choice, which has to be saved before the first sync, and whether setup went on without SMS. */
+    onComplete: (stayOffline: Boolean, callsOnly: Boolean) -> Unit,
     // True when "Run setup again" opened this over a finished setup: Back returns
     // to the app, and Finish without a new level keeps the current settings.
     reviewing: Boolean = false,
@@ -153,6 +154,10 @@ fun OnboardingScreen(
         // this step: Phone is Recommended, and denying it used to strand setup.
         mutableStateOf(CallShieldPermissions.hasCorePermissions(context))
     }
+    var callPermissionsGranted by remember(context) {
+        mutableStateOf(CallShieldPermissions.hasCallProtectionPermissions(context))
+    }
+    var callsOnly by rememberSaveable { mutableStateOf(false) }
     var notificationsGranted by remember(context) {
         mutableStateOf(CallShieldPermissions.hasNotificationPermission(context))
     }
@@ -177,6 +182,7 @@ fun OnboardingScreen(
 
     fun refreshReadiness() {
         runtimePermissionsGranted = CallShieldPermissions.hasCorePermissions(context)
+        callPermissionsGranted = CallShieldPermissions.hasCallProtectionPermissions(context)
         notificationsGranted = CallShieldPermissions.hasNotificationPermission(context)
         overlayGranted = CallShieldPermissions.canDrawOverlays(context)
         notificationAccessGranted = CallShieldPermissions.hasNotificationListenerAccess(context)
@@ -226,16 +232,20 @@ fun OnboardingScreen(
         scope.launch { snackbarHostState.showSnackbar(couldNotOpenMessage) }
     }
 
+    val setupState =
+        OnboardingSetupState(
+            runtimePermissionsGranted = runtimePermissionsGranted,
+            notificationsGranted = notificationsGranted,
+            overlayGranted = overlayGranted,
+            notificationAccessGranted = notificationAccessGranted,
+            screenerGranted = screenerGranted,
+            screenerSupported = screenerSupported,
+            callPermissionsGranted = callPermissionsGranted,
+            callsOnly = callsOnly,
+        )
+
     OnboardingScreenContent(
-        setupState =
-            OnboardingSetupState(
-                runtimePermissionsGranted = runtimePermissionsGranted,
-                notificationsGranted = notificationsGranted,
-                overlayGranted = overlayGranted,
-                notificationAccessGranted = notificationAccessGranted,
-                screenerGranted = screenerGranted,
-                screenerSupported = screenerSupported,
-            ),
+        setupState = setupState,
         runtimePermissionsBlocked = runtimePermissionsBlocked,
         permissionHints = permissionHints,
         onRequestRuntimePermissions = {
@@ -290,7 +300,8 @@ fun OnboardingScreen(
                 onFailure = ::reportLaunchFailure,
             )
         },
-        onComplete = { onComplete(stayOffline) },
+        onComplete = { onComplete(stayOffline, setupState.skipsTexts) },
+        onCallsOnly = { callsOnly = true },
         stayOffline = stayOffline,
         onStayOfflineChange = { stayOfflineChoice = it },
         onApplyProfile = viewModel::applyProfile,
@@ -322,6 +333,8 @@ internal fun OnboardingScreenContent(
     onRequestOverlay: () -> Unit,
     onRequestNotificationAccess: () -> Unit,
     onComplete: () -> Unit,
+    // Offered when SMS was refused and the call log and contacts weren't.
+    onCallsOnly: () -> Unit = {},
     // Offered on the last step, before anything is downloaded (#62).
     stayOffline: Boolean = false,
     onStayOfflineChange: (Boolean) -> Unit = {},
@@ -581,6 +594,25 @@ internal fun OnboardingScreenContent(
                     .fillMaxWidth()
                     .testTag(primaryTag(currentStep)),
         )
+        if (currentStep == OnboardingSetupStep.RuntimePermissions && setupState.offersCallsOnly) {
+            TextButton(
+                onClick = {
+                    onCallsOnly()
+                    awaitingStep = null
+                    currentPage++
+                },
+                modifier = Modifier.fillMaxWidth().testTag(ONBOARDING_CALLS_ONLY_BUTTON_TAG),
+            ) {
+                Text(stringResource(R.string.onboarding_calls_only))
+            }
+            Text(
+                stringResource(R.string.onboarding_calls_only_hint),
+                modifier = Modifier.fillMaxWidth(),
+                style = MaterialTheme.typography.bodySmall,
+                color = CatSubtext,
+                textAlign = TextAlign.Center,
+            )
+        }
         if (currentStep in optionalSetupSteps && !setupState.isComplete(currentStep)) {
             TextButton(
                 onClick = {
@@ -838,6 +870,7 @@ private fun OnboardingStepBody(
                     unsupported = step == OnboardingSetupStep.CallScreening && !setupState.screenerSupported,
                     optional = step in optionalSetupSteps,
                     accent = presentation.accent,
+                    callsOnly = step == OnboardingSetupStep.RuntimePermissions && setupState.skipsTexts,
                 )
                 presentation.instruction?.let { instruction ->
                     Spacer(Modifier.height(18.dp))
@@ -985,6 +1018,7 @@ private fun OnboardingVerification(
     unsupported: Boolean,
     optional: Boolean,
     accent: Color,
+    callsOnly: Boolean,
 ) {
     val color = if (complete) CatGreen else accent
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1000,6 +1034,7 @@ private fun OnboardingVerification(
                 text =
                     when {
                         unsupported -> stringResource(R.string.onboarding_not_supported_verified)
+                        callsOnly -> stringResource(R.string.onboarding_calls_only)
                         complete -> stringResource(R.string.onboarding_android_verified)
                         optional -> stringResource(R.string.onboarding_optional)
                         else -> stringResource(R.string.onboarding_action_needed)
@@ -1023,7 +1058,8 @@ private fun OnboardingVerification(
 private fun OnboardingReview(setupState: OnboardingSetupState) {
     OnboardingReviewRow(
         stringResource(R.string.onboarding_runtime_title),
-        setupState.runtimePermissionsGranted,
+        setupState.isComplete(OnboardingSetupStep.RuntimePermissions),
+        readyRes = if (setupState.skipsTexts) R.string.onboarding_calls_only else R.string.onboarding_ready,
     )
     OnboardingReviewRow(
         stringResource(R.string.onboarding_call_screening_title),
@@ -1057,6 +1093,7 @@ private fun OnboardingReviewRow(
     unsupported: Boolean = false,
     optional: Boolean = false,
     degradedModeRes: Int? = null,
+    readyRes: Int = R.string.onboarding_ready,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
@@ -1079,7 +1116,7 @@ private fun OnboardingReviewRow(
             text =
                 when {
                     unsupported || (optional && !complete) -> stringResource(R.string.onboarding_skipped)
-                    complete -> stringResource(R.string.onboarding_ready)
+                    complete -> stringResource(readyRes)
                     else -> stringResource(R.string.onboarding_needed)
                 },
             style = MaterialTheme.typography.labelMedium,

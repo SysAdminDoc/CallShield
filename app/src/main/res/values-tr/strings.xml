@@ -955,6 +955,8 @@
     <string name="onboarding_keep_settings_hint">Bitirmek mevcut ayarlarınızı korur; ya da geçmek için bir düzey seçin.</string>
     <string name="onboarding_back">Geri</string>
     <string name="onboarding_skip_optional">Şimdilik atla</string>
+    <string name="onboarding_calls_only">Yalnızca aramalar</string>
+    <string name="onboarding_calls_only_hint">Aramalar SMS erişimi olmadan da kontrol edilir. Mesaj kontrolleri, Ayarlar\'dan açana kadar kapalı kalır.</string>
     <string name="onboarding_optional">İsteğe bağlı erişim</string>
     <string name="onboarding_optional_hint">Bunu atlayabilir, daha sonra Ayarlar\'dan açabilirsiniz.</string>
     <string name="onboarding_setup_label">REHBERLİ KURULUM</string>
@@ -970,7 +972,7 @@
     <string name="onboarding_runtime_title">Telefon ve mesajlar</string>
     <string name="onboarding_runtime_body">Filtreleme ve spam kontrollerinin çalışabilmesi için aramalara, kişilere ve mesajlara cihaz üzerinde erişime izin verin.</string>
     <string name="onboarding_runtime_instruction">Android kısa bir izin soruları dizisi gösterecek. Her biri için İzin ver\'i seçin. CallShield devam etmeden önce her izni kontrol eder.</string>
-    <string name="onboarding_runtime_settings_instruction">Android Uygulama bilgisi\'ni açacak. İzinler\'e dokunun, Telefon, Kişiler ve SMS\'e izin verin, sonra buraya dönmek için Geri\'ye basın.</string>
+    <string name="onboarding_runtime_settings_instruction">Android Uygulama bilgisi\'ni açacak. İzinler\'e dokunun, Arama günlükleri, Kişiler ve SMS\'e izin verin, sonra buraya dönmek için Geri\'ye basın.</string>
     <string name="onboarding_call_screening_title">Arama filtreleme</string>
     <string name="onboarding_call_screening_body">Android, bilinmeyen aramaları çalmadan önce kontrol edebilmesi için CallShield\'i arama filtreleme uygulaması yapın.</string>
     <string name="onboarding_call_screening_instruction">Android isteminde CallShield\'i seçin ve onaylayın. Android sizi otomatik olarak buraya döndürür.</string>

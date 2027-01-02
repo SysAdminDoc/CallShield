@@ -131,7 +131,10 @@ class MainViewModel
         val onboardingDone: StateFlow<Boolean?> get() = onboardingDelegate.onboardingDone
         val reviewingSetup: StateFlow<Boolean> get() = onboardingDelegate.reviewingSetup
 
-        fun completeOnboarding(stayOffline: Boolean = false) = onboardingDelegate.completeOnboarding(stayOffline)
+        fun completeOnboarding(
+            stayOffline: Boolean = false,
+            callsOnly: Boolean = false,
+        ) = onboardingDelegate.completeOnboarding(stayOffline, callsOnly)
 
         fun restartOnboarding() = onboardingDelegate.restartOnboarding()
 

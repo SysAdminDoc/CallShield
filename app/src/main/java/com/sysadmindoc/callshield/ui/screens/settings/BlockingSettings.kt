@@ -13,6 +13,7 @@ import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.PhoneIdentityCanonicalizer
 import com.sysadmindoc.callshield.service.ProtectionHold
 import com.sysadmindoc.callshield.ui.MainViewModel
+import com.sysadmindoc.callshield.ui.rememberTextPermissionRequest
 import com.sysadmindoc.callshield.ui.theme.*
 
 /** What CallShield screens: calls, texts and hidden numbers. */
@@ -25,6 +26,7 @@ internal fun BlockingSettings(viewModel: MainViewModel) {
     val hold by viewModel.protectionHold.collectAsStateWithLifecycle()
     val callsHeld = ProtectionHold.Switch.BLOCK_CALLS in hold.switchesOff
     val smsHeld = ProtectionHold.Switch.BLOCK_SMS in hold.switchesOff
+    val askForTexts = rememberTextPermissionRequest()
     val context = LocalContext.current
     val hiddenCallerNote = hiddenCallerNoteRes(remember { PhoneIdentityCanonicalizer.carrierRegion(context) })?.let { stringResource(it) }
     SettingsCard(stringResource(R.string.settings_blocking)) {
@@ -43,7 +45,10 @@ internal fun BlockingSettings(viewModel: MainViewModel) {
             Icons.Default.SpeakerNotesOff,
             blockSms && !smsHeld,
             note = heldNote(hold, smsHeld),
-        ) { viewModel.setBlockSms(it) }
+        ) { on ->
+            viewModel.setBlockSms(on)
+            if (on) askForTexts()
+        }
         MessageCapabilityStatusRow(
             title = stringResource(R.string.settings_sms_capability_status),
             status = smsMessageCapabilityStatus,

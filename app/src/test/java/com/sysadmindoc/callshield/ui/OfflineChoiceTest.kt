@@ -87,6 +87,16 @@ class OfflineChoiceTest {
     }
 
     @Test
+    fun `setup finished with calls only leaves text checks off and calls on`() {
+        viewModel.completeOnboarding(stayOffline = true, callsOnly = true)
+        waitForSync()
+
+        assertTrue(await { fixture.repository.onboardingDone.first() })
+        assertFalse(await { fixture.repository.blockSmsEnabled.first() })
+        assertTrue(await { fixture.repository.blockCallsEnabled.first() })
+    }
+
+    @Test
     fun `finishing setup without it keeps today's default and syncs online`() {
         viewModel.completeOnboarding()
         waitForSync()

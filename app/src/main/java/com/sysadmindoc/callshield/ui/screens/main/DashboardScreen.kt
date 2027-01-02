@@ -101,6 +101,7 @@ import com.sysadmindoc.callshield.ui.rememberHomeRegion
 import com.sysadmindoc.callshield.ui.rememberPermissionRequest
 import com.sysadmindoc.callshield.ui.rememberRoleRequest
 import com.sysadmindoc.callshield.ui.rememberSettingsPinGuard
+import com.sysadmindoc.callshield.ui.rememberTextPermissionRequest
 import com.sysadmindoc.callshield.ui.suggestedExchanges
 import com.sysadmindoc.callshield.ui.theme.CatBlue
 import com.sysadmindoc.callshield.ui.theme.CatGreen
@@ -343,6 +344,7 @@ fun DashboardScreen(
         rememberPermissionRequest(R.string.permission_call_log_in_app_info) { permissionRefreshTick++ }
     val smsPermissionRequest =
         rememberPermissionRequest(R.string.permission_sms_in_app_info) { permissionRefreshTick++ }
+    val askForTexts = rememberTextPermissionRequest { permissionRefreshTick++ }
     val enableCallScreening: () -> Unit = {
         val intent = roleManager?.createRequestRoleIntent(RoleManager.ROLE_CALL_SCREENING)
         try {
@@ -868,7 +870,14 @@ fun DashboardScreen(
                     label = stringResource(R.string.dashboard_block_sms),
                     checked = blockSmsEnabled && !smsHeld,
                     note = holdNote.takeIf { smsHeld },
-                ) { on -> if (on) viewModel.setBlockSms(true) else pinGuard { viewModel.setBlockSms(false) } }
+                ) { on ->
+                    if (on) {
+                        viewModel.setBlockSms(true)
+                        askForTexts()
+                    } else {
+                        pinGuard { viewModel.setBlockSms(false) }
+                    }
+                }
             }
         }
 
