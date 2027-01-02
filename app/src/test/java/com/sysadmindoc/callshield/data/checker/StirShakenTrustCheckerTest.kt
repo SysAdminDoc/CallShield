@@ -3,6 +3,7 @@ package com.sysadmindoc.callshield.data.checker
 import androidx.datastore.preferences.core.mutablePreferencesOf
 import com.sysadmindoc.callshield.data.SourceEvidenceCodec
 import com.sysadmindoc.callshield.data.SpamRepository
+import com.sysadmindoc.callshield.data.VerifiedCallTrust
 import com.sysadmindoc.callshield.data.checker.StirShakenTrustChecker.Companion.VERIFICATION_STATUS_PASSED
 import com.sysadmindoc.callshield.data.checker.StirShakenTrustChecker.Companion.decidePure
 import com.sysadmindoc.callshield.data.checker.StirShakenTrustChecker.Companion.isEnabledPure
@@ -53,6 +54,19 @@ class StirShakenTrustCheckerTest {
     @Test fun `disabled when verificationStatus is null`() {
         // Pre-Android 11 or SMS pipeline — nothing to trust.
         assertFalse(isEnabledPure(settingEnabled = true, verificationStatus = null))
+    }
+
+    @Test fun `on a Brazilian phone verified calls aren't trusted until the person asks for it`() {
+        val untouched = mutablePreferencesOf()
+        val on = mutablePreferencesOf(SpamRepository.KEY_STIR_TRUSTED_ALLOW to true)
+        val off = mutablePreferencesOf(SpamRepository.KEY_STIR_TRUSTED_ALLOW to false)
+
+        assertFalse(VerifiedCallTrust.isOn(untouched) { listOf("BR") })
+        assertFalse("the other SIM", VerifiedCallTrust.isOn(untouched) { listOf("PT", "BR") })
+        assertTrue(VerifiedCallTrust.isOn(on) { listOf("BR") })
+        assertTrue(VerifiedCallTrust.isOn(untouched) { listOf("US") })
+        assertTrue(VerifiedCallTrust.isOn(untouched) { listOf(null) })
+        assertFalse(VerifiedCallTrust.isOn(off) { listOf("US") })
     }
 
     // ── isTrendingNow ────────────────────────────────────────────────────

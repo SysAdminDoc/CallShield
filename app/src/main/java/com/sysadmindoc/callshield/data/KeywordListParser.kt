@@ -339,6 +339,7 @@ internal object KeywordListParser {
             }
     }
 
+    private const val SHORT_KEYWORD_LENGTH = 3L
     private const val SAMPLE_LINES = 20
     private const val LOOK_AHEAD = 200
     private const val REPLACEMENT = '\uFFFD'

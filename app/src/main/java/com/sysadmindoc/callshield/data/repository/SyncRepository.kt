@@ -37,6 +37,7 @@ import com.sysadmindoc.callshield.data.remote.ExternalBlocklistHttpException
 import com.sysadmindoc.callshield.data.remote.ExternalBlocklistRedirectException
 import com.sysadmindoc.callshield.data.remote.FeedMirror
 import com.sysadmindoc.callshield.data.remote.GitHubDataSource
+import com.sysadmindoc.callshield.data.remote.GitHubFeedFailureReason
 import com.sysadmindoc.callshield.data.remote.GitHubFeedValidationException
 import com.sysadmindoc.callshield.data.remote.HttpClient
 import com.sysadmindoc.callshield.data.remote.OkHttpExternalBlocklistDataSource
@@ -134,7 +135,8 @@ class SyncRepository(
 
                     val manifestResult = remote.fetchSpamShardManifest()
                     recordFeedTrust(manifestResult)
-                    if (manifestResult.isSuccess) {
+                    var remoteFailure = manifestResult.exceptionOrNull()
+                    if (remoteFailure == null) {
                         val shardResult =
                             applyShardedDatabase(
                                 manifest = manifestResult.getOrThrow(),
@@ -148,39 +150,11 @@ class SyncRepository(
                                 message = context.getString(R.string.sync_success_counts, numberCount, prefixCount),
                             )
                         }
-                        val shardError = shardResult.exceptionOrNull()
-                        if (shardError is SpamFeedManifestRejectedException && currentCount > 0) {
-                            return@withContext retainedDatabaseWarning(shardError)
-                        }
-                    } else {
-                        val manifestError = manifestResult.exceptionOrNull()
-                        val invalidManifest =
-                            manifestError is GitHubFeedValidationException ||
-                                manifestError is SpamFeedManifestRejectedException
-                        if (currentCount > 0 && invalidManifest) {
-                            return@withContext retainedDatabaseWarning(manifestError)
-                        }
+                        currentCoroutineContext().ensureActive()
+                        recordFeedTrust(shardResult)
+                        remoteFailure = shardResult.exceptionOrNull()
                     }
 
-                    val result = remote.fetchSpamDatabase()
-                    recordFeedTrust(result)
-                    if (result.isSuccess) {
-                        val database = result.getOrThrow()
-                        val newSha = commitIdFor(preFetchSha, GitHubDataSource.DATA_PATH)
-                        val (numberCount, prefixCount) =
-                            persistSpamDatabase(
-                                database = database,
-                                sha = newSha,
-                                syncSource = SpamRepository.SYNC_SOURCE_REMOTE,
-                                shardHashes = emptyMap(),
-                            )
-                        return@withContext SyncResult(
-                            success = true,
-                            message = context.getString(R.string.sync_success_counts, numberCount, prefixCount),
-                        )
-                    }
-
-                    val remoteFailure = result.exceptionOrNull()
                     android.util.Log.w("SyncRepository", "Spam database download failed", remoteFailure)
                     val remoteError = SyncFailureText.sentence(context, remoteFailure)
                     if (currentCount > 0) {
@@ -806,20 +780,19 @@ class SyncRepository(
         descriptor: SpamShardDescriptor,
         body: String,
     ): SpamDatabaseShard {
+        // A damaged shard has to read as one in SyncFailureText, not as an unknown error.
+        fun verify(
+            matches: Boolean,
+            problem: String,
+        ) {
+            if (!matches) throw GitHubFeedValidationException(GitHubFeedFailureReason.INVALID_SCHEMA, "Spam shard ${descriptor.id} $problem")
+        }
         val bytes = body.toByteArray(Charsets.UTF_8)
-        check(bytes.size.toLong() == descriptor.bytes) {
-            "Spam shard ${descriptor.id} byte count did not match its manifest"
-        }
-        check(sha256Hex(bytes) == descriptor.sha256) {
-            "Spam shard ${descriptor.id} hash did not match its manifest"
-        }
+        verify(bytes.size.toLong() == descriptor.bytes, "byte count did not match its manifest")
+        verify(sha256Hex(bytes) == descriptor.sha256, "hash did not match its manifest")
         val shard = remote.parseSpamShardJson(body).getOrThrow()
-        check(shard.shardId == descriptor.id) {
-            "Spam shard ${descriptor.id} declared a different payload id"
-        }
-        check(shard.numbers.size == descriptor.numbers && shard.prefixes.size == descriptor.prefixes) {
-            "Spam shard ${descriptor.id} row counts did not match its manifest"
-        }
+        verify(shard.shardId == descriptor.id, "declared a different payload id")
+        verify(shard.numbers.size == descriptor.numbers && shard.prefixes.size == descriptor.prefixes, "row counts did not match its manifest")
         return shard
     }
 
@@ -901,15 +874,6 @@ class SyncRepository(
 
         CallShieldWidget.refreshAll(context)
         return numbers.size to prefixes.size
-    }
-
-    private fun retainedDatabaseWarning(error: Throwable): SyncResult {
-        android.util.Log.w("SyncRepository", "Spam feed refused; keeping the current database", error)
-        return SyncResult(
-            success = true,
-            message = context.getString(R.string.sync_remote_unavailable_existing, SyncFailureText.sentence(context, error)),
-            warning = true,
-        )
     }
 
     private suspend fun readPreservedUserBlocks(now: Long = System.currentTimeMillis()): Map<String, SpamNumber> =

@@ -3,6 +3,7 @@ package com.sysadmindoc.callshield.data.repository
 import android.content.Context
 import androidx.datastore.preferences.core.edit
 import androidx.test.core.app.ApplicationProvider
+import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.IsolatedRepositoryFixture
 import com.sysadmindoc.callshield.data.SpamRepository
 import com.sysadmindoc.callshield.data.model.SpamDatabase
@@ -23,6 +24,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.IOException
+import java.net.SocketTimeoutException
 
 /**
  * The shard hashes and commit id live in settings, which a cloud backup
@@ -63,6 +65,23 @@ class EmptiedDatabaseResyncTest {
         sync()
 
         assertTrue(remote.fetched.isEmpty())
+        assertEquals(NUMBERS.toSet(), storedNumbers())
+    }
+
+    /** It used to ask for the full file next, which is over the size limit, and call the download damaged. */
+    @Test
+    fun `a shard that times out is reported as the connection`() {
+        sync()
+        remote.headCommit = "c2"
+        remote.duringFetch = { throw SocketTimeoutException("timeout") }
+
+        val result = runBlocking { fixture.repository.syncFromGitHub(force = true) }
+
+        assertEquals(
+            context.getString(R.string.sync_remote_unavailable_existing, context.getString(R.string.sync_failure_offline)),
+            result.message,
+        )
+        assertTrue(result.warning)
         assertEquals(NUMBERS.toSet(), storedNumbers())
     }
 
@@ -204,11 +223,6 @@ class EmptiedDatabaseResyncTest {
         }
 
         override fun parseSpamShardJson(body: String): Result<SpamDatabaseShard> = parser.parseSpamShardJson(body)
-
-        override suspend fun fetchSpamDatabase(
-            owner: String,
-            repo: String,
-        ): Result<SpamDatabase> = Result.failure(IllegalStateException("the shards should have served this sync"))
 
         override fun parseSpamDatabaseJson(body: String): Result<SpamDatabase> = Result.failure(UnsupportedOperationException())
     }

@@ -182,11 +182,6 @@ class ExternalBlocklistSubscriptionIntegrationTest {
     }
 
     private object FakeSpamDataSource : SpamDataSource {
-        override suspend fun fetchSpamDatabase(
-            owner: String,
-            repo: String,
-        ): Result<SpamDatabase> = Result.failure(IllegalStateException("not used"))
-
         override suspend fun checkForUpdate(
             owner: String,
             repo: String,

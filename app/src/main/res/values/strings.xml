@@ -1136,7 +1136,7 @@
     <string name="settings_stir_shaken">STIR/SHAKEN</string>
     <string name="settings_stir_shaken_desc">Block calls failing carrier caller ID auth (Android 11+)</string>
     <string name="settings_stir_trusted_allow">STIR/SHAKEN authenticated allow</string>
-    <string name="settings_stir_trusted_allow_desc">Trust carrier-authenticated caller ID below explicit block rules</string>
+    <string name="settings_stir_trusted_allow_desc">Trust carrier-authenticated caller ID below explicit block rules. Starts off in Brazil, where it\'s mostly mass callers who get authenticated.</string>
     <string name="settings_contact_verify_warning">Warn on contact calls that fail verification</string>
     <string name="settings_contact_verify_warning_desc">The call still rings. If the carrier says its caller ID failed the check, a notice says it may not be your contact</string>
     <string name="settings_stir_needs_android_11">Needs Android 11 or later, so it\'s off on this phone.</string>

@@ -33,6 +33,7 @@ import com.sysadmindoc.callshield.data.RegulatoryPrefix
 import com.sysadmindoc.callshield.data.SeniorCareSettings
 import com.sysadmindoc.callshield.data.SettingsPin
 import com.sysadmindoc.callshield.data.SpamRepository
+import com.sysadmindoc.callshield.data.VerifiedCallTrust
 import com.sysadmindoc.callshield.data.model.AppReleaseNotice
 import com.sysadmindoc.callshield.data.model.ExternalBlocklistSubscription
 import com.sysadmindoc.callshield.data.model.HotDataHealth
@@ -152,7 +153,7 @@ class SettingsRepository(
     val blockUnknownEnabled: Flow<Boolean> = dataStore.data.map { it[SpamRepository.KEY_BLOCK_UNKNOWN] ?: false }
     val stirShakenEnabled: Flow<Boolean> = dataStore.data.map { it[SpamRepository.KEY_STIR_SHAKEN] ?: true }
     val stirTrustedAllowEnabled: Flow<Boolean> =
-        dataStore.data.map { it[SpamRepository.KEY_STIR_TRUSTED_ALLOW] ?: true }
+        dataStore.data.map { VerifiedCallTrust.isOn(it, homeRegions) }
     val contactVerifyWarningEnabled: Flow<Boolean> =
         dataStore.data.map { it[SpamRepository.KEY_CONTACT_VERIFY_WARNING] ?: true }
     val autoMuteLowConfidenceEnabled: Flow<Boolean> =

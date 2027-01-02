@@ -938,7 +938,7 @@
     <string name="settings_stir_shaken">STIR/SHAKEN</string>
     <string name="settings_stir_shaken_desc">拦截运营商主叫身份验证失败的来电（Android 11+）</string>
     <string name="settings_stir_trusted_allow">STIR/SHAKEN 已验证放行</string>
-    <string name="settings_stir_trusted_allow_desc">在明确拦截规则之下，信任运营商验证的主叫身份</string>
+    <string name="settings_stir_trusted_allow_desc">在明确拦截规则之下，信任运营商验证的主叫身份。在巴西默认关闭，因为那里通过验证的多为批量呼叫方。</string>
     <string name="settings_contact_verify_warning">联系人来电未通过验证时提醒</string>
     <string name="settings_contact_verify_warning_desc">来电照常响铃。如果运营商表示来电号码未通过验证，会有通知提示对方可能不是你的联系人</string>
     <string name="settings_stir_needs_android_11">需要 Android 11 或更高版本，因此在这部手机上已关闭。</string>

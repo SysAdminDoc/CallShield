@@ -1802,7 +1802,7 @@
     <string name="settings_stir_shaken">STIR/SHAKEN</string>
     <string name="settings_stir_shaken_desc">Operatör arayan kimliği doğrulamasını geçemeyen aramaları engelle (Android 11+)</string>
     <string name="settings_stir_trusted_allow">STIR/SHAKEN doğrulamalı izin</string>
-    <string name="settings_stir_trusted_allow_desc">Operatör tarafından doğrulanmış arayan kimliğine, açık engelleme kurallarının altında güven</string>
+    <string name="settings_stir_trusted_allow_desc">Operatör tarafından doğrulanmış arayan kimliğine, açık engelleme kurallarının altında güven. Brezilya\'da kapalı başlar, çünkü orada doğrulananlar çoğunlukla toplu arama yapanlardır.</string>
     <string name="settings_contact_verify_warning">Doğrulamayı geçemeyen kişi aramalarında uyar</string>
     <string name="settings_contact_verify_warning_desc">Arama yine çalar. Operatör arayan kimliğinin kontrolü geçemediğini bildirirse, bir bildirim aramanın kişinizden olmayabileceğini söyler</string>
     <string name="settings_stir_needs_android_11">Android 11 veya üstü gerekir, bu yüzden bu telefonda kapalı.</string>

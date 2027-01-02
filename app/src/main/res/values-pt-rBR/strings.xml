@@ -1100,7 +1100,7 @@
     <string name="settings_stir_shaken">STIR/SHAKEN</string>
     <string name="settings_stir_shaken_desc">Bloquear chamadas que falham na autenticação do identificador de chamadas da operadora (Android 11+)</string>
     <string name="settings_stir_trusted_allow">Permitir autenticados por STIR/SHAKEN</string>
-    <string name="settings_stir_trusted_allow_desc">Confiar em identificadores de chamadas autenticados pela operadora, abaixo das regras de bloqueio explícitas</string>
+    <string name="settings_stir_trusted_allow_desc">Confiar em identificadores de chamadas autenticados pela operadora, abaixo das regras de bloqueio explícitas. No Brasil começa desativado, porque lá quem se autentica são principalmente os grandes chamadores.</string>
     <string name="settings_contact_verify_warning">Avisar quando a chamada de um contato falhar na verificação</string>
     <string name="settings_contact_verify_warning_desc">A chamada toca normalmente. Se a operadora disser que o identificador falhou na verificação, um aviso diz que pode não ser seu contato</string>
     <string name="settings_stir_needs_android_11">Precisa do Android 11 ou mais recente, então está desligado neste telefone.</string>

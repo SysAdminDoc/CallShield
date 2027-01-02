@@ -6,11 +6,6 @@ import com.sysadmindoc.callshield.data.model.SpamDatabaseShard
 import com.sysadmindoc.callshield.data.model.SpamShardManifest
 
 interface SpamDataSource {
-    suspend fun fetchSpamDatabase(
-        owner: String = GitHubDataSource.DEFAULT_REPO_OWNER,
-        repo: String = GitHubDataSource.DEFAULT_REPO_NAME,
-    ): Result<SpamDatabase>
-
     suspend fun checkForUpdate(
         owner: String = GitHubDataSource.DEFAULT_REPO_OWNER,
         repo: String = GitHubDataSource.DEFAULT_REPO_NAME,
@@ -18,7 +13,7 @@ interface SpamDataSource {
 
     fun parseSpamDatabaseJson(body: String): Result<SpamDatabase>
 
-    /** Optional content-addressed feed API; legacy data sources can use the monolith fallback. */
+    /** The signed list of the database's shards. The full file is far over what the app will read, so it's never asked for. */
     suspend fun fetchSpamShardManifest(
         owner: String = GitHubDataSource.DEFAULT_REPO_OWNER,
         repo: String = GitHubDataSource.DEFAULT_REPO_NAME,

@@ -69,17 +69,6 @@ class MirrorTrustAndSaveTest {
     fun `a database the mirror served isn't filed under GitHub's newest commit`() {
         // A mirror copy can be hours behind; under that id every later sync would call it up to date.
         remote.headCommit = "c41"
-        remote.mirrorServed += GitHubDataSource.DATA_PATH
-
-        runBlocking { repository.syncFromGitHub(force = true) }
-
-        assertNull(runBlocking { repository.readLastDataSha() })
-    }
-
-    @Test
-    fun `a sharded database the mirror served isn't filed under GitHub's newest commit either`() {
-        remote.headCommit = "c41"
-        remote.sharded = true
         remote.mirrorServed += GitHubDataSource.SHARD_MANIFEST_PATH
 
         runBlocking { repository.syncFromGitHub(force = true) }
@@ -93,11 +82,6 @@ class MirrorTrustAndSaveTest {
         remote.headCommit = "c41"
         runBlocking { repository.syncFromGitHub(force = true) }
         assertEquals("c41", runBlocking { repository.readLastDataSha() })
-
-        remote.headCommit = "c42"
-        remote.sharded = true
-        runBlocking { repository.syncFromGitHub(force = true) }
-        assertEquals("c42", runBlocking { repository.readLastDataSha() })
     }
 
     @Test
@@ -117,7 +101,6 @@ class MirrorTrustAndSaveTest {
         override var gitHubTrustFailing = false
         var mirrorServes = true
         var headCommit: String? = null
-        var sharded = false
         val mirrorServed = mutableSetOf<String>()
 
         override fun lastServedByMirror(path: String) = path in mirrorServed
@@ -125,18 +108,7 @@ class MirrorTrustAndSaveTest {
         override suspend fun fetchSpamShardManifest(
             owner: String,
             repo: String,
-        ): Result<SpamShardManifest> = if (sharded) Result.success(EMPTY_MANIFEST) else Result.failure(UnsupportedOperationException("legacy only"))
-
-        override suspend fun fetchSpamDatabase(
-            owner: String,
-            repo: String,
-        ): Result<SpamDatabase> =
-            if (sharded) {
-                // So a sharded sync that fell back can't pass for one that worked.
-                Result.failure(IllegalStateException("the manifest should have served this sync"))
-            } else {
-                Result.success(SpamDatabase(version = 2, updated = "2026-09-21", numbers = emptyList(), prefixes = emptyList()))
-            }
+        ): Result<SpamShardManifest> = Result.success(EMPTY_MANIFEST)
 
         override suspend fun checkForUpdate(
             owner: String,

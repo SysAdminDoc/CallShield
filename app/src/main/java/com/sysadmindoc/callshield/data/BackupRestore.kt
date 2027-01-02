@@ -208,7 +208,8 @@ object BackupRestore {
         val blockSmsEnabled: Boolean = true,
         val blockUnknownEnabled: Boolean = false,
         val stirShakenEnabled: Boolean = true,
-        val stirTrustedAllowEnabled: Boolean = true,
+        /** Null when it was never touched, so the phone it's restored on starts with its own country's default. */
+        val stirTrustedAllowEnabled: Boolean? = null,
         val contactVerifyWarningEnabled: Boolean = true,
         val autoMuteLowConfidenceEnabled: Boolean = false,
         val neighborSpoofEnabled: Boolean = true,

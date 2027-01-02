@@ -144,11 +144,6 @@ class StrictOfflineBundledDatabaseTest {
             return Result.failure(IOException("no network in this test"))
         }
 
-        override suspend fun fetchSpamDatabase(
-            owner: String,
-            repo: String,
-        ): Result<SpamDatabase> = refused()
-
         override suspend fun checkForUpdate(
             owner: String,
             repo: String,

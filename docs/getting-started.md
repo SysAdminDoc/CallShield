@@ -128,7 +128,7 @@ All detection layers implement a shared `IChecker` interface and run in priority
 |  5350 | **Temporary Allow** | Allow | One-off false-positive recovery from the Blocked Log. Beats all downloaded data, never your own rules |
 |  5320 | **Prefix Rules** | Block | Downloaded wangiri country codes, US premium rate (+1900), international premium |
 |  5310 | **Regulatory Prefix** | Block | Blocks ranges regulators set aside for sales calls, each with its own switch in Settings > Telemarketing ranges. Spain 400 (from October 17, 2026) and India 140 (TRAI) are opt-in. Brazil 0303 (ANATEL) starts on with a Brazilian SIM. Matches the number with its country code, and without it on a phone from that country |
-|  5300 | **STIR/SHAKEN Authenticated** | Allow | Carrier-authenticated caller ID allows through heuristic and ML suspicion, and through a database match only when that row's newest evidence, community reports included, is over a year old and the number isn't trending right now. Explicit blocks still win first |
+|  5300 | **STIR/SHAKEN Authenticated** | Allow | Carrier-authenticated caller ID allows through heuristic and ML suspicion, and through a database match only when that row's newest evidence, community reports included, is over a year old and the number isn't trending right now. Explicit blocks still win first. Starts off on a Brazilian SIM, where the companies required to authenticate are the ones placing over 500,000 calls a month |
 |  5200 | **Spam Database** | Block | The imported spam database plus the trending-numbers feed |
 |  5150 | **Database Prefix Expansion** | Block | Blocks last-two-digit siblings of confirmed database entries once enough of them are listed (one by default, up to ten in Settings) |
 |  5000 | **Recently Dialed** | Allow | Numbers you called in the last 24 hours. They're probably calling back |
@@ -372,7 +372,7 @@ On an Indian SIM, CallShield never blocks a 140 call on its own, because the reg
 | Setting | Key | Default |
 |---------|-----|---------|
 | STIR/SHAKEN | `stir_shaken_enabled` | on |
-| STIR/SHAKEN authenticated allow | `stir_trusted_allow_enabled` | on |
+| STIR/SHAKEN authenticated allow | `stir_trusted_allow_enabled` | on, off with a Brazilian SIM |
 | Warn on contact calls that fail verification | `contact_verify_warning_enabled` | on |
 | Answered-caller trust | `answered_caller_trust_enabled` | on |
 | Answered calls | `answered_caller_trust_threshold` | 2 |

@@ -101,11 +101,6 @@ class SyncCancellationTest {
             return Result.failure(IOException("offline"))
         }
 
-        override suspend fun fetchSpamDatabase(
-            owner: String,
-            repo: String,
-        ): Result<SpamDatabase> = Result.failure(IOException("offline"))
-
         override fun parseSpamDatabaseJson(body: String): Result<SpamDatabase> = Result.failure(UnsupportedOperationException())
     }
 

@@ -26,6 +26,7 @@ import com.sysadmindoc.callshield.data.SpamHeuristics
 import com.sysadmindoc.callshield.data.SpamMLScorer
 import com.sysadmindoc.callshield.data.SpamRepository
 import com.sysadmindoc.callshield.data.SystemBlockList
+import com.sysadmindoc.callshield.data.VerifiedCallTrust
 import com.sysadmindoc.callshield.data.abroadFromEvery
 import com.sysadmindoc.callshield.data.model.SpamNumber
 import com.sysadmindoc.callshield.data.repository.DB_PREFIX_MIN_MATCHES_DEFAULT
@@ -227,13 +228,14 @@ internal class ContactsOnlyChecker(
 internal class StirShakenTrustChecker(
     private val repo: SpamRepositoryImpl,
     private val wallClock: () -> Long = System::currentTimeMillis,
+    private val homeRegion: (Context) -> String? = phoneHomeRegion,
 ) : IChecker {
     override val priority = CheckerPriority.STIR_SHAKEN_TRUSTED
     override val name = "stir_shaken_trusted"
 
     override suspend fun isEnabled(ctx: CheckContext): Boolean =
         isEnabledPure(
-            settingEnabled = ctx.prefs[SpamRepository.KEY_STIR_TRUSTED_ALLOW] ?: true,
+            settingEnabled = VerifiedCallTrust.isOn(ctx.prefs) { homes(ctx, homeRegion) },
             verificationStatus = ctx.verificationStatus,
         )
 

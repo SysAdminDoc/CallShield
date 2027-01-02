@@ -55,12 +55,10 @@ class SyncIntegrationTest {
     fun syncFromGitHubPopulatesInMemoryRoomDatabaseFromRemoteSnapshot() =
         runBlocking {
             val remote =
-                FakeSpamDataSource(
+                ShardedFakeSpamDataSource(
                     sha = "abc123",
-                    database =
-                        SpamDatabase(
-                            version = 42,
-                            updated = "2026-05-17",
+                    initialShards =
+                        oneShard(
                             numbers =
                                 listOf(
                                     SpamNumberJson(
@@ -92,7 +90,7 @@ class SyncIntegrationTest {
 
             assertTrue(result.message, result.success)
             assertEquals("Sync complete. Numbers: 2, prefixes: 1", result.message)
-            assertEquals(1, remote.fetchCount)
+            assertEquals(1, remote.fetchShardCount)
             assertEquals(1, remote.updateCheckCount)
 
             val dao = db.spamDao()
@@ -124,12 +122,10 @@ class SyncIntegrationTest {
                 ),
             )
             val remote =
-                FakeSpamDataSource(
+                ShardedFakeSpamDataSource(
                     sha = "def456",
-                    database =
-                        SpamDatabase(
-                            version = 43,
-                            updated = "2026-05-17",
+                    initialShards =
+                        oneShard(
                             numbers =
                                 listOf(
                                     SpamNumberJson(
@@ -247,8 +243,8 @@ class SyncIntegrationTest {
         id: String,
         number: String,
         description: String,
-    ): ShardFixture {
-        val payload =
+    ): ShardFixture =
+        shardFixture(
             SpamDatabaseShard(
                 shardId = id,
                 numbers =
@@ -261,13 +257,22 @@ class SyncIntegrationTest {
                         ),
                     ),
                 prefixes = emptyList(),
-            )
-        val body = "payload:$id:$number:$description"
+            ),
+        )
+
+    /** A whole database in one shard, whichever one its numbers would really go in. */
+    private fun oneShard(
+        numbers: List<SpamNumberJson>,
+        prefixes: List<SpamPrefixJson>,
+    ): List<ShardFixture> = listOf(shardFixture(SpamDatabaseShard(shardId = "00", numbers = numbers, prefixes = prefixes)))
+
+    private fun shardFixture(payload: SpamDatabaseShard): ShardFixture {
+        val body = payload.toString()
         return ShardFixture(
             descriptor =
                 SpamShardDescriptor(
-                    id = id,
-                    path = "data/spam_number_shards/$id.json",
+                    id = payload.shardId,
+                    path = "data/spam_number_shards/${payload.shardId}.json",
                     sha256 = sha256Hex(body.toByteArray(Charsets.UTF_8)),
                     bytes = body.toByteArray(Charsets.UTF_8).size.toLong(),
                     numbers = payload.numbers.size,
@@ -276,34 +281,6 @@ class SyncIntegrationTest {
             body = body,
             payload = payload,
         )
-    }
-
-    private class FakeSpamDataSource(
-        private val sha: String,
-        private val database: SpamDatabase,
-    ) : SpamDataSource {
-        var fetchCount = 0
-            private set
-        var updateCheckCount = 0
-            private set
-
-        override suspend fun fetchSpamDatabase(
-            owner: String,
-            repo: String,
-        ): Result<SpamDatabase> {
-            fetchCount++
-            return Result.success(database)
-        }
-
-        override suspend fun checkForUpdate(
-            owner: String,
-            repo: String,
-        ): Result<String> {
-            updateCheckCount++
-            return Result.success(sha)
-        }
-
-        override fun parseSpamDatabaseJson(body: String): Result<SpamDatabase> = Result.success(database)
     }
 
     private data class ShardFixture(
@@ -324,6 +301,8 @@ class SyncIntegrationTest {
         var version = 1
         var fetchShardCount = 0
             private set
+        var updateCheckCount = 0
+            private set
 
         init {
             replaceShards(initialShards)
@@ -334,15 +313,13 @@ class SyncIntegrationTest {
             next.forEach { fixture -> shards[fixture.descriptor.id] = fixture }
         }
 
-        override suspend fun fetchSpamDatabase(
-            owner: String,
-            repo: String,
-        ): Result<SpamDatabase> = Result.failure(IllegalStateException("legacy fallback not expected"))
-
         override suspend fun checkForUpdate(
             owner: String,
             repo: String,
-        ): Result<String> = Result.success(sha)
+        ): Result<String> {
+            updateCheckCount++
+            return Result.success(sha)
+        }
 
         override suspend fun fetchSpamShardManifest(
             owner: String,

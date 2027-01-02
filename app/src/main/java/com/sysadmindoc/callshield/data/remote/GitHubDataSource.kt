@@ -200,7 +200,6 @@ class GitHubDataSource internal constructor(
         const val BUNDLED_MODEL_WEIGHTS_ASSET = "spam_model_weights.json"
         const val BUNDLED_LIST_CATALOG_ASSET = "list_catalog.json"
 
-        internal const val MAX_SPAM_DATABASE_BYTES = 16L * 1024L * 1024L
         internal const val MAX_SPAM_SHARD_BYTES = 1L * 1024L * 1024L
         internal const val MAX_HOT_LIST_BYTES = 1L * 1024L * 1024L
         internal const val MAX_HOT_RANGES_BYTES = 512L * 1024L
@@ -240,7 +239,6 @@ class GitHubDataSource internal constructor(
         private const val MAX_COMMIT_SHA_BYTES = 128L
         private val RAW_FEED_SPECS =
             mapOf(
-                DATA_PATH to RawFeedSpec("spam database", MAX_SPAM_DATABASE_BYTES),
                 SHARD_MANIFEST_PATH to RawFeedSpec("spam database shard manifest", MAX_GITHUB_API_BYTES),
                 HOT_LIST_PATH to RawFeedSpec("hot list", MAX_HOT_LIST_BYTES),
                 HOT_RANGES_PATH to RawFeedSpec("hot ranges", MAX_HOT_RANGES_BYTES),
@@ -378,18 +376,6 @@ class GitHubDataSource internal constructor(
             }
         }
     }
-
-    override suspend fun fetchSpamDatabase(
-        owner: String,
-        repo: String,
-    ): Result<SpamDatabase> =
-        withContext(Dispatchers.IO) {
-            val result = fetchRawText(DATA_PATH, owner, repo)
-            if (result.isFailure) {
-                return@withContext Result.failure(result.exceptionOrNull()!!)
-            }
-            parseSpamDatabaseJson(result.getOrThrow())
-        }
 
     override suspend fun fetchSpamShardManifest(
         owner: String,
