@@ -9,7 +9,9 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
+import android.content.SharedPreferences
 import android.os.SystemClock
+import android.os.UserManager
 import android.telecom.TelecomManager
 import android.view.View
 import android.view.ViewGroup
@@ -166,6 +168,30 @@ class LockScreenCallTest {
         now += 10_000L
         tapped(ANN.number)
         assertEquals(2, called().size)
+    }
+
+    /** After a restart everything but device-protected storage throws until the PIN is typed. */
+    @Test
+    fun `a button calls before the phone's first unlock`() {
+        on(ANN)
+        val users = shadowOf(context.getSystemService(UserManager::class.java))
+        val locked =
+            object : ContextWrapper(context) {
+                override fun getApplicationContext(): Context = this
+
+                override fun getSharedPreferences(
+                    name: String,
+                    mode: Int,
+                ): SharedPreferences = error("credential-protected storage is still locked")
+            }
+        users.setUserUnlocked(false)
+        try {
+            assertTrue(LockScreenCall.call(locked, ANN.number))
+        } finally {
+            users.setUserUnlocked(true)
+        }
+
+        assertEquals("tel:" + ANN.number, called().single())
     }
 
     @Test
