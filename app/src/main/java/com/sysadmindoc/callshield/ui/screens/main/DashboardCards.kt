@@ -13,6 +13,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -78,7 +79,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.BlockingProfiles
@@ -1060,6 +1063,26 @@ fun QuickToggle(
 /** From this font scale on, Home gives text the width that icons and a third column take. */
 private const val LARGE_TEXT_SCALE = 1.5f
 
+private val LEVEL_GAP = 8.dp
+private val LEVEL_PADDING = 4.dp
+private const val MAX_LEVEL_COLUMNS = 3
+
+/** As many columns, three at most, as leave room for the longest word of [labels], so no word is broken or cut off. */
+@Composable
+private fun levelColumns(
+    labels: List<String>,
+    width: Dp,
+): Int {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
+    return remember(measurer, density, style, labels, width) {
+        val longest = labels.flatMap { it.split(' ') }.maxOf { measurer.measure(it, style).size.width }
+        val needed = with(density) { longest.toDp() } + LEVEL_PADDING * 2 + 1.dp
+        (MAX_LEVEL_COLUMNS downTo 2).firstOrNull { columns -> (width - LEVEL_GAP * (columns - 1)) / columns >= needed } ?: 1
+    }
+}
+
 /** The six protection levels. Each row is as tall as its tallest label, so large text wraps instead of being cut off. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -1077,14 +1100,17 @@ internal fun ProtectionLevels(
             BlockingProfiles.Profile.SLEEP to CatMauve,
             BlockingProfiles.Profile.OFF to CatOverlay,
         )
-    FlowRow(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-        maxItemsInEachRow = if (LocalDensity.current.fontScale >= LARGE_TEXT_SCALE) 2 else 3,
-    ) {
-        for ((level, color) in levels) {
-            ProfileChip(Modifier.weight(1f).fillMaxRowHeight(), stringResource(level.labelRes), color, displayed == level) { onSelect(level) }
+    val labels = levels.map { (level, _) -> stringResource(level.labelRes) }
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(LEVEL_GAP),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+            maxItemsInEachRow = levelColumns(labels, maxWidth),
+        ) {
+            levels.forEachIndexed { index, (level, color) ->
+                ProfileChip(Modifier.weight(1f).fillMaxRowHeight(), labels[index], color, displayed == level) { onSelect(level) }
+            }
         }
     }
 }
@@ -1111,7 +1137,7 @@ fun ProfileChip(
                 .border(1.dp, if (isActive) color else CatMuted, RoundedCornerShape(ShapeSm))
                 .semantics { selected = isActive },
         shape = RoundedCornerShape(ShapeSm),
-        contentPadding = PaddingValues(4.dp),
+        contentPadding = PaddingValues(LEVEL_PADDING),
         colors =
             ButtonDefaults.textButtonColors(
                 contentColor = color,

@@ -49,6 +49,5 @@ class TextSenderTrustTest {
             assertEquals("Mom is still trusted", "Mom", repo.privateNameFor("+12125551234"))
         }
 
-    private suspend fun flagged(sender: String): Boolean =
-        repo.isSpamSms(sender, "You have WON a FREE gift card! Claim now at bit.ly/scam", realtimeCall = false).isSpam
+    private suspend fun flagged(sender: String): Boolean = repo.isSpamSms(sender, "You have WON a FREE gift card! Claim now at bit.ly/scam", realtimeCall = false).isSpam
 }

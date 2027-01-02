@@ -1041,14 +1041,8 @@ internal fun readCallLogEntries(
     while (rawCalls.size < limit && cursor.moveToNext()) {
         val number = cursor.getString(numIdx).orEmpty()
         val clean = normalizePhoneNumberInput(number)
-        val hidden =
-            !hasMinAsciiDigits(clean) &&
-                (
-                    number.isBlank() ||
-                        presentationIdx >= 0 &&
-                        !cursor.isNull(presentationIdx) &&
-                        cursor.getInt(presentationIdx) != CallLog.Calls.PRESENTATION_ALLOWED
-                )
+        val withheld = presentationIdx >= 0 && !cursor.isNull(presentationIdx) && cursor.getInt(presentationIdx) != CallLog.Calls.PRESENTATION_ALLOWED
+        val hidden = !hasMinAsciiDigits(clean) && (number.isBlank() || withheld)
         if (!hidden && !hasMinAsciiDigits(clean)) continue
         val accountId = if (phoneAccountIdx >= 0) cursor.getString(phoneAccountIdx) else null
         val component = if (componentIdx >= 0) cursor.getString(componentIdx) else null

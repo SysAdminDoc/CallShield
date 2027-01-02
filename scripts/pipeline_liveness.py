@@ -77,8 +77,6 @@ MIN_BUCKET_COVERAGE = 0.5
 CATALOG_STALE_DAYS = 120
 # A list whose entry already tells people when it stopped (`last_updated`) stays until this old.
 CATALOG_REMOVE_DAYS = 365
-# A list whose entry already tells people when it stopped (`last_updated`) stays until this old.
-CATALOG_REMOVE_DAYS = 365
 _GITHUB_HOMEPAGE_RE = re.compile(r"^https://github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)/?$")
 # Bucket-less reports are a supported input: the pipeline merges them into the
 # database at reports:1 and simply never counts them as independent evidence.

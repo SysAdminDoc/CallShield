@@ -1,5 +1,6 @@
 package com.sysadmindoc.callshield.ui
 
+import android.Manifest
 import android.app.Activity
 import android.app.Application
 import android.content.Context
@@ -192,6 +193,8 @@ class SecureWindowTest {
 
     @Test
     fun `the PIN screen the tiles open is secure`() {
+        // Android grants this one at install.
+        shadowOf(context.applicationContext as Application).grantPermissions(Manifest.permission.HIDE_OVERLAY_WINDOWS)
         val intent = Intent(context, PinGateActivity::class.java).setAction(PinGateActivity.ACTION_PROTECTION_OFF)
         Robolectric.buildActivity(PinGateActivity::class.java, intent).use { controller ->
             controller.create()

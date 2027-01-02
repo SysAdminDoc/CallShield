@@ -1,9 +1,15 @@
 package com.sysadmindoc.callshield.service.senior
 
+import android.app.Application
 import android.media.AudioManager
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class, sdk = [34])
 class RingerFloorTest {
     private class FakeAudio(
         override var ringerMode: Int = AudioManager.RINGER_MODE_NORMAL,

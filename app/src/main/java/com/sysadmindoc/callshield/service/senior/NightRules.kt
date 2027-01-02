@@ -5,7 +5,6 @@ import android.content.Context
 import android.util.Log
 import com.sysadmindoc.callshield.data.CallbackDetector
 import com.sysadmindoc.callshield.data.EmergencyNumbers
-import com.sysadmindoc.callshield.data.EmergencyNumbers
 import com.sysadmindoc.callshield.data.NightHours
 import com.sysadmindoc.callshield.data.SeniorCareSettings
 import com.sysadmindoc.callshield.data.SpamRepository

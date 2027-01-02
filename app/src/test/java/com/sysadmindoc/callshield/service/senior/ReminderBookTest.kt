@@ -197,8 +197,7 @@ class ReminderBookTest {
     fun `a call missed during a longer call is still found once that one ends`() {
         val now = start + 100 * minute
 
-        fun busy(vararg changes: Pair<CallRingTimes.State, Long>) =
-            CallRingTimes.lastBusy(changes.map { (state, minutesAgo) -> CallRingTimes.Transition(state, now - minutesAgo * minute) })
+        fun busy(vararg changes: Pair<CallRingTimes.State, Long>) = CallRingTimes.lastBusy(changes.map { (state, minutesAgo) -> CallRingTimes.Transition(state, now - minutesAgo * minute) })
 
         // A 25-minute call with another ring 20 minutes ago, which just ended.
         val long =

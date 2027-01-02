@@ -314,8 +314,7 @@ class BackupSettingsCoverageTest {
     /** Brazil's default is off, and a backup from before that existed says on for everyone who never touched it. */
     @Test
     fun `an older backup's verified caller switch counts only when it was turned off`() {
-        fun restored(settings: BackupSettings) =
-            mutablePreferencesOf().also { settings.sanitized().writeTo(it) }[SpamRepository.KEY_STIR_TRUSTED_ALLOW]
+        fun restored(settings: BackupSettings) = mutablePreferencesOf().also { settings.sanitized().writeTo(it) }[SpamRepository.KEY_STIR_TRUSTED_ALLOW]
 
         assertEquals(null, restored(BackupSettings(stirTrustedAllowEnabled = true)))
         assertEquals(false, restored(BackupSettings(stirTrustedAllowEnabled = false)))

@@ -1,5 +1,6 @@
 package com.sysadmindoc.callshield.data
 
+import android.app.Application
 import androidx.datastore.preferences.core.mutablePreferencesOf
 import com.sysadmindoc.callshield.data.BackupRestore.BackupCallTimeLimit
 import com.sysadmindoc.callshield.data.BackupRestore.BackupSettings
@@ -11,7 +12,13 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+/** On Android's own number reading: the plain JVM has none, so every national number would look like a local one. */
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class, sdk = [34])
 class CallTimeLimitPolicyTest {
     @Test
     fun `a length that isn't one of the choices reads as ten minutes`() {

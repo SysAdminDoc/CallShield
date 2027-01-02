@@ -1420,7 +1420,7 @@ class SmsEvaluationCorpusTest {
                 "wat time is the game on sat",
                 "The plummer came, its fixed now",
                 "did u get the fotos from the party??",
-                "Goood morning${zeroWidth} ☀️ coffee?",
+                "Goood morning$zeroWidth ☀️ coffee?",
                 "pls bring ur laptop chargr",
                 "TEH DOG GOT OUT but hes back now",
                 "I’ll be there…  maybe 10 min",
@@ -1441,7 +1441,7 @@ class SmsEvaluationCorpusTest {
         assertEquals(30, texts.size)
         texts.forEach { body ->
             val result = SmsContentAnalyzer.analyze(body)
-            assertTrue("$body ${result.score} ${result.reasons}", result.score < SCORE_THRESHOLD)
+            assertTrue("$body ${result.score} ${result.reasons}", result.score < SmsEvaluationCorpus.SCORE_THRESHOLD)
         }
     }
 

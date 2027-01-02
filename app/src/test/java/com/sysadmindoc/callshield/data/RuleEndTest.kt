@@ -56,12 +56,14 @@ class RuleEndTest {
     @Test
     fun `turning an ended rule back on blocks again, and Undo of a delete keeps its end`() =
         runBlocking {
-            repository.addWildcardRule("+1832555*", expiresAt = now() - DAY)
-            assertFalse(repository.isSpam(NUMBER).isSpam)
+            // Not 832-555, which the app's own ranges call suspicious without any rule.
+            val line = "+17208675309"
+            repository.addWildcardRule("+1720867*", expiresAt = now() - DAY)
+            assertFalse(repository.isSpam(line).isSpam)
 
             val nextWeek = now() + 7 * DAY
             repository.renewWildcardRule(wildcards().single().id, nextWeek)
-            assertTrue(repository.isSpam(NUMBER).isSpam)
+            assertTrue(repository.isSpam(line).isSpam)
 
             val rule = wildcards().single()
             repository.deleteWildcardRule(rule)

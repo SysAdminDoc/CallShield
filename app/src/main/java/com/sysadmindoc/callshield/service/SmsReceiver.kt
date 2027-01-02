@@ -34,8 +34,7 @@ class SmsReceiver : BroadcastReceiver() {
         internal const val CARRIER_REPORT_SHORT_CODE = "7726"
 
         /** True only for the carrier's spam-report short code, never for a full number, a name or an address that holds its digits. */
-        internal fun isCarrierReportShortCode(sender: String): Boolean =
-            PhoneIdentityCanonicalizer.isPhoneSender(sender) && sender.filter(Char::isDigit) == CARRIER_REPORT_SHORT_CODE
+        internal fun isCarrierReportShortCode(sender: String): Boolean = PhoneIdentityCanonicalizer.isPhoneSender(sender) && sender.filter(Char::isDigit) == CARRIER_REPORT_SHORT_CODE
 
         /**
          * Logs a text this receiver flagged. For Google and Samsung Messages the

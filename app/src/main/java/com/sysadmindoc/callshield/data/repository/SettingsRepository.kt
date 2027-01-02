@@ -303,6 +303,7 @@ class SettingsRepository(
                 currentApiLevel = Build.VERSION.SDK_INT,
             )
         }
+
     /** When a sync last worked, also one that found nothing new. */
     val lastSyncTimestamp: Flow<Long> = dataStore.data.map { it[SpamRepository.KEY_LAST_SYNC] ?: 0L }
 

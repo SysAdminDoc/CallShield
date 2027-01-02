@@ -164,7 +164,8 @@ class StatsBreakdownTest {
                 .onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription))
                 .fetchSemanticsNodes()
                 .flatMap { it.config[SemanticsProperties.ContentDescription] }
-                .mapNotNull { spokenHour.matchEntire(it)?.groupValues?.get(1)?.toInt() }
+                .mapNotNull { spokenHour.matchEntire(it) }
+                .map { it.groupValues[1].toInt() }
         assertEquals(24, counts.size)
         assertEquals(5, counts.sum())
     }

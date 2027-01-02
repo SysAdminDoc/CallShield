@@ -874,8 +874,7 @@ object NotificationHelper {
         return safeNotify(context, LOCK_SCREEN_CALL_BROKEN_NOTIFICATION_ID, builder)
     }
 
-    fun dismissLockScreenCallBroken(context: Context) =
-        (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(LOCK_SCREEN_CALL_BROKEN_NOTIFICATION_ID)
+    fun dismissLockScreenCallBroken(context: Context) = (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(LOCK_SCREEN_CALL_BROKEN_NOTIFICATION_ID)
 
     fun dismissNotificationAccessLost(context: Context) {
         val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager

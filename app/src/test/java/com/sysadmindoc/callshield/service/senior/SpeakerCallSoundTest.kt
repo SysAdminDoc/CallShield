@@ -60,7 +60,8 @@ class SpeakerCallSoundTest {
     @Test
     @Config(sdk = [33])
     fun `Android 13 is still asked for the speaker route`() {
-        assertTrue(Robolectric.buildService(SpeakerInCallService::class.java).create().get().sound is RouteSound)
+        val service = Robolectric.buildService(SpeakerInCallService::class.java).create().get()
+        assertTrue(service.sound is RouteSound)
         var asked = 0
         val state = CallAudioState(false, CallAudioState.ROUTE_EARPIECE, CallAudioState.ROUTE_EARPIECE or CallAudioState.ROUTE_SPEAKER)
         val sound = RouteSound(state = { state }, setRoute = { asked = it })

@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://github.com/SysAdminDoc/CallShield/releases/latest"><img src="https://img.shields.io/github/v/release/SysAdminDoc/CallShield?style=flat-square&color=a6e3a1" alt="Release"></a>
   <img src="https://img.shields.io/badge/Spam%20Numbers-54%2C867-f38ba8?style=flat-square" alt="54,867 Numbers">
-  <img src="https://img.shields.io/badge/JVM%20unit%20tests-3556-94e2d5?style=flat-square" alt="3556 JVM unit tests">
+  <img src="https://img.shields.io/badge/JVM%20unit%20tests-3662-94e2d5?style=flat-square" alt="3662 JVM unit tests">
   <img src="https://img.shields.io/badge/Android-10%2B-89b4fa?style=flat-square" alt="Android 10+">
   <img src="https://img.shields.io/badge/License-MIT-cba6f7?style=flat-square" alt="MIT License">
   <img src="https://img.shields.io/badge/API%20Keys-None-fab387?style=flat-square" alt="No required API keys">
@@ -160,7 +160,7 @@ Call and text decisions happen on the phone, and no personal data is collected. 
 - PhoneBlock lookup, which is off by default. When it's on, those two checks also send the number, with its country code, to phoneblock.net. No account or key is involved.
 - Community reports, sent to a Cloudflare Worker that seals each one before committing it to this repository's `data/reports` folder for the next merge. Only the maintainer's key can open a sealed report, and the number isn't in the file name or the commit message. Inside, a report holds the number, the report type and time, a random report id and two reporter IDs that change every day (keyed HMACs of your network's /48 and /64, so they can't be linked across days or turned back into an address). A text report adds the linked domains and link labels, never the message. Your IP address is never in it. A reported number only becomes public once it passes the review and goes into the database, or once enough people report it to put it on the trending or watch lists.
 
-  To stop floods and repeats, the Worker's short-lived store keys a duplicate check on your IPv4 address or IPv6 /64 until midnight UTC, and when Cloudflare's rate limiter is down its fallback counter does the same for one minute. A network that reports a number on hold for scripted reports gets a mark there too, until midnight UTC, and its reports are dropped until then. All of these expire on their own. Daily counts of stored, repeated and dropped reports hold no number or address and are kept 90 days.
+  To stop floods and repeats, the Worker's short-lived store keys a duplicate check on your IPv4 address or IPv6 /64 until midnight UTC, and when Cloudflare's rate limiter is down its fallback counter does the same for one minute. A network that reports a number on hold for scripted reports gets a mark there too, until midnight UTC, and its reports are dropped until then. All of these expire on their own. Daily counts of stored, repeated, dropped and failed reports hold no number or address and are kept 90 days.
 - Link checks. The local spam-domain list sends nothing. Optional PhishTank lookups get only the base domain of SMS and RCS links, never chat or email ones, and the OpenPhish feed is downloaded and matched on the phone. Neither sees message text.
 - External blocklists you subscribe to, fetched from the address you entered or from the recommended list you added.
 - The update check, off by default. When it's on, it asks GitHub Releases once a week.
@@ -234,11 +234,11 @@ Where things live:
 ## Testing
 
 ```bash
-./gradlew testDebugUnitTest   # 3556 tests
+./gradlew testDebugUnitTest   # 3662 tests
 ./gradlew verifyPipelineTests # Cloudflare Worker (node) + data-pipeline and translation checks (python)
 ```
 
-The suite is **3556 total JVM unit tests**, run with Robolectric wherever a screen, a service or the database is involved. The Validation workflow runs the Worker and pipeline suites on every push, and a weekly liveness run catches stale reports and sources ([details](data/README.md#checks-on-github)).
+The suite is **3662 total JVM unit tests**, run with Robolectric wherever a screen, a service or the database is involved. The Validation workflow runs the Worker and pipeline suites on every push, and a weekly liveness run catches stale reports and sources ([details](data/README.md#checks-on-github)).
 
 ## Translations
 
@@ -257,8 +257,8 @@ CallShield ships in English, Simplified Chinese, Brazilian Portuguese, Spanish a
 | Background | WorkManager 2.12.0 |
 | ML | Pure Kotlin gradient-boosted tree (20 features) |
 | Community API | Cloudflare Workers |
-| Tests | 3556 JVM unit tests (JUnit) |
-| Strings | 2453 string resources and 98 plural groups (translation-ready) |
+| Tests | 3662 JVM unit tests (JUnit) |
+| Strings | 2501 string resources and 98 plural groups (translation-ready) |
 | SDK | Min 29 (Android 10), target 36 |
 
 ## Credits

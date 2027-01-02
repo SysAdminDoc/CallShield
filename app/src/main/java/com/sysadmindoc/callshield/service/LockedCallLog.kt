@@ -180,11 +180,9 @@ internal object LockedCallLog {
             null
         }
 
-    private fun readPublicKey(context: Context): PublicKey? =
-        readKey(publicKeyFile(context)) { KeyFactory.getInstance(KEY_ALGORITHM).generatePublic(X509EncodedKeySpec(it)) }
+    private fun readPublicKey(context: Context): PublicKey? = readKey(publicKeyFile(context)) { KeyFactory.getInstance(KEY_ALGORITHM).generatePublic(X509EncodedKeySpec(it)) }
 
-    private fun readPrivateKey(context: Context): PrivateKey? =
-        readKey(privateKeyFile(context)) { KeyFactory.getInstance(KEY_ALGORITHM).generatePrivate(PKCS8EncodedKeySpec(it)) }
+    private fun readPrivateKey(context: Context): PrivateKey? = readKey(privateKeyFile(context)) { KeyFactory.getInstance(KEY_ALGORITHM).generatePrivate(PKCS8EncodedKeySpec(it)) }
 
     private fun <K> readKey(
         file: File,

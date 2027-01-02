@@ -725,8 +725,7 @@ internal class EmergencyCallbackChecker(
     // Live calls only: above the downloaded lists, it would clear every number in a scan of the call log.
     override suspend fun isEnabled(ctx: CheckContext): Boolean = ctx.realtimeCall && ctx.smsBody == null
 
-    override suspend fun check(ctx: CheckContext): BlockResult? =
-        if (callbackDetector.inEmergencyGrace(appContext, ctx.prefs)) BlockResult.allow("emergency_callback") else null
+    override suspend fun check(ctx: CheckContext): BlockResult? = if (callbackDetector.inEmergencyGrace(appContext, ctx.prefs)) BlockResult.allow("emergency_callback") else null
 }
 
 internal class RepeatedUrgentChecker(

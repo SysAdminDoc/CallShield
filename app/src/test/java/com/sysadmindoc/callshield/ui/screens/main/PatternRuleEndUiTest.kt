@@ -19,7 +19,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(application = Application::class, sdk = [34], qualifiers = "en-rUS")
+@Config(application = Application::class, sdk = [34], qualifiers = "en-rUS-w411dp-h1600dp")
 class PatternRuleEndUiTest {
     @get:Rule
     val composeRule = createComposeRule()

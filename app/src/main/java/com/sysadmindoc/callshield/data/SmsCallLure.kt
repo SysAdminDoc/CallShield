@@ -35,36 +35,36 @@ internal object SmsCallLure {
         Regex("$START(?:ligue|ligar|liga|telefone|contat|contact|central|entre em contat)[^0-9]{0,60}?$LINE")
 
     private val denial =
-        Regex("${START}(?:nao (?:[ao]s? )?(?:reconhec|autoriz|foi voce|foi o sr|foste tu|fez|efetu|realiz|solicit)|desconhec)")
+        Regex("$START(?:nao (?:[ao]s? )?(?:reconhec|autoriz|foi voce|foi o sr|foste tu|fez|efetu|realiz|solicit)|desconhec)")
     private val charge =
-        Regex("${START}(?:compra|debito|transac|transfer|pagamento|pix|emprestimo|cobranca|carteira|operac)")
+        Regex("$START(?:compra|debito|transac|transfer|pagamento|pix|emprestimo|cobranca|carteira|operac)")
 
     // "To cancel, call" and "questions? call" are on real receipts too, so they
     // need a purchase that went through and the kind of sum that frightens.
-    private val cancelOrAsk = Regex("${START}(?:cancel|duvida)")
-    private val purchase = Regex("${START}(?:compra|debito|pix|emprestimo)")
+    private val cancelOrAsk = Regex("$START(?:cancel|duvida)")
+    private val purchase = Regex("$START(?:compra|debito|pix|emprestimo)")
     private val wentThrough =
-        Regex("${START}(?:aprovad|realizad|efetuad|em analise|processad|agendad|autorizad|regist(?:r)?ad|pendente|solicitad|com sucesso)")
+        Regex("$START(?:aprovad|realizad|efetuad|em analise|processad|agendad|autorizad|regist(?:r)?ad|pendente|solicitad|com sucesso)")
     private val bigSum = Regex("(?<![0-9.,])(?:[0-9]{1,3}(?:\\.[0-9]{3})+|[0-9]{4,})(?:,[0-9]{2})?(?![0-9])")
-    private val cardEnding = Regex("(?:${START}(?:final|terminad[oa])(?: em| com)?|\\*{2,}|x{2,})[ .:]{0,2}[0-9]{4}(?![0-9])")
+    private val cardEnding = Regex("(?:$START(?:final|terminad[oa])(?: em| com)?|\\*{2,}|x{2,})[ .:]{0,2}[0-9]{4}(?![0-9])")
 
     // ── Turkish: a court or enforcement file with a deadline ──
 
     private val yourFile =
         Regex(
-            "${START}(?:(?:dosya|evrak)[a-z]{0,8}niz|e.?tebligat" +
+            "$START(?:(?:dosya|evrak)[a-z]{0,8}niz|e.?tebligat" +
                 "|(?:hakkiniz|tarafiniz|adiniz)[a-z]{0,8}[^a-z].{0,60}?(?:dosya|dava|icra|sorusturma|takip|takib|evrak|tebligat)" +
                 "|(?:icra|ceza|dava|sorusturma|uzlasma|uzlastirma|arabuluculuk|sulh)[a-z]{0,8} (?:dosya|evrak|takib|takip|islem|surec|asama|safha))",
             RegexOption.DOT_MATCHES_ALL,
         )
     private val lawWord =
         Regex(
-            "${START}(?:hukuk|avukat|arabulucu|uzlasma|uzlastirma|icra(?!at)|infaz|sulh|sorusturma|(?:e.?)?tebligat" +
+            "$START(?:hukuk|avukat|arabulucu|uzlasma|uzlastirma|icra(?!at)|infaz|sulh|sorusturma|(?:e.?)?tebligat" +
                 "|ceza (?:dosya|evrak)|dava|karar oncesi|yasal sure|magdur|h\\. ?b(?![a-z])|hb(?![a-z]))",
         )
     private val deadline =
         Regex(
-            "${START}(?:sure[a-z]{0,8}[^a-z].{0,30}?(?:dol|son|bit|gec)|son (?:gun|sure|ihtar|uyari|kez|islem|onay)|magdur" +
+            "$START(?:sure[a-z]{0,8}[^a-z].{0,30}?(?:dol|son|bit|gec)|son (?:gun|sure|ihtar|uyari|kez|islem|onay)|magdur" +
                 "|islem[a-z]{0,8} (?:alin|asama|gun|bas)|sonuclan|sonucu (?:cik|belli)" +
                 "|(?:uzlasma|uzlastirma|sulh|karar|infaz|icra)[a-z]{0,8} (?:asama|safha|surec|gun|buromuz)" +
                 "|haciz|hacz|kesinles|acil|ivedi|derhal|hemen|gecikme|aksi (?:halde|takdirde)|baslatil|yakalama|gozalti" +
@@ -73,7 +73,7 @@ internal object SmsCallLure {
         )
     private val askToCall =
         Regex(
-            "${START}(?:ara(?:yin|yabil|yip|maniz)|irtibat|iletisim|ulas(?:in|abil|maniz)|(?:geri )?donus (?:yap|sagla)" +
+            "$START(?:ara(?:yin|yabil|yip|maniz)|irtibat|iletisim|ulas(?:in|abil|maniz)|(?:geri )?donus (?:yap|sagla)" +
                 "|muracaat|basvur(?:un|man)|gorus(?:un|mek|me icin)|bilgi (?:almak )?icin)",
         )
     private val fileNumber = Regex("(?<![0-9])(?:19|20)[0-9]{2} ?/ ?[0-9]{1,7}(?![0-9])")

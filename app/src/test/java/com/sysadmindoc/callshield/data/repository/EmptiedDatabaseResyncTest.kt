@@ -260,8 +260,7 @@ class EmptiedDatabaseResyncTest {
             } ?: Result.failure(IOException("no shard at $path"))
         }
 
-        override fun parseSpamShardManifestJson(body: String): Result<SpamShardManifest> =
-            if (readsBundledManifest) parser.parseSpamShardManifestJson(body) else super.parseSpamShardManifestJson(body)
+        override fun parseSpamShardManifestJson(body: String): Result<SpamShardManifest> = if (readsBundledManifest) parser.parseSpamShardManifestJson(body) else super.parseSpamShardManifestJson(body)
 
         override fun parseSpamShardJson(body: String): Result<SpamDatabaseShard> = parser.parseSpamShardJson(body)
 
