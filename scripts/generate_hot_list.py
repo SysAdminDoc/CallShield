@@ -28,6 +28,7 @@ from pipeline_io import (
     parse_cleared_feeds,
     report_queue_digest,
 )
+from provider_lines import ProviderLinesError, load_provider_lines
 from report_dedup import (
     BURST_DUPLICATE_SECONDS,
     MAX_DEVICES_PER_GROUP,
@@ -144,6 +145,13 @@ def main(argv: list[str] | None = None) -> int:
     # run instead of being skipped like one unreadable report.
     held_numbers = load_held_numbers(DATA_DIR, now.date().isoformat())
     held_reports = 0
+    # A hospital's or nursing home's main line never trends, however many report it.
+    try:
+        provider_lines = load_provider_lines()
+    except ProviderLinesError as error:
+        print(f"ERROR: {error}", file=sys.stderr)
+        return 2
+    provider_reports = 0
     # Every queued report, any vote or age, for the flood check below.
     flood_pairs: list[tuple[str, tuple | None]] = []
 
@@ -161,6 +169,9 @@ def main(argv: list[str] | None = None) -> int:
                     continue
                 if number in held_numbers:
                     held_reports += 1
+                    continue
+                if number in provider_lines:
+                    provider_reports += 1
                     continue
 
                 reported_at_str = report.get("reported_at", "")
@@ -184,6 +195,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if held_reports:
         print(f"  Set aside {held_reports} report(s) for numbers in {HELD_NUMBERS_FILENAME}")
+    if provider_reports:
+        print(f"  Left out {provider_reports} report(s) for hospital and nursing home lines")
     if not args.allow_floods:
         flood_message = flood_report(flood_candidates(flood_pairs), held_numbers)
         if flood_message:

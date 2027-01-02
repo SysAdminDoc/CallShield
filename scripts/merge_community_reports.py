@@ -33,6 +33,7 @@ from pipeline_io import (
     report_queue_digest,
     require_matching_derived_feed,
 )
+from provider_lines import ProviderLinesError, load_provider_lines
 from report_dedup import (
     NO_ID_REPORTER,
     capped_reporter_count,
@@ -1032,8 +1033,9 @@ def main(argv: list[str] | None = None):
     args = parser.parse_args(argv)
     try:
         return merge(args, ReportOpener(args.seal_key))
-    except SealError as error:
-        # A missing or wrong key surfaces before anything is written.
+    except (ProviderLinesError, SealError) as error:
+        # A missing or wrong key surfaces before anything is written, and so
+        # does having no copy of the hospital lines.
         print(f"ERROR: {error}", file=sys.stderr)
         return 2
 
@@ -1045,6 +1047,7 @@ def merge(args: argparse.Namespace, opener: ReportOpener) -> int | None:
         print("No reports directory or database found.")
         return
 
+    provider_lines = load_provider_lines()
     report_files = list(REPORTS_DIR.glob("*.json")) if REPORTS_DIR.exists() else []
     if not report_files:
         print("No queued reports; checking community evidence.")
@@ -1196,6 +1199,17 @@ def merge(args: argparse.Namespace, opener: ReportOpener) -> int | None:
             return 2
     held_unpublished = apply_holds(existing, pending, held_numbers)
     held_reports: Counter[str] = Counter()
+
+    # A hospital's or nursing home's main line is never listed, whatever put it
+    # there. Its reports stay in the sealed ledger and it's named at the end of
+    # the run, so the maintainer can look at what people are reporting.
+    provider_rows = sorted(provider_lines & set(existing))
+    for number in provider_rows:
+        del existing[number]
+        if number in pending:
+            pending[number]["published"] = False
+    provider_approvals = [approval["number"] for approval in approvals if approval["number"] in provider_lines]
+    approvals = [approval for approval in approvals if approval["number"] not in provider_lines]
 
     # Reports the Worker stored before 2026-10-30 may carry a bare foreign
     # number read as +1. A number the database lists or a maintainer approved
@@ -1424,7 +1438,7 @@ def merge(args: argparse.Namespace, opener: ReportOpener) -> int | None:
                             state = {"published": False, "entry": entry, "events": []}
                             pending[number] = state
                         state["events"].append(event)
-                        if community_has_quorum(state):
+                        if community_has_quorum(state) and number not in provider_lines:
                             days = [event["day"] for event in state["events"]]
                             entry = state["entry"]
                             entry["reports"] = sum(event["count"] for event in state["events"])
@@ -1461,6 +1475,7 @@ def merge(args: argparse.Namespace, opener: ReportOpener) -> int | None:
         and state["events"]
         and not state.get("not_spam_days")
         and number not in existing
+        and number not in provider_lines
         and number.startswith("+1")
         and len(number) == 12
     )
@@ -1555,6 +1570,7 @@ def merge(args: argparse.Namespace, opener: ReportOpener) -> int | None:
         or revoked_released > 0
         or revoked_removed > 0
         or held_unpublished > 0
+        or len(provider_rows) > 0
     )
     if changed:
         db["version"] += 1
@@ -1578,7 +1594,9 @@ def merge(args: argparse.Namespace, opener: ReportOpener) -> int | None:
         seal_public_key,
     ):
         print(f"Sealed the pending ledger into {COMMUNITY_PENDING_FILE.name} and deleted {LEGACY_COMMUNITY_PENDING_FILE.name}")
-    write_community_watch_feed(pending, existing, today, report_digest)
+    write_community_watch_feed(
+        {number: state for number, state in pending.items() if number not in provider_lines}, existing, today, report_digest
+    )
 
     # Before the files go, so a resend arriving later is still recognised.
     remember_merged_report_ids(merged_ids, counted_ids, today)
@@ -1617,6 +1635,15 @@ def merge(args: argparse.Namespace, opener: ReportOpener) -> int | None:
         )
         for number, count in sorted(held_reports.items(), key=lambda item: (-item[1], item[0])):
             print(f"  {number} x{count}")
+    provider_pending = {number: state for number, state in pending.items() if number in provider_lines}
+    if provider_rows or provider_approvals or provider_pending:
+        print(
+            "\nHospital and nursing home lines, held for review and never listed "
+            f"({len(provider_rows)} row(s) unpublished):"
+        )
+        for number in sorted({*provider_rows, *provider_approvals, *provider_pending}):
+            reports = sum(event["count"] for event in provider_pending.get(number, {}).get("events", []))
+            print(f"  {number} x{reports}" + (" (approved by hand)" if number in provider_approvals else ""))
 
     print(
         f"\nMerged: {added} new, {updated} updated, {skipped} skipped (implausible), "

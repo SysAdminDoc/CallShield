@@ -35,6 +35,8 @@ TIMES = [
     NOW,
 ]
 BUCKETS = [f"{index:016x}" for index in range(1, 7)]
+# What stands in for Medicare's hospital and nursing home lines.
+PROVIDER_LINE = "+12122340920"
 # write_report's default: a fresh id, as the app has sent with every report since v1.10.0.
 APP_REPORT_ID = "app"
 
@@ -60,6 +62,10 @@ def run_script_result(
     # The merge asks FCC about pending numbers. Here it reads a saved lookup
     # instead, and a test that has no such file gets no complaints.
     env["CALLSHIELD_FCC_COMPLAINTS_FILE"] = str(fcc_complaints_file(data_dir))
+    # The same for Medicare's hospital and nursing home lines.
+    provider_file = data_dir.parent / "provider-lines.json"
+    write_json(provider_file, {"fetched_at": NOW, "numbers": [PROVIDER_LINE]})
+    env["CALLSHIELD_PROVIDER_LINES_FILE"] = str(provider_file)
     # Reports dated BASE_DAY came in before the Worker's bare-digit fix and
     # reports dated TODAY after it, whatever day the suite runs.
     env["CALLSHIELD_BARE_DIGIT_FIX_DAY"] = TODAY
@@ -1707,6 +1713,49 @@ def assert_held_numbers_take_no_reports(data_dir: Path) -> None:
     assert row_for(data_dir, flooded) is None, "a refused merge must not publish the number"
 
 
+def assert_provider_lines_are_never_listed(data_dir: Path) -> None:
+    """In January 2027 the database held three hospitals and a nursing home on
+    old complaints, so their calls never rang. A number Medicare lists comes
+    out whatever put it there, and reports that publish any other number leave
+    it waiting in the ledger and off the watch list and the hot list."""
+    control, fcc_backed = "+12122340921", "+12122340922"
+    early = (datetime.now(timezone.utc) - timedelta(days=3)).date().isoformat()
+    write_json(
+        data_dir / "spam_numbers.json",
+        {"version": 1, "updated": BASE_DAY, "sources": ["fcc_complaints"], "prefixes": [],
+         "numbers": [
+             {"number": number, "type": "robocall", "reports": 3, "first_seen": early, "last_seen": BASE_DAY,
+              "description": "FCC complaint", "sources": ["fcc_complaints"]}
+             for number in (PROVIDER_LINE, fcc_backed)
+         ]},
+    )
+    day_before = f"{(datetime.now(timezone.utc) - timedelta(days=2)).date().isoformat()}T04:00:00+00:00"
+    for number, early_bucket, prefix in ((PROVIDER_LINE, BUCKETS[5], "b"), (control, BUCKETS[4], "c")):
+        write_report(data_dir, f"{number[1:]}-0.json", number, early_bucket, day_before, device=early_bucket)
+        for index, reported_at in enumerate(TIMES[:4], start=1):
+            write_report(data_dir, f"{number[1:]}-{index}.json", number, f"0000000000{prefix}1{index:04x}", reported_at,
+                         device=f"0000000000{prefix}2{index:04x}")
+    write_json(
+        data_dir / "spam_numbers_approved.json",
+        {"approved": [
+            {"number": PROVIDER_LINE, "type": "scam", "reviewed_at": BASE_DAY, "reference": "https://example.org/report"}
+        ]},
+    )
+    run_drain(data_dir)
+    assert row_for(data_dir, control) is not None, "the same reports should publish a number Medicare doesn't list"
+    assert row_for(data_dir, fcc_backed) is not None, "a row Medicare doesn't list was dropped"
+    assert row_for(data_dir, PROVIDER_LINE) is None, "a hospital's line stayed listed"
+    hot = {entry["number"] for entry in json.loads((data_dir / "hot_numbers.json").read_text(encoding="utf-8"))["numbers"]}
+    assert hot == {control}, hot
+    feed = json.loads((data_dir / "community_watch.json").read_text(encoding="utf-8"))
+    assert PROVIDER_LINE not in {row["number"] for row in feed["numbers"]}, feed
+    state = read_pending(data_dir)["numbers"][PROVIDER_LINE]
+    assert len(state["events"]) == 5 and not state["published"], state
+    version = database_version(data_dir)
+    run_drain(data_dir)
+    assert database_version(data_dir) == version, "a line held for review moved the database version"
+
+
 def assert_maintainer_approval_publishes_a_reviewed_number(data_dir: Path) -> None:
     """Issue #27: one report of a Munich number waits for corroboration no
     imported source can give. The maintainer's review publishes it, and later
@@ -2501,6 +2550,9 @@ def main() -> None:
 
     with tempfile.TemporaryDirectory() as tmp:
         assert_held_numbers_take_no_reports(Path(tmp) / "data")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        assert_provider_lines_are_never_listed(Path(tmp) / "data")
 
     with tempfile.TemporaryDirectory() as tmp:
         assert_flood_shaped_numbers_stop_both_scripts(Path(tmp) / "data")

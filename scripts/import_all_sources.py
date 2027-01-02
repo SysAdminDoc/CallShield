@@ -38,6 +38,7 @@ from phone_normalization import (
 )
 
 from pipeline_io import atomic_write_json
+from provider_lines import ProviderLinesError, load_provider_lines
 from spam_shards import write_sharded_database
 from source_registry import (
     attach_source_evidence,
@@ -980,8 +981,13 @@ def merge_into_database(
     source_names: set[str] | None = None,
     source_stats: dict[str, dict] | None = None,
     refresh_prefix_sources: set[str] | None = None,
+    provider_lines: frozenset[str] = frozenset(),
 ):
-    """Merge numbers. min_reports filters low-confidence single-source entries."""
+    """Merge numbers. min_reports filters low-confidence single-source entries.
+
+    A number in provider_lines (a hospital's or nursing home's main line) is
+    left out whatever lists it, and taken out when it's already there.
+    """
     if DB_FILE.exists():
         with open(DB_FILE) as f:
             db = json.load(f)
@@ -1008,7 +1014,12 @@ def merge_into_database(
     if expiry_refreshed:
         print(f"  Evidence expiry recomputed on {expiry_refreshed:,} rows")
 
-    existing = {n["number"]: n for n in db["numbers"]}
+    existing = {n["number"]: n for n in db["numbers"] if n["number"] not in provider_lines}
+    providers_removed = len(db["numbers"]) - len(existing)
+    providers_refused = sum(entry["number"] in provider_lines for entry in all_numbers)
+    if providers_removed or providers_refused:
+        print(f"  Hospital and nursing home lines: {providers_removed} removed, {providers_refused} refused")
+    all_numbers = [entry for entry in all_numbers if entry["number"] not in provider_lines]
     # Snapshot the pre-merge keys so the min_reports filter below can be
     # scoped to newly-added entries only. Rows already in the shipped
     # database (community reports land at reports=1) must survive a rerun.
@@ -1163,6 +1174,7 @@ def merge_into_database(
     if (
         added == 0
         and updated == 0
+        and providers_removed == 0
         and filtered == 0
         and prefix_added == 0
         and prefix_updated == 0
@@ -1247,6 +1259,12 @@ def main():
     print("=" * 50)
     print("CallShield Multi-Source Database Builder")
     print("=" * 50)
+
+    # Before any source is read, so a stop here leaves every cursor where it was.
+    try:
+        provider_lines = load_provider_lines()
+    except ProviderLinesError as error:
+        raise SystemExit(f"ERROR: {error}") from error
 
     all_numbers = []
     source_stats: dict[str, dict] = {}
@@ -1369,6 +1387,7 @@ def main():
         refresh_prefix_sources={"saracroche_prefixes"}
         if args.include_saracroche and saracroche_prefixes.complete
         else set(),
+        provider_lines=provider_lines,
     )
     save_source_cursors(next_cursors)
     print("\nDone! Commit and push to update the live database.")

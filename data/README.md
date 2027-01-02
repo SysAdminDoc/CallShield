@@ -383,6 +383,18 @@ reports expire after 30 days. The merge applies this rule to older
 community-only database rows too, including a run with no queued reports.
 Rows backed by FCC, FTC or another source aren't held by this gate.
 
+The main lines of US hospitals and nursing homes are never listed, whatever
+people complain about, since scammers fake those numbers and a call about a
+relative has to ring. The import, the hot list and the merge take the numbers
+from the two files Medicare publishes (Hospital General Information and
+Provider Information) and leave them out on every run. The files name no
+license, so the copy stays on the machine that runs the pipeline
+(`%LOCALAPPDATA%\CallShield\provider-lines.json`) and nothing from them is
+committed. It's downloaded again after 7 days. If that fails the saved copy is
+used and the log gives its age, and with no copy at all the scripts stop before
+writing anything. Reports about such a number stay in the sealed ledger, and the
+merge lists them at the end of its output for the maintainer to look at.
+
 Some reported numbers can't pass that gate at all. A German number reported
 once has no FCC or FTC record to back it, and few other people will report it.
 When the maintainer has checked such a number against public complaint sites,
@@ -485,7 +497,7 @@ the log name the step:
 |---|---|
 | 0 | The feeds are published (or committed, with `--no-push`) |
 | 1 | It refused to start, or a step or the push failed |
-| 2 | The hot list or the merge refused to publish: the flood check listed numbers, or a feed would have gone empty |
+| 2 | The hot list or the merge refused to publish: the flood check listed numbers, a feed would have gone empty, or there was no copy of the hospital and nursing home lines to check against |
 | 3 | The data went out, but a pinned host's chain holds none of the app's pins. The log names the host and its live keys: put them in `HttpClient.pinnedEndpointPins` and ship a release |
 
 Exit code 2 means a person has to decide, and every run ends there until someone

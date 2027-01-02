@@ -407,6 +407,30 @@ def test_merge_writes_its_records_beside_the_database():
         }
 
 
+def test_import_leaves_out_hospital_and_nursing_home_lines():
+    # Three hospitals and a nursing home sat in the database on old complaints,
+    # so their calls never rang. A listed one comes out and a new one never goes in.
+    module = load_importer()
+    listed, incoming, spam = "+12122340930", "+12122340931", "+12122340932"
+
+    def row(number):
+        return {"number": number, "type": "robocall", "reports": 5, "description": "FCC complaint",
+                "first_seen": "2026-08-01", "last_seen": "2026-08-02"}
+
+    with tempfile.TemporaryDirectory() as directory:
+        module.DB_FILE = Path(directory) / "spam_numbers.json"
+        module.DB_FILE.write_text(
+            json.dumps({"version": 1, "updated": "2026-08-10", "numbers": [row(listed), row(spam)], "prefixes": []}),
+            encoding="utf-8",
+        )
+        for version in (2, 2):
+            # The second run has nothing left to take out, so the version stays.
+            module.merge_into_database([row(incoming)], min_reports=1, provider_lines=frozenset({listed, incoming}))
+            database = json.loads(module.DB_FILE.read_text(encoding="utf-8"))
+            assert {entry["number"] for entry in database["numbers"]} == {spam}, database["numbers"]
+            assert database["version"] == version, database["version"]
+
+
 def test_import_moves_old_evidence_onto_the_manifest_lifetime():
     # 2026-09-28: all 51,362 rows carried evidence due to lapse between 10-09
     # and 10-25, and the app then dropped a row at its earliest expiry (its latest
@@ -850,6 +874,7 @@ def test_fcc_read_reaches_back_to_a_lagging_ftc_cursor():
         saved = {}
         module.load_source_cursors = lambda: {"fcc_complaints": fcc_cursor, "ftc_complaints": ftc_cursor}
         module.save_source_cursors = saved.update
+        module.load_provider_lines = frozenset
         module.requests.get, real_get = fake_get, module.requests.get
         module.time.sleep, real_sleep = lambda _: None, module.time.sleep
         module.sys.argv, real_argv = ["import_all_sources.py"], module.sys.argv
@@ -902,6 +927,7 @@ def test_ftc_cursor_waits_for_the_fcc():
         saved = {}
         module.load_source_cursors = lambda: dict(cursors)
         module.save_source_cursors = saved.update
+        module.load_provider_lines = frozenset
         module.requests.get, real_get = fake_get, module.requests.get
         module.time.sleep, real_sleep = lambda _: None, module.time.sleep
         module.sys.argv, real_argv = ["import_all_sources.py"], module.sys.argv
@@ -923,6 +949,7 @@ def main():
     test_cursors_and_snapshot_are_durable_and_attributed()
     test_source_freshness_keeps_what_a_run_did_not_fetch()
     test_merge_writes_its_records_beside_the_database()
+    test_import_leaves_out_hospital_and_nursing_home_lines()
     test_import_moves_old_evidence_onto_the_manifest_lifetime()
     test_new_complaints_require_independent_caller_corroboration()
     test_ftc_demo_key_run_stays_inside_the_hourly_budget()
