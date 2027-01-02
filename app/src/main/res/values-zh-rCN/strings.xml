@@ -1939,6 +1939,10 @@
     <string name="reg_prefix_india_140_desc">印度将 140 号段保留给推广和电话营销来电。在印度，CallShield 不会自行拦截这些来电，因为监管机构（TRAI）把这个选择留给你。如果想拦截，请开启此项。</string>
     <string name="reg_prefix_brazil_0303">拦截巴西 0303 电话营销</string>
     <string name="reg_prefix_brazil_0303_desc">在巴西，许多电话营销来电使用 ANATEL 指定的 0303 代码。使用巴西 SIM 卡时默认开启。</string>
+    <string name="reg_prefix_chile_809">拦截智利 809 电话营销</string>
+    <string name="reg_prefix_chile_809_desc">智利将 809 保留给你没有要求过的群呼来电（Subtel）。使用智利 SIM 卡时默认开启。</string>
+    <string name="reg_prefix_peru_500">拦截秘鲁 500 电话营销</string>
+    <string name="reg_prefix_peru_500_desc">秘鲁于 2026 年 9 月将 500 号段划给销售和广告来电（MTC），各公司仍在迁移中。使用秘鲁 SIM 卡时默认开启。</string>
     <string name="reg_prefix_italy_0844">拦截意大利 0844 电话营销</string>
     <string name="reg_prefix_italy_0844_desc">意大利将 0844 保留给销售、广告和市场调研来电（AGCOM）。使用意大利 SIM 卡时默认开启。</string>
     <string name="reg_prefix_italy_0843">拦截意大利 0843 调查来电</string>
@@ -2001,6 +2005,8 @@
     <string name="reg_prefix_spain_400_match">西班牙 400 商业来电号段</string>
     <string name="reg_prefix_india_140_match">印度 140 推广来电号段</string>
     <string name="reg_prefix_brazil_0303_match">巴西 0303 电话营销代码</string>
+    <string name="reg_prefix_chile_809_match">智利 809 群呼号段</string>
+    <string name="reg_prefix_peru_500_match">秘鲁 500 商业来电号段</string>
     <string name="reg_prefix_italy_0844_match">意大利 0844 商业来电代码</string>
     <string name="reg_prefix_italy_0843_match">意大利 0843 调查来电代码</string>
     <string name="reg_prefix_india_1600_allow_match">印度 1600 号段（银行、保险公司和政府机构专用）</string>

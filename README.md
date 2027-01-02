@@ -80,7 +80,7 @@ The v1.15.0 highlights (Caregiver limits, Senior care, the Settings PIN and more
 - Answer and hang up (opt-in) picks spam up with your mic muted and hangs up, so it can't leave a voicemail
 - Silent voicemail, auto-mute, and a choice of how blocked calls show in your call log
 - Meeting mode sends strangers to voicemail while a meeting app you pick shows a call in progress, or while your calendar says you're busy
-- Quiet hours, contacts-only mode, region rules, a switch that blocks international calls, blocked caller names and regulator telemarketing ranges (Spain 400, India 140, Brazil 0303, Italy 0844)
+- Quiet hours, contacts-only mode, region rules, a switch that blocks international calls, blocked caller names and regulator telemarketing ranges (Spain 400, India 140, Brazil 0303, Chile 809, Peru 500, Italy 0844)
 - Mark your bank's published number as one that never calls, and a call faking it is blocked even from your contacts
 
 **Texts and links**

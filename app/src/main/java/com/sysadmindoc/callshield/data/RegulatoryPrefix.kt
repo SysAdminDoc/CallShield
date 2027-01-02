@@ -8,8 +8,8 @@ import com.sysadmindoc.callshield.R
  * A range either blocks (sales-call ranges) or rings through (a protected
  * series). Each is opt-in, except that two kinds start on for a phone in the
  * range's country: a series the regulator bars call apps from flagging, and a
- * code the regulator set aside for telemarketing (Brazil's 0303, Italy's
- * 0844). A person can still turn either off.
+ * code the regulator set aside for telemarketing (Brazil's 0303, Chile's 809,
+ * Peru's 500, Italy's 0844). A person can still turn either off.
  *
  * India is a case of its own: TRAI bars call apps from blocking or flagging
  * 140, 1600 and 1601 calls by themselves (its section 34A direction), while a
@@ -77,6 +77,38 @@ enum class RegulatoryPrefix(
         // assigned to them, and few found the switch (#52). Debt collection
         // isn't required to use it, and callers that sign their calls
         // ("Origem Verificada") are exempt.
+        onByDefaultAtHome = true,
+    ),
+    CHILE_809(
+        key = SpamRepository.KEY_REG_CHILE_809,
+        allows = false,
+        regionIso = "CL",
+        e164Prefix = "+56809",
+        nationalPrefix = "809",
+        // Nine digits in Android's own numbering data. +1 809 is the
+        // Dominican Republic: ten digits, and never this.
+        nationalLength = 9,
+        descriptionRes = R.string.reg_prefix_chile_809_match,
+        titleRes = R.string.reg_prefix_chile_809,
+        summaryRes = R.string.reg_prefix_chile_809_desc,
+        // Subtel keeps 809 for mass calls nobody asked for. 600 is for a
+        // service the person has and 702 for public bodies, so those ring:
+        // https://www.subtel.gob.cl/prefijos-unicos/
+        onByDefaultAtHome = true,
+    ),
+    PERU_500(
+        key = SpamRepository.KEY_REG_PERU_500,
+        allows = false,
+        regionIso = "PE",
+        e164Prefix = "+51500",
+        nationalPrefix = "500",
+        nationalLength = 9,
+        descriptionRes = R.string.reg_prefix_peru_500_match,
+        titleRes = R.string.reg_prefix_peru_500,
+        summaryRes = R.string.reg_prefix_peru_500_desc,
+        // Decreto Supremo 018-2026-MTC (September 15, 2026): 500 XXX XXX is
+        // for commercial calls and texts alone, and companies have 180 days
+        // to move to it.
         onByDefaultAtHome = true,
     ),
     ITALY_0844(

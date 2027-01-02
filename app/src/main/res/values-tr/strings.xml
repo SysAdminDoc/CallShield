@@ -809,6 +809,10 @@
     <string name="reg_prefix_india_140_desc">Hindistan, 140 serisini tanıtım ve telemarketing aramaları için ayırmıştır. CallShield Hindistan\'da bu aramaları kendiliğinden engellemez, çünkü düzenleyici kurum (TRAI) bu kararı size bırakır. Engellenmelerini istiyorsanız bunu açın.</string>
     <string name="reg_prefix_brazil_0303">Brezilya 0303 pazarlamayı engelle</string>
     <string name="reg_prefix_brazil_0303_desc">Brezilya\'da birçok pazarlama araması, ANATEL\'in belirlediği 0303 kodunu kullanır. Brezilya SIM ile varsayılan olarak açıktır.</string>
+    <string name="reg_prefix_chile_809">Şili 809 pazarlamayı engelle</string>
+    <string name="reg_prefix_chile_809_desc">Şili, 809 numaralarını istemediğiniz toplu aramalara ayırmıştır (Subtel). Şili SIM ile varsayılan olarak açıktır.</string>
+    <string name="reg_prefix_peru_500">Peru 500 pazarlamayı engelle</string>
+    <string name="reg_prefix_peru_500_desc">Peru, 500 serisini Eylül 2026\'da satış ve reklam aramalarına ayırdı (MTC) ve şirketler hâlâ bu seriye geçiyor. Peru SIM ile varsayılan olarak açıktır.</string>
     <string name="reg_prefix_italy_0844">İtalya 0844 pazarlamayı engelle</string>
     <string name="reg_prefix_italy_0844_desc">İtalya, 0844 kodunu satış, reklam ve pazar araştırması aramalarına ayırmıştır (AGCOM). İtalya SIM ile varsayılan olarak açıktır.</string>
     <string name="reg_prefix_italy_0843">İtalya 0843 anketlerini engelle</string>
@@ -820,6 +824,8 @@
     <string name="reg_prefix_spain_400_match">İspanya 400 ticari arama aralığı</string>
     <string name="reg_prefix_india_140_match">Hindistan 140 tanıtım arama serisi</string>
     <string name="reg_prefix_brazil_0303_match">Brezilya 0303 telemarketing kodu</string>
+    <string name="reg_prefix_chile_809_match">Şili 809 toplu arama aralığı</string>
+    <string name="reg_prefix_peru_500_match">Peru 500 ticari arama serisi</string>
     <string name="reg_prefix_italy_0844_match">İtalya 0844 ticari arama kodu</string>
     <string name="reg_prefix_italy_0843_match">İtalya 0843 anket arama kodu</string>
     <string name="reg_prefix_india_1600_allow_match">Bankalar, sigortacılar ve devlet daireleri için Hindistan 1600 serisi</string>

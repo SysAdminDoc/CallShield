@@ -2608,6 +2608,10 @@
     <string name="reg_prefix_india_140_desc">India reserves the 140 series for promotional and telemarketing calls. CallShield doesn\'t block them on its own in India, because the regulator (TRAI) leaves that to you. Turn this on if you want them blocked.</string>
     <string name="reg_prefix_brazil_0303">Block Brazil 0303 telemarketing</string>
     <string name="reg_prefix_brazil_0303_desc">In Brazil, many telemarketing calls use the 0303 code assigned by ANATEL. On by default with a Brazilian SIM.</string>
+    <string name="reg_prefix_chile_809">Block Chile 809 telemarketing</string>
+    <string name="reg_prefix_chile_809_desc">Chile keeps 809 for mass calls you didn\'t ask for (Subtel). On by default with a Chilean SIM.</string>
+    <string name="reg_prefix_peru_500">Block Peru 500 telemarketing</string>
+    <string name="reg_prefix_peru_500_desc">Peru set the 500 series aside for sales and advertising calls in September 2026 (MTC), and companies are still moving to it. On by default with a Peruvian SIM.</string>
     <string name="reg_prefix_italy_0844">Block Italy 0844 telemarketing</string>
     <string name="reg_prefix_italy_0844_desc">Italy reserves 0844 for sales, advertising and market research calls (AGCOM). On by default with an Italian SIM.</string>
     <string name="reg_prefix_italy_0843">Block Italy 0843 surveys</string>
@@ -2619,6 +2623,8 @@
     <string name="reg_prefix_spain_400_match">Spain 400 commercial call range</string>
     <string name="reg_prefix_india_140_match">India 140 promotional call series</string>
     <string name="reg_prefix_brazil_0303_match">Brazil 0303 telemarketing code</string>
+    <string name="reg_prefix_chile_809_match">Chile 809 mass call range</string>
+    <string name="reg_prefix_peru_500_match">Peru 500 commercial call series</string>
     <string name="reg_prefix_italy_0844_match">Italy 0844 commercial call code</string>
     <string name="reg_prefix_italy_0843_match">Italy 0843 survey call code</string>
     <string name="reg_prefix_india_1600_allow_match">India 1600 series for banks, insurers and government offices</string>

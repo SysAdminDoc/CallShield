@@ -127,7 +127,7 @@ All detection layers implement a shared `IChecker` interface and run in priority
 |  5360 | **Expecting a Call** | Allow | Opt-in window (1 hour, 3 hours or until midnight) from Home or a Quick Settings tile. Unknown and hidden callers ring, and contacts-only mode and meeting mode step aside. Your own blocks, wildcard and range rules and a failed caller ID check still win |
 |  5350 | **Temporary Allow** | Allow | One-off false-positive recovery from the Blocked Log. Beats all downloaded data, never your own rules |
 |  5320 | **Prefix Rules** | Block | Downloaded wangiri country codes, US premium rate (+1900), international premium |
-|  5310 | **Regulatory Prefix** | Block | Blocks ranges regulators set aside for sales calls, each with its own switch in Settings > Telemarketing ranges. Spain 400 (from October 17, 2026) and India 140 (TRAI) are opt-in. Brazil 0303 (ANATEL) starts on with a Brazilian SIM. Matches the number with its country code, and without it on a phone from that country |
+|  5310 | **Regulatory Prefix** | Block | Blocks ranges regulators set aside for sales calls, each with its own switch in Settings > Telemarketing ranges. Spain 400 (from October 17, 2026) and India 140 (TRAI) are opt-in. Brazil 0303 (ANATEL), Chile 809 (Subtel), Peru 500 (MTC) and Italy 0844 (AGCOM) start on with a SIM from that country. Matches the number with its country code, and without it on a phone from that country |
 |  5300 | **STIR/SHAKEN Authenticated** | Allow | Carrier-authenticated caller ID allows through heuristic and ML suspicion, and through a database match only when that row's newest evidence, community reports included, is over a year old and the number isn't trending right now. Explicit blocks still win first. Starts off on a Brazilian SIM, where the companies required to authenticate are the ones placing over 500,000 calls a month |
 |  5200 | **Spam Database** | Block | The imported spam database plus the trending-numbers feed |
 |  5150 | **Database Prefix Expansion** | Block | Blocks last-two-digit siblings of confirmed database entries once enough of them are listed (one by default, up to ten in Settings) |
@@ -360,6 +360,8 @@ Some carriers don't accept these codes and keep the setting in their own app.
 | Block Spain 400 telemarketing | `reg_spain_400_enabled` | off |
 | Block India 140 promotional | `reg_india_140_enabled` | off |
 | Block Brazil 0303 telemarketing | `reg_brazil_0303_enabled` | on with a Brazilian SIM, otherwise off |
+| Block Chile 809 telemarketing | `reg_chile_809_enabled` | on with a Chilean SIM, otherwise off |
+| Block Peru 500 telemarketing | `reg_peru_500_enabled` | on with a Peruvian SIM, otherwise off |
 | Block Italy 0844 telemarketing | `reg_italy_0844_enabled` | on with an Italian SIM, otherwise off |
 | Block Italy 0843 surveys | `reg_italy_0843_enabled` | off |
 | Protect India 1600 series | `reg_india_1600_allow_enabled` | on with an Indian SIM, otherwise off |

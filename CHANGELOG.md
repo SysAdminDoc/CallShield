@@ -18,6 +18,7 @@ All notable changes to CallShield will be documented in this file.
 - Senior care reminds about a call you missed during a longer call. It looked back only three minutes, so a call that came in early in a long one got no reminder.
 - On phones that mark them, calls turned away as unwanted are labeled that way in Recent, get no missed call reminder, and don't count as the caller trying again.
 - Text screening catches Portuguese and Brazilian texts about a purchase you didn't make that want you to call, and Turkish ones about a court or enforcement file about to close. A notice that gives your card's last digits or the file's own number stays clean.
+- Chile's 809 and Peru's 500 are new under Telemarketing ranges, each with its own switch. Both are on by default with a SIM from that country.
 - A database update that fails names the real reason, such as no connection or a damaged file. Before, it tried one more download that could never fit and reported that failure instead.
 - The backup page warns that without a passphrase, anyone with the file can read the names and reminders of your trusted numbers. It also says now that a backup's settings hold the addresses of your subscribed lists and your mirror. It used to say they weren't included.
 - Searching the Blocked log or the spam database finds a number however you type it, with brackets, dashes or a leading 0. When a log search has more matches than it can show, it says so.

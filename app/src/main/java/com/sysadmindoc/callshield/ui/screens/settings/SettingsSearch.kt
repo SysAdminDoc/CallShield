@@ -393,6 +393,8 @@ internal object SettingsSearchIndex {
             regulatory("KEY_REG_SPAIN_400", RegulatoryPrefix.SPAIN_400),
             regulatory("KEY_REG_INDIA_140", RegulatoryPrefix.INDIA_140),
             regulatory("KEY_REG_BRAZIL_0303", RegulatoryPrefix.BRAZIL_0303),
+            regulatory("KEY_REG_CHILE_809", RegulatoryPrefix.CHILE_809),
+            regulatory("KEY_REG_PERU_500", RegulatoryPrefix.PERU_500),
             regulatory("KEY_REG_ITALY_0844", RegulatoryPrefix.ITALY_0844),
             regulatory("KEY_REG_ITALY_0843", RegulatoryPrefix.ITALY_0843),
             regulatory("KEY_REG_INDIA_1600_ALLOW", RegulatoryPrefix.INDIA_1600),

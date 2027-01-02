@@ -2511,6 +2511,10 @@
     <string name="reg_prefix_india_140_desc">A Índia reserva a série 140 para chamadas promocionais e de telemarketing. Na Índia, o CallShield não bloqueia essas chamadas por conta própria, porque o órgão regulador (TRAI) deixa essa escolha com você. Ligue esta opção se quiser bloqueá-las.</string>
     <string name="reg_prefix_brazil_0303">Bloquear telemarketing 0303 do Brasil</string>
     <string name="reg_prefix_brazil_0303_desc">No Brasil, muitas ligações de telemarketing usam o código 0303 definido pela ANATEL. Ativado por padrão com um chip brasileiro.</string>
+    <string name="reg_prefix_chile_809">Bloquear telemarketing 809 do Chile</string>
+    <string name="reg_prefix_chile_809_desc">O Chile reserva o 809 para ligações em massa que você não pediu (Subtel). Ativado por padrão com um chip chileno.</string>
+    <string name="reg_prefix_peru_500">Bloquear telemarketing 500 do Peru</string>
+    <string name="reg_prefix_peru_500_desc">O Peru destinou a série 500 a ligações de vendas e publicidade em setembro de 2026 (MTC), e as empresas ainda estão migrando para ela. Ativado por padrão com um chip peruano.</string>
     <string name="reg_prefix_italy_0844">Bloquear telemarketing 0844 da Itália</string>
     <string name="reg_prefix_italy_0844_desc">A Itália reserva o 0844 para ligações de vendas, publicidade e pesquisa de mercado (AGCOM). Ativado por padrão com um chip italiano.</string>
     <string name="reg_prefix_italy_0843">Bloquear pesquisas 0843 da Itália</string>
@@ -2522,6 +2526,8 @@
     <string name="reg_prefix_spain_400_match">Faixa de chamadas comerciais 400 da Espanha</string>
     <string name="reg_prefix_india_140_match">Série de chamadas promocionais 140 da Índia</string>
     <string name="reg_prefix_brazil_0303_match">Código de telemarketing 0303 do Brasil</string>
+    <string name="reg_prefix_chile_809_match">Faixa 809 de ligações em massa do Chile</string>
+    <string name="reg_prefix_peru_500_match">Série 500 de ligações comerciais do Peru</string>
     <string name="reg_prefix_italy_0844_match">Código de ligações comerciais 0844 da Itália</string>
     <string name="reg_prefix_italy_0843_match">Código de ligações de pesquisa 0843 da Itália</string>
     <string name="reg_prefix_india_1600_allow_match">Série 1600 da Índia para bancos, seguradoras e órgãos do governo</string>

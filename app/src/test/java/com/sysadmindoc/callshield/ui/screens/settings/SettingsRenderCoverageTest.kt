@@ -134,6 +134,8 @@ class SettingsRenderCoverageTest {
             "KEY_REG_SPAIN_400" to Control(Tab.ADVANCED, RegulatoryPrefix.SPAIN_400.titleRes),
             "KEY_REG_INDIA_140" to Control(Tab.ADVANCED, RegulatoryPrefix.INDIA_140.titleRes),
             "KEY_REG_BRAZIL_0303" to Control(Tab.ADVANCED, RegulatoryPrefix.BRAZIL_0303.titleRes),
+            "KEY_REG_CHILE_809" to Control(Tab.ADVANCED, RegulatoryPrefix.CHILE_809.titleRes),
+            "KEY_REG_PERU_500" to Control(Tab.ADVANCED, RegulatoryPrefix.PERU_500.titleRes),
             "KEY_REG_ITALY_0844" to Control(Tab.ADVANCED, RegulatoryPrefix.ITALY_0844.titleRes),
             "KEY_REG_ITALY_0843" to Control(Tab.ADVANCED, RegulatoryPrefix.ITALY_0843.titleRes),
             "KEY_REG_INDIA_1600_ALLOW" to Control(Tab.ADVANCED, RegulatoryPrefix.INDIA_1600.titleRes),

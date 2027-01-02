@@ -253,6 +253,29 @@ class RegulatoryCheckerTest {
             }
         }
 
+    @Test
+    fun `Chile's 809 and Peru's 500 sales ranges are blocked at home, and nothing near them is`() =
+        runBlocking {
+            val chile = RegulatoryPrefixChecker(homeRegion = { "CL" })
+            val peru = RegulatoryPrefixChecker(homeRegion = { "PE" })
+            assertEquals(context.getString(R.string.reg_prefix_chile_809_match), chile.check(ctx("+56809123456"))?.description)
+            assertNotNull(chile.check(ctx("809123456")))
+            assertEquals(context.getString(R.string.reg_prefix_peru_500_match), peru.check(ctx("+51500123456"))?.description)
+            assertNotNull(peru.check(ctx("500123456")))
+
+            // 600 is for a service the person already has, 702 for public bodies.
+            listOf("+566001234567", "+567021234567", "+56912345678", "+18095550123", "8095550123").forEach { assertNull(it, chile.check(ctx(it))) }
+            // +1 809 is the Dominican Republic, wherever the phone is and even with both switches on.
+            val on = preferencesOf(SpamRepository.KEY_REG_CHILE_809 to true, SpamRepository.KEY_REG_PERU_500 to true)
+            listOf("CL", "PE", "US", "DO", "ES").forEach { region ->
+                assertNull(region, RegulatoryPrefixChecker(homeRegion = { region }).check(ctx("+18095550123", on)))
+            }
+
+            assertNull(chile.check(ctx("+56809123456", preferencesOf(SpamRepository.KEY_REG_CHILE_809 to false))))
+            assertNull(peru.check(ctx("+51500123456", preferencesOf(SpamRepository.KEY_REG_PERU_500 to false))))
+            assertNull(RegulatoryPrefixChecker(homeRegion = { "US" }).check(ctx("+56809123456")))
+        }
+
     /** #61: AGCOM delibera 156/18/CIR sets 0844 aside for sales, advertising and market research calls. */
     @Test
     fun `Italy's 0844 sales code is blocked on an Italian SIM before anyone sets it`() =
