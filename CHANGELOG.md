@@ -4,6 +4,7 @@ All notable changes to CallShield will be documented in this file.
 
 ## Unreleased
 
+- Recommended lists has a list for Portugal, Números de spam e burla by Luís Carlos Madeira. It's small for now, and its owner approves every report. OpenCallShield's row now says it takes single reports without a check (#79).
 - A recommended list that stopped updating now says since when, both before and after you add it. Turkish Spam Numbers is the first, last updated on August 11, 2026.
 - The call time limit never ends a call for help. That covers 911 and other emergency numbers, your emergency contacts and any call in the hours after an emergency call, also when you make it while another call is on hold.
 - When Android refuses to let CallShield turn the ringer up in the background, Senior care now says so instead of showing the ringer as raised.

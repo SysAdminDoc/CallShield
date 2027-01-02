@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "revision": 3,
+  "revision": 4,
   "lists": [
     {
       "id": "opencallshield-co",
@@ -15,6 +15,7 @@
       "homepage": "https://github.com/jhonsu01/OpenCallShield",
       "license": "MIT",
       "license_url": "https://github.com/jhonsu01/OpenCallShield/blob/main/LICENSE",
+      "review": "accepts single reports, not reviewed",
       "format": "json",
       "enabled_by_default": false
     },
@@ -66,6 +67,23 @@
       "license": "CC BY-NC-SA 4.0",
       "license_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
       "format": "json",
+      "enabled_by_default": false
+    },
+    {
+      "id": "numeros-spam-pt",
+      "name": "Números de spam e burla",
+      "country": "PT",
+      "calling_code": "351",
+      "trunk_prefix": "",
+      "national_lengths": [
+        9
+      ],
+      "url": "https://lcmadeira.github.io/numeros-spam/data/spam.csv",
+      "homepage": "https://github.com/lcmadeira/numeros-spam",
+      "license": "CC0 1.0",
+      "license_url": "https://github.com/lcmadeira/numeros-spam/blob/main/data/LICENSE",
+      "review": "its owner approves every report",
+      "format": "csv",
       "enabled_by_default": false
     }
   ]
