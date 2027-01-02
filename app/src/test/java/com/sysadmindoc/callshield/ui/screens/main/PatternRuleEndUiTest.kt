@@ -1,13 +1,14 @@
 package com.sysadmindoc.callshield.ui.screens.main
 
 import android.app.Application
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import com.sysadmindoc.callshield.data.model.HashWildcardRule
 import com.sysadmindoc.callshield.ui.theme.CallShieldTheme
@@ -39,7 +40,9 @@ class PatternRuleEndUiTest {
         composeRule.runOnIdle { assertEquals(listOf<Long?>(7 * DAY), renewed) }
     }
 
+    /** At the usual test size: on a larger one Robolectric never lets a dialog with a text field come to rest. */
     @Test
+    @Config(qualifiers = "en-rUS")
     fun `the wildcard dialog hands over how long the rule lasts`() {
         val lasts = mutableListOf<Long?>()
         composeRule.setContent {
@@ -47,7 +50,7 @@ class PatternRuleEndUiTest {
         }
 
         composeRule.onNodeWithText("Pattern").performTextInput("+1900*")
-        composeRule.onNodeWithText("30 days").performScrollTo().performClick()
+        composeRule.onNodeWithText("30 days").performSemanticsAction(SemanticsActions.OnClick)
         composeRule.onNodeWithText("Add").performClick()
 
         composeRule.runOnIdle { assertEquals(listOf<Long?>(30 * DAY), lasts) }

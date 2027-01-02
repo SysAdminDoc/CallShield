@@ -22,6 +22,7 @@ import com.sysadmindoc.callshield.data.BlockingProfiles
 import com.sysadmindoc.callshield.ui.theme.CallShieldTheme
 import com.sysadmindoc.callshield.ui.theme.CatGreen
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -56,7 +57,10 @@ class LargeTextHomeTest {
         for (label in BlockingProfiles.Profile.entries.map { context.getString(it.labelRes) } + count) {
             val layouts = mutableListOf<TextLayoutResult>()
             composeRule.onNode(hasText(label), useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
-            assertFalse("$label is cut off", layouts.single().hasVisualOverflow)
+            // Not hasVisualOverflow: for centered text it compares with the room there was, not with the label.
+            val layout = layouts.single()
+            assertFalse("$label is cut off", layout.didOverflowHeight)
+            assertTrue("$label has a word that's cut off", layout.size.width >= layout.multiParagraph.minIntrinsicWidth.toInt())
         }
     }
 }
