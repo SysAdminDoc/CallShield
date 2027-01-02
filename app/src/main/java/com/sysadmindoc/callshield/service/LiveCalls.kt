@@ -124,6 +124,7 @@ internal object LiveCalls {
             NotificationHelper.cancelCallAgain(context)
             // Android sends no phone state for a second call, so 911 dialed beside another one shows only here.
             EmergencyCallMemory.onPlaced(context, line.number)
+            CallTimeLimit.onPlaced(context, line.number)
         }
         synchronized(lock) {
             lines += line

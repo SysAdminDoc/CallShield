@@ -71,6 +71,8 @@ class CallTimeLimitTest {
         CallTimeLimit.readSettings = { settings }
         CallTimeLimit.isKnownCaller = { _, number -> number in knownNumbers }
         CallTimeLimit.readReminder = { _, _ -> reminder }
+        // The trusted list and the emergency window are read from the store, in the tests about them.
+        CallTimeLimit.isHelp = { context, number -> LockScreenCall.placed(context, number) }
         CallTimeLimitReceiver.scope = { CoroutineScope(Dispatchers.Unconfined) }
         // The ring timeout's own tests are in LiveCallsTest; here it stays off without reading the store.
         LiveCalls.readRingTimeout = { null }
@@ -99,7 +101,7 @@ class CallTimeLimitTest {
     /** #80: a call to an emergency contact from the lock screen isn't cut off. */
     @Test
     fun `a call placed from the lock screen's emergency contacts has no limit`() {
-        CallTimeLimit.placedFromLockScreen = { _, number -> number == STRANGER }
+        CallTimeLimit.isHelp = { _, number -> number == STRANGER }
 
         answer(STRANGER)
 
@@ -138,6 +140,48 @@ class CallTimeLimitTest {
             LockScreenCallService.resetForTest()
             LockScreenCall.clock = SystemClock::elapsedRealtime
             OutgoingCallGuard.resetForTests()
+        }
+    }
+
+    /** The same call placed from the ordinary phone app, which only the in-call service sees. */
+    @Test
+    fun `911 or an emergency contact called beside a limited call stops the limit`() {
+        for (help in listOf("911", FRIEND)) {
+            CallTimeLimit.isHelp = { _, number -> number == FRIEND }
+            answer(STRANGER)
+            LiveCalls.added(context, Line(Call.STATE_DIALING, outgoing = true, number = "+12129460197"))
+            assertNotNull("any other second call leaves it running", alarms.at[CallTimeLimit.ACTION_END])
+
+            LiveCalls.added(context, Line(Call.STATE_DIALING, outgoing = true, number = help))
+
+            assertNull(help, alarms.at[CallTimeLimit.ACTION_END])
+            assertTrue(CallTimeLimit.current(context)!!.exempt)
+            hangUpByUser()
+        }
+    }
+
+    @Test
+    fun `All calls still leaves emergency numbers, emergency contacts and the operator's call back alone`() {
+        val fixture = IsolatedRepositoryFixture(context)
+        SpamRepository.replaceInstanceForTests(fixture.repository)
+        CallTimeLimit.resetForTests()
+        val isHelp = CallTimeLimit.isHelp
+        try {
+            assertTrue(await { fixture.repository.addToWhitelist(FRIEND, isEmergency = true) })
+            assertTrue(await { fixture.repository.addToWhitelist("+12129460196") })
+            EmergencyCallMemory.clear(context)
+
+            assertTrue(await { isHelp(context, "911") })
+            assertTrue(await { isHelp(context, FRIEND) })
+            assertFalse("trusted, but not for emergencies", await { isHelp(context, "+12129460196") })
+            assertFalse(await { isHelp(context, STRANGER) })
+
+            EmergencyCallMemory.note(context, System.currentTimeMillis() - MINUTE)
+            assertTrue(await { isHelp(context, STRANGER) })
+        } finally {
+            EmergencyCallMemory.clear(context)
+            SpamRepository.replaceInstanceForTests(null)
+            fixture.close()
         }
     }
 

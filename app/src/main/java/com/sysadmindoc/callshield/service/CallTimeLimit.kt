@@ -9,15 +9,18 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.os.Build
 import android.os.SystemClock
+import android.os.UserManager
 import android.provider.Settings
 import android.telecom.TelecomManager
 import android.telephony.TelephonyManager
 import android.util.Log
 import com.sysadmindoc.callshield.data.CallTimeLimitPolicy
+import com.sysadmindoc.callshield.data.EmergencyNumbers
 import com.sysadmindoc.callshield.data.PhoneIdentityCanonicalizer
 import com.sysadmindoc.callshield.data.SpamHeuristics
 import com.sysadmindoc.callshield.data.SpamRepository
 import com.sysadmindoc.callshield.permissions.CallShieldPermissions
+import com.sysadmindoc.callshield.service.senior.NightRules
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 
@@ -137,8 +140,8 @@ object CallTimeLimit {
     /** Whether a number is a contact or on the allow list. The trusted person is checked apart from this. */
     internal var isKnownCaller: suspend (Context, String) -> Boolean = ::contactOrAllowListed
 
-    /** Whether the call that just started was placed by an emergency contact's button on the lock screen (#80). */
-    internal var placedFromLockScreen: (Context, String) -> Boolean = LockScreenCall::placed
+    /** Whether a call with this number is never cut off, whatever the limit covers. */
+    internal var isHelp: suspend (Context, String) -> Boolean = ::helpOnTheLine
 
     /** The question the user set for a trusted number (#53), opened, or "" when there's none. */
     internal var readReminder: suspend (Context, String) -> String = ::trustedReminderFor
@@ -197,8 +200,7 @@ object CallTimeLimit {
         if (synchronized(lock) { readSession(context, prefs(context)) } == null) return
         val settings = readSettings(context)
         if (!settings.enabled) return
-        // Help on the way isn't cut off, whatever the limit covers (#80).
-        if (current(context)?.let { placedFromLockScreen(context, it.number) } == true) {
+        if (current(context)?.let { isHelp(context, it.number) } == true) {
             standDown(context)
             return
         }
@@ -253,6 +255,8 @@ object CallTimeLimit {
      * there's none to bring back.
      */
     fun onEmergencyContactCalling(context: Context): Long? {
+        // Before the first unlock the call in progress can't be read, and no limit runs: every alarm went with the restart.
+        if (context.getSystemService(UserManager::class.java)?.isUserUnlocked == false) return null
         val stopped = synchronized(lock) { readSession(context, prefs(context))?.takeUnless { it.exempt }?.also { standDownLocked(context) } }
         if (stopped != null) cancelWarning(context)
         return stopped?.deadline
@@ -277,6 +281,23 @@ object CallTimeLimit {
         }
     }
 
+    /**
+     * A call to [number] is going out. Android sends no broadcast for one placed
+     * beside a limited call, so the in-call service reports it ([LiveCalls]), and
+     * a call for help stops the limit for both.
+     */
+    fun onPlaced(
+        context: Context,
+        number: String,
+    ) {
+        if (current(context)?.exempt != false) return
+        if (EmergencyNumbers.isEmergency(context, number)) {
+            standDown(context)
+            return
+        }
+        CallTimeLimitReceiver.runAsync(null) { if (isHelp(context, number)) standDown(context) }
+    }
+
     /** Thirty seconds to go: shows the warning, or stands the limit down for a call it doesn't cover. */
     suspend fun warn(context: Context) {
         val session = current(context) ?: return
@@ -287,7 +308,7 @@ object CallTimeLimit {
         }
         val settings = readSettings(context)
         val known = isKnown(context, session.number, settings)
-        if (!settings.enabled || !CallTimeLimitPolicy.applies(settings.scope, known)) {
+        if (!covers(context, session.number, settings, known)) {
             standDown(context)
             return
         }
@@ -345,7 +366,7 @@ object CallTimeLimit {
         if (!session.warned) {
             // The warning never ran (a late inexact alarm, or a limit set inside 30 seconds).
             val settings = readSettings(context)
-            if (!settings.enabled || !CallTimeLimitPolicy.applies(settings.scope, isKnown(context, session.number, settings))) {
+            if (!covers(context, session.number, settings, isKnown(context, session.number, settings))) {
                 standDown(context)
                 return
             }
@@ -473,6 +494,38 @@ object CallTimeLimit {
             ?.reminder
             .orEmpty()
 
+    /** Whether the limit still ends the call with [number], who is [known] or not. */
+    private suspend fun covers(
+        context: Context,
+        number: String,
+        settings: CallTimeLimitPolicy.Settings,
+        known: Boolean,
+    ): Boolean = settings.enabled && CallTimeLimitPolicy.applies(settings.scope, known) && !isHelp(context, number)
+
+    /**
+     * A call from a button on the lock screen (#80), a call with an emergency
+     * number, with one of those contacts or with a trusted number marked as an
+     * emergency contact, and any call in the hours after an emergency call,
+     * which can be the operator calling back.
+     */
+    @Suppress("TooGenericExceptionCaught")
+    private suspend fun helpOnTheLine(
+        context: Context,
+        number: String,
+    ): Boolean {
+        if (LockScreenCall.placed(context, number) || EmergencyNumbers.isEmergency(context, number)) return true
+        val homes = PhoneIdentityCanonicalizer.cachedHomeRegions(context)
+        if (LockScreenCall.read(context).people.any { CallTimeLimitPolicy.sameNumber(it.number, number, homes) }) return true
+        return try {
+            NightRules.afterEmergencyCall(context) || SpamRepository.getInstance(context).trustedEntryFor(number)?.isEmergency == true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Couldn't tell whether a call is with an emergency contact", e)
+            false
+        }
+    }
+
     private suspend fun isKnown(
         context: Context,
         number: String,
@@ -580,7 +633,7 @@ object CallTimeLimit {
         readSettings = { context -> SpamRepository.getInstance(context).callTimeLimitSettings.first() }
         isKnownCaller = ::contactOrAllowListed
         readReminder = ::trustedReminderFor
-        placedFromLockScreen = LockScreenCall::placed
+        isHelp = ::helpOnTheLine
         warningCard = CallTimeLimitCard
         CallTimeLimitCard.resetForTests()
     }

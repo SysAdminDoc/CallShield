@@ -89,8 +89,10 @@ class CallTimeLimitPolicyTest {
         assertTrue("dialed with the 00 prefix", same("0033612345678", "06 12 34 56 78", "FR"))
         assertTrue("the second SIM's country", same("0612345678", "+33612345678", "US", "FR"))
         assertTrue(same("2125551234", "+1 212-555-1234", "US"))
+        assertTrue("an area code that ends in 0", same("555-1234", "+1 310-555-1234", "US"))
 
         assertFalse("Rome isn't a French mobile", same("0612345678", "+390612345678", "FR"))
+        assertFalse("also without the 0", same("612345678", "+390612345678", "FR"))
         assertFalse(same("+33 6 12 34 56 78", "+39 06 1234 5678", "FR"))
         assertFalse(same("+33 6 12 34 56 78", "+39 06 1234 5678", "IT"))
         assertFalse(same("+1 212-555-1234", "+1 646-555-1234", "US"))

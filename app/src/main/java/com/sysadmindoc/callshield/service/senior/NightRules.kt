@@ -5,6 +5,7 @@ import android.content.Context
 import android.util.Log
 import com.sysadmindoc.callshield.data.CallbackDetector
 import com.sysadmindoc.callshield.data.EmergencyNumbers
+import com.sysadmindoc.callshield.data.EmergencyNumbers
 import com.sysadmindoc.callshield.data.NightHours
 import com.sysadmindoc.callshield.data.SeniorCareSettings
 import com.sysadmindoc.callshield.data.SpamRepository
@@ -35,7 +36,7 @@ internal object NightRules {
         number: String,
     ): Boolean =
         softens(context, settings) {
-            isEmergencyNumber(context, number) || (settings.nightTrustedExempt && SeniorCallers.readTrustedEntry(context, number) != null)
+            EmergencyNumbers.isEmergency(context, number, ifUnknown = true) || (settings.nightTrustedExempt && SeniorCallers.readTrustedEntry(context, number) != null)
         }
 
     /** The same for a WhatsApp, Telegram or Signal call, which shows only a name. */
@@ -62,7 +63,7 @@ internal object NightRules {
     }
 
     /** The window the Emergency callback setting keeps, whether or not that setting is on. */
-    private suspend fun afterEmergencyCall(context: Context): Boolean {
+    internal suspend fun afterEmergencyCall(context: Context): Boolean {
         val window =
             SpamRepository.getInstance(context).readPrefsSnapshot()[SpamRepository.KEY_EMERGENCY_CALLBACK_WINDOW_MINUTES]
                 ?: CallbackDetector.DEFAULT_EMERGENCY_CALLBACK_WINDOW_MINUTES

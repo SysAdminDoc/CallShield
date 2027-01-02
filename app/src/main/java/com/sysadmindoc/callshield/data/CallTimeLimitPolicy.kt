@@ -133,11 +133,20 @@ object CallTimeLimitPolicy {
         val longer = if (a.length <= b.length) b else a
         if (shorter.length < MIN_SUFFIX_MATCH_DIGITS || shorter.takeLast(MIN_SUFFIX_MATCH_DIGITS) != longer.takeLast(MIN_SUFFIX_MATCH_DIGITS)) return false
         // A 0 right where the two part is a trunk 0 in one country and part of the number in another.
-        val zeroDecides = shorter.startsWith('0') || longer.getOrNull(longer.length - shorter.length - 1) == '0'
+        // It can also just end an area code, before a local number no country reads as a whole one.
+        val shorterText = if (a.length <= b.length) first else second
+        val zeroDecides =
+            shorter.startsWith('0') ||
+                (longer.getOrNull(longer.length - shorter.length - 1) == '0' && isWholeNumber(shorterText.orEmpty(), homes))
         val suffix = longer.endsWith(shorter)
         if (homes.isEmpty() || (suffix && !zeroDecides)) return suffix
         return internationalForms(first, homes).any(internationalForms(second, homes)::contains)
     }
+
+    private fun isWholeNumber(
+        raw: String,
+        homes: List<String>,
+    ): Boolean = homes.any { PhoneIdentityCanonicalizer(it).canonicalizePhone(raw).startsWith("+") }
 
     /** [raw] as the digits after the +, once for each way one of [homes] could read it. */
     private fun internationalForms(
