@@ -5,6 +5,7 @@ import com.sysadmindoc.callshield.data.model.CallerLabel
 import com.sysadmindoc.callshield.data.model.ExternalBlocklistSubscription
 import com.sysadmindoc.callshield.data.model.ListNumberPlan
 import com.sysadmindoc.callshield.data.model.SpamNumber
+import com.sysadmindoc.callshield.data.remote.withoutTrailingHostDot
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okio.Buffer
 import java.io.BufferedReader
@@ -96,7 +97,8 @@ internal object ExternalBlocklistParser {
     private const val MAX_REPORTS = 1_000_000.0
 
     // Spanish names too: Lista Hũ (Paraguay) exports "numero", "tipo" and "desc" or "Comentarios".
-    private val numberFields = setOf("number", "phone", "phone_number", "phoneNumber", "msisdn", "numero")
+    // numeros-spam (Portugal) writes "e164" in its JSON and counts reports as "total".
+    private val numberFields = setOf("number", "phone", "phone_number", "phoneNumber", "msisdn", "numero", "e164")
     private val typeFields = setOf("type", "category", "label", "tipo")
     private val descriptionFields = setOf("description", "comment", "name", "reason", "desc", "descripcion", "comentario", "comentarios")
     private val arrayFields = setOf("numbers", "blocklist", "entries", "data")
@@ -494,6 +496,7 @@ internal object ExternalBlocklistParser {
             )
         }
         return url
+            .withoutTrailingHostDot()
             .newBuilder()
             .fragment(null)
             .build()
@@ -574,6 +577,7 @@ internal object ExternalBlocklistParser {
         val numberIndex = if (hasHeader) headerLookup.indexOfFirst { it in numberFields.map(String::lowercase) } else 0
         val typeIndex = if (hasHeader) headerLookup.indexOfFirst { it in typeFields } else -1
         val descriptionIndex = if (hasHeader) headerLookup.indexOfFirst { it in descriptionFields } else -1
+        val reportsIndex = if (hasHeader) headerLookup.indexOf("reports").takeIf { it >= 0 } ?: headerLookup.indexOf("total") else -1
         val dataLines = if (hasHeader) lines.drop(1) else lines
 
         val rows = mutableListOf<ExternalBlocklistRow>()
@@ -586,6 +590,7 @@ internal object ExternalBlocklistParser {
                     number = number,
                     type = cells.getOrNull(typeIndex).orEmpty(),
                     description = cells.getOrNull(descriptionIndex).orEmpty(),
+                    reports = reportCount(cells.getOrNull(reportsIndex).orEmpty()),
                 )
         }
         return rows
@@ -700,23 +705,25 @@ internal object ExternalBlocklistParser {
         var type = ""
         var description = ""
         var reports: Int? = null
+        var total: Int? = null
         reader.beginObject()
         while (reader.hasNext()) {
             when (reader.nextName()) {
                 in numberFields -> number = reader.nextScalarString()
                 in typeFields -> type = reader.nextScalarString()
                 in descriptionFields -> description = reader.nextScalarString()
-                "reports" -> reports = reader.nextReportCount()
+                "reports" -> reports = reportCount(reader.nextScalarString())
+                "total" -> total = reportCount(reader.nextScalarString())
                 else -> reader.skipValue()
             }
         }
         reader.endObject()
-        return ExternalBlocklistRow(number, type, description, reports)
+        return ExternalBlocklistRow(number, type, description, reports ?: total)
     }
 
     /** A report count written as a number or as text, or null when it isn't a count of at least one. */
-    private fun JsonReader.nextReportCount(): Int? =
-        nextScalarString()
+    private fun reportCount(text: String): Int? =
+        text
             .trim()
             .toDoubleOrNull()
             ?.takeIf { it >= 1.0 }

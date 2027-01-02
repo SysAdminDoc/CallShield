@@ -70,10 +70,19 @@ internal object OutgoingCallGuard {
 
     private val bypassUntil = ConcurrentHashMap<String, Long>()
 
+    /**
+     * Premium-rate ranges abroad, from the numbering data Android's own dialer
+     * uses (libphonenumber 9.0.46). Portugal's audiotext and flat-fee lines are
+     * nine digits; its 800, 808 and 707 lines aren't premium. Brazil's 0900 has
+     * six or seven digits after the code, and 0800 is free. Only a call placed
+     * to one is held: nobody calls from them, so screening doesn't score them.
+     */
+    private val premiumAbroad = Regex("\\+(?:351(?:60[178]|64[68]|76[012])\\d{6}|55900\\d{6,7})")
+
     /** Premium-rate and callback-scam country codes, which need no lookup. */
     fun ruleReason(number: String): Reason? =
         when {
-            SpamHeuristics.isInternationalPremium(number) -> Reason.PREMIUM_RATE
+            SpamHeuristics.isInternationalPremium(number) || premiumAbroad.matches(number) -> Reason.PREMIUM_RATE
             SpamHeuristics.isWangiriCountryCode(number) -> Reason.WANGIRI
             else -> null
         }

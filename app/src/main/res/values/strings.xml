@@ -689,6 +689,7 @@
     <string name="signal_disguised_text">A link or brand name hides characters</string>
     <string name="signal_reply_bait">A stranger\'s first text fishing for a reply</string>
     <string name="signal_call_lure">Claims a charge or a court case, and wants you to call</string>
+    <string name="signal_remote_app">Asks you to install an app that can control your phone</string>
     <string name="signal_call_forwarding_code">Asks you to dial a code that forwards your calls</string>
     <string name="call_forwarding_code_detail">Dialing a code like this sends your calls to another phone, including the calls banks and apps make to check it\'s you. If you already dialed it, dial ##002# to turn call forwarding off (on Verizon, dial *73).</string>
     <string name="signal_spam_domain">Link to a known spam site</string>
@@ -2291,7 +2292,7 @@
     <string name="notif_outgoing_call_anyway">Call anyway</string>
     <string name="outgoing_hold_reason_blocklist">It\'s on your blocklist.</string>
     <string name="outgoing_hold_reason_database">It\'s in the spam database.</string>
-    <string name="outgoing_hold_reason_premium">It\'s a premium-rate number that can charge you by the minute.</string>
+    <string name="outgoing_hold_reason_premium">It\'s a premium-rate number, and calling it can cost far more than a normal call.</string>
     <string name="outgoing_hold_reason_wangiri">Its code is common in scams that get you to call back at your cost.</string>
     <string name="outgoing_hold_reason_flagged_text">It appeared in a text flagged as spam on %1$s.</string>
     <string name="outgoing_hold_reason_blocked_call">CallShield blocked a call from it on %1$s (%2$s).</string>
@@ -2607,7 +2608,7 @@
     <string name="reg_prefix_india_140">Block India 140 promotional</string>
     <string name="reg_prefix_india_140_desc">India reserves the 140 series for promotional and telemarketing calls. CallShield doesn\'t block them on its own in India, because the regulator (TRAI) leaves that to you. Turn this on if you want them blocked.</string>
     <string name="reg_prefix_brazil_0303">Block Brazil 0303 telemarketing</string>
-    <string name="reg_prefix_brazil_0303_desc">In Brazil, many telemarketing calls use the 0303 code assigned by ANATEL. On by default with a Brazilian SIM.</string>
+    <string name="reg_prefix_brazil_0303_desc">In Brazil, the 0303 code assigned by ANATEL marks telemarketing calls. Since August 2025 callers can choose whether to use it, so it doesn\'t catch them all. On by default with a Brazilian SIM.</string>
     <string name="reg_prefix_chile_809">Block Chile 809 telemarketing</string>
     <string name="reg_prefix_chile_809_desc">Chile keeps 809 for mass calls you didn\'t ask for (Subtel). On by default with a Chilean SIM.</string>
     <string name="reg_prefix_peru_500">Block Peru 500 telemarketing</string>

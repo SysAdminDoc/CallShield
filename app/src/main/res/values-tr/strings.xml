@@ -808,7 +808,7 @@
     <string name="reg_prefix_india_140">Hindistan 140 tanıtım aramalarını engelle</string>
     <string name="reg_prefix_india_140_desc">Hindistan, 140 serisini tanıtım ve telemarketing aramaları için ayırmıştır. CallShield Hindistan\'da bu aramaları kendiliğinden engellemez, çünkü düzenleyici kurum (TRAI) bu kararı size bırakır. Engellenmelerini istiyorsanız bunu açın.</string>
     <string name="reg_prefix_brazil_0303">Brezilya 0303 pazarlamayı engelle</string>
-    <string name="reg_prefix_brazil_0303_desc">Brezilya\'da birçok pazarlama araması, ANATEL\'in belirlediği 0303 kodunu kullanır. Brezilya SIM ile varsayılan olarak açıktır.</string>
+    <string name="reg_prefix_brazil_0303_desc">Brezilya\'da ANATEL\'in belirlediği 0303 kodu pazarlama aramalarını gösterir. Ağustos 2025\'ten beri kullanımı isteğe bağlı olduğu için hepsini yakalamaz. Brezilya SIM ile varsayılan olarak açıktır.</string>
     <string name="reg_prefix_chile_809">Şili 809 pazarlamayı engelle</string>
     <string name="reg_prefix_chile_809_desc">Şili, 809 numaralarını istemediğiniz toplu aramalara ayırmıştır (Subtel). Şili SIM ile varsayılan olarak açıktır.</string>
     <string name="reg_prefix_peru_500">Peru 500 pazarlamayı engelle</string>
@@ -1282,6 +1282,7 @@
     <string name="signal_disguised_text">Bağlantı veya marka adı karakter gizliyor</string>
     <string name="signal_reply_bait">Yabancının cevap oltası gibi olan ilk mesajı</string>
     <string name="signal_call_lure">Bir ödemeden ya da davadan söz edip aramanızı istiyor</string>
+    <string name="signal_remote_app">Telefonunuzu kontrol edebilen bir uygulama yüklemenizi istiyor</string>
     <string name="signal_call_forwarding_code">Aramalarınızı yönlendirecek bir kod çevirmenizi istiyor</string>
     <string name="call_forwarding_code_detail">Böyle bir kodu çevirmek, aramalarınızı — bankaların ve uygulamaların sizi doğrulamak için yaptığı aramalar dahil — başka bir telefona yönlendirir. Zaten çevirdiyseniz arama yönlendirmeyi kapatmak için ##002# çevirin (Verizon\'da *73 çevirin).</string>
     <string name="signal_spam_domain">Bilinen bir spam sitesine bağlantı</string>
@@ -2720,7 +2721,7 @@
     <string name="share_spam_warning_chooser_title">Spam uyarısını paylaş</string>
     <string name="outgoing_hold_reason_blocklist">Engelleme listenizde.</string>
     <string name="outgoing_hold_reason_database">Spam veritabanında.</string>
-    <string name="outgoing_hold_reason_premium">Dakikası başına ücretlendirebilecek yüksek tarifeli bir numara.</string>
+    <string name="outgoing_hold_reason_premium">Yüksek tarifeli bir numara. Aramak normal bir aramadan çok daha pahalı olabilir.</string>
     <string name="outgoing_hold_reason_wangiri">Kodu, sizi kendi masrafınıza geri aramaya götüren dolandırıcılıklarda yaygın.</string>
     <string name="outgoing_hold_reason_flagged_text">%1$s tarihinde spam olarak işaretlenen bir mesajda geçti.</string>
     <string name="outgoing_hold_reason_blocked_call">CallShield bu numaradan gelen bir aramayı %1$s tarihinde engelledi (%2$s).</string>

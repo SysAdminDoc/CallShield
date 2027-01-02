@@ -664,6 +664,7 @@
     <string name="signal_disguised_text">Um link ou nome de marca esconde caracteres</string>
     <string name="signal_reply_bait">Primeiro SMS de um desconhecido tentando obter uma resposta</string>
     <string name="signal_call_lure">Fala de uma cobrança ou de um processo e quer que você ligue</string>
+    <string name="signal_remote_app">Pede para instalar um app que pode controlar seu celular</string>
     <string name="signal_call_forwarding_code">Pede para você discar um código que desvia suas chamadas</string>
     <string name="call_forwarding_code_detail">Discar um código assim envia suas chamadas para outro telefone, inclusive as que bancos e apps fazem para confirmar que é você. Se você já discou, disque ##002# para desativar o desvio de chamadas (na Verizon, disque *73).</string>
     <string name="signal_spam_domain">Link para um site de spam conhecido</string>
@@ -2209,7 +2210,7 @@
     <string name="notif_outgoing_call_anyway">Ligar mesmo assim</string>
     <string name="outgoing_hold_reason_blocklist">Está na sua lista de bloqueio.</string>
     <string name="outgoing_hold_reason_database">Está no banco de dados de spam.</string>
-    <string name="outgoing_hold_reason_premium">É um número de tarifa premium que pode cobrar por minuto.</string>
+    <string name="outgoing_hold_reason_premium">É um número de tarifa premium, e ligar para ele pode custar bem mais que uma ligação comum.</string>
     <string name="outgoing_hold_reason_wangiri">O código dele é comum em golpes que fazem você ligar de volta por sua conta.</string>
     <string name="outgoing_hold_reason_flagged_text">Apareceu em um SMS sinalizado como spam em %1$s.</string>
     <string name="outgoing_hold_reason_blocked_call">O CallShield bloqueou uma chamada deste número em %1$s (%2$s).</string>
@@ -2510,7 +2511,7 @@
     <string name="reg_prefix_india_140">Bloquear promocionais 140 da Índia</string>
     <string name="reg_prefix_india_140_desc">A Índia reserva a série 140 para chamadas promocionais e de telemarketing. Na Índia, o CallShield não bloqueia essas chamadas por conta própria, porque o órgão regulador (TRAI) deixa essa escolha com você. Ligue esta opção se quiser bloqueá-las.</string>
     <string name="reg_prefix_brazil_0303">Bloquear telemarketing 0303 do Brasil</string>
-    <string name="reg_prefix_brazil_0303_desc">No Brasil, muitas ligações de telemarketing usam o código 0303 definido pela ANATEL. Ativado por padrão com um chip brasileiro.</string>
+    <string name="reg_prefix_brazil_0303_desc">No Brasil, o código 0303 definido pela ANATEL identifica ligações de telemarketing. Desde agosto de 2025 o uso é opcional, então ele não pega todas. Ativado por padrão com um chip brasileiro.</string>
     <string name="reg_prefix_chile_809">Bloquear telemarketing 809 do Chile</string>
     <string name="reg_prefix_chile_809_desc">O Chile reserva o 809 para ligações em massa que você não pediu (Subtel). Ativado por padrão com um chip chileno.</string>
     <string name="reg_prefix_peru_500">Bloquear telemarketing 500 do Peru</string>

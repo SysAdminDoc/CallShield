@@ -71,6 +71,14 @@ class OutgoingCallGuardTest {
     }
 
     @Test
+    fun `premium lines in Portugal and Brazil are held, and their free and shared ones aren't`() {
+        listOf("+351760300100", "+351761300100", "+351601300100", "+351646300100", "+559001234567", "+55900123456")
+            .forEach { assertEquals(it, Decision.Hold(Reason.PREMIUM_RATE), decide(it)) }
+        listOf("+351800300100", "+351808300100", "+351707300100", "+351912345678", "+558001234567", "+5511900123456", "+90055501234")
+            .forEach { assertEquals(it, Decision.Proceed, decide(it)) }
+    }
+
+    @Test
     fun `a number from a flagged text is held with the text's date`() {
         assertEquals(Decision.Hold(Reason.FLAGGED_TEXT, seenAt = SEEN_AT), decide("+18003451234", mentioned = SEEN_AT))
     }

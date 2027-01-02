@@ -25,6 +25,13 @@ All notable changes to CallShield will be documented in this file.
 - Imported keywords of three letters or fewer keep their accents unless the file says otherwise. A short one like `año` also flagged every text with "verano" in it.
 - TalkBack reads the right reason for calls blocked by Contacts only ("the number isn't in your contacts") and by region rules. Calls let through after an app's alert were read as blocked.
 - Texts from a sender name or address that holds the digits 7726, like BANK7726, are screened like any other. They were taken for your carrier's spam report line.
+- Blocklist subscriptions can read more list formats: numbers under `e164`, and report counts under `total`, in JSON and CSV.
+- A list or mirror address whose host ends in a dot is saved without it, and a redirect to one is refused. OkHttp skips certificate pins for such an address (CVE-2026-129482).
+- Supremo, HopToDesk and Getscreen.me are on the list of remote-control apps CallShield warns about during and after an unknown call. Texts that ask you to install one of these apps, or to send the code it shows, count toward spam too.
+- Stop calls to flagged numbers holds calls to premium-rate numbers in Portugal (760, 761, 762, 601, 607, 608, 646 and 648) and Brazil (0900).
+- The FBI's and Portugal's Polícia Judiciária's main lines are on the list of official numbers, since scammers fake them.
+- On Android 18, memory used by the screens is given back when you leave the app. Android 18 stops telling apps like this one that their screens are gone.
+- The Brazil 0303 switch explains that callers have been free to skip that code since August 2025, so it doesn't catch every sales call.
 - Numbers reported by CallShield users are published no matter how late the next data update runs. The 30 days their reports have to agree used to end on the day of the update, so a late one threw reports away.
 - French number ranges that didn't change no longer make your phone download their part of the database again after every data update.
 - The number database names only the sources its numbers came from. It still listed PhoneBlock and two other lists that were gone.

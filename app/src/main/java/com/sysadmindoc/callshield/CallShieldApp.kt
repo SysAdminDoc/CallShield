@@ -98,7 +98,14 @@ class CallShieldApp :
         // Before anything that could start a request: until the collector below has a
         // value, the HTTP client reads the stored switch itself and treats a failure as on.
         StrictOffline.installReader { runBlocking { SpamRepository.readStrictOffline(this@CallShieldApp) } }
+        registerActivityLifecycleCallbacks(ScreensClosedWatcher(::releaseScreenCaches))
         initializeAfterUserUnlock()
+    }
+
+    /** What only the app's screens need: offline places and private names already opened. */
+    private fun releaseScreenCaches() {
+        NumberGeodata.trimSharedCache()
+        PrivateText.clearCache()
     }
 
     /**
@@ -106,12 +113,13 @@ class CallShieldApp :
      * the system trims background memory (including Android 18 `memory.high` cgroup
      * limits on UI-less `CallScreeningService` processes), while keeping the small
      * hot-path screening caches warm inside the 5-second call-screening budget.
+     * [ScreensClosedWatcher] covers the first case on Android 18, which no longer
+     * sends UI_HIDDEN while call screening keeps the process bound.
      */
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
         if (level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) {
-            NumberGeodata.trimSharedCache()
-            PrivateText.clearCache()
+            releaseScreenCaches()
         }
         if (level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) {
             UrlSafetyChecker.clearCache()

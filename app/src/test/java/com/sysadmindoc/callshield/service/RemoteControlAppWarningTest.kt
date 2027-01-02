@@ -105,6 +105,16 @@ class RemoteControlAppWarningTest {
     }
 
     @Test
+    fun `Supremo, HopToDesk and Getscreen are on the list`() {
+        strangerCalls()
+        for ((app, name) in listOf("it.nanosystems.Supremo" to "Supremo", "com.hoptodesk.app" to "HopToDesk", "me.getscreen.agent" to "Getscreen.me")) {
+            install(app)
+            assertEquals("Hang up and remove $name", warnings().single().extras.getString(Notification.EXTRA_TITLE))
+            notificationManager.cancelAll()
+        }
+    }
+
+    @Test
     fun `an app installed in the 10 minutes after the call still warns, and later it doesn't`() {
         strangerCalls()
         hangUp()

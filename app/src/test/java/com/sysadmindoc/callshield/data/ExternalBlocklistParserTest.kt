@@ -32,6 +32,42 @@ class ExternalBlocklistParserTest {
         assertFalse(parseJson("""["2125550101", {"number": "2125550102"}]""").countsReports)
     }
 
+    /** numeros-spam (Portugal) names its columns this way, in JSON and in CSV. */
+    @Test
+    fun `e164 numbers and total counts are read from JSON and CSV`() {
+        val json =
+            parseJson(
+                """
+                [{"e164": "+12125550101", "pais": "PT", "tipos": {"burla": 2, "spam": 1}, "total": 3, "ultimo": "2026-12-18"},
+                 {"e164": "+12125550102", "pais": "FR", "tipos": {"spam": 1}, "total": 1, "ultimo": "2026-11-10"}]
+                """,
+            )
+        assertEquals(listOf("+12125550101" to 3, "+12125550102" to 1), json.numbers.map { it.number to it.reports })
+        assertTrue(json.countsReports)
+
+        val csv =
+            ExternalBlocklistParser.parse(
+                rawUrl = "https://lists.example.test/spam.csv",
+                rawLabel = "",
+                body =
+                    """
+                    numero,pais,total,spam,burla,silenciosa,robo,outro,primeiro,ultimo
+                    +12125550101,PT,3,1,2,0,0,0,2026-12-18,2026-12-18
+                    +12125550102,FR,1,1,0,0,0,0,2026-11-10,2026-11-10
+                    """.trimIndent(),
+                minReports = 2,
+                normalizeNumber = ::canonicalizeUs,
+            )
+        assertEquals(listOf("+12125550101" to 3), csv.numbers.map { it.number to it.reports })
+        assertEquals(1, csv.belowFloor)
+    }
+
+    @Test
+    fun `a list address loses the dot its host ends in`() {
+        assertEquals("https://lists.example.test/block.txt", ExternalBlocklistParser.validateHttpUrl("https://lists.example.test./block.txt"))
+        assertEquals("https://lists.example.test/block.txt", ExternalBlocklistParser.validateHttpUrl("https://lists.example.test/block.txt"))
+    }
+
     @Test
     fun `a floor leaves out rows with fewer reports and counts them`() {
         val body =

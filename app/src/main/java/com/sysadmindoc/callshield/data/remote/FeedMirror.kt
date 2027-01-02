@@ -85,6 +85,7 @@ internal object FeedMirror {
         if (!usable) return null
         val text =
             url
+                .withoutTrailingHostDot()
                 .newBuilder()
                 .fragment(null)
                 .build()

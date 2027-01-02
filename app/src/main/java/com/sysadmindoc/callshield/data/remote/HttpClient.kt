@@ -193,6 +193,7 @@ object HttpClient {
                 .Builder()
                 .certificatePinner(certificatePinner)
                 .addInterceptor(StrictOfflineInterceptor)
+                .addNetworkInterceptor(TrailingHostDotInterceptor)
                 .connectTimeout(15, TimeUnit.SECONDS)
                 .readTimeout(15, TimeUnit.SECONDS)
                 .followRedirects(true)

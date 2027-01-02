@@ -3,11 +3,11 @@ package com.sysadmindoc.callshield.data
 import com.sysadmindoc.callshield.util.filterAsciiDigits
 
 /**
- * Published customer-service lines of organizations scammers impersonate.
+ * Published lines of companies and agencies scammers impersonate.
  *
  * FCC complaints name these numbers because spoofed calls show them as
  * caller ID, so the shared database holds most of them as robocall rows
- * with current evidence (39 of these 50 in database v52). A call the
+ * with current evidence (39 of the first 50 in database v52). A call the
  * carrier verified (STIR/SHAKEN PASSED) comes from the number's real owner,
  * so [com.sysadmindoc.callshield.data.checker.StirShakenTrustChecker] lets
  * it ring whatever the row's age. An unverified call still blocks on the
@@ -69,12 +69,19 @@ internal object OfficialLines {
             "+18887519000" to "TD Bank",
             "+18008472911" to "Visa",
             "+18006278372" to "Mastercard",
+            // fbi.gov/contact-us: 1-800-CALL-FBI and headquarters.
+            "+18002255324" to "FBI",
+            "+12023243000" to "FBI",
+            // policiajudiciaria.pt/onde-estamos: the Lisbon duty desk, whose number
+            // callers faked in December 2026, and headquarters.
+            "+351211967222" to "Polícia Judiciária",
+            "+351211967000" to "Polícia Judiciária",
         )
 
     /**
      * The organization whose published line [number] is, or null. A bare
      * ten-digit number, or eleven digits starting with 1, reads as North
-     * American; every listed line is.
+     * American; any other line has to carry its country code.
      */
     fun organization(number: String): String? {
         val digits = filterAsciiDigits(number)

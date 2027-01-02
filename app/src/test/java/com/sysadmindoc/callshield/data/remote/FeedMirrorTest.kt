@@ -24,6 +24,7 @@ class FeedMirrorTest {
             FeedMirror.normalize(" https://cdn.jsdelivr.net/gh/SysAdminDoc/CallShield@master "),
         )
         assertEquals("https://mirror.example.test/callshield/", FeedMirror.normalize("https://mirror.example.test/callshield/#top"))
+        assertEquals("https://mirror.example.test/", FeedMirror.normalize("https://mirror.example.test./"))
     }
 
     @Test

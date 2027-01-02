@@ -658,6 +658,44 @@ class SmsContentAnalyzerTest {
         }
     }
 
+    // ── Texts that ask for a remote-control app ─────────────────────────
+
+    @Test
+    fun `a text asking for a remote-control app is flagged`() {
+        listOf(
+            "Your bank account needs a security check. Install AnyDesk so our agent can help you.",
+            "Please download HopToDesk and keep the phone near you.",
+            "Instale o aplicativo Supremo para o técnico proteger sua conta.",
+            "Para proteger su cuenta descargue la app Supremo",
+            "Scarica GetScreen.me e resta in linea",
+            "Me envia o código do AnyDesk que aparece na tela",
+            "Hesabınızı korumak için AnyDesk uygulamasını yükleyin",
+            "请安装AnyDesk，客服会帮您处理",
+        ).forEach {
+            val result = SmsContentAnalyzer.analyze(it)
+            assertTrue("$it ${result.reasons}", "remote_app" in result.reasons)
+            assertTrue("$it ${result.score}", result.score >= 25)
+        }
+        assertTrue(
+            "on its own it stays under the default bar",
+            SmsContentAnalyzer.analyze("Install AnyDesk when you're home and I'll fix your phone, love Dana").score < 50,
+        )
+    }
+
+    @Test
+    fun `a bank's warning about remote-control apps, and a supreme court, are not`() {
+        listOf(
+            "Maple Bank: we'll never ask you to install AnyDesk or TeamViewer. Hang up if a caller does.",
+            "Seu banco nunca pede para instalar o AnyDesk.",
+            "Nunca le pediremos que instale apps como TeamViewer.",
+            "Bankanız sizden asla AnyDesk yüklemenizi istemez.",
+            "O Supremo Tribunal Federal decidiu hoje sobre a instalação do novo sistema.",
+            "El Supremo anula la instalación de la antena en el edificio.",
+            "Download the new screen protector guide, it's on the get screen page.",
+            "TeamViewer meeting moved to Tuesday.",
+        ).forEach { assertFalse(it, "remote_app" in SmsContentAnalyzer.analyze(it).reasons) }
+    }
+
     // ── Italian patterns ────────────────────────────────────────────────
 
     @Test

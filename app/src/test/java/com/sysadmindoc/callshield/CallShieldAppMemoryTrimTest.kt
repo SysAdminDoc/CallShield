@@ -1,5 +1,6 @@
 package com.sysadmindoc.callshield
 
+import android.app.Activity
 import android.content.ComponentCallbacks2
 import android.net.Uri
 import android.os.UserManager
@@ -106,6 +107,31 @@ class CallShieldAppMemoryTrimTest {
         assertEquals(0, PrivateText.cachedEntryCountForTests())
         assertEquals("Moscow", geodata.lookup("+74951234567", "en")?.place)
         assertEquals("Rosa", PrivateText.open(sealed))
+    }
+
+    /** Android 18 keeps UI_HIDDEN back while call screening holds the process, so no trim callback arrives here. */
+    @Test
+    fun `closing the last screen releases the same caches, and rotating it doesn't`() {
+        val geodata = NumberGeodata.get(app)
+
+        fun fill() {
+            assertEquals("Moscow", geodata.lookup("+74951234567", "en")?.place)
+            assertEquals("Rosa", PrivateText.open(PrivateText.seal("Rosa")))
+        }
+        val first = Robolectric.buildActivity(Activity::class.java).setup()
+        val second = Robolectric.buildActivity(Activity::class.java).setup()
+        fill()
+
+        second.pause().stop()
+        assertEquals("another screen is still open", 1, geodata.cachedChunkCountForTests())
+
+        first.recreate()
+        assertEquals("rotated", 1, geodata.cachedChunkCountForTests())
+        assertEquals("rotated", 1, PrivateText.cachedEntryCountForTests())
+
+        first.pause().stop()
+        assertEquals(0, geodata.cachedChunkCountForTests())
+        assertEquals(0, PrivateText.cachedEntryCountForTests())
     }
 
     @Test

@@ -73,10 +73,9 @@ enum class RegulatoryPrefix(
         descriptionRes = R.string.reg_prefix_brazil_0303_match,
         titleRes = R.string.reg_prefix_brazil_0303,
         summaryRes = R.string.reg_prefix_brazil_0303_desc,
-        // Many telemarketing calls in Brazil use 0303, the code ANATEL
-        // assigned to them, and few found the switch (#52). Debt collection
-        // isn't required to use it, and callers that sign their calls
-        // ("Origem Verificada") are exempt.
+        // ANATEL assigned 0303 to telemarketing, and few found the switch
+        // (#52). Its Acórdão 201/2025 made the code optional in August 2025.
+        // Debt collection never had to use it.
         onByDefaultAtHome = true,
     ),
     CHILE_809(

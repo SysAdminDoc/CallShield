@@ -676,7 +676,9 @@ class SmsContentAnalyzer
             val specialHeavy = specialRatio > 0.15f && ruleText.length > 20
             val shortWithUrl = visibleText.length < 50 && urls.isNotEmpty()
             val replyBait = firstContact && SmsReplyBait.matches(ruleText, urls, visibleText.length)
-            val otherSignal = score > 0 || shouting || callback || specialHeavy || shortWithUrl || replyBait || callLure != null
+            val remoteApp = RemoteControlApps.isAskedForIn(ruleText)
+            val otherSignal =
+                score > 0 || shouting || callback || specialHeavy || shortWithUrl || replyBait || callLure != null || remoteApp
 
             // Spam keyword patterns: 25 for the first, 15 for each one after.
             val patternHits = countPatternHits(ruleText, urls, callback, otherSignal)
@@ -719,6 +721,11 @@ class SmsContentAnalyzer
             if (callLure != null) {
                 score += CALL_LURE_SCORE
                 reasons.add("call_lure")
+            }
+
+            if (remoteApp) {
+                score += REMOTE_APP_SCORE
+                reasons.add("remote_app")
             }
 
             return SmsAnalysisResult(score.coerceAtMost(100), reasons)
@@ -769,6 +776,11 @@ class SmsContentAnalyzer
             // With the number to call spelled out (10 more) this reaches the
             // default bar of 50; without one, only aggressive mode's 25.
             private const val CALL_LURE_SCORE = 40
+
+            // A text that asks for a remote-control app clears aggressive mode's
+            // bar (25) alone. A nephew helping with the phone writes it too, so
+            // the default bar takes a second signal: a link, a number, a threat.
+            internal const val REMOTE_APP_SCORE = 30
 
             // Keyword patterns stop counting after this many.
             private const val MAX_PATTERN_HITS = 3

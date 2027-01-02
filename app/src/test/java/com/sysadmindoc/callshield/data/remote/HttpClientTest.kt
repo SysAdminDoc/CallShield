@@ -1,13 +1,19 @@
 package com.sysadmindoc.callshield.data.remote
 
+import okhttp3.Dns
+import okhttp3.Request
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 import java.io.IOException
+import java.net.InetAddress
+import java.net.ServerSocket
 import java.net.SocketTimeoutException
+import java.util.concurrent.atomic.AtomicInteger
 import javax.net.ssl.SSLPeerUnverifiedException
+import kotlin.concurrent.thread
 
 class HttpClientTest {
     @Test
@@ -59,6 +65,43 @@ class HttpClientTest {
         assertEquals("pinned hosts no code contacts", emptySet<String>(), pinned - hosts)
         assertEquals("named hosts no code uses", emptySet<String>(), notPinned.keys - hosts)
         assertEquals("hosts both pinned and named here", emptySet<String>(), pinned intersect notPinned.keys)
+    }
+
+    /** OkHttp 5.5.1 finds no pin for a host written with a trailing dot, so a redirect to one is refused before it's asked for anything. */
+    @Test
+    fun `a redirect to a host that ends in a dot is refused`() {
+        val requests = AtomicInteger()
+        ServerSocket(0, 0, InetAddress.getLoopbackAddress()).use { server ->
+            thread(isDaemon = true) {
+                runCatching {
+                    while (true) {
+                        server.accept().use { socket ->
+                            val reader = socket.getInputStream().bufferedReader()
+                            val first = reader.readLine() ?: return@use
+                            while (!reader.readLine().isNullOrEmpty()) Unit
+                            requests.incrementAndGet()
+                            val reply = if (first.startsWith("GET /next ")) "200 OK" else "302 Found\r\nLocation: http://localhost.:${server.localPort}/next"
+                            socket.getOutputStream().write("HTTP/1.1 $reply\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".toByteArray())
+                        }
+                    }
+                }
+            }
+            val client =
+                HttpClient.shared
+                    .newBuilder()
+                    .dns(
+                        object : Dns {
+                            override fun lookup(hostname: String): List<InetAddress> = listOf(InetAddress.getLoopbackAddress())
+                        },
+                    ).build()
+            val error =
+                runCatching {
+                    client.newCall(Request.Builder().url("http://localhost:${server.localPort}/").build()).execute().use { it.code }
+                }.exceptionOrNull()
+
+            assertTrue("$error", error is IOException && "ends in a dot" in error.message.orEmpty())
+            assertEquals("only the first address was asked", 1, requests.get())
+        }
     }
 
     @Test

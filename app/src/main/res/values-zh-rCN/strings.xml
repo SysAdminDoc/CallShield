@@ -506,6 +506,7 @@
     <string name="signal_disguised_text">链接或品牌名中藏有伪装字符</string>
     <string name="signal_reply_bait">陌生号码的第一条短信在诱你回复</string>
     <string name="signal_call_lure">声称有扣款或官司，要你打电话过去</string>
+    <string name="signal_remote_app">要你安装能控制手机的应用</string>
     <string name="signal_call_forwarding_code">要你拨打会转接来电的代码</string>
     <string name="call_forwarding_code_detail">拨打这类代码会把你的来电转到另一部手机，包括银行和应用确认身份时打来的电话。如果已经拨过，请拨 ##002# 关闭呼叫转移（Verizon 用户请拨 *73）。</string>
     <string name="signal_spam_domain">链接指向已知垃圾网站</string>
@@ -924,7 +925,7 @@
     <string name="notif_outgoing_call_anyway">仍要拨打</string>
     <string name="outgoing_hold_reason_blocklist">该号码在你的拦截名单中。</string>
     <string name="outgoing_hold_reason_database">该号码在垃圾号码库中。</string>
-    <string name="outgoing_hold_reason_premium">这是可能按分钟收费的付费号码。</string>
+    <string name="outgoing_hold_reason_premium">这是付费号码，拨打的费用可能远高于普通通话。</string>
     <string name="outgoing_hold_reason_wangiri">该号码的区号常见于诱导你回拨并收费的诈骗。</string>
     <string name="outgoing_hold_reason_flagged_text">该号码出现在 %1$s 被标记为垃圾信息的短信中。</string>
     <string name="outgoing_hold_reason_blocked_call">CallShield 已于 %1$s 拦截来自此号码的来电（%2$s）。</string>
@@ -1938,7 +1939,7 @@
     <string name="reg_prefix_india_140">拦截印度 140 推广来电</string>
     <string name="reg_prefix_india_140_desc">印度将 140 号段保留给推广和电话营销来电。在印度，CallShield 不会自行拦截这些来电，因为监管机构（TRAI）把这个选择留给你。如果想拦截，请开启此项。</string>
     <string name="reg_prefix_brazil_0303">拦截巴西 0303 电话营销</string>
-    <string name="reg_prefix_brazil_0303_desc">在巴西，许多电话营销来电使用 ANATEL 指定的 0303 代码。使用巴西 SIM 卡时默认开启。</string>
+    <string name="reg_prefix_brazil_0303_desc">在巴西，ANATEL 指定的 0303 代码用于标记电话营销来电。自 2025 年 8 月起可自愿选择是否使用，因此无法拦下所有此类来电。使用巴西 SIM 卡时默认开启。</string>
     <string name="reg_prefix_chile_809">拦截智利 809 电话营销</string>
     <string name="reg_prefix_chile_809_desc">智利将 809 保留给你没有要求过的群呼来电（Subtel）。使用智利 SIM 卡时默认开启。</string>
     <string name="reg_prefix_peru_500">拦截秘鲁 500 电话营销</string>
