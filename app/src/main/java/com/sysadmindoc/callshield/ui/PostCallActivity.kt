@@ -115,7 +115,7 @@ class PostCallActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || CallInsteadActivity.takeDialerJustOpened()) {
             finishAndRemoveTask()
             return
         }

@@ -90,7 +90,7 @@ All notable changes to CallShield will be documented in this file.
 - A keyword rule like "Stop2End" catches campaign texts again. A loose one-time-code check let those texts through as verification messages, and texts arriving over RCS from short codes or business names skipped keyword rules entirely.
 - The call time limit counts a call you place from when it's answered, not from dialing, when call control is on. Calls you place can also hang up on their own if nobody answers (Caregiver card, off by default, 10 to 60 seconds), so carrier voicemail doesn't bill the call. It never redials and skips emergency numbers.
 - The call time limit's 30 second warning also shows as a large card over the call screen, with Extend and Call instead, when "Display over other apps" is allowed.
-- "Call [name] instead" no longer puts the other call on hold. If the first call can't be ended, a toast asks you to hang up first.
+- "Call [name] instead" no longer puts the other call on hold. If the first call can't be ended, a toast asks you to hang up first. The after-call screen doesn't open on top of the dialer anymore, where it covered the number (#64).
 - Call back and Add contact on the after-call screen open the dialer with the number filled in and the new contact form, instead of an empty dialer or the Blocklist.
 - Switching Home to a weaker protection level asks for the Settings PIN every time, including in the moment right after the app opens.
 - The Caregiver card notes that a trusted person's call can be faked, and what to do if it asks for money or a code.

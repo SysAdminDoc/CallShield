@@ -6,10 +6,12 @@ import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Looper
 import android.os.SystemClock
 import android.provider.Settings
 import android.telecom.Call
+import android.telecom.TelecomManager
 import android.telephony.TelephonyManager
 import android.view.View
 import android.view.ViewGroup
@@ -25,6 +27,7 @@ import com.sysadmindoc.callshield.data.LockScreenCallSettings
 import com.sysadmindoc.callshield.data.OutgoingCallGuard
 import com.sysadmindoc.callshield.data.SpamRepository
 import com.sysadmindoc.callshield.ui.CallInsteadActivity
+import com.sysadmindoc.callshield.ui.PostCallActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -86,6 +89,7 @@ class CallTimeLimitTest {
         ShadowSettings.setCanDrawOverlays(false)
         CallTimeLimit.resetForTests()
         LiveCalls.resetForTests()
+        CallInsteadActivity.takeDialerJustOpened()
         CallTimeLimitReceiver.scope = defaultScope
         notificationManager.cancelAll()
     }
@@ -782,6 +786,19 @@ class CallTimeLimitTest {
         assertEquals("tel", dial.data!!.scheme)
         assertEquals("+15551234567", dial.data!!.schemeSpecificPart)
         assertTrue(activity.isFinishing)
+    }
+
+    /** The after-call screen opened over the dialer, and the trusted person's number was gone behind it. */
+    @Test
+    fun `the after-call screen stays away from the call that Call instead ended`() {
+        answer(STRANGER)
+        callInstead()
+
+        val ended = Intent(TelecomManager.ACTION_POST_CALL).putExtra(TelecomManager.EXTRA_HANDLE, Uri.parse("tel:$STRANGER"))
+        val screen = Robolectric.buildActivity(PostCallActivity::class.java, ended).create().get()
+
+        assertTrue(screen.isFinishing)
+        assertFalse("only that one call", CallInsteadActivity.takeDialerJustOpened())
     }
 
     /**
