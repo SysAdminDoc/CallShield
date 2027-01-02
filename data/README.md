@@ -592,7 +592,9 @@ gives an `id`, a `name`, the list's HTTPS `url`, `homepage`, `license` and
 plan: the ISO `country`, the `calling_code`, the `trunk_prefix` dialed before a
 national number (empty when the country has none) and the `national_lengths`
 a national number can have. The phone uses the plan to turn a row like
-`03395051735` into `+573395051735` before it stores it. `enabled_by_default`
+`03395051735` into `+573395051735` before it stores it. A list that stopped
+updating keeps its place with a `last_updated` day, which the app shows beside
+it, and comes out once that day is a year old. `enabled_by_default`
 must be `false`: nothing on the list is fetched until someone adds it. The app
 leaves out an entry it can't use and still shows the rest, so
 `scripts/test_list_catalog.py` checks every entry in the pipeline suites. To add

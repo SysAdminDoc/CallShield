@@ -487,6 +487,17 @@ def check_catalog_staleness() -> None:
     # Configurable window: raising the window past the push age clears the warning.
     assert evaluate_catalog_staleness(catalog, pushed, BASE, max_age_days=CATALOG_STALE_DAYS + 20) == []
 
+    # A list whose entry already says when it stopped is named again only when it moves or gets too old.
+    def stopped_list_warnings(age_days: int, said_days: int) -> list[str]:
+        said = (BASE - timedelta(days=said_days)).date().isoformat()
+        entry = {"id": "quiet-tr", "homepage": "https://github.com/example/quiet", "last_updated": said}
+        ages = {"example/quiet": BASE - timedelta(days=age_days)}
+        return evaluate_catalog_staleness({"lists": [entry]}, ages, BASE)
+
+    assert stopped_list_warnings(CATALOG_STALE_DAYS + 30, CATALOG_STALE_DAYS + 30) == []
+    assert "pushed again" in stopped_list_warnings(3, 150)[0]
+    assert "take it out" in stopped_list_warnings(366, 366)[0]
+
     # check_catalog_upstreams queries each unique GitHub repo once via the injected fetcher.
     seen: list[str] = []
 

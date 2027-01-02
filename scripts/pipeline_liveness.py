@@ -75,6 +75,8 @@ MAX_QUEUE_DEPTH = 20
 MAX_QUEUE_AGE_DAYS = 7
 MIN_BUCKET_COVERAGE = 0.5
 CATALOG_STALE_DAYS = 120
+# A list whose entry already tells people when it stopped (`last_updated`) stays until this old.
+CATALOG_REMOVE_DAYS = 365
 _GITHUB_HOMEPAGE_RE = re.compile(r"^https://github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)/?$")
 # Bucket-less reports are a supported input: the pipeline merges them into the
 # database at reports:1 and simply never counts them as independent evidence.
@@ -381,7 +383,11 @@ def evaluate_catalog_staleness(
     now: datetime,
     max_age_days: int = CATALOG_STALE_DAYS,
 ) -> list[str]:
-    """Warn on catalog entries whose GitHub upstream has not been pushed within [max_age_days]."""
+    """Warn on catalog entries whose GitHub upstream has not been pushed within [max_age_days].
+
+    An entry with `last_updated` already says so to everyone who sees it, so it's
+    named only when the list moved again or is old enough to take out.
+    """
     lists = catalog.get("lists") if isinstance(catalog, dict) else None
     if not isinstance(lists, list) or max_age_days <= 0:
         return []
@@ -397,8 +403,18 @@ def evaluate_catalog_staleness(
         if pushed_at is None:
             continue
         age = now - pushed_at
-        if age > threshold:
-            entry_id = entry.get("id") or repo
+        entry_id = entry.get("id") or repo
+        stopped = entry.get("last_updated")
+        if stopped and pushed_at.date().isoformat() > str(stopped):
+            warnings.append(
+                f"catalog list {entry_id} ({repo}) was pushed again {pushed_at.date().isoformat()}: "
+                f"check it and take its last_updated ({stopped}) out"
+            )
+        elif stopped and age > timedelta(days=CATALOG_REMOVE_DAYS):
+            warnings.append(
+                f"catalog list {entry_id} ({repo}) has had no update for {age.days} days: take it out of the catalog"
+            )
+        elif age > threshold and not stopped:
             warnings.append(
                 f"catalog list {entry_id} ({repo}) was last pushed {pushed_at.date().isoformat()}, "
                 f"{age.days} days ago (past {max_age_days}-day review window)"

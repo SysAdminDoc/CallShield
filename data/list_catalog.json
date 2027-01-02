@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "revision": 2,
+  "revision": 3,
   "lists": [
     {
       "id": "opencallshield-co",
@@ -47,6 +47,7 @@
       "homepage": "https://github.com/symbuzzer/Turkish-Spam-Numbers",
       "license": "GPL-3.0",
       "license_url": "https://github.com/symbuzzer/Turkish-Spam-Numbers/blob/main/LICENSE",
+      "last_updated": "2026-08-11",
       "format": "txt",
       "enabled_by_default": false
     },

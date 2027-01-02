@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import re
 import unittest
+from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -44,6 +45,12 @@ class ListCatalogTest(unittest.TestCase):
                 for field in ("url", "homepage", "license_url"):
                     self.assertTrue(entry[field].startswith("https://"), field)
                     self.assertNotRegex(entry[field], r"^https://[^/]*@", field)
+
+    def test_a_list_that_stopped_names_a_real_day(self):
+        for entry in self.lists:
+            if "last_updated" in entry:
+                with self.subTest(entry["id"]):
+                    self.assertLess(date.fromisoformat(entry["last_updated"]), date.today())
 
     def test_nothing_is_on_until_someone_adds_it(self):
         for entry in self.lists:
