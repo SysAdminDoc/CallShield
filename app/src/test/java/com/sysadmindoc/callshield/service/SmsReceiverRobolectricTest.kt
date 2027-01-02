@@ -208,6 +208,8 @@ class SmsReceiverRobolectricTest {
         assertFalse(SmsReceiver.isCarrierReportShortCode("+12123457726"))
         assertFalse(SmsReceiver.isCarrierReportShortCode("12123457726"))
         assertFalse(SmsReceiver.isCarrierReportShortCode("77726"))
+        assertFalse(SmsReceiver.isCarrierReportShortCode("BANK7726"))
+        assertFalse(SmsReceiver.isCarrierReportShortCode("7726@example.com"))
     }
 
     @Test

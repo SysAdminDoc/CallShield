@@ -244,11 +244,38 @@ object CallTimeLimit {
     }
 
     /**
-     * An emergency contact was called from the lock screen just now (#80). With
-     * a limited call already up, Android sends no broadcast for the second one
-     * and [arm] doesn't run again, so the limit stops here, for both calls.
+     * An emergency contact is about to be called from the lock screen (#80).
+     * With a limited call already up, Android sends no broadcast for the second
+     * one and [arm] doesn't run again, so the limit stops here, for both calls.
+     * It stops before the call is placed: [end] checks for that in the same lock
+     * it hangs up in, so it can't end the new call. Returns what
+     * [onEmergencyContactNotCalled] needs to bring the limit back, or null when
+     * there's none to bring back.
      */
-    fun onEmergencyContactCalled(context: Context) = standDown(context)
+    fun onEmergencyContactCalling(context: Context): Long? {
+        val stopped = synchronized(lock) { readSession(context, prefs(context))?.takeUnless { it.exempt }?.also { standDownLocked(context) } }
+        if (stopped != null) cancelWarning(context)
+        return stopped?.deadline
+    }
+
+    /** Android didn't take that call, so the limit that ended at [deadline] runs again. */
+    fun onEmergencyContactNotCalled(
+        context: Context,
+        deadline: Long,
+    ) {
+        synchronized(lock) {
+            val prefs = prefs(context)
+            if (readSession(context, prefs) == null) return
+            prefs
+                .edit()
+                .putBoolean(KEY_EXEMPT, false)
+                .putLong(KEY_DEADLINE, deadline)
+                .putBoolean(KEY_WARNED, false)
+                .commit()
+            // 0 is a call whose limit isn't armed yet, and arm() still does that.
+            if (deadline != 0L) scheduleLocked(context, deadline)
+        }
+    }
 
     /** Thirty seconds to go: shows the warning, or stands the limit down for a call it doesn't cover. */
     suspend fun warn(context: Context) {
@@ -327,7 +354,8 @@ object CallTimeLimit {
             synchronized(lock) { alarms.set(context, ACTION_END, now + RINGING_RETRY_MS) }
             return
         }
-        val ended = hangUp(context)
+        // Null: the limit was extended or stood down while this was checking.
+        val ended = hangUp(context, due = session.deadline) ?: return
         NotificationHelper.showCallTimeLimitEnded(context, ended)
     }
 
@@ -359,7 +387,7 @@ object CallTimeLimit {
     fun endForCallInstead(context: Context): Boolean {
         if (current(context) == null) return callControl.callState(context) == TelephonyManager.CALL_STATE_IDLE
         if (callControl.callState(context) == TelephonyManager.CALL_STATE_RINGING) return false
-        return hangUp(context)
+        return hangUp(context) == true
     }
 
     /**
@@ -389,24 +417,35 @@ object CallTimeLimit {
 
     internal fun current(context: Context): Session? = synchronized(lock) { readSession(context, prefs(context)) }
 
-    private fun hangUp(context: Context): Boolean {
-        synchronized(lock) {
-            val prefs = prefs(context)
-            prefs
-                .edit()
-                .putLong(KEY_DEADLINE, 0L)
-                .putBoolean(KEY_WARNED, false)
-                .commit()
-            alarms.cancel(context, ACTION_WARN)
-            alarms.cancel(context, ACTION_END)
-        }
+    /**
+     * Ends the call. With [due], only while the limit still ends at it: null,
+     * and nothing hung up, when it doesn't. The call ends inside the lock, so
+     * a call to an emergency contact starts after it or stops it.
+     */
+    private fun hangUp(
+        context: Context,
+        due: Long? = null,
+    ): Boolean? {
+        val ended =
+            synchronized(lock) {
+                val prefs = prefs(context)
+                if (due != null && readSession(context, prefs)?.takeUnless { it.exempt }?.deadline != due) return null
+                prefs
+                    .edit()
+                    .putLong(KEY_DEADLINE, 0L)
+                    .putBoolean(KEY_WARNED, false)
+                    .commit()
+                alarms.cancel(context, ACTION_WARN)
+                alarms.cancel(context, ACTION_END)
+                try {
+                    callControl.endCall(context)
+                } catch (e: RuntimeException) {
+                    Log.w(TAG, "Couldn't end the call", e)
+                    false
+                }
+            }
         cancelWarning(context)
-        return try {
-            callControl.endCall(context)
-        } catch (e: RuntimeException) {
-            Log.w(TAG, "Couldn't end the call", e)
-            false
-        }
+        return ended
     }
 
     /** A failed lookup costs only the reminder line, never the warning. */
@@ -447,17 +486,20 @@ object CallTimeLimit {
 
     private fun standDown(context: Context) {
         synchronized(lock) {
-            val prefs = prefs(context)
-            if (readSession(context, prefs) == null) return
-            prefs
-                .edit()
-                .putBoolean(KEY_EXEMPT, true)
-                .putLong(KEY_DEADLINE, 0L)
-                .commit()
-            alarms.cancel(context, ACTION_WARN)
-            alarms.cancel(context, ACTION_END)
+            if (readSession(context, prefs(context)) == null) return
+            standDownLocked(context)
         }
         cancelWarning(context)
+    }
+
+    private fun standDownLocked(context: Context) {
+        prefs(context)
+            .edit()
+            .putBoolean(KEY_EXEMPT, true)
+            .putLong(KEY_DEADLINE, 0L)
+            .commit()
+        alarms.cancel(context, ACTION_WARN)
+        alarms.cancel(context, ACTION_END)
     }
 
     /** Takes the warning down wherever it shows: the notification and the card. */

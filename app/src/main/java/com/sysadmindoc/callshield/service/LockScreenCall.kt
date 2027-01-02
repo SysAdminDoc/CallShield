@@ -130,10 +130,9 @@ internal object LockScreenCall {
             .putString(KEY_PLACED_NUMBER, person.number)
             .putLong(KEY_PLACED_AT, now)
             .apply()
-        if (CallPlacer.place(context, person.number)) {
-            CallTimeLimit.onEmergencyContactCalled(context)
-            return true
-        }
+        val limit = CallTimeLimit.onEmergencyContactCalling(context)
+        if (CallPlacer.place(context, person.number)) return true
+        limit?.let { CallTimeLimit.onEmergencyContactNotCalled(context, it) }
         prefs
             .edit()
             .remove(KEY_PLACED_NUMBER)

@@ -141,6 +141,32 @@ class CallTimeLimitTest {
         }
     }
 
+    /** #80: the limit runs out in the same moment the emergency contact is called. */
+    @Test
+    fun `an emergency contact called while the limit is hanging up isn't cut off`() {
+        val person = CallTimeLimitPolicy.TrustedPerson("Ann", "+15551234567")
+        LockScreenCall.clock = { now }
+        LockScreenCall.apply(context, LockScreenCallSettings(enabled = true, people = listOf(person)))
+        try {
+            shadowOf(context).grantPermissions(Manifest.permission.CALL_PHONE)
+            answer(STRANGER)
+            now += 11 * MINUTE
+            // end() has read the session and asks for the call state when the button is pressed.
+            calls.onCallState = { LockScreenCall.call(context, person.number) }
+
+            runBlocking { CallTimeLimit.end(context) }
+
+            assertEquals("nothing is hung up", 0, calls.endCalls)
+            assertTrue(CallTimeLimit.current(context)!!.exempt)
+        } finally {
+            calls.onCallState = {}
+            LockScreenCall.apply(context, LockScreenCallSettings())
+            LockScreenCallService.resetForTest()
+            LockScreenCall.clock = SystemClock::elapsedRealtime
+            OutgoingCallGuard.resetForTests()
+        }
+    }
+
     /** #59, #53: the time a call rings before it's answered doesn't count. */
     @Test
     fun `an incoming call that rang 40 seconds gets the whole limit from the answer`() {
@@ -880,8 +906,12 @@ class CallTimeLimitTest {
         var state: Int? = TelephonyManager.CALL_STATE_OFFHOOK
         var endResult = true
         var endCalls = 0
+        var onCallState: () -> Unit = {}
 
-        override fun callState(context: Context): Int? = state
+        override fun callState(context: Context): Int? {
+            onCallState()
+            return state
+        }
 
         override fun endCall(context: Context): Boolean {
             endCalls++

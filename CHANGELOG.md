@@ -24,6 +24,7 @@ All notable changes to CallShield will be documented in this file.
 - Searching the Blocked log or the spam database finds a number however you type it, with brackets, dashes or a leading 0. When a log search has more matches than it can show, it says so.
 - Imported keywords of three letters or fewer keep their accents unless the file says otherwise. A short one like `año` also flagged every text with "verano" in it.
 - TalkBack reads the right reason for calls blocked by Contacts only ("the number isn't in your contacts") and by region rules. Calls let through after an app's alert were read as blocked.
+- Texts from a sender name or address that holds the digits 7726, like BANK7726, are screened like any other. They were taken for your carrier's spam report line.
 - Numbers reported by CallShield users are published no matter how late the next data update runs. The 30 days their reports have to agree used to end on the day of the update, so a late one threw reports away.
 - French number ranges that didn't change no longer make your phone download their part of the database again after every data update.
 - The number database names only the sources its numbers came from. It still listed PhoneBlock and two other lists that were gone.
