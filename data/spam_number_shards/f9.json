@@ -590,8 +590,8 @@
       "type": "robocall",
       "reports": 3,
       "first_seen": "2024-05-14",
-      "last_seen": "2024-12-16",
-      "description": "FCC: Unwanted Calls; FCC caller_id: Unwanted Calls (Live Voice); FCC callback_business: Unwanted Calls (Live Voice)",
+      "last_seen": "2026-11-19",
+      "description": "FCC: Unwanted Calls; FCC caller_id: Unwanted Calls (Live Voice); FCC callback_business: Unwanted Calls (Live Voice); FTC caller ID: Reducing your debt (credit cards, mortgage, student loans)",
       "sources": [
         "legacy_import"
       ],
@@ -625,6 +625,21 @@
           "expires_at_epoch_ms": 1821977637000,
           "complaint_role": "caller_id",
           "spoof_signal": "unverified_caller_id"
+        },
+        {
+          "source_id": "ftc_complaints",
+          "evidence_type": "unverified_complaint",
+          "license": "US government public data",
+          "attribution": "US Federal Trade Commission Do Not Call complaints",
+          "first_seen": "2026-11-19",
+          "last_seen": "2026-11-19",
+          "retrieved_at": "2027-01-02T05:33:29+00:00",
+          "geography": "US",
+          "confidence_tier": "unverified",
+          "parser_version": "ftc-v3",
+          "expires_at_epoch_ms": 1830404009000,
+          "complaint_role": "caller_id",
+          "spoof_signal": "unverified_originating_number"
         },
         {
           "source_id": "github_database",
@@ -2081,6 +2096,66 @@
       ]
     },
     {
+      "number": "+13803831352",
+      "type": "telemarketer",
+      "reports": 3,
+      "first_seen": "2026-11-24",
+      "last_seen": "2026-12-01",
+      "description": "FTC caller ID: Other; FCC caller_id: Unwanted Calls (Live Voice); FCC callback_business: Unwanted Calls (Live Voice)",
+      "complaint_role": "caller_id",
+      "spoof_signal": "unverified_originating_number",
+      "evidence": [
+        {
+          "source_id": "fcc_complaints",
+          "evidence_type": "unverified_complaint",
+          "license": "US government public data",
+          "attribution": "US Federal Communications Commission unwanted calls dataset",
+          "first_seen": "2026-12-01",
+          "last_seen": "2026-12-01",
+          "retrieved_at": "2027-01-02T05:33:29+00:00",
+          "geography": "US",
+          "confidence_tier": "unverified",
+          "parser_version": "fcc-v3",
+          "expires_at_epoch_ms": 1830404009000,
+          "complaint_role": "callback_business",
+          "spoof_signal": "callback_number_only"
+        },
+        {
+          "source_id": "fcc_complaints",
+          "evidence_type": "unverified_complaint",
+          "license": "US government public data",
+          "attribution": "US Federal Communications Commission unwanted calls dataset",
+          "first_seen": "2026-12-01",
+          "last_seen": "2026-12-01",
+          "retrieved_at": "2027-01-02T05:33:29+00:00",
+          "geography": "US",
+          "confidence_tier": "unverified",
+          "parser_version": "fcc-v3",
+          "expires_at_epoch_ms": 1830404009000,
+          "complaint_role": "caller_id",
+          "spoof_signal": "unverified_caller_id"
+        },
+        {
+          "source_id": "ftc_complaints",
+          "evidence_type": "unverified_complaint",
+          "license": "US government public data",
+          "attribution": "US Federal Trade Commission Do Not Call complaints",
+          "first_seen": "2026-11-24",
+          "last_seen": "2026-11-24",
+          "retrieved_at": "2027-01-02T05:33:29+00:00",
+          "geography": "US",
+          "confidence_tier": "unverified",
+          "parser_version": "ftc-v3",
+          "expires_at_epoch_ms": 1830404009000,
+          "complaint_role": "caller_id",
+          "spoof_signal": "unverified_originating_number"
+        }
+      ],
+      "sources": [
+        "legacy_import"
+      ]
+    },
+    {
       "number": "+14022060187",
       "type": "robocall",
       "reports": 6,
@@ -3085,6 +3160,51 @@
       ]
     },
     {
+      "number": "+15618798498",
+      "type": "robocall",
+      "reports": 2,
+      "first_seen": "2026-12-11",
+      "last_seen": "2026-12-11",
+      "description": "FTC caller ID: Calls pretending to be government, businesses, or family and friends; FCC callback_business: Unwanted Calls (Prerecorded Voice)",
+      "complaint_role": "caller_id",
+      "spoof_signal": "unverified_originating_number",
+      "evidence": [
+        {
+          "source_id": "fcc_complaints",
+          "evidence_type": "unverified_complaint",
+          "license": "US government public data",
+          "attribution": "US Federal Communications Commission unwanted calls dataset",
+          "first_seen": "2026-12-11",
+          "last_seen": "2026-12-11",
+          "retrieved_at": "2027-01-02T05:33:29+00:00",
+          "geography": "US",
+          "confidence_tier": "unverified",
+          "parser_version": "fcc-v3",
+          "expires_at_epoch_ms": 1830404009000,
+          "complaint_role": "callback_business",
+          "spoof_signal": "callback_number_only"
+        },
+        {
+          "source_id": "ftc_complaints",
+          "evidence_type": "unverified_complaint",
+          "license": "US government public data",
+          "attribution": "US Federal Trade Commission Do Not Call complaints",
+          "first_seen": "2026-12-11",
+          "last_seen": "2026-12-11",
+          "retrieved_at": "2027-01-02T05:33:29+00:00",
+          "geography": "US",
+          "confidence_tier": "unverified",
+          "parser_version": "ftc-v3",
+          "expires_at_epoch_ms": 1830404009000,
+          "complaint_role": "caller_id",
+          "spoof_signal": "unverified_originating_number"
+        }
+      ],
+      "sources": [
+        "legacy_import"
+      ]
+    },
+    {
       "number": "+15623561555",
       "type": "robocall",
       "reports": 6,
@@ -3257,6 +3377,96 @@
           "parser_version": "legacy-v1",
           "expires_at_epoch_ms": 2105481600000
         }
+      ]
+    },
+    {
+      "number": "+15717048994",
+      "type": "robocall",
+      "reports": 6,
+      "first_seen": "2026-11-18",
+      "last_seen": "2026-11-23",
+      "description": "FTC caller ID: Reducing your debt (credit cards, mortgage, student loans); FTC caller ID: No Subject Provided; FTC caller ID: Other; FCC callback_business: Unwanted Calls (Prerecorded Voice)",
+      "complaint_role": "caller_id",
+      "spoof_signal": "unverified_originating_number",
+      "evidence": [
+        {
+          "source_id": "fcc_complaints",
+          "evidence_type": "unverified_complaint",
+          "license": "US government public data",
+          "attribution": "US Federal Communications Commission unwanted calls dataset",
+          "first_seen": "2026-11-18",
+          "last_seen": "2026-11-18",
+          "retrieved_at": "2027-01-02T05:33:29+00:00",
+          "geography": "US",
+          "confidence_tier": "unverified",
+          "parser_version": "fcc-v3",
+          "expires_at_epoch_ms": 1830404009000,
+          "complaint_role": "callback_business",
+          "spoof_signal": "callback_number_only"
+        },
+        {
+          "source_id": "ftc_complaints",
+          "evidence_type": "unverified_complaint",
+          "license": "US government public data",
+          "attribution": "US Federal Trade Commission Do Not Call complaints",
+          "first_seen": "2026-11-20",
+          "last_seen": "2026-11-23",
+          "retrieved_at": "2027-01-02T05:33:29+00:00",
+          "geography": "US",
+          "confidence_tier": "unverified",
+          "parser_version": "ftc-v3",
+          "expires_at_epoch_ms": 1830404009000,
+          "complaint_role": "caller_id",
+          "spoof_signal": "unverified_originating_number"
+        }
+      ],
+      "sources": [
+        "legacy_import"
+      ]
+    },
+    {
+      "number": "+15816300777",
+      "type": "robocall",
+      "reports": 3,
+      "first_seen": "2026-09-30",
+      "last_seen": "2026-12-02",
+      "description": "FTC caller ID: Dropped call or no message; FCC caller_id: Unwanted Calls (Live Voice)",
+      "complaint_role": "caller_id",
+      "spoof_signal": "unverified_originating_number",
+      "evidence": [
+        {
+          "source_id": "fcc_complaints",
+          "evidence_type": "unverified_complaint",
+          "license": "US government public data",
+          "attribution": "US Federal Communications Commission unwanted calls dataset",
+          "first_seen": "2026-09-30",
+          "last_seen": "2026-09-30",
+          "retrieved_at": "2027-01-02T05:33:29+00:00",
+          "geography": "US",
+          "confidence_tier": "unverified",
+          "parser_version": "fcc-v3",
+          "expires_at_epoch_ms": 1830404009000,
+          "complaint_role": "caller_id",
+          "spoof_signal": "unverified_caller_id"
+        },
+        {
+          "source_id": "ftc_complaints",
+          "evidence_type": "unverified_complaint",
+          "license": "US government public data",
+          "attribution": "US Federal Trade Commission Do Not Call complaints",
+          "first_seen": "2026-12-02",
+          "last_seen": "2026-12-02",
+          "retrieved_at": "2027-01-02T05:33:29+00:00",
+          "geography": "US",
+          "confidence_tier": "unverified",
+          "parser_version": "ftc-v3",
+          "expires_at_epoch_ms": 1830404009000,
+          "complaint_role": "caller_id",
+          "spoof_signal": "unverified_originating_number"
+        }
+      ],
+      "sources": [
+        "legacy_import"
       ]
     },
     {
@@ -3517,6 +3727,51 @@
           "parser_version": "legacy-v1",
           "expires_at_epoch_ms": 2105481600000
         }
+      ]
+    },
+    {
+      "number": "+16452137481",
+      "type": "robocall",
+      "reports": 3,
+      "first_seen": "2026-11-27",
+      "last_seen": "2026-12-10",
+      "description": "FTC caller ID: Other; FCC caller_id: Unwanted Calls (Prerecorded Voice)",
+      "complaint_role": "caller_id",
+      "spoof_signal": "unverified_originating_number",
+      "evidence": [
+        {
+          "source_id": "fcc_complaints",
+          "evidence_type": "unverified_complaint",
+          "license": "US government public data",
+          "attribution": "US Federal Communications Commission unwanted calls dataset",
+          "first_seen": "2026-11-27",
+          "last_seen": "2026-11-27",
+          "retrieved_at": "2027-01-02T05:33:29+00:00",
+          "geography": "US",
+          "confidence_tier": "unverified",
+          "parser_version": "fcc-v3",
+          "expires_at_epoch_ms": 1830404009000,
+          "complaint_role": "caller_id",
+          "spoof_signal": "unverified_caller_id"
+        },
+        {
+          "source_id": "ftc_complaints",
+          "evidence_type": "unverified_complaint",
+          "license": "US government public data",
+          "attribution": "US Federal Trade Commission Do Not Call complaints",
+          "first_seen": "2026-12-10",
+          "last_seen": "2026-12-10",
+          "retrieved_at": "2027-01-02T05:33:29+00:00",
+          "geography": "US",
+          "confidence_tier": "unverified",
+          "parser_version": "ftc-v3",
+          "expires_at_epoch_ms": 1830404009000,
+          "complaint_role": "caller_id",
+          "spoof_signal": "unverified_originating_number"
+        }
+      ],
+      "sources": [
+        "legacy_import"
       ]
     },
     {
@@ -4599,8 +4854,8 @@
       "type": "robocall",
       "reports": 3,
       "first_seen": "2021-04-16",
-      "last_seen": "2023-10-05",
-      "description": "FCC: Unwanted Calls; FCC caller_id: Unwanted Calls (Live Voice)",
+      "last_seen": "2026-11-25",
+      "description": "FCC: Unwanted Calls; FCC caller_id: Unwanted Calls (Live Voice); FTC caller ID: Other",
       "sources": [
         "legacy_import"
       ],
@@ -4619,6 +4874,21 @@
           "expires_at_epoch_ms": 1821977637000,
           "complaint_role": "caller_id",
           "spoof_signal": "unverified_caller_id"
+        },
+        {
+          "source_id": "ftc_complaints",
+          "evidence_type": "unverified_complaint",
+          "license": "US government public data",
+          "attribution": "US Federal Trade Commission Do Not Call complaints",
+          "first_seen": "2026-11-25",
+          "last_seen": "2026-11-25",
+          "retrieved_at": "2027-01-02T05:33:29+00:00",
+          "geography": "US",
+          "confidence_tier": "unverified",
+          "parser_version": "ftc-v3",
+          "expires_at_epoch_ms": 1830404009000,
+          "complaint_role": "caller_id",
+          "spoof_signal": "unverified_originating_number"
         },
         {
           "source_id": "github_database",
@@ -4640,8 +4910,8 @@
       "type": "robocall",
       "reports": 6,
       "first_seen": "2015-07-16",
-      "last_seen": "2025-07-29",
-      "description": "FCC: Unwanted Calls; FCC callback_business: Unwanted Calls (Live Voice); FCC caller_id: Unwanted Calls (Live Voice)",
+      "last_seen": "2026-12-17",
+      "description": "FCC: Unwanted Calls; FCC callback_business: Unwanted Calls (Live Voice); FCC caller_id: Unwanted Calls (Live Voice); FTC caller ID: Calls pretending to be government, businesses, or family and friends",
       "sources": [
         "legacy_import"
       ],
@@ -4675,6 +4945,21 @@
           "expires_at_epoch_ms": 1821977637000,
           "complaint_role": "caller_id",
           "spoof_signal": "unverified_caller_id"
+        },
+        {
+          "source_id": "ftc_complaints",
+          "evidence_type": "unverified_complaint",
+          "license": "US government public data",
+          "attribution": "US Federal Trade Commission Do Not Call complaints",
+          "first_seen": "2026-12-17",
+          "last_seen": "2026-12-17",
+          "retrieved_at": "2027-01-02T05:33:29+00:00",
+          "geography": "US",
+          "confidence_tier": "unverified",
+          "parser_version": "ftc-v3",
+          "expires_at_epoch_ms": 1830404009000,
+          "complaint_role": "caller_id",
+          "spoof_signal": "unverified_originating_number"
         },
         {
           "source_id": "github_database",
@@ -4860,6 +5145,51 @@
           "parser_version": "legacy-v1",
           "expires_at_epoch_ms": 2105481600000
         }
+      ]
+    },
+    {
+      "number": "+18143696331",
+      "type": "robocall",
+      "reports": 3,
+      "first_seen": "2026-11-19",
+      "last_seen": "2026-11-19",
+      "description": "FTC caller ID: Reducing your debt (credit cards, mortgage, student loans); FCC caller_id: Unwanted Calls (Prerecorded Voice)",
+      "complaint_role": "caller_id",
+      "spoof_signal": "unverified_originating_number",
+      "evidence": [
+        {
+          "source_id": "fcc_complaints",
+          "evidence_type": "unverified_complaint",
+          "license": "US government public data",
+          "attribution": "US Federal Communications Commission unwanted calls dataset",
+          "first_seen": "2026-11-19",
+          "last_seen": "2026-11-19",
+          "retrieved_at": "2027-01-02T05:33:29+00:00",
+          "geography": "US",
+          "confidence_tier": "unverified",
+          "parser_version": "fcc-v3",
+          "expires_at_epoch_ms": 1830404009000,
+          "complaint_role": "caller_id",
+          "spoof_signal": "unverified_caller_id"
+        },
+        {
+          "source_id": "ftc_complaints",
+          "evidence_type": "unverified_complaint",
+          "license": "US government public data",
+          "attribution": "US Federal Trade Commission Do Not Call complaints",
+          "first_seen": "2026-11-19",
+          "last_seen": "2026-11-19",
+          "retrieved_at": "2027-01-02T05:33:29+00:00",
+          "geography": "US",
+          "confidence_tier": "unverified",
+          "parser_version": "ftc-v3",
+          "expires_at_epoch_ms": 1830404009000,
+          "complaint_role": "caller_id",
+          "spoof_signal": "unverified_originating_number"
+        }
+      ],
+      "sources": [
+        "legacy_import"
       ]
     },
     {
@@ -5075,6 +5405,51 @@
       ]
     },
     {
+      "number": "+18335754817",
+      "type": "robocall",
+      "reports": 3,
+      "first_seen": "2026-12-03",
+      "last_seen": "2026-12-03",
+      "description": "FTC caller ID: Calls pretending to be government, businesses, or family and friends; FCC caller_id: Unwanted Calls (Prerecorded Voice)",
+      "complaint_role": "caller_id",
+      "spoof_signal": "unverified_originating_number",
+      "evidence": [
+        {
+          "source_id": "fcc_complaints",
+          "evidence_type": "unverified_complaint",
+          "license": "US government public data",
+          "attribution": "US Federal Communications Commission unwanted calls dataset",
+          "first_seen": "2026-12-03",
+          "last_seen": "2026-12-03",
+          "retrieved_at": "2027-01-02T05:33:29+00:00",
+          "geography": "US",
+          "confidence_tier": "unverified",
+          "parser_version": "fcc-v3",
+          "expires_at_epoch_ms": 1830404009000,
+          "complaint_role": "caller_id",
+          "spoof_signal": "unverified_caller_id"
+        },
+        {
+          "source_id": "ftc_complaints",
+          "evidence_type": "unverified_complaint",
+          "license": "US government public data",
+          "attribution": "US Federal Trade Commission Do Not Call complaints",
+          "first_seen": "2026-12-03",
+          "last_seen": "2026-12-03",
+          "retrieved_at": "2027-01-02T05:33:29+00:00",
+          "geography": "US",
+          "confidence_tier": "unverified",
+          "parser_version": "ftc-v3",
+          "expires_at_epoch_ms": 1830404009000,
+          "complaint_role": "caller_id",
+          "spoof_signal": "unverified_originating_number"
+        }
+      ],
+      "sources": [
+        "legacy_import"
+      ]
+    },
+    {
       "number": "+18338534786",
       "type": "robocall",
       "reports": 8,
@@ -5180,6 +5555,51 @@
           "parser_version": "legacy-v1",
           "expires_at_epoch_ms": 2105481600000
         }
+      ]
+    },
+    {
+      "number": "+18445894349",
+      "type": "robocall",
+      "reports": 3,
+      "first_seen": "2026-11-25",
+      "last_seen": "2026-11-27",
+      "description": "FTC caller ID: Reducing your debt (credit cards, mortgage, student loans); FCC caller_id: Unwanted Calls (Prerecorded Voice)",
+      "complaint_role": "caller_id",
+      "spoof_signal": "unverified_originating_number",
+      "evidence": [
+        {
+          "source_id": "fcc_complaints",
+          "evidence_type": "unverified_complaint",
+          "license": "US government public data",
+          "attribution": "US Federal Communications Commission unwanted calls dataset",
+          "first_seen": "2026-11-25",
+          "last_seen": "2026-11-25",
+          "retrieved_at": "2027-01-02T05:33:29+00:00",
+          "geography": "US",
+          "confidence_tier": "unverified",
+          "parser_version": "fcc-v3",
+          "expires_at_epoch_ms": 1830404009000,
+          "complaint_role": "caller_id",
+          "spoof_signal": "unverified_caller_id"
+        },
+        {
+          "source_id": "ftc_complaints",
+          "evidence_type": "unverified_complaint",
+          "license": "US government public data",
+          "attribution": "US Federal Trade Commission Do Not Call complaints",
+          "first_seen": "2026-11-27",
+          "last_seen": "2026-11-27",
+          "retrieved_at": "2027-01-02T05:33:29+00:00",
+          "geography": "US",
+          "confidence_tier": "unverified",
+          "parser_version": "ftc-v3",
+          "expires_at_epoch_ms": 1830404009000,
+          "complaint_role": "caller_id",
+          "spoof_signal": "unverified_originating_number"
+        }
+      ],
+      "sources": [
+        "legacy_import"
       ]
     },
     {
@@ -5481,6 +5901,51 @@
       ]
     },
     {
+      "number": "+18554105207",
+      "type": "robocall",
+      "reports": 3,
+      "first_seen": "2026-12-03",
+      "last_seen": "2026-12-03",
+      "description": "FTC caller ID: Reducing your debt (credit cards, mortgage, student loans); FCC caller_id: Unwanted Calls (Prerecorded Voice)",
+      "complaint_role": "caller_id",
+      "spoof_signal": "unverified_originating_number",
+      "evidence": [
+        {
+          "source_id": "fcc_complaints",
+          "evidence_type": "unverified_complaint",
+          "license": "US government public data",
+          "attribution": "US Federal Communications Commission unwanted calls dataset",
+          "first_seen": "2026-12-03",
+          "last_seen": "2026-12-03",
+          "retrieved_at": "2027-01-02T05:33:29+00:00",
+          "geography": "US",
+          "confidence_tier": "unverified",
+          "parser_version": "fcc-v3",
+          "expires_at_epoch_ms": 1830404009000,
+          "complaint_role": "caller_id",
+          "spoof_signal": "unverified_caller_id"
+        },
+        {
+          "source_id": "ftc_complaints",
+          "evidence_type": "unverified_complaint",
+          "license": "US government public data",
+          "attribution": "US Federal Trade Commission Do Not Call complaints",
+          "first_seen": "2026-12-03",
+          "last_seen": "2026-12-03",
+          "retrieved_at": "2027-01-02T05:33:29+00:00",
+          "geography": "US",
+          "confidence_tier": "unverified",
+          "parser_version": "ftc-v3",
+          "expires_at_epoch_ms": 1830404009000,
+          "complaint_role": "caller_id",
+          "spoof_signal": "unverified_originating_number"
+        }
+      ],
+      "sources": [
+        "legacy_import"
+      ]
+    },
+    {
       "number": "+18557596191",
       "type": "robocall",
       "reports": 8,
@@ -5560,6 +6025,51 @@
           "parser_version": "legacy-v1",
           "expires_at_epoch_ms": 2105481600000
         }
+      ]
+    },
+    {
+      "number": "+18573998323",
+      "type": "telemarketer",
+      "reports": 3,
+      "first_seen": "2026-12-11",
+      "last_seen": "2026-12-16",
+      "description": "FTC caller ID: Warranties  & protection plans; FCC caller_id: Unwanted Calls (Live Voice)",
+      "complaint_role": "caller_id",
+      "spoof_signal": "unverified_originating_number",
+      "evidence": [
+        {
+          "source_id": "fcc_complaints",
+          "evidence_type": "unverified_complaint",
+          "license": "US government public data",
+          "attribution": "US Federal Communications Commission unwanted calls dataset",
+          "first_seen": "2026-12-11",
+          "last_seen": "2026-12-11",
+          "retrieved_at": "2027-01-02T05:33:29+00:00",
+          "geography": "US",
+          "confidence_tier": "unverified",
+          "parser_version": "fcc-v3",
+          "expires_at_epoch_ms": 1830404009000,
+          "complaint_role": "caller_id",
+          "spoof_signal": "unverified_caller_id"
+        },
+        {
+          "source_id": "ftc_complaints",
+          "evidence_type": "unverified_complaint",
+          "license": "US government public data",
+          "attribution": "US Federal Trade Commission Do Not Call complaints",
+          "first_seen": "2026-12-16",
+          "last_seen": "2026-12-16",
+          "retrieved_at": "2027-01-02T05:33:29+00:00",
+          "geography": "US",
+          "confidence_tier": "unverified",
+          "parser_version": "ftc-v3",
+          "expires_at_epoch_ms": 1830404009000,
+          "complaint_role": "caller_id",
+          "spoof_signal": "unverified_originating_number"
+        }
+      ],
+      "sources": [
+        "legacy_import"
       ]
     },
     {
@@ -5805,6 +6315,51 @@
       ]
     },
     {
+      "number": "+18774960178",
+      "type": "robocall",
+      "reports": 3,
+      "first_seen": "2026-12-14",
+      "last_seen": "2026-12-14",
+      "description": "FTC caller ID: Reducing your debt (credit cards, mortgage, student loans); FCC caller_id: Unwanted Calls (Prerecorded Voice)",
+      "complaint_role": "caller_id",
+      "spoof_signal": "unverified_originating_number",
+      "evidence": [
+        {
+          "source_id": "fcc_complaints",
+          "evidence_type": "unverified_complaint",
+          "license": "US government public data",
+          "attribution": "US Federal Communications Commission unwanted calls dataset",
+          "first_seen": "2026-12-14",
+          "last_seen": "2026-12-14",
+          "retrieved_at": "2027-01-02T05:33:29+00:00",
+          "geography": "US",
+          "confidence_tier": "unverified",
+          "parser_version": "fcc-v3",
+          "expires_at_epoch_ms": 1830404009000,
+          "complaint_role": "caller_id",
+          "spoof_signal": "unverified_caller_id"
+        },
+        {
+          "source_id": "ftc_complaints",
+          "evidence_type": "unverified_complaint",
+          "license": "US government public data",
+          "attribution": "US Federal Trade Commission Do Not Call complaints",
+          "first_seen": "2026-12-14",
+          "last_seen": "2026-12-14",
+          "retrieved_at": "2027-01-02T05:33:29+00:00",
+          "geography": "US",
+          "confidence_tier": "unverified",
+          "parser_version": "ftc-v3",
+          "expires_at_epoch_ms": 1830404009000,
+          "complaint_role": "caller_id",
+          "spoof_signal": "unverified_originating_number"
+        }
+      ],
+      "sources": [
+        "legacy_import"
+      ]
+    },
+    {
       "number": "+18883317279",
       "type": "robocall",
       "reports": 2,
@@ -5828,6 +6383,51 @@
           "parser_version": "legacy-v1",
           "expires_at_epoch_ms": 2105481600000
         }
+      ]
+    },
+    {
+      "number": "+18883483012",
+      "type": "robocall",
+      "reports": 3,
+      "first_seen": "2026-12-17",
+      "last_seen": "2026-12-18",
+      "description": "FTC caller ID: Other; FCC caller_id: Unwanted Calls (Prerecorded Voice)",
+      "complaint_role": "caller_id",
+      "spoof_signal": "unverified_originating_number",
+      "evidence": [
+        {
+          "source_id": "fcc_complaints",
+          "evidence_type": "unverified_complaint",
+          "license": "US government public data",
+          "attribution": "US Federal Communications Commission unwanted calls dataset",
+          "first_seen": "2026-12-17",
+          "last_seen": "2026-12-17",
+          "retrieved_at": "2027-01-02T05:33:29+00:00",
+          "geography": "US",
+          "confidence_tier": "unverified",
+          "parser_version": "fcc-v3",
+          "expires_at_epoch_ms": 1830404009000,
+          "complaint_role": "caller_id",
+          "spoof_signal": "unverified_caller_id"
+        },
+        {
+          "source_id": "ftc_complaints",
+          "evidence_type": "unverified_complaint",
+          "license": "US government public data",
+          "attribution": "US Federal Trade Commission Do Not Call complaints",
+          "first_seen": "2026-12-18",
+          "last_seen": "2026-12-18",
+          "retrieved_at": "2027-01-02T05:33:29+00:00",
+          "geography": "US",
+          "confidence_tier": "unverified",
+          "parser_version": "ftc-v3",
+          "expires_at_epoch_ms": 1830404009000,
+          "complaint_role": "caller_id",
+          "spoof_signal": "unverified_originating_number"
+        }
+      ],
+      "sources": [
+        "legacy_import"
       ]
     },
     {

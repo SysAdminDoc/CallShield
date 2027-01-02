@@ -1,11 +1,11 @@
 {
-  "generated": "2027-01-02T03:06:35.297497+00:00",
+  "generated": "2027-01-02T06:42:47.535878+00:00",
   "window_hours": 24,
   "min_reports": 4,
   "min_distinct_reporters": 3,
   "min_report_span_minutes": 120,
   "count": 0,
   "numbers": [],
-  "input_report_digest": "6dc1dfd687f1c0bf68af6604a14c4c220b81f317eaab9381dbb384bd87a2e7f1",
+  "input_report_digest": "c61d44b623759a284b1e3e4f1634ba8f43edbe8583e7453f036b70fe6864bad8",
   "cleared": true
 }
