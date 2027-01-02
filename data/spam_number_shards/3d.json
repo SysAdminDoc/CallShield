@@ -6648,6 +6648,17 @@
       ]
     },
     {
+      "number": "+19295862611",
+      "type": "spam",
+      "reports": 1,
+      "first_seen": "2026-12-21",
+      "last_seen": "2026-12-21",
+      "description": "Community reported",
+      "sources": [
+        "community"
+      ]
+    },
+    {
       "number": "+19412493407",
       "type": "robocall",
       "reports": 3,

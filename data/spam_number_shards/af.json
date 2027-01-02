@@ -4431,6 +4431,17 @@
       ]
     },
     {
+      "number": "+18447823046",
+      "type": "spam",
+      "reports": 1,
+      "first_seen": "2026-12-23",
+      "last_seen": "2026-12-23",
+      "description": "Community reported",
+      "sources": [
+        "community"
+      ]
+    },
+    {
       "number": "+18448709806",
       "type": "robocall",
       "reports": 6,

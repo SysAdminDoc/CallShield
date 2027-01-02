@@ -5100,6 +5100,17 @@
       ]
     },
     {
+      "number": "+18552580735",
+      "type": "spam",
+      "reports": 1,
+      "first_seen": "2026-12-18",
+      "last_seen": "2026-12-18",
+      "description": "Community reported",
+      "sources": [
+        "community"
+      ]
+    },
+    {
       "number": "+18553166333",
       "type": "telemarketer",
       "reports": 2,

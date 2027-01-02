@@ -1,7 +1,7 @@
 {
   "format_version": 1,
-  "version": 73,
-  "updated": "2026-12-19",
+  "version": 74,
+  "updated": "2027-01-02",
   "legacy_path": "data/spam_numbers.json",
   "shard_directory": "data/spam_number_shards",
   "shard_count": 256,
@@ -209,9 +209,9 @@
     {
       "id": "19",
       "path": "data/spam_number_shards/19.json",
-      "sha256": "119d55725af19e3334b4d0d02f8b33863b335e8b0b0d91bf7144cd6219c12700",
-      "bytes": 218197,
-      "numbers": 227,
+      "sha256": "f31918c1df0e9c782056bd2626021e0f55fff7d29a3e2735782dcccd52d090df",
+      "bytes": 218441,
+      "numbers": 228,
       "prefixes": 1
     },
     {
@@ -313,9 +313,9 @@
     {
       "id": "26",
       "path": "data/spam_number_shards/26.json",
-      "sha256": "db514f209da0fe48e8f11e9d98fd4d09c0cad0f56769eb5459f083b677f58f5e",
-      "bytes": 216580,
-      "numbers": 218,
+      "sha256": "b8617ff1a7f56b80e92d087385be0be79089686a4de61cec7eeaa09cc5aa514a",
+      "bytes": 216828,
+      "numbers": 219,
       "prefixes": 1
     },
     {
@@ -457,9 +457,9 @@
     {
       "id": "38",
       "path": "data/spam_number_shards/38.json",
-      "sha256": "7828cff8a25df86524426d10bee2d02be2cab78d525a67f2893bb06fa6f7ee2e",
-      "bytes": 229119,
-      "numbers": 210,
+      "sha256": "72d5eccf42253778e9a8082337f0c0af2bcd0c6e401a8dd833a71d6c6187af5b",
+      "bytes": 229363,
+      "numbers": 211,
       "prefixes": 3
     },
     {
@@ -497,25 +497,25 @@
     {
       "id": "3d",
       "path": "data/spam_number_shards/3d.json",
-      "sha256": "1cdc66e2900a18f2b6f84a5557fb44a108b0985d1c28b50ee6764abd94e1a906",
-      "bytes": 232584,
-      "numbers": 233,
+      "sha256": "b7514f4b8043982a72fa7d16e8cc577fd3c1a714613a4282d4a3996dfcee9d29",
+      "bytes": 232828,
+      "numbers": 234,
       "prefixes": 0
     },
     {
       "id": "3e",
       "path": "data/spam_number_shards/3e.json",
-      "sha256": "8d00377f054e9a7674fd2f1a05ba8703d77fcc9a2a233e29da70a23e37ea179d",
-      "bytes": 198249,
-      "numbers": 197,
+      "sha256": "1927972a8df107de3aeb2786ce6b677ea79b42a8a4868db405419cc9abbf359d",
+      "bytes": 198493,
+      "numbers": 198,
       "prefixes": 2
     },
     {
       "id": "3f",
       "path": "data/spam_number_shards/3f.json",
-      "sha256": "eeb413caf4548a9efca4f9f5ad19023477321f6e90b1cf756305817923b19aae",
-      "bytes": 196526,
-      "numbers": 196,
+      "sha256": "e89a75cead66b95328a37fb3872ee202c8f7895022bb1ecb219469999846668a",
+      "bytes": 195052,
+      "numbers": 195,
       "prefixes": 0
     },
     {
@@ -537,9 +537,9 @@
     {
       "id": "42",
       "path": "data/spam_number_shards/42.json",
-      "sha256": "44048d7b8048f29578fbef342213722c13f44691369b677ce26e0a7dc25759ec",
-      "bytes": 203640,
-      "numbers": 203,
+      "sha256": "079489dec27e67a8b6949c35a7beba40f262d28910b15a648df633eaa480a2c2",
+      "bytes": 203884,
+      "numbers": 204,
       "prefixes": 1
     },
     {
@@ -649,9 +649,9 @@
     {
       "id": "50",
       "path": "data/spam_number_shards/50.json",
-      "sha256": "f153ddb56ef36a66ba48c5a5af92b6c6ceb67fcfbf8f4a540623046355c6aa32",
-      "bytes": 192878,
-      "numbers": 198,
+      "sha256": "3e862725b52514ef892d6f247fccf30055b9496f69a66382e6d0615681951c6f",
+      "bytes": 193122,
+      "numbers": 199,
       "prefixes": 1
     },
     {
@@ -865,8 +865,8 @@
     {
       "id": "6b",
       "path": "data/spam_number_shards/6b.json",
-      "sha256": "5b93c148f2debff80df0bf380346866c090cc42f6d1995f7491b81cb966e7158",
-      "bytes": 206100,
+      "sha256": "89a3883d0552693288ba1adb37ab4fbdeeffd86ac1e988e427ed81767de98f7f",
+      "bytes": 206121,
       "numbers": 204,
       "prefixes": 4
     },
@@ -1113,7 +1113,7 @@
     {
       "id": "8a",
       "path": "data/spam_number_shards/8a.json",
-      "sha256": "32f04d0a672c61371f23805f32f4b11a80333ff56429c5daba5a5e4c23a2560a",
+      "sha256": "aa59066c48c7a748496cb31f8cfffaf2b32ec6c9db350e7d75639d493bceb656",
       "bytes": 195188,
       "numbers": 189,
       "prefixes": 5
@@ -1193,9 +1193,9 @@
     {
       "id": "94",
       "path": "data/spam_number_shards/94.json",
-      "sha256": "0569347b6732936498471eca07ba42c15e5ac1a396b9fbd8c769e54910aba8b0",
-      "bytes": 208296,
-      "numbers": 207,
+      "sha256": "6de6a09d308d7a7cc39224e648a2aa630c04d27ba4823c706fbd61153f524470",
+      "bytes": 207445,
+      "numbers": 206,
       "prefixes": 3
     },
     {
@@ -1233,9 +1233,9 @@
     {
       "id": "99",
       "path": "data/spam_number_shards/99.json",
-      "sha256": "cbdbff300afdd59d11b38051163d5f5be2ee17a85d23173321cc83361ab8bff0",
-      "bytes": 185492,
-      "numbers": 193,
+      "sha256": "7630c55cad186a6310d48e800a3fd25df47643eb2d9f4180c5cdc89068188e19",
+      "bytes": 185740,
+      "numbers": 194,
       "prefixes": 4
     },
     {
@@ -1265,9 +1265,9 @@
     {
       "id": "9d",
       "path": "data/spam_number_shards/9d.json",
-      "sha256": "18b3f54384b436a617d222a1f9f3ddf9b2c3a1fc981082f6855d093dbd155311",
-      "bytes": 198447,
-      "numbers": 196,
+      "sha256": "1c17b4eea54fdccd45e8630f680632d52288bb08a31b8a958c72bdbb9c6d456d",
+      "bytes": 198691,
+      "numbers": 197,
       "prefixes": 5
     },
     {
@@ -1281,9 +1281,9 @@
     {
       "id": "9f",
       "path": "data/spam_number_shards/9f.json",
-      "sha256": "2c11714209df85b62f34d125a769b7d4cd8c3b54ccad029c191717f1494e1d4f",
-      "bytes": 191228,
-      "numbers": 189,
+      "sha256": "000d5e19d1cc6a038423f799359f6f63dd8b946f5363ed39525797db7ff0547d",
+      "bytes": 189754,
+      "numbers": 188,
       "prefixes": 1
     },
     {
@@ -1409,9 +1409,9 @@
     {
       "id": "af",
       "path": "data/spam_number_shards/af.json",
-      "sha256": "3c0eb0d0e19e63a05c08730ee8d3c4e0d08088965ec1753a35087aa8de5bc6b8",
-      "bytes": 202228,
-      "numbers": 202,
+      "sha256": "e8f9f54c8420f49364ba17b6f2c844eddd281ccc8116c2bab86aaf5d45fe6517",
+      "bytes": 202472,
+      "numbers": 203,
       "prefixes": 5
     },
     {
@@ -1673,9 +1673,9 @@
     {
       "id": "d0",
       "path": "data/spam_number_shards/d0.json",
-      "sha256": "4d9eadb52a4308caf79ff9ee87ffbce9f2514c7c44e058395efb946b0a57f432",
-      "bytes": 197378,
-      "numbers": 191,
+      "sha256": "5e7a58ea533df86d38b37becf0aeb0aafbb5126dd04781b8941dfd229b0d244d",
+      "bytes": 197622,
+      "numbers": 192,
       "prefixes": 5
     },
     {
@@ -1713,9 +1713,9 @@
     {
       "id": "d5",
       "path": "data/spam_number_shards/d5.json",
-      "sha256": "23113df9dc8a5c5d1808009f4719db617a01964d45a7f61e668d8387baec4c10",
-      "bytes": 207989,
-      "numbers": 211,
+      "sha256": "123b1bf6e7397f90663d845003bca482fe38928d27fe4b1d887db9fe43da7cec",
+      "bytes": 208233,
+      "numbers": 212,
       "prefixes": 0
     },
     {
@@ -1729,9 +1729,9 @@
     {
       "id": "d7",
       "path": "data/spam_number_shards/d7.json",
-      "sha256": "90e83c3893b2ff3a7357576c233444fdc8132d0be2da30512af6aabb6fc04900",
-      "bytes": 206771,
-      "numbers": 199,
+      "sha256": "94d25135495d382e17b56923ac4ecea15e07483d2db796a98ba05a7e01fbf0c5",
+      "bytes": 204608,
+      "numbers": 198,
       "prefixes": 2
     },
     {
@@ -1801,9 +1801,9 @@
     {
       "id": "e0",
       "path": "data/spam_number_shards/e0.json",
-      "sha256": "e7d71f5f2a5b32d9ebdad91afbe1ace18b1a0c6f15dfb66c71343e984250d427",
-      "bytes": 200634,
-      "numbers": 205,
+      "sha256": "ba1d2a8cd5fc5eace3e5e8a5c2158dc6380774cc38a73e47f5c9e6b3eb0ee5de",
+      "bytes": 200878,
+      "numbers": 206,
       "prefixes": 2
     },
     {
@@ -1937,9 +1937,9 @@
     {
       "id": "f1",
       "path": "data/spam_number_shards/f1.json",
-      "sha256": "b514f2d8436cba5b189754bee098c01587f62e06cd2863d5839d1fd2cd882064",
-      "bytes": 188468,
-      "numbers": 196,
+      "sha256": "f723b67fd648405e6bc31cee032c1b431a4391de8114ffd9883ec23404d11ea8",
+      "bytes": 188712,
+      "numbers": 197,
       "prefixes": 2
     },
     {

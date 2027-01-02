@@ -4470,6 +4470,17 @@
       ]
     },
     {
+      "number": "+18446823295",
+      "type": "spam",
+      "reports": 1,
+      "first_seen": "2026-12-24",
+      "last_seen": "2026-12-24",
+      "description": "Community reported",
+      "sources": [
+        "community"
+      ]
+    },
+    {
       "number": "+18448292391",
       "type": "robocall",
       "reports": 12,

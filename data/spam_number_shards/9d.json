@@ -4758,6 +4758,17 @@
       ]
     },
     {
+      "number": "+18449341465",
+      "type": "spam",
+      "reports": 1,
+      "first_seen": "2026-12-28",
+      "last_seen": "2026-12-28",
+      "description": "Community reported",
+      "sources": [
+        "community"
+      ]
+    },
+    {
       "number": "+18489001601",
       "type": "robocall",
       "reports": 4,

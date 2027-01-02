@@ -610,9 +610,9 @@
     {
       "number": "+12142269139",
       "type": "robocall",
-      "reports": 3,
+      "reports": 4,
       "first_seen": "2026-11-13",
-      "last_seen": "2026-11-27",
+      "last_seen": "2026-12-22",
       "description": "FTC caller ID: Vacation  & timeshares; FCC caller_id: Unwanted Calls (Prerecorded Voice); FTC caller ID: Dropped call or no message",
       "complaint_role": "caller_id",
       "spoof_signal": "unverified_originating_number",
@@ -649,6 +649,7 @@
         }
       ],
       "sources": [
+        "community",
         "legacy_import"
       ]
     },
