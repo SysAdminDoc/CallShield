@@ -4,7 +4,9 @@ import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -32,6 +34,19 @@ class TextSenderTrustTest {
             listOf("+1 (212) 555-1234", "tel:+12125551234", "+12125551234/TYPE=PLMN", "+12125551234").forEach {
                 assertFalse(it, flagged(it))
             }
+        }
+
+    @Test
+    fun `a name holding a trusted number isn't shown, blocked or reported as that person`() =
+        runBlocking {
+            repo.addToWhitelist("+12125551234", name = "Mom")
+            val sender = "BANK2125551234"
+
+            assertNull(repo.privateNameFor(sender))
+            assertEquals(mapOf("+12125551234" to "Mom"), repo.privateNamesFor(listOf(sender, "+12125551234")))
+            assertEquals("", repo.senderPhoneNumber(sender))
+            assertFalse(repo.blockNumber(sender))
+            assertEquals("Mom is still trusted", "Mom", repo.privateNameFor("+12125551234"))
         }
 
     private suspend fun flagged(sender: String): Boolean =

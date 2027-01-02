@@ -48,14 +48,16 @@ object CallerDisplayName {
             .associate { it.number to it.name }
 
     /**
-     * The device contact name for [number], or null when there is none or
-     * contacts can't be read. Runs a content query: call it off the main thread.
+     * The device contact name for [number], or null when there is none,
+     * contacts can't be read, or [number] is a text sender's name: the lookup
+     * would go by the digits in it. Runs a content query: call it off the main thread.
      */
     fun contactName(
         context: Context,
         number: String,
-    ): String? =
-        try {
+    ): String? {
+        if (!PhoneIdentityCanonicalizer.isPhoneSender(number)) return null
+        return try {
             val uri = Uri.withAppendedPath(ContactsContract.PhoneLookup.CONTENT_FILTER_URI, Uri.encode(number))
             context.contentResolver
                 .query(uri, arrayOf(ContactsContract.PhoneLookup.DISPLAY_NAME), null, null, null)
@@ -65,6 +67,7 @@ object CallerDisplayName {
             // No contacts permission, or a provider that fails the lookup.
             null
         }
+    }
 
     /** The name to show for [number] by the precedence above. Does I/O; a database failure throws. */
     suspend fun resolve(

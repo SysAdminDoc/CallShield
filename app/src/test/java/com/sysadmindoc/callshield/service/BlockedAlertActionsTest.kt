@@ -71,6 +71,14 @@ class BlockedAlertActionsTest {
         assertFalse(titles.toString(), "Not spam" in titles)
     }
 
+    /** The digits in the name are somebody else's number, which Block forever used to block and Report to report. */
+    @Test
+    fun `a flagged text from a name that holds a number offers nothing to do to that number`() {
+        NotificationHelper.notifyBlocked(context, "BANK2125550112", "sms_content", isCall = false, smsBody = "Claim your prize")
+
+        assertEquals(null, postedAlert().actions)
+    }
+
     @Test
     fun `Not spam reaches the community database only for a shared-data block`() {
         assertTrue(NotificationHelper.notSpamReachesCommunity(BlockReasonCode.DATABASE, "github"))

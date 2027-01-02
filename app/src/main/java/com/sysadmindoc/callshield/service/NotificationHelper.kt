@@ -1018,7 +1018,9 @@ object NotificationHelper {
         // A day's allow can't outrank the user's own rules, so a call they
         // blocked themselves gets no Not spam that promises it will ring.
         // Senior care's Hide block buttons leaves Block forever off a text.
-        val offerFirstAction = if (isCall) notSpamCanAllow(number, BlockReasonCode.fromMatchSource(reason)) else !hideBlock
+        // A sender that's a name or an address has no number to block, trust or report.
+        val hasNumber = isCall || PhoneIdentityCanonicalizer.isPhoneSender(number)
+        val offerFirstAction = if (isCall) notSpamCanAllow(number, BlockReasonCode.fromMatchSource(reason)) else !hideBlock && hasNumber
         if (offerFirstAction) {
             builder.addAction(
                 if (isCall) android.R.drawable.ic_menu_call else android.R.drawable.ic_menu_close_clear_cancel,
@@ -1027,10 +1029,11 @@ object NotificationHelper {
             )
         }
         // A report needs the network, so strict offline mode leaves it off (#62).
-        if (!StrictOffline.isOn()) {
+        // An operator takes one about a sender's name too.
+        if (!StrictOffline.isOn() && (hasNumber || OperatorReporting.appliesTo(context))) {
             builder.addAction(android.R.drawable.ic_menu_send, context.getString(R.string.notif_action_report), reportIntent)
         }
-        builder.addSmsSafeAction(context, number, nid, isCall)
+        if (hasNumber) builder.addSmsSafeAction(context, number, nid, isCall)
 
         safeNotify(context, nid, builder)
         updateSummary(context)

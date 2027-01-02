@@ -109,7 +109,7 @@ class SpamRepository(
             context = appContext,
             dao = dao,
             settingsRepository = settingsRepository,
-            normalizeNumber = { canonicalizer().canonicalizePhone(it) },
+            normalizeNumber = ::senderPhoneNumber,
             normalizeLogIdentity = { canonicalizer().canonicalizeIdentity(it) },
             equivalentForms = { canonicalizer().equivalentForms(it) },
             invalidateWildcardCache = spamRepositoryImpl::invalidateWildcardCache,
@@ -1747,6 +1747,13 @@ class SpamRepository(
     fun searchLog(query: String): Flow<List<BlockedCall>> = blocklistRepository.searchLog(query)
 
     fun normalizeNumber(number: String): String = canonicalizer().canonicalizePhone(number)
+
+    /**
+     * [normalizeNumber] for a text's sender: "" for a name or an email address,
+     * where the digits inside ("BANK2125551234") are somebody else's number. A
+     * block, an allow, a report or a name goes by this one.
+     */
+    fun senderPhoneNumber(sender: String): String = if (PhoneIdentityCanonicalizer.isPhoneSender(sender)) normalizeNumber(sender) else ""
 
     fun normalizeSenderIdentity(sender: String): String = canonicalizer().canonicalizeIdentity(sender)
 }

@@ -53,6 +53,7 @@ import androidx.paging.compose.itemKey
 import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.i18n.LanguageFileResourcesSlot
 import com.sysadmindoc.callshield.i18n.LanguageFiles
+import com.sysadmindoc.callshield.data.PhoneIdentityCanonicalizer
 import com.sysadmindoc.callshield.service.LockScreenCall
 import com.sysadmindoc.callshield.service.NotificationHelper
 import com.sysadmindoc.callshield.service.ProtectionHealthWorker
@@ -1114,7 +1115,7 @@ internal fun Intent?.toLaunchRequest(nextId: Int): LaunchRequest {
     }
 
     val rawDeepLinkNumber =
-        getStringExtra("open_number")
+        getStringExtra("open_number")?.takeIf(PhoneIdentityCanonicalizer::isPhoneSender)
             ?: data?.schemeSpecificPart?.takeIf {
                 action == Intent.ACTION_VIEW && data?.scheme == "tel"
             }

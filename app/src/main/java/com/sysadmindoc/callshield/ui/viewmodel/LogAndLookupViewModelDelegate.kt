@@ -275,8 +275,9 @@ internal class LogAndLookupViewModelDelegate(
     private val _selectedNumber = MutableStateFlow<String?>(null)
     val selectedNumber: StateFlow<String?> = _selectedNumber
 
+    /** A text sender that's a name or an address has no page: its digits would open someone else's. */
     fun openNumberDetail(number: String) {
-        _selectedNumber.value = repo.normalizeNumber(number)
+        _selectedNumber.value = repo.senderPhoneNumber(number).ifBlank { null }
     }
 
     fun closeNumberDetail() {

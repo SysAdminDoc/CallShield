@@ -41,7 +41,7 @@ class SpamActionReceiver : BroadcastReceiver() {
                     Toast.makeText(appContext, appContext.getString(R.string.feedback_whitelisted), Toast.LENGTH_SHORT).show()
                     suspend {
                         repo.addToWhitelist(number, appContext.getString(R.string.desc_marked_safe_from_after_call_feedback))
-                        CommunityContributor.reportNotSpam(appContext, repo.normalizeNumber(number))
+                        CommunityContributor.reportNotSpam(appContext, repo.senderPhoneNumber(number))
                     }
                 }
 
@@ -58,7 +58,7 @@ class SpamActionReceiver : BroadcastReceiver() {
                             if (repo.blockNumber(number, reportType, appContext.getString(R.string.desc_blocked_from_notification))) {
                                 BlockedCallEnder.afterBlock(appContext, number)
                             }
-                            CommunityContributor.contribute(appContext, repo.normalizeNumber(number), reportType, smsIndicators)
+                            CommunityContributor.contribute(appContext, repo.senderPhoneNumber(number), reportType, smsIndicators)
                         }
                     }
                 }
@@ -78,7 +78,7 @@ class SpamActionReceiver : BroadcastReceiver() {
                         notificationManager.cancel(notifId)
                     }
                     suspend {
-                        val result = CommunityContributor.contribute(appContext, repo.normalizeNumber(number), reportType, smsIndicators)
+                        val result = CommunityContributor.contribute(appContext, repo.senderPhoneNumber(number), reportType, smsIndicators)
                         // An alert posted before the phone had an Indian SIM. Newer ones open the report sheet.
                         if (result.outcome == CommunityContributor.ContributeOutcome.OPERATOR_ROUTE) {
                             withContext(Dispatchers.Main) {
@@ -113,7 +113,7 @@ class SpamActionReceiver : BroadcastReceiver() {
                     }
                     suspend {
                         repo.addToWhitelist(number, appContext.getString(R.string.desc_reported_not_spam_from_notification))
-                        CommunityContributor.reportNotSpam(appContext, repo.normalizeNumber(number))
+                        CommunityContributor.reportNotSpam(appContext, repo.senderPhoneNumber(number))
                     }
                 }
 
@@ -161,7 +161,7 @@ class SpamActionReceiver : BroadcastReceiver() {
                 NotificationHelper.notifyNotSpamRefused(appContext, number)
             }
             if (allowed && NotificationHelper.notSpamReachesCommunity(reasonCode, rowSource)) {
-                CommunityContributor.reportNotSpam(appContext, repo.normalizeNumber(number))
+                CommunityContributor.reportNotSpam(appContext, repo.senderPhoneNumber(number))
             }
         }
     }
@@ -212,7 +212,7 @@ class SpamActionReceiver : BroadcastReceiver() {
                     if (repo.blockNumber(number, "spam", appContext.getString(R.string.desc_blocked_from_after_call_feedback))) {
                         BlockedCallEnder.afterBlock(appContext, number)
                     }
-                    CommunityContributor.contribute(appContext, repo.normalizeNumber(number), "spam")
+                    CommunityContributor.contribute(appContext, repo.senderPhoneNumber(number), "spam")
                 }
             }
         }

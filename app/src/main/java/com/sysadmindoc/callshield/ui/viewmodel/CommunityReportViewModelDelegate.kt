@@ -105,7 +105,7 @@ internal class CommunityReportViewModelDelegate(
                     showOperatorReport(listOfNotNull(blockUndo))
                     return@launch
                 }
-                val result = CommunityContributor.contribute(appContext, repo.normalizeNumber(number), reportType)
+                val result = CommunityContributor.contribute(appContext, repo.senderPhoneNumber(number), reportType)
                 _reportOutcome.value = MainViewModel.ReportOutcome(requestId, result.toStatusMessage(), blockUndo)
             }
         return requestId
@@ -145,7 +145,7 @@ internal class CommunityReportViewModelDelegate(
                 delay(NOT_SPAM_UNDO_WINDOW_MS)
                 if (pendingNotSpam[key]?.requestId == requestId) pendingNotSpam.remove(key)
                 manageBlocklist.addToWhitelist(number, description)
-                val result = CommunityContributor.reportNotSpam(appContext, key)
+                val result = CommunityContributor.reportNotSpam(appContext, repo.senderPhoneNumber(number))
                 _notSpamOutcome.value = MainViewModel.NotSpamOutcome(requestId, result)
             }
         pendingNotSpam[key] = HeldNotSpam(requestId, number, description, job)
@@ -165,7 +165,7 @@ internal class CommunityReportViewModelDelegate(
             hold.job.cancel()
             appScope.launch(Dispatchers.Main + actionFailed) {
                 manageBlocklist.addToWhitelist(hold.number, hold.description)
-                CommunityContributor.reportNotSpam(appContext, repo.normalizeNumber(hold.number))
+                CommunityContributor.reportNotSpam(appContext, repo.senderPhoneNumber(hold.number))
             }
         }
     }
@@ -182,7 +182,7 @@ internal class CommunityReportViewModelDelegate(
         numbers: Collection<String>,
         blocking: Boolean,
     ): List<String> {
-        val distinct = numbers.filter { repo.normalizeNumber(it).isNotBlank() }.distinctBy { repo.normalizeNumber(it) }
+        val distinct = numbers.filter { repo.senderPhoneNumber(it).isNotBlank() }.distinctBy { repo.senderPhoneNumber(it) }
         if (!blocking) return distinct
         val (emergency, rest) = distinct.partition { EmergencyNumberFloor.isProtected(it) }
         if (emergency.isNotEmpty()) {
