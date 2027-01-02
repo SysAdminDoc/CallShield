@@ -69,11 +69,34 @@ class UnknownCallWindowTest {
 
             window.watchUntilEnded(token, callState = { states.removeFirstOrNull() ?: CALL_STATE_IDLE }, sleep = { now += it })
 
-            // One poll before it rang, three while it was up: it ended 4 seconds in.
             now += UnknownCallWindow.AFTER_CALL_MS
             assertEquals(caller, window.openCaller())
             now += 1
             assertNull(window.openCaller())
+        }
+
+    @Test
+    fun `a call nobody answered doesn't count`() =
+        runBlocking {
+            val states = ArrayDeque(listOf(CALL_STATE_IDLE, CALL_STATE_RINGING, CALL_STATE_RINGING))
+            val token = window.callStarted(caller)
+
+            window.watchUntilEnded(token, callState = { states.removeFirstOrNull() ?: CALL_STATE_IDLE }, sleep = { now += it })
+
+            assertNull(window.openCaller())
+            assertNull("nothing left to save", window.snapshot())
+        }
+
+    @Test
+    fun `an unanswered call right after a conversation doesn't end what that one started`() =
+        runBlocking {
+            window.callEnded(window.callStarted(caller))
+            now += MINUTE
+            val states = ArrayDeque(listOf(CALL_STATE_RINGING, CALL_STATE_RINGING))
+
+            window.watchUntilEnded(window.callStarted(OTHER_CALLER), callState = { states.removeFirstOrNull() ?: CALL_STATE_IDLE }, sleep = { now += it })
+
+            assertTrue(window.isOpen())
         }
 
     @Test

@@ -161,10 +161,15 @@ internal object CodeDuringCallWarning {
         context: Context,
         window: UnknownCallWindow,
     ) {
-        val saved = window.snapshot() ?: return
+        val saved = window.snapshot()
         try {
-            context
-                .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            if (saved == null) {
+                // A call nobody answered is forgotten, here too.
+                prefs.edit().clear().apply()
+                return
+            }
+            prefs
                 .edit()
                 .putString(KEY_CALLER, saved.caller)
                 .putLong(KEY_STARTED, saved.startedAt)

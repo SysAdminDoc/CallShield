@@ -18,6 +18,8 @@ class UnknownCallWindow(
         val caller: String,
         val startedAt: Long,
         val restored: Boolean = false,
+        /** An earlier call still counted when this one came. */
+        val followsOpenCall: Boolean = false,
     ) {
         var endedAt: Long? = null
         var warned = false
@@ -31,7 +33,7 @@ class UnknownCallWindow(
     fun callStarted(caller: String): Long =
         synchronized(lock) {
             val id = ++nextId
-            call = Call(id, caller, clock())
+            call = Call(id, caller, clock(), followsOpenCall = call?.let(::isOpen) == true)
             id
         }
 
@@ -39,6 +41,18 @@ class UnknownCallWindow(
         synchronized(lock) {
             val current = call?.takeIf { it.id == token && it.endedAt == null } ?: return
             current.endedAt = clock()
+        }
+    }
+
+    /**
+     * The call rang out or was turned down, so nobody talked and it stops
+     * counting. After a call that still counted it only ends, since it took
+     * that call's place here.
+     */
+    private fun callUnanswered(token: Long) {
+        synchronized(lock) {
+            val current = call?.takeIf { it.id == token } ?: return
+            if (current.followsOpenCall) callEnded(token) else call = null
         }
     }
 
@@ -62,7 +76,8 @@ class UnknownCallWindow(
      * Waits for the call behind [token] to end, then closes it. Screening runs
      * before the phone rings, so it first waits up to [RING_START_MS] for the
      * call to show up. A null [callState] means the phone state can't be read,
-     * and the call counts as ended when it rang.
+     * and the call counts as ended when it rang. One that only ever rang is
+     * forgotten, see [callUnanswered].
      */
     suspend fun watchUntilEnded(
         token: Long,
@@ -70,11 +85,19 @@ class UnknownCallWindow(
         sleep: suspend (Long) -> Unit = { delay(it) },
     ) {
         val start = clock()
-        while (callState() == TelephonyManager.CALL_STATE_IDLE && clock() - start < RING_START_MS) sleep(POLL_MS)
-        while (callState().let { it != null && it != TelephonyManager.CALL_STATE_IDLE } && clock() - start < MAX_CALL_MS) {
+        var state = callState()
+        while (state == TelephonyManager.CALL_STATE_IDLE && clock() - start < RING_START_MS) {
             sleep(POLL_MS)
+            state = callState()
         }
-        callEnded(token)
+        var onlyRang = state == TelephonyManager.CALL_STATE_RINGING
+        while (state != null && state != TelephonyManager.CALL_STATE_IDLE && clock() - start < MAX_CALL_MS) {
+            sleep(POLL_MS)
+            state = callState()
+            // A state that can't be read may have been a conversation.
+            if (state != TelephonyManager.CALL_STATE_RINGING && state != TelephonyManager.CALL_STATE_IDLE) onlyRang = false
+        }
+        if (onlyRang) callUnanswered(token) else callEnded(token)
     }
 
     /**
@@ -194,7 +217,8 @@ class UnknownCallWindow(
         /**
          * A short text carrying a code: the OTP floor's strict test, or a code
          * word next to four to eight digits. Looser than the floor because it
-         * only ever adds a warning, never lets a text through.
+         * only ever adds a warning or hides a notification until the call ends,
+         * and never lets a text through.
          */
         fun looksLikeOneTimeCode(body: String): Boolean {
             if (body.isBlank() || body.length > MAX_CODE_TEXT_LENGTH) return false
