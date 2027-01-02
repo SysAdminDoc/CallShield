@@ -16,6 +16,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.work.Configuration
 import androidx.work.testing.SynchronousExecutor
 import androidx.work.testing.WorkManagerTestInitHelper
+import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.CommunityContributor
 import com.sysadmindoc.callshield.data.CommunityContributor.ContributeOutcome
 import com.sysadmindoc.callshield.data.CommunityContributor.ContributeResult
@@ -122,6 +123,8 @@ class LookupFollowsRuleChangesTest {
                 ?.result
                 ?.isSpam,
         )
+        // Nothing called, so the card can't say a call got through.
+        assertEquals(0, composeRule.onAllNodes(hasText(context.getString(R.string.reasoning_allowed_headline))).fetchSemanticsNodes().size)
     }
 
     @Test

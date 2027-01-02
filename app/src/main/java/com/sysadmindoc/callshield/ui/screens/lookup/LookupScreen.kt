@@ -532,11 +532,14 @@ fun LookupScreen(viewModel: MainViewModel) {
                                     }
                                 }
                             }
-                            Text(
-                                reasoning.headline,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = CatSubtext,
-                            )
+                            // With no rule or list behind it the verdict says it all: nothing called, so nothing was let through.
+                            if (lookupResult.isSpam || lookupResult.matchSource.isNotBlank()) {
+                                Text(
+                                    reasoning.headline,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = CatSubtext,
+                                )
+                            }
                             if (probabilistic) {
                                 Text(
                                     stringResource(R.string.lookup_verdict_probabilistic_note),
