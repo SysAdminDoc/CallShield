@@ -58,6 +58,7 @@ import com.sysadmindoc.callshield.i18n.LanguageFiles
 import com.sysadmindoc.callshield.i18n.LanguageTable
 import com.sysadmindoc.callshield.i18n.SkipReason
 import com.sysadmindoc.callshield.ui.AppLanguage
+import com.sysadmindoc.callshield.ui.scrolledIntoView
 import com.sysadmindoc.callshield.ui.theme.CatBlue
 import com.sysadmindoc.callshield.ui.theme.CatPeach
 import com.sysadmindoc.callshield.ui.theme.CatSubtext
@@ -139,7 +140,8 @@ internal fun LanguageFileSettings() {
             delay((LanguageFiles.UNDO_WINDOW_MS - (SystemClock.elapsedRealtime() - removed.removedAt)).coerceAtLeast(0L))
             LanguageFiles.dismissUndo(removed)
         }
-        Row(Modifier.fillMaxWidth().padding(start = 40.dp), verticalAlignment = Alignment.CenterVertically) {
+        // Removing the file draws the screen anew, which can leave this below the edge.
+        Row(Modifier.fillMaxWidth().scrolledIntoView(removed).padding(start = 40.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 stringResource(R.string.settings_language_file_removed),
                 style = MaterialTheme.typography.bodySmall,

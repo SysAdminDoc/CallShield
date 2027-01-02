@@ -18,16 +18,21 @@ import androidx.compose.ui.Modifier
  * can be below the screen when it appears, and its Undo would run out unseen, so
  * the page scrolls just enough to show it.
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun CardSnackbarHost(hostState: SnackbarHostState) {
+    SnackbarHost(hostState, Modifier.scrolledIntoView(hostState.currentSnackbarData))
+}
+
+/** Scrolls the page just enough to show this row each time [showing] becomes something new. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun Modifier.scrolledIntoView(showing: Any?): Modifier {
     val requester = remember { BringIntoViewRequester() }
-    val showing = hostState.currentSnackbarData
     LaunchedEffect(showing) {
         if (showing == null) return@LaunchedEffect
         // It has no height until it's laid out.
         withFrameNanos { }
         requester.bringIntoView()
     }
-    SnackbarHost(hostState, Modifier.bringIntoViewRequester(requester))
+    return bringIntoViewRequester(requester)
 }
