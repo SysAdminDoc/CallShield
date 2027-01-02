@@ -215,7 +215,7 @@ JSON uses the same names. A plain array of keywords, `["alfândega", "taxa de en
 }
 ```
 
-When a file doesn't say whether to ignore accents, CallShield turns it on for a keyword written with accents and leaves it off for one without. A keyword of a single character is skipped, since it would flag almost every text, and so is one over 200 characters. One file can hold up to 5,000 keywords. Save it as UTF-8 if you can. A file Excel saved in the Western European encoding is read as well.
+When a file doesn't say whether to ignore accents, CallShield turns it on for a keyword written with accents and leaves it off for one without, or for one of three letters or fewer, so `año` doesn't flag every `verano`. A keyword of a single character is skipped, since it would flag almost every text, and so is one over 200 characters. One file can hold up to 5,000 keywords. Save it as UTF-8 if you can. A file Excel saved in the Western European encoding is read as well.
 
 Whether a rule is switched on and its schedule aren't in these files. A [backup](#backup--restore) carries those.
 
@@ -423,7 +423,7 @@ Three CSV exports of the blocked log: the everyday log, blocked calls laid out f
 
 ### Backup & restore
 
-Choose which sections go into a backup (rules, settings, the log) and which a restore brings back, and whether a restore merges with what's here or replaces it. Backups are saved as plain JSON files (`.json`) or, when you set a passphrase, as AES-GCM encrypted files (`.csbackup`). They never hold secrets or this phone's sync state.
+Choose which sections go into a backup (rules, settings, the log) and which a restore brings back, and whether a restore merges with what's here or replaces it. Backups are saved as plain JSON files (`.json`) or, when you set a passphrase, as AES-GCM encrypted files (`.csbackup`). In a plain file anyone who gets it can read the names and reminders you gave your trusted numbers. Settings holds the addresses of the lists you subscribed to and of your mirror. Backups never hold secrets or this phone's sync state.
 
 Android's cloud backup carries only non-secret settings and an imported language file. Your database goes only into a direct phone-to-phone transfer or a backup file you make here. If Android finds the database damaged, CallShield copies out your own blocks, allow list and rules before Android deletes it, puts them into the fresh database and downloads the spam list again.
 

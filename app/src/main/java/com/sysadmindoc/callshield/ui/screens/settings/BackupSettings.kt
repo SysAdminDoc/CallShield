@@ -86,6 +86,7 @@ internal fun BackupRestoreSettings(
         BackupProtectionControls(
             form = backupProtection,
             onFormChange = onBackupProtectionChange,
+            holdsNames = BackupRestore.BackupSection.WHITELIST in backupSections,
         )
         Spacer(Modifier.height(8.dp))
         BackupSectionPicker(
@@ -230,6 +231,7 @@ internal data class BackupProtectionForm(
 internal fun BackupProtectionControls(
     form: BackupProtectionForm,
     onFormChange: (BackupProtectionForm) -> Unit,
+    holdsNames: Boolean = false,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(
@@ -269,6 +271,13 @@ internal fun BackupProtectionControls(
         }
         if (form.enabled) {
             BackupPassphraseFields(form, onFormChange)
+        } else if (holdsNames) {
+            // On the phone these are sealed with its own key, which no other phone has.
+            Text(
+                stringResource(R.string.settings_backup_names_readable),
+                style = MaterialTheme.typography.labelSmall,
+                color = CatPeach,
+            )
         }
     }
 }

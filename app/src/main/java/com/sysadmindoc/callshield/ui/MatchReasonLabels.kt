@@ -274,7 +274,8 @@ fun blockReasonAccessibilityLabelRes(reasonCode: BlockReasonCode): Int =
         BlockReasonCode.HIDDEN_NUMBER -> R.string.accessibility_reason_hidden_number
         BlockReasonCode.DATABASE -> R.string.accessibility_reason_database
         BlockReasonCode.DB_PREFIX_EXPANSION -> R.string.accessibility_reason_database_prefix
-        BlockReasonCode.PREFIX, BlockReasonCode.REGION_BLOCK -> R.string.accessibility_reason_prefix
+        BlockReasonCode.PREFIX -> R.string.accessibility_reason_prefix
+        BlockReasonCode.REGION_BLOCK -> R.string.accessibility_reason_region
         BlockReasonCode.INTERNATIONAL_CALL -> R.string.accessibility_reason_international
         BlockReasonCode.REGULATORY_PREFIX -> R.string.accessibility_reason_regulatory_prefix
         BlockReasonCode.REGULATORY_ALLOW -> R.string.accessibility_reason_regulatory_allow
@@ -319,7 +320,7 @@ fun blockReasonAccessibilityLabelRes(
         when (reasonCode) {
             BlockReasonCode.DATABASE -> R.string.accessibility_message_reason_database
 
-            BlockReasonCode.DB_PREFIX_EXPANSION, BlockReasonCode.PREFIX, BlockReasonCode.REGION_BLOCK -> R.string.accessibility_message_reason_prefix
+            BlockReasonCode.DB_PREFIX_EXPANSION, BlockReasonCode.PREFIX -> R.string.accessibility_message_reason_prefix
 
             BlockReasonCode.REGULATORY_PREFIX -> R.string.accessibility_message_reason_regulatory_prefix
 
@@ -344,9 +345,10 @@ fun blockReasonAccessibilityLabelRes(
             BlockReasonCode.STIR_SHAKEN_FAILED,
             BlockReasonCode.CALLER_NAME_BLOCK,
             BlockReasonCode.TIME_BLOCK,
+            BlockReasonCode.CONTACTS_ONLY,
+            BlockReasonCode.REGION_BLOCK,
             BlockReasonCode.INTERNATIONAL_CALL,
             BlockReasonCode.FREQUENCY,
-            BlockReasonCode.PUSH_ALERT,
             BlockReasonCode.UNKNOWN,
             -> R.string.accessibility_message_reason_unknown
 

@@ -920,7 +920,10 @@ interface SpamDao {
         """SELECT * FROM call_log
               WHERE number LIKE '%' || :query || '%' ESCAPE '\'
                  OR reasonCode LIKE '%' || :query || '%' ESCAPE '\'
-              ORDER BY timestamp DESC LIMIT 100""",
+              ORDER BY timestamp DESC LIMIT :limit""",
     )
-    fun searchLog(query: String): Flow<List<BlockedCall>>
+    fun searchLog(
+        query: String,
+        limit: Int,
+    ): Flow<List<BlockedCall>>
 }

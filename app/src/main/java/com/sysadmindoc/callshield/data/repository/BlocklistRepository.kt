@@ -8,6 +8,7 @@ import com.sysadmindoc.callshield.data.EmergencyNumberFloor
 import com.sysadmindoc.callshield.data.IMPORT_TRANSACTION_CHUNK
 import com.sysadmindoc.callshield.data.KeywordPreset
 import com.sysadmindoc.callshield.data.KeywordTransferEntry
+import com.sysadmindoc.callshield.data.LOG_SEARCH_LIMIT
 import com.sysadmindoc.callshield.data.LocalBlocklistEntry
 import com.sysadmindoc.callshield.data.OutgoingCallGuard
 import com.sysadmindoc.callshield.data.PhoneIdentityCanonicalizer
@@ -34,6 +35,7 @@ import com.sysadmindoc.callshield.data.model.SpamNumber
 import com.sysadmindoc.callshield.data.model.SpamPrefix
 import com.sysadmindoc.callshield.data.model.WhitelistEntry
 import com.sysadmindoc.callshield.data.model.WildcardRule
+import com.sysadmindoc.callshield.data.normalizePhoneNumber
 import com.sysadmindoc.callshield.data.openedPrivateFields
 import com.sysadmindoc.callshield.data.resolveSpamNumberForWhitelist
 import com.sysadmindoc.callshield.domain.model.BlockReasonCode
@@ -1041,7 +1043,8 @@ class BlocklistRepository(
         // form so a user-typed "555-123-4567" / "(555) 123-4567" matches the
         // stored "+15551234567". Only when the query is meaningfully phone-like,
         // to avoid a stray digit in a text query widening results.
-        val digits = filterAsciiDigits(query)
+        // A national number's leading 0 isn't stored either.
+        val digits = filterAsciiDigits(query).trimStart('0')
         val digitsQuery = if (digits.length >= MIN_SEARCH_DIGITS) digits else ""
         return escapeLikeQuery(query) to digitsQuery
     }
@@ -1641,5 +1644,14 @@ class BlocklistRepository(
         invalidateKeywordCache()
     }
 
-    fun searchLog(query: String): Flow<List<BlockedCall>> = dao.searchLog(escapeLikeQuery(query))
+    /**
+     * The newest [LOG_SEARCH_LIMIT] log rows for [query], and one more when there are
+     * more. A number is looked up by its digits, so it's found with the brackets and
+     * dashes the app shows it with, or with the leading 0 that national numbers have
+     * in many countries and stored ones don't.
+     */
+    fun searchLog(query: String): Flow<List<BlockedCall>> {
+        val digits = if (query.any(Char::isLetter)) "" else normalizePhoneNumber(query).trimStart('0')
+        return dao.searchLog(digits.ifEmpty { escapeLikeQuery(query) }, LOG_SEARCH_LIMIT + 1)
+    }
 }

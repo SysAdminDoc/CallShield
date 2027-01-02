@@ -194,6 +194,7 @@
     <string name="blocked_log_search_hint">Buscar por número</string>
     <string name="blocked_log_search_empty">Sin resultados</string>
     <string name="blocked_log_search_empty_body">Ninguna llamada bloqueada ni SMS marcado coincide con ese número.</string>
+    <string name="blocked_log_search_cut_off">Se muestran los %1$d más recientes. Escribe más para acotar la búsqueda.</string>
     <string name="blocked_log_empty_all_title">Sin actividad bloqueada</string>
     <string name="blocked_log_empty_all_body">Las llamadas bloqueadas y los SMS marcados aparecerán aquí.</string>
     <string name="blocked_log_empty_filter_title">Nada coincide con este filtro</string>
@@ -1284,11 +1285,12 @@
     <string name="settings_backup_restore">Copia de seguridad y restauración</string>
     <string name="settings_backup">Copia de seguridad</string>
     <string name="settings_restore">Restaurar</string>
-    <string name="settings_backup_includes">Elige solo las secciones necesarias para esta transferencia. Las URL de listas externas no se incluyen.</string>
+    <string name="settings_backup_includes">Elige solo las secciones necesarias para esta transferencia. Ajustes incluye las direcciones de tus listas suscritas y de tu espejo de datos.</string>
     <string name="settings_backup_sections_title">Secciones de la copia</string>
     <string name="settings_restore_sections_title">Secciones a restaurar</string>
     <string name="settings_backup_encrypt">Proteger la copia con una frase de contraseña</string>
     <string name="settings_backup_encrypt_desc">Usa cifrado AES-256 autenticado antes de que el archivo salga de CallShield.</string>
+    <string name="settings_backup_names_readable">Sin una frase de contraseña, cualquiera que tenga el archivo puede leer los nombres y recordatorios que pusiste a tus números de confianza.</string>
     <string name="settings_backup_passphrase">Frase de contraseña de la copia</string>
     <string name="settings_backup_passphrase_confirm">Confirmar frase de contraseña</string>
     <string name="settings_backup_passphrase_hint">Al menos %d caracteres</string>
@@ -2375,7 +2377,7 @@
     <string name="accessibility_reason_emergency_contact">Este elemento se permitió porque es un contacto de emergencia.</string>
     <string name="accessibility_reason_manual_whitelist">Este elemento se permitió porque está en tu lista de confianza.</string>
     <string name="accessibility_reason_contact_whitelist">Este elemento se permitió porque está en tus contactos.</string>
-    <string name="accessibility_reason_contacts_only">Este elemento se permitió porque está en tu lista de solo contactos.</string>
+    <string name="accessibility_reason_contacts_only">Este elemento se bloqueó porque el número no está en tus contactos.</string>
     <string name="accessibility_reason_stir_trusted">Este elemento se permitió porque la operadora verificó a quien llama.</string>
     <string name="accessibility_reason_stir_failed">Este elemento se bloqueó porque la operadora no pudo verificar el identificador de llamadas.</string>
     <string name="accessibility_reason_temporary_allow">Este elemento se permitió porque diste una excepción temporal.</string>
@@ -2387,6 +2389,7 @@
     <string name="accessibility_reason_database">Este elemento se bloqueó porque está en la base de datos de spam.</string>
     <string name="accessibility_reason_database_prefix">Este elemento se bloqueó porque coincide con un rango de números de spam conocido.</string>
     <string name="accessibility_reason_prefix">Este elemento se bloqueó porque coincide con un rango de números de spam conocido.</string>
+    <string name="accessibility_reason_region">Este elemento se bloqueó porque vino de fuera de las regiones que permites.</string>
     <string name="accessibility_reason_international">Este elemento se bloqueó porque vino de otro país.</string>
     <string name="accessibility_reason_saved_pattern">Este elemento se bloqueó porque coincide con uno de tus patrones de número guardados.</string>
     <string name="accessibility_reason_regulatory_prefix">Este elemento se bloqueó porque viene de un rango de números de telemarketing configurado para bloquearse.</string>
@@ -2404,7 +2407,7 @@
     <string name="accessibility_reason_meeting_mode">Esta llamada se silenció porque estabas en una reunión.</string>
     <string name="accessibility_reason_recent_reports">Este elemento se bloqueó porque reportes recientes identificaron el número como spam.</string>
     <string name="accessibility_reason_spam_website">Este mensaje se marcó porque contenía un sitio web vinculado con spam.</string>
-    <string name="accessibility_reason_push_alert">Este elemento se bloqueó porque una alerta de confianza lo identificó como spam.</string>
+    <string name="accessibility_reason_push_alert">Este elemento se permitió porque una app que usas avisó que iba a llegar.</string>
     <string name="accessibility_reason_message_trust">Este elemento se permitió porque ya tienes un historial de mensajes con el remitente.</string>
     <string name="accessibility_reason_message_burst">Este mensaje se marcó porque el remitente envió varios mensajes en poco tiempo.</string>
     <string name="accessibility_reason_carrier_label">Este mensaje se marcó porque tu operadora etiquetó al remitente como probable estafa.</string>

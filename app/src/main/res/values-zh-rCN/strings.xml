@@ -1114,11 +1114,12 @@
     <string name="settings_backup_restore">备份与恢复</string>
     <string name="settings_backup">备份</string>
     <string name="settings_restore">恢复</string>
-    <string name="settings_backup_includes">仅选择本次传输所需的部分。外部订阅源 URL 不包含在内。</string>
+    <string name="settings_backup_includes">仅选择本次传输所需的部分。“设置”包含您订阅的列表地址和数据镜像地址。</string>
     <string name="settings_backup_sections_title">备份部分</string>
     <string name="settings_restore_sections_title">恢复部分</string>
     <string name="settings_backup_encrypt">使用口令保护备份</string>
     <string name="settings_backup_encrypt_desc">在文件离开 CallShield 前使用经过认证的 AES-256 加密。</string>
+    <string name="settings_backup_names_readable">如果不设置密码短语，拿到文件的任何人都能看到您给白名单号码设置的姓名和提醒。</string>
     <string name="settings_backup_passphrase">备份口令</string>
     <string name="settings_backup_passphrase_confirm">确认口令</string>
     <string name="settings_backup_passphrase_hint">至少 %d 个字符</string>
@@ -2229,7 +2230,7 @@
     <string name="accessibility_reason_carrier_label">此消息被标记，因为您的运营商将发送者标注为疑似诈骗。</string>
     <string name="accessibility_reason_category">此条目被拦截，因为它匹配了您的某个分类规则。</string>
     <string name="accessibility_reason_contact_whitelist">此条目被放行，因为它在您的联系人中。</string>
-    <string name="accessibility_reason_contacts_only">此条目被放行，因为它在仅联系人列表中。</string>
+    <string name="accessibility_reason_contacts_only">此条目被拦截，因为该号码不在您的联系人中。</string>
     <string name="accessibility_reason_database">此条目被拦截，因为它在垃圾号码库中。</string>
     <string name="accessibility_reason_database_prefix">此条目被拦截，因为它匹配已知的垃圾号码段。</string>
     <string name="accessibility_reason_degraded">防护不完整期间，此条目被放行。</string>
@@ -2249,8 +2250,9 @@
     <string name="accessibility_reason_on_device_analysis">此条目被拦截，因为设备端防护认为它可能是垃圾。</string>
     <string name="accessibility_reason_otp_floor">此条目由内置验证安全规则放行。</string>
     <string name="accessibility_reason_prefix">此条目被拦截，因为它匹配已知的垃圾号码段。</string>
+    <string name="accessibility_reason_region">此条目被拦截，因为它来自您允许的地区以外。</string>
     <string name="accessibility_reason_international">此条目被拦截，因为它来自其他国家。</string>
-    <string name="accessibility_reason_push_alert">此条目被拦截，因为可信提醒将其识别为垃圾。</string>
+    <string name="accessibility_reason_push_alert">此条目被放行，因为您使用的某个应用提示过它会来。</string>
     <string name="accessibility_reason_quiet_hours">此条目被拦截，因为它在您的免打扰时段内到达。</string>
     <string name="accessibility_reason_recent_reports">此条目被拦截，因为近期举报将该号码识别为垃圾。</string>
     <string name="accessibility_reason_recently_dialed">此条目被放行，因为您最近拨打过这个号码。</string>
@@ -2326,6 +2328,7 @@
     <string name="blocked_log_safety_exempted">由安全兜底规则放行</string>
     <string name="blocked_log_search_empty">无结果</string>
     <string name="blocked_log_search_empty_body">没有已拦截来电或标记消息匹配该号码。</string>
+    <string name="blocked_log_search_cut_off">仅显示最新的 %1$d 条。请输入更多内容以缩小范围。</string>
     <string name="blocked_log_search_hint">按号码搜索</string>
     <string name="blocklist_load_error">无法加载数据库</string>
     <string name="blocklist_load_error_sub">加载本地垃圾数据时出错。请重试。</string>

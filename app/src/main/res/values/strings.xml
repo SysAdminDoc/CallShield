@@ -199,6 +199,7 @@
     <string name="blocked_log_search_hint">Search by number</string>
     <string name="blocked_log_search_empty">No results</string>
     <string name="blocked_log_search_empty_body">No blocked calls or flagged texts match that number.</string>
+    <string name="blocked_log_search_cut_off">Showing the newest %1$d. Type more to narrow it down.</string>
     <string name="blocked_log_empty_all_title">No blocked activity</string>
     <string name="blocked_log_empty_all_body">Blocked calls and flagged texts will appear here.</string>
     <string name="blocked_log_empty_filter_title">Nothing matches this filter</string>
@@ -1320,11 +1321,12 @@
     <string name="settings_backup_restore">Backup &amp; restore</string>
     <string name="settings_backup">Backup</string>
     <string name="settings_restore">Restore</string>
-    <string name="settings_backup_includes">Choose only the sections needed for this transfer. External feed URLs are not included.</string>
+    <string name="settings_backup_includes">Choose only the sections needed for this transfer. Settings holds the addresses of your subscribed lists and your feed mirror.</string>
     <string name="settings_backup_sections_title">Backup sections</string>
     <string name="settings_restore_sections_title">Restore sections</string>
     <string name="settings_backup_encrypt">Protect backup with a passphrase</string>
     <string name="settings_backup_encrypt_desc">Uses authenticated AES-256 encryption before the file leaves CallShield.</string>
+    <string name="settings_backup_names_readable">Without a passphrase, anyone with the file can read the names and reminders you gave your trusted numbers.</string>
     <string name="settings_backup_passphrase">Backup passphrase</string>
     <string name="settings_backup_passphrase_confirm">Confirm passphrase</string>
     <string name="settings_backup_passphrase_hint">At least %d characters</string>
@@ -2466,7 +2468,7 @@
     <string name="accessibility_reason_emergency_contact">This item was allowed because it is an emergency contact.</string>
     <string name="accessibility_reason_manual_whitelist">This item was allowed because it\'s on your trusted list.</string>
     <string name="accessibility_reason_contact_whitelist">This item was allowed because it is in your contacts.</string>
-    <string name="accessibility_reason_contacts_only">This item was allowed because it is in your contacts-only list.</string>
+    <string name="accessibility_reason_contacts_only">This item was blocked because the number isn\'t in your contacts.</string>
     <string name="accessibility_reason_stir_trusted">This item was allowed because the carrier verified the caller.</string>
     <string name="accessibility_reason_stir_failed">This item was blocked because the carrier could not verify the caller ID.</string>
     <string name="accessibility_reason_temporary_allow">This item was allowed because you granted a temporary exception.</string>
@@ -2478,6 +2480,7 @@
     <string name="accessibility_reason_database">This item was blocked because it is in the spam database.</string>
     <string name="accessibility_reason_database_prefix">This item was blocked because it matches a known spam number range.</string>
     <string name="accessibility_reason_prefix">This item was blocked because it matches a known spam number range.</string>
+    <string name="accessibility_reason_region">This item was blocked because it came from outside the regions you allow.</string>
     <string name="accessibility_reason_international">This item was blocked because it came from another country.</string>
     <string name="accessibility_reason_saved_pattern">This item was blocked because it matches one of your saved number patterns.</string>
     <string name="accessibility_reason_regulatory_prefix">This item was blocked because it comes from a telemarketing number range that\'s set to be blocked.</string>
@@ -2495,7 +2498,7 @@
     <string name="accessibility_reason_meeting_mode">This call was silenced because you were in a meeting.</string>
     <string name="accessibility_reason_recent_reports">This item was blocked because recent reports identified the number as spam.</string>
     <string name="accessibility_reason_spam_website">This message was flagged because it contained a website linked to spam.</string>
-    <string name="accessibility_reason_push_alert">This item was blocked because a trusted alert identified it as spam.</string>
+    <string name="accessibility_reason_push_alert">This item was allowed because an app you use said to expect it.</string>
     <string name="accessibility_reason_message_trust">This item was allowed because you have an existing message history with the sender.</string>
     <string name="accessibility_reason_message_burst">This message was flagged because the sender sent several messages in a short time.</string>
     <string name="accessibility_reason_carrier_label">This message was flagged because your carrier labeled the sender a likely scam.</string>

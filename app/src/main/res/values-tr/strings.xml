@@ -431,6 +431,7 @@
     <string name="blocked_log_search_hint">Numaraya göre ara</string>
     <string name="blocked_log_search_empty">Sonuç yok</string>
     <string name="blocked_log_search_empty_body">O numarayla eşleşen engellenen arama veya işaretlenen SMS yok.</string>
+    <string name="blocked_log_search_cut_off">En yeni %1$d kayıt gösteriliyor. Aramayı daraltmak için daha fazla yazın.</string>
     <string name="blocked_log_empty_all_title">Engellenen etkinlik yok</string>
     <string name="blocked_log_empty_all_body">Engellenen aramalar ve işaretlenen SMS\'ler burada görünecek.</string>
     <string name="blocked_log_empty_filter_title">Bu filtreyle eşleşen bir şey yok</string>
@@ -1096,7 +1097,7 @@
     <string name="accessibility_reason_emergency_contact">Bu öğe, acil durum kişisi olduğu için izin verildi.</string>
     <string name="accessibility_reason_manual_whitelist">Bu öğe, güvenilir listenizde olduğu için izin verildi.</string>
     <string name="accessibility_reason_contact_whitelist">Bu öğe, rehberinizde olduğu için izin verildi.</string>
-    <string name="accessibility_reason_contacts_only">Bu öğe, yalnızca rehber listenizde olduğu için izin verildi.</string>
+    <string name="accessibility_reason_contacts_only">Bu öğe, numara rehberinizde olmadığı için engellendi.</string>
     <string name="accessibility_reason_stir_trusted">Bu öğe, operatör arayanı doğruladığı için izin verildi.</string>
     <string name="accessibility_reason_stir_failed">Bu öğe, operatör arayan kimliğini doğrulayamadığı için engellendi.</string>
     <string name="accessibility_reason_temporary_allow">Bu öğe, geçici bir istisna verdiğiniz için izin verildi.</string>
@@ -1108,6 +1109,7 @@
     <string name="accessibility_reason_database">Bu öğe, spam veritabanında olduğu için engellendi.</string>
     <string name="accessibility_reason_database_prefix">Bu öğe, bilinen bir spam numara aralığıyla eşleştiği için engellendi.</string>
     <string name="accessibility_reason_prefix">Bu öğe, bilinen bir spam numara aralığıyla eşleştiği için engellendi.</string>
+    <string name="accessibility_reason_region">Bu öğe, izin verdiğiniz bölgelerin dışından geldiği için engellendi.</string>
     <string name="accessibility_reason_international">Bu öğe, başka bir ülkeden geldiği için engellendi.</string>
     <string name="accessibility_reason_saved_pattern">Bu öğe, kaydettiğiniz numara desenlerinden biriyle eşleştiği için engellendi.</string>
     <string name="accessibility_reason_regulatory_prefix">Bu öğe, engellenecek şekilde ayarlı bir pazarlama numara aralığından geldiği için engellendi.</string>
@@ -1125,7 +1127,7 @@
     <string name="accessibility_reason_meeting_mode">Bu arama, toplantıda olduğunuz için sessize alındı.</string>
     <string name="accessibility_reason_recent_reports">Bu öğe, son raporlar numarayı spam olarak belirlediği için engellendi.</string>
     <string name="accessibility_reason_spam_website">Bu mesaj, spam ile bağlantılı bir web sitesi içerdiği için işaretlendi.</string>
-    <string name="accessibility_reason_push_alert">Bu öğe, güvenilir bir uyarı spam olarak belirlediği için engellendi.</string>
+    <string name="accessibility_reason_push_alert">Bu öğe, kullandığınız bir uygulama geleceğini söylediği için izin verildi.</string>
     <string name="accessibility_reason_message_trust">Bu öğe, gönderenle mevcut bir mesaj geçmişiniz olduğu için izin verildi.</string>
     <string name="accessibility_reason_message_burst">Bu mesaj, gönderen kısa sürede birkaç mesaj gönderdiği için işaretlendi.</string>
     <string name="accessibility_reason_carrier_label">Bu mesaj, operatörünüz göndereni büyük olasılıkla dolandırıcılık olarak etiketlediği için işaretlendi.</string>
@@ -1967,11 +1969,12 @@
     <string name="settings_backup_restore">Yedekleme ve geri yükleme</string>
     <string name="settings_backup">Yedekle</string>
     <string name="settings_restore">Geri yükle</string>
-    <string name="settings_backup_includes">Bu aktarım için yalnızca gereken bölümleri seçin. Harici akış URL\'leri dahil edilmez.</string>
+    <string name="settings_backup_includes">Bu aktarım için yalnızca gereken bölümleri seçin. Ayarlar, abone olduğunuz listelerin ve akış yansımanızın adreslerini içerir.</string>
     <string name="settings_backup_sections_title">Yedekleme bölümleri</string>
     <string name="settings_restore_sections_title">Geri yükleme bölümleri</string>
     <string name="settings_backup_encrypt">Yedeği parola ile koru</string>
     <string name="settings_backup_encrypt_desc">Dosya CallShield\'den çıkmadan önce kimlik doğrulamalı AES-256 şifrelemesi kullanır.</string>
+    <string name="settings_backup_names_readable">Parola olmadan, dosyaya sahip olan herkes güvenilir numaralarınıza verdiğiniz adları ve hatırlatıcıları okuyabilir.</string>
     <string name="settings_backup_passphrase">Yedekleme parolası</string>
     <string name="settings_backup_passphrase_confirm">Parolayı doğrula</string>
     <string name="settings_backup_passphrase_hint">En az %d karakter</string>

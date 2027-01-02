@@ -17,6 +17,10 @@ All notable changes to CallShield will be documented in this file.
 - If the Phone permission goes away, the lock-screen emergency buttons can't call anyone. A notification says so now, and Home has a button to allow it again.
 - Senior care reminds about a call you missed during a longer call. It looked back only three minutes, so a call that came in early in a long one got no reminder.
 - On phones that mark them, calls turned away as unwanted are labeled that way in Recent, get no missed call reminder, and don't count as the caller trying again.
+- The backup page warns that without a passphrase, anyone with the file can read the names and reminders of your trusted numbers. It also says now that a backup's settings hold the addresses of your subscribed lists and your mirror. It used to say they weren't included.
+- Searching the Blocked log or the spam database finds a number however you type it, with brackets, dashes or a leading 0. When a log search has more matches than it can show, it says so.
+- Imported keywords of three letters or fewer keep their accents unless the file says otherwise. A short one like `año` also flagged every text with "verano" in it.
+- TalkBack reads the right reason for calls blocked by Contacts only ("the number isn't in your contacts") and by region rules. Calls let through after an app's alert were read as blocked.
 - Numbers reported by CallShield users are published no matter how late the next data update runs. The 30 days their reports have to agree used to end on the day of the update, so a late one threw reports away.
 - French number ranges that didn't change no longer make your phone download their part of the database again after every data update.
 - The number database names only the sources its numbers came from. It still listed PhoneBlock and two other lists that were gone.

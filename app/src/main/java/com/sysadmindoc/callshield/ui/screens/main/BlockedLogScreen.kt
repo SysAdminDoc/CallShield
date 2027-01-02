@@ -50,6 +50,7 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.CallerCountry
+import com.sysadmindoc.callshield.data.LOG_SEARCH_LIMIT
 import com.sysadmindoc.callshield.data.PhoneFormatter
 import com.sysadmindoc.callshield.data.PhoneSubscriptionHelper
 import com.sysadmindoc.callshield.data.SmsBodyRedactor
@@ -1116,7 +1117,16 @@ private fun LogSearchResultsList(
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 6.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        items(results, key = { it.id }) { call ->
+        if (results.size > LOG_SEARCH_LIMIT) {
+            item(key = "cut-off") {
+                Text(
+                    stringResource(R.string.blocked_log_search_cut_off, LOG_SEARCH_LIMIT),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = CatSubtext,
+                )
+            }
+        }
+        items(results.take(LOG_SEARCH_LIMIT), key = { it.id }) { call ->
             SelectableRow(
                 label = PhoneFormatter.formatIsolated(call.number),
                 selecting = selecting,

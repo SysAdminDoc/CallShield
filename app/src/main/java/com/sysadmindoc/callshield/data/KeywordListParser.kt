@@ -123,8 +123,9 @@ internal object KeywordListParser {
                             keyword = keyword,
                             description = oneLine(row.description).take(MAX_DESCRIPTION_LENGTH).trimEnd { it.isHighSurrogate() },
                             caseSensitive = row.caseSensitive ?: false,
-                            // With no word from the file, "alfândega" catches "alfandega" too, and "ano" leaves "año" alone.
-                            ignoreAccents = row.ignoreAccents ?: SmsTextNormalizer.hasAccents(keyword),
+                            // With no word from the file, "alfândega" catches "alfandega" too. A keyword matches
+                            // inside words, so a short one keeps its accents: "ano" is in "verano".
+                            ignoreAccents = row.ignoreAccents ?: (SmsTextNormalizer.hasAccents(keyword) && characters(keyword) > SHORT_KEYWORD_LENGTH),
                         )
                 }
             }
@@ -139,10 +140,16 @@ internal object KeywordListParser {
      */
     private fun isUsable(keyword: String): Boolean {
         if (keyword.length > MAX_KEYWORD_LENGTH || REPLACEMENT in keyword) return false
-        val read = SmsTextNormalizer.fold(keyword)
-        val characters = read.codePoints().filter { !Character.isWhitespace(it) && !Character.isSpaceChar(it) && Character.getType(it) !in MARKS }
-        return characters.count() > 1
+        return characters(keyword) > 1
     }
+
+    /** How many characters a keyword has once its accents, spaces and invisible characters are left out. */
+    private fun characters(keyword: String): Long =
+        SmsTextNormalizer
+            .fold(keyword)
+            .codePoints()
+            .filter { !Character.isWhitespace(it) && !Character.isSpaceChar(it) && Character.getType(it) !in MARKS }
+            .count()
 
     private fun oneLine(raw: String): String = raw.map { if (it.isISOControl()) ' ' else it }.joinToString("").trim()
 

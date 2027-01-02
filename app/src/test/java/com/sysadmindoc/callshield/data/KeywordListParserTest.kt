@@ -33,6 +33,15 @@ class KeywordListParserTest {
     }
 
     @Test
+    fun `a short word keeps its accents unless the file says otherwise`() {
+        assertEquals(
+            mapOf("año" to false, "bán" to false, "nợ" to false, "alfândega" to true, "trúng thưởng" to true),
+            accents(parse("año\nbán\nnợ\nalfândega\ntrúng thưởng", FileKind.TXT)),
+        )
+        assertEquals(mapOf("año" to true, "alfândega" to false), accents(parse("keyword,ignore_accents\naño,yes\nalfândega,no", FileKind.CSV)))
+    }
+
+    @Test
     fun `a CSV with no header reads its columns in the written order`() {
         val parsed = parse("alfândega,\"Fake customs, usually DHL\",false,true\nMB WAY,Payment scam,1,0\npremio\n", FileKind.CSV)
 

@@ -1776,6 +1776,9 @@ internal fun normalizePhoneNumber(number: String): String {
     }
 }
 
+/** How many rows a search of the blocked log shows. */
+internal const val LOG_SEARCH_LIMIT = 100
+
 private const val MAX_E164_DIGITS = 15
 private const val MAX_RAW_PHONE_NUMBER_LENGTH = 256
 

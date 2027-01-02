@@ -109,6 +109,38 @@ class MatchReasonLabelsTest {
     }
 
     @Test
+    fun `only a reason that lets something through is read as allowed`() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val allows =
+            setOf(
+                BlockReasonCode.EMERGENCY_FLOOR,
+                BlockReasonCode.OTP_FLOOR,
+                BlockReasonCode.EMERGENCY_CONTACT,
+                BlockReasonCode.MANUAL_WHITELIST,
+                BlockReasonCode.CONTACT_WHITELIST,
+                BlockReasonCode.STIR_SHAKEN_TRUSTED,
+                BlockReasonCode.TEMPORARY_ALLOW,
+                BlockReasonCode.EXPECTING_CALL,
+                BlockReasonCode.PUSH_ALERT,
+                BlockReasonCode.REGULATORY_ALLOW,
+                BlockReasonCode.RECENTLY_DIALED,
+                BlockReasonCode.ANSWERED_CALLER,
+                BlockReasonCode.EMERGENCY_CALLBACK,
+                BlockReasonCode.REPEATED_URGENT,
+                BlockReasonCode.SMS_CONTEXT,
+                BlockReasonCode.PIPELINE_DIAGNOSTIC,
+            )
+
+        val read = BlockReasonCode.entries.filter { "allowed" in context.getString(blockReasonAccessibilityLabelRes(it)) }
+
+        assertEquals(allows, read.toSet())
+        assertNotEquals(
+            blockReasonAccessibilityLabelRes(BlockReasonCode.PREFIX),
+            blockReasonAccessibilityLabelRes(BlockReasonCode.REGION_BLOCK),
+        )
+    }
+
+    @Test
     fun `a text row never says the text was blocked`() {
         // A text still reaches the messaging app, so its row is flagged. TalkBack
         // read "This item was blocked because it is in the spam database".
