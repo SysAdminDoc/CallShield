@@ -1366,6 +1366,7 @@
     <string name="settings_list_catalog_add_action">Adicionar %1$s</string>
     <string name="settings_list_catalog_added">Adicionada</string>
     <string name="settings_list_catalog_review">Como é conferida: %1$s</string>
+    <string name="settings_list_catalog_last_updated">Sem atualizações desde %1$s</string>
     <string name="settings_external_blocklist_min_reports">Usar só números com pelo menos esta quantidade de denúncias</string>
     <plurals name="settings_external_blocklist_min_reports_choice">
         <item quantity="one">%1$d denúncia ou mais</item>

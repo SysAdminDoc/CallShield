@@ -8,6 +8,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import java.time.LocalDate
 
 class ListCatalogTest {
     private val colombia = ListNumberPlan(country = "CO", callingCode = "57", trunkPrefix = "0", nationalLengths = listOf(10))
@@ -121,6 +122,22 @@ class ListCatalogTest {
         assertTrue(catalog.getValue("long").review.length in 1..120)
         // Without the new fields an entry is what it always was.
         assertEquals(catalog.getValue("plain"), catalog.getValue("floor").copy(id = "plain", name = "List plain", url = catalog.getValue("plain").url, minReports = 0, review = ""))
+    }
+
+    @Test
+    fun `a list can say the day it stopped updating, and a day it can't read costs it nothing`() {
+        val days =
+            ListCatalog
+                .parse(
+                    catalogJson(
+                        entry("live"),
+                        entry("stopped", extra = """, "last_updated": "2026-08-11""""),
+                        entry("unreadable", extra = """, "last_updated": "last August""""),
+                    ),
+                ).entries
+                .associate { it.id to it.lastUpdated }
+
+        assertEquals(mapOf("live" to null, "stopped" to LocalDate.of(2026, 8, 11), "unreadable" to null), days)
     }
 
     private fun catalogJson(

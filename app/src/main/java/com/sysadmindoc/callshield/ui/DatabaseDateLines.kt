@@ -35,9 +35,7 @@ internal fun DatabaseDateLines(
 ) {
     val day = databaseDay(databaseUpdated) ?: return
     val age = ChronoUnit.DAYS.between(day, Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault()).toLocalDate())
-    val locale = Locale.getDefault()
-    val skeleton = if (age >= NEEDS_YEAR_DAYS) "yMMMd" else "MMMd"
-    val shown = DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, skeleton), locale).format(day)
+    val shown = localizedDay(day, withYear = age >= NEEDS_YEAR_DAYS)
     Text(
         stringResource(R.string.dashboard_data_from, shown),
         style = MaterialTheme.typography.bodyMedium,
@@ -50,6 +48,16 @@ internal fun DatabaseDateLines(
             color = CatYellow,
         )
     }
+}
+
+/** [day] the way the phone's language writes a short date. */
+internal fun localizedDay(
+    day: LocalDate,
+    withYear: Boolean,
+): String {
+    val locale = Locale.getDefault()
+    val skeleton = if (withYear) "yMMMd" else "MMMd"
+    return DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, skeleton), locale).format(day)
 }
 
 private fun databaseDay(updated: String): LocalDate? =

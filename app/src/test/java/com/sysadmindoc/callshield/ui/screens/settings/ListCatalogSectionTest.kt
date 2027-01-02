@@ -2,9 +2,11 @@ package com.sysadmindoc.callshield.ui.screens.settings
 
 import android.app.Application
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -19,6 +21,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.time.LocalDate
 
 /** A recommended list shows where it's from and its license before it can be added. */
 @RunWith(RobolectricTestRunner::class)
@@ -69,6 +72,22 @@ class ListCatalogSectionTest {
         composeRule.onNodeWithContentDescription("Add OpenCallShield").performClick()
 
         assertEquals(listOf(checked, checked.copy(minReports = 5)), added)
+    }
+
+    @Test
+    fun `a list that stopped updating says since when, before and after it's added`() {
+        val stopped = entry.copy(lastUpdated = LocalDate.of(2026, 8, 11))
+        val added = ExternalBlocklistSubscription(id = "x", url = stopped.url, label = stopped.name, catalogId = stopped.id)
+        composeRule.setContent {
+            CallShieldTheme {
+                Column {
+                    ListCatalogSection(listOf(stopped), emptyList()) {}
+                    ListCatalogSection(listOf(stopped), listOf(added)) {}
+                }
+            }
+        }
+
+        composeRule.onAllNodesWithText("Not updated since Aug 11, 2026").assertCountEquals(2)
     }
 
     @Test

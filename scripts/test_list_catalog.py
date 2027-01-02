@@ -52,6 +52,12 @@ class ListCatalogTest(unittest.TestCase):
                 with self.subTest(entry["id"]):
                     self.assertLess(date.fromisoformat(entry["last_updated"]), date.today())
 
+    def test_a_list_that_stopped_names_a_real_day(self):
+        for entry in self.lists:
+            if "last_updated" in entry:
+                with self.subTest(entry["id"]):
+                    self.assertLess(date.fromisoformat(entry["last_updated"]), date.today())
+
     def test_nothing_is_on_until_someone_adds_it(self):
         for entry in self.lists:
             self.assertIs(False, entry["enabled_by_default"], entry["id"])

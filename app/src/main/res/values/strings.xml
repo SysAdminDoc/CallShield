@@ -1402,6 +1402,7 @@
     <string name="settings_list_catalog_add_action">Add %1$s</string>
     <string name="settings_list_catalog_added">Added</string>
     <string name="settings_list_catalog_review">How it\'s checked: %1$s</string>
+    <string name="settings_list_catalog_last_updated">Not updated since %1$s</string>
     <string name="settings_external_blocklist_min_reports">Only use numbers with at least this many reports</string>
     <plurals name="settings_external_blocklist_min_reports_choice">
         <item quantity="one">%1$d report or more</item>

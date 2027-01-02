@@ -50,6 +50,7 @@ import com.sysadmindoc.callshield.data.model.ListCatalogEntry
 import com.sysadmindoc.callshield.data.remote.FeedMirror
 import com.sysadmindoc.callshield.ui.MainViewModel
 import com.sysadmindoc.callshield.ui.StatusMessage
+import com.sysadmindoc.callshield.ui.localizedDay
 import com.sysadmindoc.callshield.ui.screens.main.relativeTimeText
 import com.sysadmindoc.callshield.ui.singleChoiceChip
 import com.sysadmindoc.callshield.ui.theme.*
@@ -718,6 +719,13 @@ internal fun ListCatalogRow(
                     stringResource(R.string.settings_list_catalog_review, entry.review),
                     style = MaterialTheme.typography.labelSmall,
                     color = CatSubtext,
+                )
+            }
+            entry.lastUpdated?.let { day ->
+                Text(
+                    stringResource(R.string.settings_list_catalog_last_updated, localizedDay(day, withYear = true)),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = CatYellow,
                 )
             }
         }

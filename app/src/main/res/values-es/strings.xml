@@ -1366,6 +1366,7 @@
     <string name="settings_list_catalog_add_action">Agregar %1$s</string>
     <string name="settings_list_catalog_added">Agregada</string>
     <string name="settings_list_catalog_review">Cómo se revisa: %1$s</string>
+    <string name="settings_list_catalog_last_updated">Sin actualizar desde el %1$s</string>
     <string name="settings_external_blocklist_min_reports">Usar solo números con al menos esta cantidad de reportes</string>
     <plurals name="settings_external_blocklist_min_reports_choice">
         <item quantity="one">%1$d reporte o más</item>

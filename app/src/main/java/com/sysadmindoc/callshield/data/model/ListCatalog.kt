@@ -2,6 +2,7 @@ package com.sysadmindoc.callshield.data.model
 
 import com.squareup.moshi.Json
 import com.squareup.moshi.JsonClass
+import java.time.LocalDate
 
 /**
  * How a list kept in one country writes that country's numbers. People write
@@ -64,6 +65,8 @@ data class ListCatalogEntry(
     val minReports: Int = 0,
     /** How the list checks what people send it, or "" when the catalog doesn't say. */
     val review: String = "",
+    /** The day a list that stopped updating last changed, or null for one that still does. */
+    val lastUpdated: LocalDate? = null,
 ) {
     /**
      * A caller label list says so in its format, which an app from before
@@ -104,4 +107,5 @@ data class ListCatalogEntryJson(
     @param:Json(name = "enabled_by_default") val enabledByDefault: Boolean? = null,
     @param:Json(name = "min_reports") val minReports: Int? = null,
     val review: String? = null,
+    @param:Json(name = "last_updated") val lastUpdated: String? = null,
 )

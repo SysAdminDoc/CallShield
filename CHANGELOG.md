@@ -4,6 +4,7 @@ All notable changes to CallShield will be documented in this file.
 
 ## Unreleased
 
+- A recommended list that stopped updating now says since when, both before and after you add it. Turkish Spam Numbers is the first, last updated on August 11, 2026.
 - When Android refuses to let CallShield turn the ringer up in the background, Senior care now says so instead of showing the ringer as raised.
 - 911 and other emergency numbers can't be picked as an emergency contact on the lock screen anymore. Android lets no app call them, so that button did nothing. CallShield points to the Emergency button on the lock screen instead, also for one you saved earlier.
 - With Contacts only on, Lookup, a number's page, Recent and the call log scan no longer call every stranger spam. They judge the number itself, and Lookup and the number's page add that Contacts only would block its call.

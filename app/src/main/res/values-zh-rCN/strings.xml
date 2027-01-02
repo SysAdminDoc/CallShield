@@ -1191,6 +1191,7 @@
     <string name="settings_list_catalog_add_action">添加 %1$s</string>
     <string name="settings_list_catalog_added">已添加</string>
     <string name="settings_list_catalog_review">审核方式：%1$s</string>
+    <string name="settings_list_catalog_last_updated">自%1$s起未更新</string>
     <string name="settings_external_blocklist_min_reports">只使用至少有这么多次举报的号码</string>
     <plurals name="settings_external_blocklist_min_reports_choice">
         <item quantity="other">至少 %1$d 次举报</item>

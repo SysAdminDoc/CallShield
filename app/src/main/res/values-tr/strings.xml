@@ -2068,6 +2068,7 @@
     <string name="settings_list_catalog_add_action">%1$s ekle</string>
     <string name="settings_list_catalog_added">Eklendi</string>
     <string name="settings_list_catalog_review">Nasıl denetleniyor: %1$s</string>
+    <string name="settings_list_catalog_last_updated">%1$s tarihinden beri güncellenmedi</string>
     <string name="settings_external_blocklist_min_reports">Yalnızca en az bu kadar raporu olan numaraları kullan</string>
     <plurals name="settings_external_blocklist_min_reports_choice">
         <item quantity="one">%1$d veya daha fazla rapor</item>

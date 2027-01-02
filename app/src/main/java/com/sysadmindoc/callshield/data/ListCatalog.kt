@@ -8,6 +8,7 @@ import com.sysadmindoc.callshield.data.model.ListCatalogJson
 import com.sysadmindoc.callshield.data.model.ListNumberPlan
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.io.IOException
+import java.time.LocalDate
 
 /** The lists in [entries], from a catalog at [revision]; a higher revision is newer. */
 internal data class ParsedListCatalog(
@@ -118,6 +119,7 @@ internal object ListCatalog {
             numberPlan = ListNumberPlan(country, callingCode, trunkPrefix, lengths.distinct()),
             minReports = suggestedFloor(json.minReports, format),
             review = reviewNote(json.review),
+            lastUpdated = dayOrNull(json.lastUpdated),
         )
     }
 
@@ -138,6 +140,8 @@ internal object ListCatalog {
             .trim()
             .take(MAX_REVIEW_LENGTH)
             .trim()
+
+    private fun dayOrNull(raw: String?): LocalDate? = raw?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
 
     private fun httpsOrNull(raw: String?): String? =
         raw
