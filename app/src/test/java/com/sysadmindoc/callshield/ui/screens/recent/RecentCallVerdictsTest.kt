@@ -75,6 +75,23 @@ class RecentCallVerdictsTest {
         }
 
     @Test
+    fun `a blocked call with a hidden number keeps its verdict, and another hidden call gets none`() =
+        runBlocking {
+            val blockedAt = now - 20 * 60_000L
+            fixture.dao.insertBlockedCalls(listOf(BlockedCall(number = "", timestamp = blockedAt + 1_000L, matchReason = "hidden_number", logKey = "hidden")))
+
+            val calls =
+                recentCallsWithVerdicts(
+                    fixture.repository,
+                    listOf(CallLogEntry("", CallLog.Calls.BLOCKED_TYPE, blockedAt, 0), CallLogEntry("", CallLog.Calls.MISSED_TYPE, blockedAt - 60_000L, 0)),
+                )
+
+            assertEquals(listOf(true, false), calls.map { it.isSpam })
+            assertEquals(listOf(null, null), calls.map { it.flaggedSinceReason })
+            assertEquals(listOf(true, true), calls.map { it.hidden })
+        }
+
+    @Test
     fun `a meeting silence isn't a spam verdict`() =
         runBlocking {
             val silencedAt = now - 10 * 60_000L

@@ -1324,6 +1324,8 @@
     <string name="settings_backup_restore">Backup &amp; restore</string>
     <string name="settings_backup">Backup</string>
     <string name="settings_restore">Restore</string>
+    <string name="backup_save_to_phone">Save to this phone</string>
+    <string name="backup_saved">Backup saved</string>
     <string name="settings_backup_includes">Choose only the sections needed for this transfer. Settings holds the addresses of your subscribed lists and your feed mirror.</string>
     <string name="settings_backup_sections_title">Backup sections</string>
     <string name="settings_restore_sections_title">Restore sections</string>
@@ -1947,6 +1949,7 @@
     <string name="recent_no_matching">No matching calls</string>
     <string name="recent_no_matching_desc">Try a different filter</string>
     <string name="recent_show_all">Show all calls</string>
+    <string name="recent_show_older">Show older calls</string>
     <string name="recent_duration">%ds</string>
     <!-- Why a call in Recent ended without being answered, from the phone's call log. Short labels under the call's time; several are joined with a dot. -->
     <string name="recent_reason_missed">Missed</string>
@@ -2013,6 +2016,8 @@
     <string name="temporary_decision_failed">Couldn\'t change %1$s. Try again.</string>
     <string name="undo_failed">Couldn\'t undo that.</string>
     <string name="action_failed">That didn\'t go through. Try again.</string>
+    <string name="covered_tap_refused">Another app is covering this button. Close it and try again.</string>
+    <string name="covered_tap_again">Another app is showing on top of CallShield. Tap again to go ahead anyway.</string>
 
     <!-- Number Detail Screen -->
     <string name="detail_copied">Copied</string>

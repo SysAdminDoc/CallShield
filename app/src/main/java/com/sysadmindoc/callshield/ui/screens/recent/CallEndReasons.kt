@@ -25,6 +25,7 @@ internal fun callLogProjection(sdkInt: Int): Array<String> {
     val base =
         arrayOf(
             CallLog.Calls.NUMBER,
+            CallLog.Calls.NUMBER_PRESENTATION,
             CallLog.Calls.TYPE,
             CallLog.Calls.DATE,
             CallLog.Calls.DURATION,

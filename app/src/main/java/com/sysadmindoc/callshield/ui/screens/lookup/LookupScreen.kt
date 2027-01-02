@@ -248,6 +248,15 @@ fun LookupScreen(viewModel: MainViewModel) {
         }
     }
 
+    // A text shared from another app. The message panel checks it and consumes the request.
+    val sharedMessageWaiting by viewModel.sharedMessageWaiting.collectAsStateWithLifecycle()
+    LaunchedEffect(sharedMessageWaiting) {
+        if (sharedMessageWaiting) {
+            mode = LookupMode.MESSAGE
+            scrollState.scrollTo(0)
+        }
+    }
+
     // Report works here as on a number's screen: it blocks the number on this
     // phone too, with Undo. An outcome another screen asked for is dropped. The
     // request ids are saved, so a tap's result still shows after a rotation.

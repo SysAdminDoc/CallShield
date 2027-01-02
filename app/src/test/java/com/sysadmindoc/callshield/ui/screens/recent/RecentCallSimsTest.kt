@@ -74,6 +74,28 @@ class RecentCallSimsTest {
         assertEquals(0, phone.asks)
     }
 
+    @Test
+    fun `a call with a hidden number is read with a blank one, and a short code still isn't`() {
+        val columns = callLogProjection(Build.VERSION.SDK_INT)
+        val cursor = MatrixCursor(columns)
+        // Nothing in the log, the code some phones leave for a private caller, and an operator's short code.
+        for ((number, presentation) in listOf(null to null, "-2" to CallLog.Calls.PRESENTATION_RESTRICTED, "611" to CallLog.Calls.PRESENTATION_ALLOWED)) {
+            cursor.addRow(
+                columns.map { column ->
+                    when (column) {
+                        CallLog.Calls.NUMBER -> number
+                        CallLog.Calls.NUMBER_PRESENTATION -> presentation
+                        CallLog.Calls.TYPE -> CallLog.Calls.MISSED_TYPE
+                        CallLog.Calls.DATE -> now
+                        else -> null
+                    }
+                },
+            )
+        }
+
+        assertEquals(listOf("", ""), readCallLogEntries(context, cursor).map { it.number })
+    }
+
     /** The phone's call log as Recent asks for it: one incoming call per account, newest first. */
     private fun callLog(vararg accounts: String): MatrixCursor {
         val columns = callLogProjection(Build.VERSION.SDK_INT)

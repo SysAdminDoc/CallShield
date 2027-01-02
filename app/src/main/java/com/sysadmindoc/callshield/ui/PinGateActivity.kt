@@ -3,6 +3,7 @@ package com.sysadmindoc.callshield.ui
 import android.content.Context
 import android.content.Intent
 import android.content.res.Resources
+import android.os.Build
 import android.os.Bundle
 import android.service.quicksettings.TileService
 import android.util.Log
@@ -63,6 +64,8 @@ class PinGateActivity : AppCompatActivity() {
         enableEdgeToEdge()
         // Nothing but the PIN shows here, so a caller watching the shared screen sees none of it.
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        // And no other app can draw over it, to read the keys or to steer a tap.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) window.setHideOverlayWindows(true)
 
         val action = intent?.action
         if (action != ACTION_PROTECTION_OFF && action != ACTION_EXPECTING_CALL) {

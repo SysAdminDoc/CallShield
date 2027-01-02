@@ -25,6 +25,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
 import java.util.UUID
 
 /**
@@ -760,6 +761,32 @@ object BackupRestore {
 
         withContext(Dispatchers.Main) {
             context.startActivity(chooserIntent)
+        }
+    }
+
+    /** Writes a backup to [target], the file the person named in the system's file picker. */
+    suspend fun saveBackup(
+        context: Context,
+        target: Uri,
+        sections: Set<BackupSection>,
+        passphrase: CharArray? = null,
+    ) {
+        saveBackupJson(context, target, createBackup(context, sections), passphrase)
+    }
+
+    /** Writes [json] (encrypted when [passphrase] is set) to [target]. */
+    internal suspend fun saveBackupJson(
+        context: Context,
+        target: Uri,
+        json: String,
+        passphrase: CharArray?,
+    ) {
+        withContext(Dispatchers.IO) {
+            val plain = json.toByteArray(Charsets.UTF_8)
+            val bytes = if (passphrase != null && passphrase.isNotEmpty()) PortableBackupCrypto.encrypt(plain, passphrase) else plain
+            // "wt" also cuts a longer file off when the person picked one to replace.
+            val output = context.contentResolver.openOutputStream(target, "wt") ?: throw IOException("No stream for the backup file")
+            output.use { it.write(bytes) }
         }
     }
 

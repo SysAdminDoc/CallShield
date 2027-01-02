@@ -1288,6 +1288,8 @@
     <string name="settings_backup_restore">Copia de seguridad y restauración</string>
     <string name="settings_backup">Copia de seguridad</string>
     <string name="settings_restore">Restaurar</string>
+    <string name="backup_save_to_phone">Guardar en este teléfono</string>
+    <string name="backup_saved">Copia de seguridad guardada</string>
     <string name="settings_backup_includes">Elige solo las secciones necesarias para esta transferencia. Ajustes incluye las direcciones de tus listas suscritas y de tu espejo de datos.</string>
     <string name="settings_backup_sections_title">Secciones de la copia</string>
     <string name="settings_restore_sections_title">Secciones a restaurar</string>
@@ -1894,6 +1896,7 @@
     <string name="recent_no_matching">No hay llamadas que coincidan</string>
     <string name="recent_no_matching_desc">Prueba con otro filtro</string>
     <string name="recent_show_all">Mostrar todas las llamadas</string>
+    <string name="recent_show_older">Mostrar llamadas más antiguas</string>
     <string name="recent_duration">%ds</string>
     <string name="recent_reason_missed">Perdida</string>
     <string name="recent_reason_not_answered">Sin respuesta</string>
@@ -1951,6 +1954,8 @@
     <string name="temporary_decision_failed">No se pudo cambiar %1$s. Inténtalo de nuevo.</string>
     <string name="undo_failed">No se pudo deshacer.</string>
     <string name="action_failed">No funcionó. Inténtalo de nuevo.</string>
+    <string name="covered_tap_refused">Otra app está tapando este botón. Ciérrala e inténtalo de nuevo.</string>
+    <string name="covered_tap_again">Otra app se está mostrando encima de CallShield. Toca de nuevo para continuar de todos modos.</string>
     <string name="detail_copied">Copiado</string>
     <string name="detail_block_area_code">Bloquear todos los números %s</string>
     <string name="detail_statistics">Estadísticas</string>

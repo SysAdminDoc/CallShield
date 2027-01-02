@@ -199,6 +199,14 @@ class MainViewModel
         val selectedNumber: StateFlow<String?> get() = logAndLookupDelegate.selectedNumber
         val lookupOutcome: StateFlow<LookupOutcome?> get() = logAndLookupDelegate.lookupOutcome
         val lookupNumberFieldRequested: StateFlow<Boolean> get() = logAndLookupDelegate.lookupNumberFieldRequested
+        val sharedMessageWaiting: StateFlow<Boolean> get() = logAndLookupDelegate.sharedMessageWaiting
+
+        /** The text in Lookup's message field, as Compose state. */
+        var pastedMessage: String
+            get() = logAndLookupDelegate.pastedMessage
+            set(value) {
+                logAndLookupDelegate.pastedMessage = value
+            }
 
         fun setDatabaseFilter(
             type: DatabaseTypeFilter,
@@ -242,6 +250,12 @@ class MainViewModel
         fun requestLookupNumberField() = logAndLookupDelegate.requestLookupNumberField()
 
         fun consumeLookupNumberFieldRequest() = logAndLookupDelegate.consumeLookupNumberFieldRequest()
+
+        fun openSharedMessage(text: String) = logAndLookupDelegate.openSharedMessage(text)
+
+        fun consumeSharedMessage() = logAndLookupDelegate.consumeSharedMessage()
+
+        internal suspend fun messageCheckSettings() = logAndLookupDelegate.messageCheckSettings()
 
         fun recordLookupOutcome(
             number: String,
@@ -351,6 +365,12 @@ class MainViewModel
             sections: Set<BackupRestore.BackupSection> = BackupRestore.defaultExportSections,
             passphrase: CharArray? = null,
         ) = backupExportDelegate.backup(sections, passphrase)
+
+        fun saveBackup(
+            target: Uri,
+            sections: Set<BackupRestore.BackupSection>,
+            passphrase: CharArray? = null,
+        ) = backupExportDelegate.saveBackup(target, sections, passphrase)
 
         fun restore(
             uri: Uri,

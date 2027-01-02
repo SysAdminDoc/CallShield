@@ -139,6 +139,24 @@ internal class BackupExportViewModelDelegate(
         }
     }
 
+    /** Saves a backup to [target] and says so, since no share sheet shows that it worked. */
+    fun saveBackup(
+        target: Uri,
+        sections: Set<BackupRestore.BackupSection>,
+        passphrase: CharArray? = null,
+    ) {
+        val ownedPassphrase = passphrase?.copyOf()
+        passphrase?.fill('\u0000')
+        launchExportAction(scope, actionFailed, appContext) {
+            try {
+                BackupRestore.saveBackup(appContext, target, sections, ownedPassphrase)
+            } finally {
+                ownedPassphrase?.fill('\u0000')
+            }
+            Toast.makeText(appContext, appContext.getString(R.string.backup_saved), Toast.LENGTH_SHORT).show()
+        }
+    }
+
     fun restore(
         uri: Uri,
         sections: Set<BackupRestore.BackupSection> = BackupRestore.defaultRestoreSections,

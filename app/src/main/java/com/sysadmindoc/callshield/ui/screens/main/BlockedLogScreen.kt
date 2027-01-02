@@ -279,56 +279,58 @@ fun BlockedLogScreen(
             }
             // Filter chips
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp).selectableGroup(),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                FilterChip(
-                    selected = filterMode == 0,
-                    onClick = { filterMode = 0 },
-                    label = { Text(stringResource(R.string.blocked_log_filter_all, logCount ?: 0)) },
-                    modifier = Modifier.singleChoiceChip(),
-                    shape = RoundedCornerShape(8.dp),
-                    colors =
-                        FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = SurfaceBright,
-                            selectedLabelColor = CatGreen,
-                            containerColor = Color.Transparent,
-                            labelColor = CatSubtext,
-                        ),
-                    border = null,
-                )
-                FilterChip(
-                    selected = filterMode == 1,
-                    onClick = { filterMode = 1 },
-                    label = { Text(stringResource(R.string.blocked_log_filter_calls)) },
-                    modifier = Modifier.singleChoiceChip(),
-                    shape = RoundedCornerShape(8.dp),
-                    colors =
-                        FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = SurfaceBright,
-                            selectedLabelColor = CatGreen,
-                            containerColor = Color.Transparent,
-                            labelColor = CatSubtext,
-                        ),
-                    border = null,
-                )
-                FilterChip(
-                    selected = filterMode == 2,
-                    onClick = { filterMode = 2 },
-                    label = { Text(stringResource(R.string.blocked_log_filter_sms)) },
-                    modifier = Modifier.singleChoiceChip(),
-                    shape = RoundedCornerShape(8.dp),
-                    colors =
-                        FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = SurfaceBright,
-                            selectedLabelColor = CatGreen,
-                            containerColor = Color.Transparent,
-                            labelColor = CatSubtext,
-                        ),
-                    border = null,
-                )
-                Spacer(Modifier.weight(1f))
+                // Chips that don't fit in large text go to a second line, and the two buttons stay on screen.
+                FlowRow(modifier = Modifier.weight(1f).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FilterChip(
+                        selected = filterMode == 0,
+                        onClick = { filterMode = 0 },
+                        label = { Text(stringResource(R.string.blocked_log_filter_all, logCount ?: 0)) },
+                        modifier = Modifier.singleChoiceChip(),
+                        shape = RoundedCornerShape(8.dp),
+                        colors =
+                            FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = SurfaceBright,
+                                selectedLabelColor = CatGreen,
+                                containerColor = Color.Transparent,
+                                labelColor = CatSubtext,
+                            ),
+                        border = null,
+                    )
+                    FilterChip(
+                        selected = filterMode == 1,
+                        onClick = { filterMode = 1 },
+                        label = { Text(stringResource(R.string.blocked_log_filter_calls)) },
+                        modifier = Modifier.singleChoiceChip(),
+                        shape = RoundedCornerShape(8.dp),
+                        colors =
+                            FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = SurfaceBright,
+                                selectedLabelColor = CatGreen,
+                                containerColor = Color.Transparent,
+                                labelColor = CatSubtext,
+                            ),
+                        border = null,
+                    )
+                    FilterChip(
+                        selected = filterMode == 2,
+                        onClick = { filterMode = 2 },
+                        label = { Text(stringResource(R.string.blocked_log_filter_sms)) },
+                        modifier = Modifier.singleChoiceChip(),
+                        shape = RoundedCornerShape(8.dp),
+                        colors =
+                            FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = SurfaceBright,
+                                selectedLabelColor = CatGreen,
+                                containerColor = Color.Transparent,
+                                labelColor = CatSubtext,
+                            ),
+                        border = null,
+                    )
+                }
                 IconButton(onClick = { grouped = !grouped }) {
                     Icon(
                         if (grouped) Icons.AutoMirrored.Filled.ViewList else Icons.Default.GroupWork,

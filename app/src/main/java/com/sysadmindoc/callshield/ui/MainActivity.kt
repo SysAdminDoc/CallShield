@@ -59,6 +59,7 @@ import com.sysadmindoc.callshield.service.ProtectionHealthWorker
 import com.sysadmindoc.callshield.ui.screens.activity.ActivityScreen
 import com.sysadmindoc.callshield.ui.screens.details.NumberDetailScreen
 import com.sysadmindoc.callshield.ui.screens.lookup.LookupScreen
+import com.sysadmindoc.callshield.ui.screens.lookup.MAX_PASTED_MESSAGE_CHARS
 import com.sysadmindoc.callshield.ui.screens.main.BlocklistScreen
 import com.sysadmindoc.callshield.ui.screens.main.DashboardScreen
 import com.sysadmindoc.callshield.ui.screens.more.MY_REPORTS_VIEW
@@ -76,6 +77,8 @@ data class LaunchRequest(
     val shortcutAction: String? = null,
     /** Show how to report to the operator, which an Indian phone's Report button on an alert asks for. */
     val operatorReport: Boolean = false,
+    /** A text shared from another app, for Lookup to check. */
+    val sharedText: String? = null,
 )
 
 @AndroidEntryPoint
@@ -191,6 +194,7 @@ fun CallShieldRoot(
     LaunchedEffect(launchRequest.id) {
         launchRequest.deepLinkNumber?.let { viewModel.openNumberDetail(it) }
         if (launchRequest.operatorReport) viewModel.showOperatorReport()
+        launchRequest.sharedText?.let { viewModel.openSharedMessage(it) }
         when (launchRequest.shortcutAction) {
             "com.sysadmindoc.callshield.SCAN" -> viewModel.scanCallLog()
 
@@ -1119,6 +1123,14 @@ internal fun Intent?.toLaunchRequest(nextId: Int): LaunchRequest {
             ?.let(::normalizePhoneNumberInput)
             ?.takeIf(::hasMinAsciiDigits)
 
+    // Opening CallShield again from the recent apps list replays the share, which was checked the first time.
+    val sharedText =
+        if (action == Intent.ACTION_SEND && flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) {
+            getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()?.take(MAX_PASTED_MESSAGE_CHARS)?.takeIf(String::isNotBlank)
+        } else {
+            null
+        }
+
     return LaunchRequest(
         id = nextId,
         deepLinkNumber = deepLinkNumber,
@@ -1126,14 +1138,18 @@ internal fun Intent?.toLaunchRequest(nextId: Int): LaunchRequest {
         // the raw action meant a plain launcher start (ACTION_MAIN) produced a
         // non-null shortcutAction — so every recreation force-reset the
         // selected tab to the "shortcut target" (Home), defeating the tab's
-        // rememberSaveable.
-        shortcutAction = action?.takeIf { it in KNOWN_SHORTCUT_ACTIONS },
+        // rememberSaveable. A shared text opens Lookup, as its own shortcut does.
+        shortcutAction = if (sharedText != null) ACTION_LOOKUP else action?.takeIf { it in KNOWN_SHORTCUT_ACTIONS },
         operatorReport = getBooleanExtra(EXTRA_OPERATOR_REPORT, false),
+        sharedText = sharedText,
     )
 }
 
 /** On an alert's Report button in India, next to the number's own extra. */
 internal const val EXTRA_OPERATOR_REPORT = "operator_report"
+
+/** Opens Lookup. The Lookup launcher shortcut sends it. */
+private const val ACTION_LOOKUP = "com.sysadmindoc.callshield.LOOKUP"
 
 /** Opens Activity on its Blocked tab. The blocked-summary notification sends it. */
 internal const val ACTION_OPEN_BLOCKED_LOG = "com.sysadmindoc.callshield.BLOCKED_LOG"
@@ -1144,7 +1160,7 @@ internal const val ACTION_REQUEST_SCREENING_ROLE = "com.sysadmindoc.callshield.S
 /** The bottom-bar tab a launch opens on: Lookup, Activity for the blocked log, Rules for private contacts, else Home. */
 internal fun launchTab(shortcutAction: String?): Int =
     when (shortcutAction) {
-        "com.sysadmindoc.callshield.LOOKUP" -> 2
+        ACTION_LOOKUP -> 2
         ACTION_OPEN_BLOCKED_LOG -> 1
         ACTION_OPEN_PRIVATE_CONTACTS -> 3
         else -> 0
@@ -1188,7 +1204,7 @@ internal fun Bundle.putLaunchState(request: LaunchRequest) {
 
 private val KNOWN_SHORTCUT_ACTIONS =
     setOf(
-        "com.sysadmindoc.callshield.LOOKUP",
+        ACTION_LOOKUP,
         "com.sysadmindoc.callshield.SCAN",
         "com.sysadmindoc.callshield.SCAN_SMS",
         ACTION_OPEN_BLOCKED_LOG,

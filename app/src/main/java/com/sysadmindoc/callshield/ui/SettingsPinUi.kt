@@ -91,6 +91,7 @@ internal fun SettingsPinEntry(
 ) {
     val scope = rememberCoroutineScope()
     val focusRequester = remember { FocusRequester() }
+    val coveredTaps = rememberCoveredTaps()
     var pin by remember { mutableStateOf("") }
     var wrong by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
@@ -214,8 +215,8 @@ internal fun SettingsPinEntry(
             label = stringResource(R.string.onboarding_continue),
             icon = Icons.Default.LockOpen,
             color = CatGreen,
-            onClick = { submit() },
-            modifier = Modifier.fillMaxWidth().testTag(PIN_ENTRY_SUBMIT_TAG),
+            onClick = { if (coveredTaps.allowed()) submit() },
+            modifier = Modifier.fillMaxWidth().watchCover(coveredTaps).testTag(PIN_ENTRY_SUBMIT_TAG),
             enabled = !locked && !checking && SettingsPin.isValid(pin),
             loading = checking,
         )

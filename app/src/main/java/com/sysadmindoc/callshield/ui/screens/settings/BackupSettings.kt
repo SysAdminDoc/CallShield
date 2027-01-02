@@ -2,6 +2,9 @@
 
 package com.sysadmindoc.callshield.ui.screens.settings
 
+import android.content.ActivityNotFoundException
+import android.util.Log
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -32,6 +35,7 @@ import com.sysadmindoc.callshield.data.BackupRestore
 import com.sysadmindoc.callshield.data.PortableBackupCrypto
 import com.sysadmindoc.callshield.ui.MainViewModel
 import com.sysadmindoc.callshield.ui.theme.*
+import java.time.LocalDate
 
 internal val backupSectionOrder =
     listOf(
@@ -71,6 +75,21 @@ internal fun BackupRestoreSettings(
                         restorePassphrase.toCharArray().takeIf(CharArray::isNotEmpty),
                     )
                     onRestorePassphraseChange("")
+                }
+            }
+        val plainSaver =
+            rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { target ->
+                if (target != null) viewModel.saveBackup(target, backupSections)
+            }
+        // The passphrase isn't saved with the screen, so it's gone if Android closed the app behind the
+        // file picker. The file was to be encrypted, so nothing is written to it then.
+        val encryptedSaver =
+            rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { target ->
+                if (target != null && backupProtection.enabled && backupProtection.isValid) {
+                    viewModel.saveBackup(target, backupSections, backupProtection.passphrase.toCharArray())
+                    onBackupProtectionChange(backupProtection.copy(passphrase = "", confirmation = ""))
+                } else if (target != null) {
+                    Toast.makeText(context, context.getString(R.string.action_failed), Toast.LENGTH_LONG).show()
                 }
             }
         val restoreResult by viewModel.restoreResult.collectAsStateWithLifecycle()
@@ -135,6 +154,24 @@ internal fun BackupRestoreSettings(
                 outlined = true,
             )
         }
+        PremiumActionButton(
+            label = stringResource(R.string.backup_save_to_phone),
+            icon = Icons.Default.Save,
+            color = CatGreen,
+            onClick = {
+                hapticTick(context)
+                val name = "callshield_backup_${LocalDate.now()}"
+                try {
+                    if (backupProtection.enabled) encryptedSaver.launch("$name.csbackup") else plainSaver.launch("$name.json")
+                } catch (e: ActivityNotFoundException) {
+                    Log.w("BackupSettings", "No file picker", e)
+                    Toast.makeText(context, context.getString(R.string.link_no_activity), Toast.LENGTH_LONG).show()
+                }
+            },
+            enabled = backupSections.isNotEmpty() && backupProtection.isValid,
+            modifier = Modifier.fillMaxWidth(),
+            outlined = true,
+        )
         restorePreview?.let { preview ->
             RestorePreviewPanel(
                 preview = preview,

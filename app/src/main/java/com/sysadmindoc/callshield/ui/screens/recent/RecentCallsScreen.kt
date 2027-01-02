@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -115,12 +116,25 @@ data class RecentCall(
     /** Carrier + last-4 SIM label on multi-SIM phones, or null on single-SIM / unmatched rows. */
     val simBadge: String? = null,
 ) {
+    /** The caller hid their number, so there's nothing to call, copy, look up or block. */
+    val hidden: Boolean get() = number.isBlank()
+
     /** The name the row shows: the contact's, then the private one (see CallerDisplayName). */
     val displayName: String? get() = CallerDisplayName.pick(contactName, privateName)
 }
 
+/** How many calls Recent reads at a time. */
+internal const val RECENT_PAGE = 100
+
+/** Which calls to read: the newest [limit], or the newest [limit] from before [olderThan]. */
+data class RecentCallPage(
+    val limit: Int = RECENT_PAGE,
+    val olderThan: Long? = null,
+)
+
 /** A row from the phone's call log, before CallShield's verdict is added. */
 internal data class CallLogEntry(
+    /** Blank when the caller hid it. */
     val number: String,
     val type: Int,
     val date: Long,
@@ -145,22 +159,24 @@ internal suspend fun recentCallsWithVerdicts(
 ): List<RecentCall> {
     val oldest = entries.minOfOrNull { it.date } ?: return emptyList()
     val blocks = repo.recentSpamBlocks(oldest - LOGGED_BLOCK_MATCH_MS).filter { it.isCall }
-    val formsByNumber = entries.map { it.number }.distinct().associateWith { repo.lookupForms(repo.normalizeNumber(it)).toSet() }
+    // A hidden number is matched to its block by time alone: the log has no digits for either.
+    val numbers = entries.map { it.number }.filter { it.isNotBlank() }.distinct()
+    val formsByNumber = numbers.associateWith { repo.lookupForms(repo.normalizeNumber(it)).toSet() }
     val loggedBlocks =
         entries.map { entry ->
             val digits = filterAsciiDigits(entry.number)
             blocks.firstOrNull { block ->
-                (block.number in formsByNumber.getValue(entry.number) || filterAsciiDigits(block.number) == digits) &&
+                (block.number in formsByNumber[entry.number].orEmpty() || filterAsciiDigits(block.number) == digits) &&
                     kotlin.math.abs(block.timestamp - entry.date) <= LOGGED_BLOCK_MATCH_MS
             }
         }
     val flaggedNow =
         entries
-            .filterIndexed { index, _ -> loggedBlocks[index] == null }
+            .filterIndexed { index, entry -> loggedBlocks[index] == null && entry.number.isNotBlank() }
             .map { it.number }
             .distinct()
             .associateWith { repo.isSpam(it, realtimeCall = false).takeIf { result -> result.isSpam }?.matchSource }
-    val privateNames = repo.privateNamesFor(entries.map { it.number }.filter { contactNames[it] == null })
+    val privateNames = repo.privateNamesFor(numbers.filter { contactNames[it] == null })
     return entries.zip(loggedBlocks) { entry, block ->
         RecentCall(
             number = entry.number,
@@ -183,11 +199,11 @@ internal suspend fun recentCallsWithVerdicts(
 /** How far apart a logged block and the phone's row for the same call can be, as the call-frequency check matches them. */
 private const val LOGGED_BLOCK_MATCH_MS = 10_000L
 
-/** [loadCalls] reads the phone's call log; tests hand it their own calls. */
+/** [loadCalls] reads a page of the phone's call log; tests hand it their own calls. */
 @Composable
 fun RecentCallsScreen(
     viewModel: MainViewModel,
-    loadCalls: suspend (Context) -> List<RecentCall> = ::loadRecentCalls,
+    loadCalls: suspend (Context, RecentCallPage) -> List<RecentCall> = ::loadRecentCalls,
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -204,6 +220,10 @@ fun RecentCallsScreen(
     var calls by remember { mutableStateOf<List<RecentCall>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
     var refreshing by remember { mutableStateOf(false) }
+    var loadingOlder by remember { mutableStateOf(false) }
+    // How many calls were asked for so far, kept across a rotation. Getting fewer means the log has no more.
+    var wanted by rememberSaveable { mutableIntStateOf(RECENT_PAGE) }
+    val moreToLoad = calls.size >= wanted
     var loadFailed by remember { mutableStateOf(false) }
     var initialLoadCompleted by remember { mutableStateOf(false) }
     var filterMode by rememberSaveable { mutableIntStateOf(0) } // 0=All, 1=Incoming, 2=Outgoing, 3=Missed, 4=Spam
@@ -217,7 +237,7 @@ fun RecentCallsScreen(
     }
 
     fun refreshRecentCalls(showSkeleton: Boolean) {
-        if (loading || refreshing) return
+        if (loading || refreshing || loadingOlder) return
         if (!hasCallLogPermission) {
             calls = emptyList()
             loading = false
@@ -235,7 +255,7 @@ fun RecentCallsScreen(
             }
 
             try {
-                calls = loadCalls(context.applicationContext)
+                calls = loadCalls(context.applicationContext, RecentCallPage(limit = wanted))
                 loadFailed = false
                 initialLoadCompleted = true
             } catch (e: Exception) {
@@ -245,6 +265,23 @@ fun RecentCallsScreen(
             } finally {
                 loading = false
                 refreshing = false
+            }
+        }
+    }
+
+    /** Adds the next page. When it can't be read, the list stays as it is and its button tries again. */
+    fun loadOlder() {
+        val oldest = calls.lastOrNull() ?: return
+        if (loading || refreshing || loadingOlder || !hasCallLogPermission) return
+        loadingOlder = true
+        scope.launch {
+            try {
+                calls = calls + loadCalls(context.applicationContext, RecentCallPage(olderThan = oldest.date))
+                wanted += RECENT_PAGE
+            } catch (e: Exception) {
+                android.util.Log.w("RecentCalls", "Older calls couldn't be read", e)
+            } finally {
+                loadingOlder = false
             }
         }
     }
@@ -491,12 +528,17 @@ fun RecentCallsScreen(
                             stringResource(R.string.recent_no_matching_desc)
                         },
                     accentColor = if (filterMode == 0) CatBlue else CatPeach,
-                    actionLabel = if (filterMode == 0) null else stringResource(R.string.recent_show_all),
+                    actionLabel =
+                        when {
+                            filterMode == 0 -> null
+                            moreToLoad -> stringResource(R.string.recent_show_older)
+                            else -> stringResource(R.string.recent_show_all)
+                        },
                     onAction =
-                        if (filterMode == 0) {
-                            null
-                        } else {
-                            { filterMode = 0 }
+                        when {
+                            filterMode == 0 -> null
+                            moreToLoad -> ::loadOlder
+                            else -> ({ filterMode = 0 })
                         },
                 )
             } else if (hasCallLogPermission) {
@@ -515,7 +557,10 @@ fun RecentCallsScreen(
                             if (occurrence == 0) base else "$base#$occurrence"
                         }
                     }
+                val listState = rememberLazyListState()
+                val scrolled by remember { derivedStateOf { listState.canScrollBackward } }
                 LazyColumn(
+                    state = listState,
                     // The selection bar covers the bottom, so the last call can scroll above it.
                     contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = if (selecting) 136.dp else 12.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -526,18 +571,19 @@ fun RecentCallsScreen(
                     ) { index, call ->
                         // rememberSaveable persists across LazyColumn disposal (via the
                         // item's saveable registry) so a row that scrolls off and back does
-                        // not replay its entrance animation.
-                        var visible by rememberSaveable(itemKeys[index]) { mutableStateOf(false) }
+                        // not replay its entrance animation. Only the first screenful has one.
+                        var visible by rememberSaveable(itemKeys[index]) { mutableStateOf(index >= ANIMATED_ROWS) }
                         LaunchedEffect(itemKeys[index]) {
-                            kotlinx.coroutines.delay(index.toLong().coerceAtMost(20) * 25)
+                            kotlinx.coroutines.delay(index.toLong().coerceAtMost(ANIMATED_ROWS.toLong()) * 25)
                             visible = true
                         }
                         AnimatedVisibility(visible = visible, enter = slideInVertically { 30 } + fadeIn()) {
                             val allowReason = stringResource(R.string.recent_temporary_allow_reason)
                             val blockReason = stringResource(R.string.recent_temporary_block_reason)
                             SelectableRow(
-                                label = call.displayName ?: PhoneFormatter.formatIsolated(call.number),
-                                selecting = selecting,
+                                label = call.displayName ?: call.shownNumber(),
+                                // A hidden number can't be blocked or reported, so there's nothing to pick.
+                                selecting = selecting && !call.hidden,
                                 selected = call.number in selectedNumbers,
                                 onSelect = { togglePicked(call.number) },
                                 longPressSelects = false,
@@ -571,6 +617,22 @@ fun RecentCallsScreen(
                                         context.startMessengerCall(scope, option.app, option.label, viewModel.messengerCallKey(call.number))
                                     },
                                 )
+                            }
+                        }
+                    }
+                    if (moreToLoad) {
+                        item(key = "older") {
+                            // Rows have no height until they've animated in, so this can be composed before anyone
+                            // scrolls. Under a filter the button asks, or a rare kind of call would read the whole log.
+                            LaunchedEffect(calls.size, refreshing, scrolled) {
+                                if (scrolled && filterMode == 0) loadOlder()
+                            }
+                            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                if (loadingOlder) {
+                                    CircularProgressIndicator(modifier = Modifier.padding(12.dp).size(24.dp), strokeWidth = 2.dp, color = CatGreen)
+                                } else {
+                                    TextButton(onClick = ::loadOlder) { Text(stringResource(R.string.recent_show_older), color = CatGreen) }
+                                }
                             }
                         }
                     }
@@ -679,9 +741,9 @@ internal fun RecentCallItem(
     val collapsedStateDescription = stringResource(R.string.accessibility_state_collapsed)
 
     PremiumCard(
-        onClick = onOpenDetail,
+        onClick = onOpenDetail.takeUnless { call.hidden },
         cornerRadius = 12.dp,
-        onLongClick = onSelect,
+        onLongClick = onSelect.takeUnless { call.hidden },
         onLongClickLabel = stringResource(R.string.blocklist_select_action),
     ) {
         Column {
@@ -725,7 +787,7 @@ internal fun RecentCallItem(
                                     )
                                 }
                                 Text(
-                                    PhoneFormatter.formatIsolated(call.number),
+                                    call.shownNumber(),
                                     fontWeight =
                                         if (call.displayName == null) {
                                             FontWeight.SemiBold
@@ -776,25 +838,27 @@ internal fun RecentCallItem(
                             )
                         }
                     }
-                    IconButton(
-                        onClick = { expanded = !expanded },
-                        modifier =
-                            Modifier.expandableStateSemantics(
-                                expanded = expanded,
-                                expandedStateDescription = expandedStateDescription,
-                                collapsedStateDescription = collapsedStateDescription,
-                                onExpandedChange = { expanded = it },
-                            ),
-                    ) {
-                        Icon(
-                            if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                            contentDescription =
-                                stringResource(
-                                    if (expanded) R.string.cd_collapse else R.string.cd_expand,
+                    if (!call.hidden) {
+                        IconButton(
+                            onClick = { expanded = !expanded },
+                            modifier =
+                                Modifier.expandableStateSemantics(
+                                    expanded = expanded,
+                                    expandedStateDescription = expandedStateDescription,
+                                    collapsedStateDescription = collapsedStateDescription,
+                                    onExpandedChange = { expanded = it },
                                 ),
-                            tint = CatOverlay,
-                            modifier = Modifier.size(20.dp),
-                        )
+                        ) {
+                            Icon(
+                                if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                                contentDescription =
+                                    stringResource(
+                                        if (expanded) R.string.cd_collapse else R.string.cd_expand,
+                                    ),
+                                tint = CatOverlay,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
                     }
                 }
             }
@@ -888,8 +952,15 @@ fun RecentActionButton(
     PremiumCompactButton(label = label, icon = icon, color = color, onClick = onClick)
 }
 
+/** What the row calls the number: the number itself, or that it was hidden. */
+@Composable
+private fun RecentCall.shownNumber(): String = if (hidden) stringResource(R.string.stats_reason_hidden_number) else PhoneFormatter.formatIsolated(number)
+
 @Suppress("LongMethod")
-private suspend fun loadRecentCalls(context: Context): List<RecentCall> =
+private suspend fun loadRecentCalls(
+    context: Context,
+    page: RecentCallPage,
+): List<RecentCall> =
     withContext(Dispatchers.IO) {
         val appOps = context.getSystemService(AppOpsManager::class.java)
         val accessMode = appOps.checkOpNoThrow(AppOpsManager.OPSTR_READ_CALL_LOG, Process.myUid(), context.packageName)
@@ -901,13 +972,13 @@ private suspend fun loadRecentCalls(context: Context): List<RecentCall> =
             context.contentResolver.query(
                 CallLog.Calls.CONTENT_URI,
                 callLogProjection(Build.VERSION.SDK_INT),
-                null,
-                null,
+                page.olderThan?.let { "${CallLog.Calls.DATE} < ?" },
+                page.olderThan?.let { arrayOf(it.toString()) },
                 "${CallLog.Calls.DATE} DESC",
             ) ?: error("Call log provider returned no cursor")
         cursor.use { c ->
-            val rawCalls = readCallLogEntries(context, c)
-            val uniqueNumbers = rawCalls.map { it.number }.distinct()
+            val rawCalls = readCallLogEntries(context, c, page.limit)
+            val uniqueNumbers = rawCalls.map { it.number }.filter { it.isNotBlank() }.distinct()
 
             // Batch contact lookup
             val contactCache = mutableMapOf<String, String?>()
@@ -945,12 +1016,17 @@ private suspend fun loadRecentCalls(context: Context): List<RecentCall> =
         }
     }
 
-/** The newest 100 calls with a number in [cursor], a [callLogProjection] query of the phone's call log. */
+/**
+ * The newest [limit] calls in [cursor], a [callLogProjection] query of the phone's call log. A caller who
+ * hid their number has a blank one here; the log may hold nothing, or a code such as -2. Short codes are left out.
+ */
 internal fun readCallLogEntries(
     context: Context,
     cursor: Cursor,
+    limit: Int = RECENT_PAGE,
 ): List<CallLogEntry> {
     val numIdx = cursor.getColumnIndex(CallLog.Calls.NUMBER)
+    val presentationIdx = cursor.getColumnIndex(CallLog.Calls.NUMBER_PRESENTATION)
     val typeIdx = cursor.getColumnIndex(CallLog.Calls.TYPE)
     val dateIdx = cursor.getColumnIndex(CallLog.Calls.DATE)
     val durIdx = cursor.getColumnIndex(CallLog.Calls.DURATION)
@@ -962,15 +1038,23 @@ internal fun readCallLogEntries(
     // Android 10 and 11 name a SIM's account by the card's serial number, so the phone is asked which SIM it is.
     val simBadges = CallLogSimBadges(context, PhoneSubscriptionHelper.activeSubscriptions(context))
     val rawCalls = mutableListOf<CallLogEntry>()
-    while (cursor.moveToNext() && rawCalls.size < 100) {
-        val number = cursor.getString(numIdx) ?: continue
+    while (rawCalls.size < limit && cursor.moveToNext()) {
+        val number = cursor.getString(numIdx).orEmpty()
         val clean = normalizePhoneNumberInput(number)
-        if (!hasMinAsciiDigits(clean)) continue
+        val hidden =
+            !hasMinAsciiDigits(clean) &&
+                (
+                    number.isBlank() ||
+                        presentationIdx >= 0 &&
+                        !cursor.isNull(presentationIdx) &&
+                        cursor.getInt(presentationIdx) != CallLog.Calls.PRESENTATION_ALLOWED
+                )
+        if (!hidden && !hasMinAsciiDigits(clean)) continue
         val accountId = if (phoneAccountIdx >= 0) cursor.getString(phoneAccountIdx) else null
         val component = if (componentIdx >= 0) cursor.getString(componentIdx) else null
         rawCalls.add(
             CallLogEntry(
-                number = clean,
+                number = if (hidden) "" else clean,
                 type = if (typeIdx >= 0) cursor.getInt(typeIdx) else 0,
                 date = if (dateIdx >= 0) cursor.getLong(dateIdx) else 0,
                 duration = if (durIdx >= 0) cursor.getInt(durIdx) else 0,
@@ -982,6 +1066,9 @@ internal fun readCallLogEntries(
     }
     return rawCalls
 }
+
+/** The rows that slide in when the list opens. */
+private const val ANIMATED_ROWS = 20
 
 private data class RecentFilterOption(
     val mode: Int,

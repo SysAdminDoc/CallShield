@@ -1288,6 +1288,8 @@
     <string name="settings_backup_restore">Backup e restauração</string>
     <string name="settings_backup">Backup</string>
     <string name="settings_restore">Restaurar</string>
+    <string name="backup_save_to_phone">Salvar neste celular</string>
+    <string name="backup_saved">Backup salvo</string>
     <string name="settings_backup_includes">Escolha apenas as seções necessárias para esta transferência. Configurações inclui os endereços das listas que você assina e do seu espelho das listas.</string>
     <string name="settings_backup_sections_title">Seções do backup</string>
     <string name="settings_restore_sections_title">Seções a restaurar</string>
@@ -1894,6 +1896,7 @@
     <string name="recent_no_matching">Nenhuma chamada encontrada</string>
     <string name="recent_no_matching_desc">Tente outro filtro</string>
     <string name="recent_show_all">Mostrar todas as chamadas</string>
+    <string name="recent_show_older">Mostrar chamadas mais antigas</string>
     <string name="recent_duration">%ds</string>
     <string name="recent_reason_missed">Perdida</string>
     <string name="recent_reason_not_answered">Não atendida</string>
@@ -1951,6 +1954,8 @@
     <string name="temporary_decision_failed">Não foi possível alterar %1$s. Tente de novo.</string>
     <string name="undo_failed">Não foi possível desfazer.</string>
     <string name="action_failed">Não deu certo. Tente de novo.</string>
+    <string name="covered_tap_refused">Outro app está cobrindo este botão. Feche-o e tente de novo.</string>
+    <string name="covered_tap_again">Outro app está aparecendo por cima do CallShield. Toque de novo para continuar mesmo assim.</string>
     <string name="detail_copied">Copiado</string>
     <string name="detail_block_area_code">Bloquear todos os números do DDD %s</string>
     <string name="detail_statistics">Estatísticas</string>

@@ -40,6 +40,11 @@ All notable changes to CallShield will be documented in this file.
 - Senior care's notification access note says which messengers it covers, and the guide has a table: WhatsApp, WhatsApp Business, Telegram and Signal for the louder ring, WhatsApp, Telegram and MAX for call-back buttons.
 - TalkBack speaks the Lookup verdict and the result of an update on its own.
 - Trusting a number from its page shows that it worked and offers Undo. If it's already trusted it says so, and no longer turns an emergency contact into an ordinary trusted number.
+- Share a suspicious text to CallShield from your messages app, and Lookup opens with the text filled in and checked. It isn't saved anywhere.
+- Save to this phone writes a backup to a folder you pick, next to the share button that was there before.
+- With large text, Home's protection levels, the count cards, the Blocked log's filters and the Protection test's buttons wrap onto more lines instead of being cut off.
+- A tap with another app's window right over it can't lower Home's protection level, turn off a protection switch on Home or confirm the Settings PIN. When the window is somewhere else on the screen, the first tap warns you and a second one goes through.
+- Recent lists calls with a hidden number, and loads older calls as you scroll instead of stopping at 100.
 - Numbers reported by CallShield users are published no matter how late the next data update runs. The 30 days their reports have to agree used to end on the day of the update, so a late one threw reports away.
 - French number ranges that didn't change no longer make your phone download their part of the database again after every data update.
 - The number database names only the sources its numbers came from. It still listed PhoneBlock and two other lists that were gone.

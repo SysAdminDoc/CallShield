@@ -29,11 +29,11 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -105,7 +105,7 @@ internal fun LookupModeRow(
 }
 
 /**
- * Lookup's message mode. A pasted text goes through the content rules an
+ * Lookup's message mode. A text pasted in, or shared from another app, goes through the content rules an
  * incoming text meets and its links through the URL checks, all on the
  * phone; a remote URL feed sees a link's domain only when the user turned
  * remote lookups on, as for incoming texts.
@@ -116,14 +116,12 @@ internal fun PastedMessagePanel(viewModel: MainViewModel) {
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     val scope = rememberCoroutineScope()
-    val aggressive by viewModel.aggressiveModeEnabled.collectAsStateWithLifecycle()
     val remoteLookupSetting by viewModel.remoteUrlLookupEnabled.collectAsStateWithLifecycle()
     val strictOffline by viewModel.strictOfflineEnabled.collectAsStateWithLifecycle()
     val remoteLookup = remoteLookupSetting && !strictOffline
-    val stripQuery by viewModel.urlStripQueryEnabled.collectAsStateWithLifecycle()
     // Like the number field: only check for a clip until Paste is tapped.
     val clipboardHasText = remember(context) { clipboardHasText(context) }
-    var message by rememberSaveable { mutableStateOf("") }
+    val message = viewModel.pastedMessage
     var verdict by remember { mutableStateOf<PastedMessageVerdict?>(null) }
     var checkJob by remember { mutableStateOf<Job?>(null) }
     val checking = checkJob != null
@@ -133,21 +131,22 @@ internal fun PastedMessagePanel(viewModel: MainViewModel) {
         checkJob?.cancel()
         checkJob = null
         verdict = null
-        message = text.take(MAX_PASTED_MESSAGE_CHARS)
+        viewModel.pastedMessage = text.take(MAX_PASTED_MESSAGE_CHARS)
     }
 
     fun check() {
-        val body = message.trim()
-        if (body.isEmpty() || checking) return
+        val body = viewModel.pastedMessage.trim()
+        if (body.isEmpty() || checkJob != null) return
         focusManager.clearFocus(force = true)
         keyboard?.hide()
         checkJob =
             scope.launch {
                 try {
+                    val settings = viewModel.messageCheckSettings()
                     val links =
                         try {
                             withContext(Dispatchers.IO) {
-                                UrlSafetyChecker.checkSmsBody(body, stripQuery = stripQuery, allowRemoteLookup = remoteLookup)
+                                UrlSafetyChecker.checkSmsBody(body, stripQuery = settings.stripQuery, allowRemoteLookup = settings.remoteLookup)
                             }
                         } catch (e: CancellationException) {
                             throw e
@@ -155,11 +154,21 @@ internal fun PastedMessagePanel(viewModel: MainViewModel) {
                             // A feed that can't be reached leaves the content verdict standing.
                             emptyList()
                         }
-                    verdict = withContext(Dispatchers.Default) { PastedMessageVerdict.of(body, aggressive, links) }
+                    verdict = withContext(Dispatchers.Default) { PastedMessageVerdict.of(body, settings.aggressive, links) }
                 } finally {
                     if (checkJob == coroutineContext[Job]) checkJob = null
                 }
             }
+    }
+
+    // A shared text is checked right away. Consuming comes last, since it restarts this effect.
+    val sharedMessageWaiting by viewModel.sharedMessageWaiting.collectAsStateWithLifecycle()
+    LaunchedEffect(sharedMessageWaiting) {
+        if (sharedMessageWaiting) {
+            edit(viewModel.pastedMessage)
+            check()
+            viewModel.consumeSharedMessage()
+        }
     }
 
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -319,4 +328,4 @@ private fun clipboardText(context: android.content.Context): String? =
 private const val SPAM_DOMAIN_SIGNAL = "spam_domain"
 
 /** Room for any real text; the analyzer reads the first 16 KB of longer ones anyway. */
-private const val MAX_PASTED_MESSAGE_CHARS = 5_000
+internal const val MAX_PASTED_MESSAGE_CHARS = 5_000

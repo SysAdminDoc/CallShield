@@ -13,10 +13,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
@@ -26,6 +28,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.Configuration
@@ -186,7 +189,7 @@ class PickedCallsScreenTest {
                 RecentCall(number = B, type = CallLog.Calls.MISSED_TYPE, date = now - 120_000L, duration = 0),
                 RecentCall(number = C, type = CallLog.Calls.INCOMING_TYPE, date = now - 180_000L, duration = 9),
             )
-        show { RecentCallsScreen(it, loadCalls = { calls }) }
+        show { RecentCallsScreen(it, loadCalls = { _, _ -> calls }) }
         awaitText(label(C))
 
         card(A).performTouchInput { longClick() }
@@ -203,6 +206,31 @@ class PickedCallsScreenTest {
 
         composeRule.onNodeWithText(context.getString(R.string.detail_undo)).performClick()
         await { !blocked(A) && !blocked(B) }
+    }
+
+    @Test
+    fun `scrolling to the end of Recent adds the calls before it`() {
+        shadowOf(context as Application).grantPermissions(Manifest.permission.READ_CALL_LOG)
+        val now = System.currentTimeMillis()
+        val log = List(150) { RecentCall(number = A, type = CallLog.Calls.INCOMING_TYPE, date = now - it * 60_000L, duration = 4) }
+        show { RecentCallsScreen(it, loadCalls = { _, page -> log.filter { call -> call.date < (page.olderThan ?: Long.MAX_VALUE) }.take(page.limit) }) }
+        awaitText(context.getString(R.string.recent_filter_all, 100))
+
+        composeRule.onNode(hasScrollToIndexAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)).performScrollToIndex(100)
+
+        awaitText(context.getString(R.string.recent_filter_all, 150))
+    }
+
+    @Test
+    fun `a call with a hidden number says so and offers nothing to do with it`() {
+        shadowOf(context as Application).grantPermissions(Manifest.permission.READ_CALL_LOG)
+        val call = RecentCall(number = "", type = CallLog.Calls.MISSED_TYPE, date = System.currentTimeMillis() - 60_000L, duration = 0)
+        show { RecentCallsScreen(it, loadCalls = { _, _ -> listOf(call) }) }
+        val hidden = context.getString(R.string.stats_reason_hidden_number)
+        awaitText(hidden)
+
+        assertEquals(0, composeRule.onAllNodes(hasText(hidden) and hasClickAction()).fetchSemanticsNodes().size)
+        assertEquals(0, composeRule.onAllNodes(hasContentDescription(context.getString(R.string.cd_expand))).fetchSemanticsNodes().size)
     }
 
     private fun show(screen: @Composable (MainViewModel) -> Unit) {

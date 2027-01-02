@@ -91,7 +91,7 @@ The v1.15.0 highlights (Caregiver limits, Senior care, the Settings PIN and more
 - Links are checked against a local spam-domain list, with optional PhishTank and OpenPhish
 - A warning when a one-time code arrives during or just after a call from an unknown number
 - Turning protection down while a stranger is on the line waits 10 minutes, because scam callers ask for exactly that
-- Lookup checks a pasted number, or a whole text, the same way an incoming one is checked
+- Lookup checks a pasted number, or a whole text, the same way an incoming one is checked. You can also share a suspicious text to CallShield from your messages app (next release)
 
 **Rules and lists**
 - Six rule tabs: exact blocks, wildcards and regex, `#` range patterns, SMS keywords, trusted numbers and the database, with day and hour schedules on patterns. Keyword lists import and export as TXT, CSV or JSON, and a keyword can ignore accents
@@ -114,7 +114,7 @@ The v1.15.0 highlights (Caregiver limits, Senior care, the Settings PIN and more
 - Keep CallShield on the phone stops a force stop or an uninstall in one step
 
 **Activity and statistics**
-- Recent shows ring and talk time, why an unanswered call ended, and where any number is from with the carrier it started with
+- Recent shows ring and talk time, why an unanswered call ended, and where any number is from with the carrier it started with. Calls with a hidden number are listed too, and scrolling down loads older ones (next release)
 - Call back in MAX, WhatsApp or Telegram from a number's page, Recent or the after-call screen
 - The Blocked log has filters and swipe with Undo, and a long-press lets you block, report or mark several calls not spam at once
 - Statistics: weekly and monthly charts, detection sources, the last 30 days, heatmaps and a US and Canada map

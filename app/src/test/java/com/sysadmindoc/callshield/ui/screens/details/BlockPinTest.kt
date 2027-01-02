@@ -304,7 +304,7 @@ class BlockPinTest {
     fun `blocking for a while from Recent asks for the PIN`() {
         shadowOf(context as Application).grantPermissions(Manifest.permission.READ_CALL_LOG)
         val call = RecentCall(number = ROSA, type = CallLog.Calls.INCOMING_TYPE, date = System.currentTimeMillis() - 60_000L, duration = 4)
-        assertTemporaryBlockAsks { RecentCallsScreen(viewModel, loadCalls = { listOf(call) }) }
+        assertTemporaryBlockAsks { RecentCallsScreen(viewModel, loadCalls = { _, _ -> listOf(call) }) }
     }
 
     /** A caller let through for a while keeps their question, and a block for a while deletes that entry too. */

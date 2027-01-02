@@ -14,11 +14,14 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -78,6 +81,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.sysadmindoc.callshield.R
+import com.sysadmindoc.callshield.data.BlockingProfiles
 import com.sysadmindoc.callshield.data.ExpectingCall
 import com.sysadmindoc.callshield.data.SpamRepository
 import com.sysadmindoc.callshield.data.model.AppReleaseNotice
@@ -359,16 +363,19 @@ internal fun DashboardHeroCard(
                     color = CatSubtext,
                 )
             }
-            Box(
-                modifier = Modifier.size(82.dp).background(HeroGradient),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = if (dashboardStatus.heroMode == DashboardHeroMode.Active) Icons.Default.VerifiedUser else Icons.Default.Security,
-                    contentDescription = null,
-                    tint = heroColor,
-                    modifier = Modifier.size(62.dp),
-                )
+            // With large text the title needs this width: it broke in the middle of words beside the icon.
+            if (LocalDensity.current.fontScale < LARGE_TEXT_SCALE) {
+                Box(
+                    modifier = Modifier.size(82.dp).background(HeroGradient),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = if (dashboardStatus.heroMode == DashboardHeroMode.Active) Icons.Default.VerifiedUser else Icons.Default.Security,
+                        contentDescription = null,
+                        tint = heroColor,
+                        modifier = Modifier.size(62.dp),
+                    )
+                }
             }
         }
         heroAction?.takeIf { it.icon != Icons.Default.Sync }?.let { action ->
@@ -379,10 +386,10 @@ internal fun DashboardHeroCard(
                 onClick = action.onClick,
                 enabled = syncState !is SyncState.Syncing || action.icon != Icons.Default.Sync,
                 loading = syncState is SyncState.Syncing && action.icon == Icons.Default.Sync,
-                modifier = Modifier.fillMaxWidth().height(50.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
             )
         }
-        if (LocalDensity.current.fontScale >= 1.5f) {
+        if (LocalDensity.current.fontScale >= LARGE_TEXT_SCALE) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.Sync, contentDescription = null, tint = heroColor, modifier = Modifier.size(20.dp))
@@ -1050,6 +1057,38 @@ fun QuickToggle(
     }
 }
 
+/** From this font scale on, Home gives text the width that icons and a third column take. */
+private const val LARGE_TEXT_SCALE = 1.5f
+
+/** The six protection levels. Each row is as tall as its tallest label, so large text wraps instead of being cut off. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun ProtectionLevels(
+    displayed: BlockingProfiles.Profile?,
+    onSelect: (BlockingProfiles.Profile) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val levels =
+        listOf(
+            BlockingProfiles.Profile.WORK to CatGreen,
+            BlockingProfiles.Profile.MAX to CatRed,
+            BlockingProfiles.Profile.CONTACTS_ONLY to CatBlue,
+            BlockingProfiles.Profile.PERSONAL to CatGreen,
+            BlockingProfiles.Profile.SLEEP to CatMauve,
+            BlockingProfiles.Profile.OFF to CatOverlay,
+        )
+    FlowRow(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        maxItemsInEachRow = if (LocalDensity.current.fontScale >= LARGE_TEXT_SCALE) 2 else 3,
+    ) {
+        for ((level, color) in levels) {
+            ProfileChip(Modifier.weight(1f).fillMaxRowHeight(), stringResource(level.labelRes), color, displayed == level) { onSelect(level) }
+        }
+    }
+}
+
 @Composable
 fun ProfileChip(
     modifier: Modifier,
@@ -1068,18 +1107,18 @@ fun ProfileChip(
         // by border/tint/check, invisible to TalkBack on the mode-selection row.
         modifier =
             modifier
-                .height(48.dp)
+                .heightIn(min = 48.dp)
                 .border(1.dp, if (isActive) color else CatMuted, RoundedCornerShape(ShapeSm))
                 .semantics { selected = isActive },
         shape = RoundedCornerShape(ShapeSm),
-        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
+        contentPadding = PaddingValues(4.dp),
         colors =
             ButtonDefaults.textButtonColors(
                 contentColor = color,
                 containerColor = if (isActive) color.copy(alpha = 0.12f) else Color.Transparent,
             ),
     ) {
-        Text(label, style = MaterialTheme.typography.labelSmall, fontWeight = if (isActive) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1)
+        Text(label, style = MaterialTheme.typography.labelSmall, fontWeight = if (isActive) FontWeight.Bold else FontWeight.SemiBold, textAlign = TextAlign.Center)
     }
 }
 
@@ -1109,6 +1148,6 @@ fun StatCard(
             fontWeight = FontWeight.SemiBold,
             color = CatText,
         )
-        Text(title, style = MaterialTheme.typography.bodySmall, color = CatSubtext, maxLines = 1)
+        Text(title, style = MaterialTheme.typography.bodySmall, color = CatSubtext, textAlign = TextAlign.Center)
     }
 }

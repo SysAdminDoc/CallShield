@@ -104,6 +104,7 @@ import com.sysadmindoc.callshield.ui.exchangeKey
 import com.sysadmindoc.callshield.ui.friendlyMatchReasonLabel
 import com.sysadmindoc.callshield.ui.rememberAllowContacts
 import com.sysadmindoc.callshield.ui.rememberBlockGuard
+import com.sysadmindoc.callshield.ui.rememberCoveredTaps
 import com.sysadmindoc.callshield.ui.rememberHomeRegion
 import com.sysadmindoc.callshield.ui.rememberPermissionRequest
 import com.sysadmindoc.callshield.ui.rememberRoleRequest
@@ -125,6 +126,7 @@ import com.sysadmindoc.callshield.ui.theme.PremiumCompactButton
 import com.sysadmindoc.callshield.ui.theme.PremiumIconTile
 import com.sysadmindoc.callshield.ui.theme.SectionHeader
 import com.sysadmindoc.callshield.ui.theme.hapticTick
+import com.sysadmindoc.callshield.ui.watchCover
 import com.sysadmindoc.callshield.util.startActivitySafely
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -205,6 +207,7 @@ fun DashboardScreen(
     var profileApplying by remember { mutableStateOf(false) }
     // Turning protection down from Home asks for the caregiver's Settings PIN when one is set.
     val pinGuard = rememberSettingsPinGuard(viewModel)
+    val coveredTaps = rememberCoveredTaps()
     val blockGuard = rememberBlockGuard(viewModel)
 
     fun applyProfileNow(profile: BlockingProfiles.Profile) {
@@ -236,13 +239,14 @@ fun DashboardScreen(
     // ones load, and a tap in that moment skipped the PIN (#66).
     fun selectProfile(profile: BlockingProfiles.Profile) {
         if (profileApplying) return
+        val cover = coveredTaps.take()
         profileScope.launch {
             val weakens = viewModel.profileWeakens(profile)
             if (profileApplying) return@launch
-            if (weakens) {
-                pinGuard { applyProfileNow(profile) }
-            } else {
+            if (!weakens) {
                 applyProfileNow(profile)
+            } else if (coveredTaps.allowed(cover)) {
+                pinGuard { applyProfileNow(profile) }
             }
         }
     }
@@ -749,47 +753,7 @@ fun DashboardScreen(
                 SectionHeader(stringResource(R.string.dashboard_quick_profiles), CatGreen)
                 CardSnackbarHost(profileSnackbar)
                 Spacer(Modifier.height(12.dp))
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ProfileChip(
-                        Modifier.weight(1f),
-                        stringResource(BlockingProfiles.Profile.WORK.labelRes),
-                        CatGreen,
-                        displayedProfile == BlockingProfiles.Profile.WORK,
-                    ) { selectProfile(BlockingProfiles.Profile.WORK) }
-                    ProfileChip(
-                        Modifier.weight(1f),
-                        stringResource(BlockingProfiles.Profile.MAX.labelRes),
-                        CatRed,
-                        displayedProfile == BlockingProfiles.Profile.MAX,
-                    ) { selectProfile(BlockingProfiles.Profile.MAX) }
-                    ProfileChip(
-                        Modifier.weight(1f),
-                        stringResource(BlockingProfiles.Profile.CONTACTS_ONLY.labelRes),
-                        CatBlue,
-                        displayedProfile == BlockingProfiles.Profile.CONTACTS_ONLY,
-                    ) { selectProfile(BlockingProfiles.Profile.CONTACTS_ONLY) }
-                }
-                Spacer(Modifier.height(6.dp))
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ProfileChip(
-                        Modifier.weight(1f),
-                        stringResource(BlockingProfiles.Profile.PERSONAL.labelRes),
-                        CatGreen,
-                        displayedProfile == BlockingProfiles.Profile.PERSONAL,
-                    ) { selectProfile(BlockingProfiles.Profile.PERSONAL) }
-                    ProfileChip(
-                        Modifier.weight(1f),
-                        stringResource(BlockingProfiles.Profile.SLEEP.labelRes),
-                        CatMauve,
-                        displayedProfile == BlockingProfiles.Profile.SLEEP,
-                    ) { selectProfile(BlockingProfiles.Profile.SLEEP) }
-                    ProfileChip(
-                        Modifier.weight(1f),
-                        stringResource(BlockingProfiles.Profile.OFF.labelRes),
-                        CatOverlay,
-                        displayedProfile == BlockingProfiles.Profile.OFF,
-                    ) { selectProfile(BlockingProfiles.Profile.OFF) }
-                }
+                ProtectionLevels(displayedProfile, ::selectProfile, Modifier.watchCover(coveredTaps))
                 Spacer(Modifier.height(12.dp))
                 Text(
                     text =
@@ -876,7 +840,7 @@ fun DashboardScreen(
         }
 
         PremiumCard(modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(18.dp)) {
+            Column(modifier = Modifier.padding(18.dp).watchCover(coveredTaps)) {
                 SectionHeader(stringResource(R.string.dashboard_quick_controls), CatGreen)
                 Spacer(Modifier.height(12.dp))
                 val callsHeld = ProtectionHold.Switch.BLOCK_CALLS in protectionHold.switchesOff
@@ -888,7 +852,13 @@ fun DashboardScreen(
                     label = stringResource(R.string.dashboard_block_calls),
                     checked = blockCallsEnabled && !callsHeld,
                     note = holdNote.takeIf { callsHeld },
-                ) { on -> if (on) viewModel.setBlockCalls(true) else pinGuard { viewModel.setBlockCalls(false) } }
+                ) { on ->
+                    if (on) {
+                        viewModel.setBlockCalls(true)
+                    } else if (coveredTaps.allowed()) {
+                        pinGuard { viewModel.setBlockCalls(false) }
+                    }
+                }
                 GradientDivider(modifier = Modifier.padding(vertical = 4.dp))
                 QuickToggle(
                     icon = Icons.Default.Sms,
@@ -899,7 +869,7 @@ fun DashboardScreen(
                     if (on) {
                         viewModel.setBlockSms(true)
                         askForTexts()
-                    } else {
+                    } else if (coveredTaps.allowed()) {
                         pinGuard { viewModel.setBlockSms(false) }
                     }
                 }

@@ -210,6 +210,7 @@
     <string name="recent_no_matching">Eşleşen arama yok</string>
     <string name="recent_no_matching_desc">Farklı bir filtre deneyin</string>
     <string name="recent_show_all">Tüm aramaları göster</string>
+    <string name="recent_show_older">Daha eski aramaları göster</string>
     <string name="recent_duration">%ds</string>
     <string name="recent_reason_missed">Cevapsız</string>
     <string name="recent_reason_not_answered">Cevaplanmadı</string>
@@ -257,6 +258,8 @@
     <string name="recent_temporary_allow_reason">Son aramalardan izin verildi</string>
     <string name="recent_temporary_block_reason">Son aramalardan engellendi</string>
     <string name="action_failed">İşlem yapılamadı. Tekrar deneyin.</string>
+    <string name="covered_tap_refused">Bu düğmenin üstünü başka bir uygulama kapatıyor. O uygulamayı kapatıp tekrar deneyin.</string>
+    <string name="covered_tap_again">CallShield\'in üstünde başka bir uygulama görünüyor. Yine de devam etmek için tekrar dokunun.</string>
     <string name="nav_home">Ana ekran</string>
     <string name="nav_activity">Etkinlik</string>
     <string name="nav_lookup">Sorgulama</string>
@@ -1982,6 +1985,8 @@
     <string name="settings_backup_restore">Yedekleme ve geri yükleme</string>
     <string name="settings_backup">Yedekle</string>
     <string name="settings_restore">Geri yükle</string>
+    <string name="backup_save_to_phone">Bu telefona kaydet</string>
+    <string name="backup_saved">Yedek kaydedildi</string>
     <string name="settings_backup_includes">Bu aktarım için yalnızca gereken bölümleri seçin. Ayarlar, abone olduğunuz listelerin ve akış yansımanızın adreslerini içerir.</string>
     <string name="settings_backup_sections_title">Yedekleme bölümleri</string>
     <string name="settings_restore_sections_title">Geri yükleme bölümleri</string>

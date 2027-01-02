@@ -261,7 +261,7 @@ internal fun ProtectionTestScreen(runChecks: suspend (Context) -> List<TestResul
                 onClick = ::runAllTests,
                 enabled = !testing,
                 loading = testing,
-                modifier = Modifier.fillMaxWidth().height(50.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
             )
         }
 
@@ -378,7 +378,7 @@ internal fun ProtectionTestScreen(runChecks: suspend (Context) -> List<TestResul
                 onClick = ::runAllTests,
                 enabled = !testing,
                 loading = testing,
-                modifier = Modifier.fillMaxWidth().height(50.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
             )
 
             // #59: one tap puts every check and its result on the clipboard

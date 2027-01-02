@@ -3,6 +3,9 @@
 package com.sysadmindoc.callshield.ui.viewmodel
 
 import android.util.Log
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.SavedStateHandle
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
@@ -37,12 +40,20 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+/** What decides how strictly Lookup reads a pasted text and whether its links leave the phone. */
+internal data class MessageCheckSettings(
+    val aggressive: Boolean,
+    val remoteLookup: Boolean,
+    val stripQuery: Boolean,
+)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class LogAndLookupViewModelDelegate(
@@ -290,6 +301,33 @@ internal class LogAndLookupViewModelDelegate(
     fun consumeLookupNumberFieldRequest() {
         _lookupNumberFieldRequested.value = false
     }
+
+    /** The text in Lookup's message field. Kept in memory only, since it can be someone's private message. */
+    var pastedMessage by mutableStateOf("")
+
+    private val _sharedMessageWaiting = MutableStateFlow(false)
+
+    /** True from when a text is shared to CallShield until Lookup has started checking it. */
+    val sharedMessageWaiting: StateFlow<Boolean> = _sharedMessageWaiting
+
+    fun openSharedMessage(text: String) {
+        // An open number detail replaces the tabs, which would hide Lookup.
+        _selectedNumber.value = null
+        pastedMessage = text
+        _sharedMessageWaiting.value = true
+    }
+
+    fun consumeSharedMessage() {
+        _sharedMessageWaiting.value = false
+    }
+
+    /** The settings a pasted text is checked with, read when the check starts: a screen's copies begin on defaults. */
+    suspend fun messageCheckSettings() =
+        MessageCheckSettings(
+            aggressive = repo.aggressiveModeEnabled.first(),
+            remoteLookup = repo.remoteUrlLookupEnabled.first() && !repo.strictOfflineEnabled.first(),
+            stripQuery = repo.urlStripQueryEnabled.first(),
+        )
 
     fun recordLookupOutcome(
         number: String,

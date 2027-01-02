@@ -6,6 +6,7 @@ import android.os.Bundle
 import com.sysadmindoc.callshield.ui.screens.activity.ACTIVITY_BLOCKED
 import com.sysadmindoc.callshield.ui.screens.activity.ACTIVITY_RECENT
 import com.sysadmindoc.callshield.ui.screens.activity.initialActivityView
+import com.sysadmindoc.callshield.ui.screens.lookup.MAX_PASTED_MESSAGE_CHARS
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -54,6 +55,29 @@ class MainActivityIntentTest {
 
         assertNull(request.deepLinkNumber)
     }
+
+    @Test
+    fun `a shared text opens Lookup, cut to what its field takes`() {
+        val request = share("Your parcel is held. Pay at http://example.com/" + "x".repeat(9_000)).toLaunchRequest(nextId = 3)
+
+        assertEquals(MAX_PASTED_MESSAGE_CHARS, request.sharedText?.length)
+        assertEquals(2, launchTab(request.shortcutAction))
+    }
+
+    @Test
+    fun `a blank share, another action's text and a share replayed from recent apps are ignored`() {
+        val ignored =
+            listOf(
+                share("  "),
+                Intent(Intent.ACTION_VIEW).putExtra(Intent.EXTRA_TEXT, "Pay now"),
+                share("Pay now").addFlags(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY),
+            ).map { it.toLaunchRequest(nextId = 1) }
+
+        assertEquals(listOf(null, null, null), ignored.map { it.sharedText })
+        assertEquals(listOf(null, null, null), ignored.map { it.shortcutAction })
+    }
+
+    private fun share(text: String) = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
 
     @Test
     fun `plain launcher start carries no shortcut action`() {
