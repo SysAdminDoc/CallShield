@@ -47,6 +47,7 @@ internal object EmergencyAlertStatus {
     private const val PREFS = "emergency_alerts"
     private const val KEY_LOG = "log"
     private const val KEY_POSTED = "posted"
+    private const val KEY_LANGUAGE = "posted_language"
     private const val WORK_NAME = "emergency_alert_status"
     private val INBOX: Uri = Uri.parse("content://sms/inbox")
 
@@ -72,19 +73,19 @@ internal object EmergencyAlertStatus {
     /**
      * Reads the last day's texts again, for one that came while CallShield was
      * stopped or the switch was off. Without access to the inbox it only
-     * brings the notification up to date.
+     * brings the notification up to date, also after the app's language changed.
      */
     suspend fun catchUp(context: Context) {
         if (!readSwitch(context)) return
         take(context, missedTexts(context))
-        refresh(context)
+        refresh(context, postAgain = upInOtherLanguage(context))
     }
 
     /** After a restart or an update, which take the notification away. */
     suspend fun restore(context: Context) {
         if (!readSwitch(context)) return
         take(context, missedTexts(context))
-        refresh(context, notificationGone = true)
+        refresh(context, postAgain = true)
     }
 
     suspend fun turnedOn(context: Context) = catchUp(context)
@@ -103,7 +104,7 @@ internal object EmergencyAlertStatus {
     suspend fun refresh(
         context: Context,
         policy: ExistingWorkPolicy = ExistingWorkPolicy.REPLACE,
-        notificationGone: Boolean = false,
+        postAgain: Boolean = false,
     ) {
         val on = readSwitch(context)
         val now = clock(context)
@@ -111,9 +112,15 @@ internal object EmergencyAlertStatus {
         val view = if (on) log.view(now) else EmergencyAlertLog.View(Level.NONE)
         val shown = "${view.level} ${view.alert?.danger} ${view.alert?.sentAt} ${view.others}"
         val stored = prefs(context)
-        if (notificationGone || stored.getString(KEY_POSTED, null) != shown) {
+        if (postAgain || stored.getString(KEY_POSTED, null) != shown) {
             val done = if (view.level == Level.NONE) cancel(context) else post(context, view)
-            if (done) stored.edit().putString(KEY_POSTED, shown).apply()
+            if (done) {
+                stored
+                    .edit()
+                    .putString(KEY_POSTED, shown)
+                    .putString(KEY_LANGUAGE, language(context))
+                    .apply()
+            }
         }
         val next = if (on) log.nextChange(now) else null
         val work = WorkManager.getInstance(context)
@@ -127,6 +134,17 @@ internal object EmergencyAlertStatus {
             )
         }
     }
+
+    /** Whether the notification still reads in the language from before a change. One that was swiped away stays away. */
+    private fun upInOtherLanguage(context: Context): Boolean {
+        val postedIn = prefs(context).getString(KEY_LANGUAGE, null)
+        if (postedIn == null || postedIn == language(context)) return false
+        return NotificationManagerCompat.from(context).activeNotifications.any { it.id == NotificationHelper.EMERGENCY_ALERT_NOTIFICATION_ID }
+    }
+
+    private fun language(context: Context): String =
+        context.resources.configuration.locales[0]
+            .toLanguageTag()
 
     /** Returns whether any of [arrivals] changed the record. */
     private fun take(

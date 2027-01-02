@@ -5,10 +5,12 @@ import android.app.Application
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
+import android.content.res.Configuration
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.testing.WorkManagerTestInitHelper
+import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.EmergencyAlertLog.Level
 import com.sysadmindoc.callshield.data.EmergencyAlertLog.Moment
 import kotlinx.coroutines.runBlocking
@@ -22,6 +24,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import java.util.Locale
 
 /** The record survives the process, and the silent notification follows it (#81). */
 @RunWith(RobolectricTestRunner::class)
@@ -93,6 +96,21 @@ class EmergencyAlertStatusTest {
 
         assertNull(posted())
         assertEquals(Level.NONE, EmergencyAlertStatus.view(context).level)
+    }
+
+    @Test
+    fun `it follows the app's language, and one that was swiped away stays away`() {
+        text("РАКЕТНАЯ ОПАСНОСТЬ в Курской области. Тел. 112")
+        val turkish = context.createConfigurationContext(Configuration(context.resources.configuration).apply { setLocale(Locale.forLanguageTag("tr")) })
+
+        runBlocking { EmergencyAlertStatus.catchUp(turkish) }
+
+        assertEquals(turkish.getString(R.string.emergency_alert_missile), posted()?.extras?.getString(Notification.EXTRA_TITLE))
+
+        manager.cancel(NotificationHelper.EMERGENCY_ALERT_NOTIFICATION_ID)
+        runBlocking { EmergencyAlertStatus.catchUp(context) }
+
+        assertNull(posted())
     }
 
     private fun text(body: String) = runBlocking { EmergencyAlertStatus.onMessage(context, "RSCHS", body, sentAt = START + minute * MINUTE) }
