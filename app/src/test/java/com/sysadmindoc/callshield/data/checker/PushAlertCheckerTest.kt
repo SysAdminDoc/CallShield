@@ -109,7 +109,7 @@ class PushAlertCheckerTest {
     }
 
     @Test fun `a number in any punctuation is the caller's`() {
-        val caller = anchoredDigitRegex("12125551234")
+        val caller = anchoredDigitRegex("+12125551234")
         listOf(
             "Your UPS driver is on the way, call 212-555-1234",
             "Call (212) 555-1234",
@@ -122,6 +122,39 @@ class PushAlertCheckerTest {
             "Tracking 212555123499",
             "Order 555-12345",
         ).forEach { assertFalse(it, caller.containsMatchIn(it)) }
+    }
+
+    @Test fun `a courier's number is read the way their country writes it`() {
+        fun found(
+            caller: String,
+            text: String,
+        ) = anchoredDigitRegex(caller).containsMatchIn(text)
+
+        listOf(
+            "+33612345678" to "Votre livreur : 06 12 34 56 78",
+            "+33612345678" to "Votre livreur : +33 6 12 34 56 78",
+            "+34612345678" to "Llama al 612 345 678",
+            "+447700900123" to "Call +44 (0) 7700 900123",
+            "+61412345678" to "Call 0412 345 678",
+            "+5511987654321" to "Ligue (11) 98765-4321",
+            "+79123456789" to "8 (912) 345-67-89",
+            "+390612345678" to "Chiama lo 06 1234 5678",
+        ).forEach { (caller, text) -> assertTrue(text, found(caller, text)) }
+
+        assertFalse("another city's number", found("+5511987654321", "Ligue (21) 98765-4321"))
+        assertFalse("a local number behind an area code", found("5551234", "Call 415-555-1234"))
+    }
+
+    /** "Your order has been cancelled" used to let every caller ring for ten minutes. */
+    @Test fun `a shop's word about an order isn't a driver on the way`() {
+        fun vouches(
+            app: String,
+            text: String,
+        ) = TRUST_PHRASES.any { it.appliesTo(app) && it.regex.containsMatchIn(text) }
+
+        assertFalse(vouches(AMAZON, "Your order has been cancelled"))
+        assertTrue(vouches(AMAZON, "Out for delivery"))
+        assertTrue(vouches("com.dd.doordash", "Your order is on its way"))
     }
 
     // ── H2: tightened trust-phrase list ───────────────────────────────
@@ -185,5 +218,9 @@ class PushAlertCheckerTest {
             }
         assertTrue(fromUber)
         assertFalse(fromTextMessage)
+    }
+
+    private companion object {
+        const val AMAZON = "com.amazon.mShop.android.shopping"
     }
 }

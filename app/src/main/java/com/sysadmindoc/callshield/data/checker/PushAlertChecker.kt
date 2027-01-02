@@ -5,6 +5,7 @@ import com.sysadmindoc.callshield.data.PushAlertRegistry
 import com.sysadmindoc.callshield.data.SmsContextChecker
 import com.sysadmindoc.callshield.data.SpamHeuristics
 import com.sysadmindoc.callshield.data.SpamRepository
+import com.sysadmindoc.callshield.util.countryCallingCodeOf
 import com.sysadmindoc.callshield.util.filterAsciiDigits
 
 /**
@@ -85,7 +86,13 @@ internal class PushAlertChecker(
             fun appliesTo(pkg: String): Boolean = pkg in allowedFromPackages
         }
 
-        private fun rideOrDelivery(pattern: String) = TrustPhrase(Regex(pattern), PushAlertRegistry.DELIVERY_AND_RIDE_PACKAGES)
+        /** A shop's app says "your order" about a receipt, a refund or a cancellation too, with no driver on the way. */
+        private val SHOP_PACKAGES = setOf("com.amazon.mShop.android.shopping")
+
+        private fun rideOrDelivery(
+            pattern: String,
+            except: Set<String> = emptySet(),
+        ) = TrustPhrase(Regex(pattern), PushAlertRegistry.DELIVERY_AND_RIDE_PACKAGES - except)
 
         /**
          * Phrases that imply "this app is about to cause an unknown call
@@ -99,7 +106,7 @@ internal class PushAlertChecker(
                 rideOrDelivery("(?i)your (ride|trip) is (arriving|nearby|close)"),
                 rideOrDelivery("(?i)arriving (in |now|soon)"),
                 rideOrDelivery("(?i)(is |has |arriving |i'?m |we'?re )outside"),
-                rideOrDelivery("(?i)your (order|package|delivery|shipment)"),
+                rideOrDelivery("(?i)your (order|package|delivery|shipment)", except = SHOP_PACKAGES),
                 rideOrDelivery("(?i)delivery (driver|partner|courier)"),
                 rideOrDelivery("(?i)out for delivery"),
                 // Verification — only from messaging apps that actually send SMS codes
@@ -114,22 +121,27 @@ internal class PushAlertChecker(
             )
 
         private const val LOCAL_DIGITS = 7
-        private const val NATIONAL_DIGITS = 10
 
         /** What people put between the digits of a phone number. */
         private const val SEPARATORS = "[\\s\\p{Z}\\p{Pd}()./]{0,3}"
 
         /**
-         * Finds the caller's [digits] (7 or more) written as a whole phone
-         * number: the last ten in any punctuation, with or without a country
-         * code or a leading 0, or the last seven alone. Adjacent digits are
+         * Finds the caller's [number] (7 digits or more) written as a whole
+         * phone number in any punctuation: with its country code, the way it's
+         * dialed at home, with or without the leading 0 (8 in Russia and
+         * Kazakhstan), or the last seven digits alone. Adjacent digits are
          * rejected — prevents "5551234" from matching inside "15551234567" —
          * and so are seven that follow another area code.
          */
-        internal fun anchoredDigitRegex(digits: String): Regex {
-            val full = spelled(digits.takeLast(NATIONAL_DIGITS))
-            val local = spelled(digits.takeLast(LOCAL_DIGITS))
-            return Regex("(?:(?<!\\d)(?:\\d{1,3}$SEPARATORS)?$full|(?<!\\d$SEPARATORS)$local)(?!\\d)")
+        internal fun anchoredDigitRegex(number: String): Regex {
+            val digits = filterAsciiDigits(number)
+            val code = if (number.startsWith("+")) countryCallingCodeOf(digits).orEmpty() else ""
+            val national = digits.removePrefix(code)
+            val local = "(?<!\\d$SEPARATORS)" + spelled(digits.takeLast(LOCAL_DIGITS))
+            if (national.length <= LOCAL_DIGITS) return Regex("$local(?!\\d)")
+            val trunk = (if (code == "7") "8" else "0") + SEPARATORS
+            val prefix = if (code.isEmpty()) "\\d{1,3}$SEPARATORS" else "(?:00$SEPARATORS)?$code$SEPARATORS(?:$trunk)?|$trunk"
+            return Regex("(?:(?<!\\d)(?:$prefix)?${spelled(national)}|$local)(?!\\d)")
         }
 
         private fun spelled(digits: String): String = digits.toList().joinToString(SEPARATORS)
@@ -151,7 +163,7 @@ internal class PushAlertChecker(
         val alerts = PushAlertRegistry.snapshot(ttlMs = TRUST_WINDOW_MS)
         if (alerts.isEmpty()) return null
 
-        val digitMatcher = filterAsciiDigits(ctx.number).takeIf { it.length >= LOCAL_DIGITS }?.let(::anchoredDigitRegex)
+        val digitMatcher = ctx.number.takeIf { filterAsciiDigits(it).length >= LOCAL_DIGITS }?.let(::anchoredDigitRegex)
 
         for (alert in alerts) {
             // A messaging notification's title/body is controlled by the
