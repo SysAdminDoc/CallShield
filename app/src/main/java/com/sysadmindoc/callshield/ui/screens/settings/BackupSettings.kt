@@ -34,6 +34,8 @@ import com.sysadmindoc.callshield.R
 import com.sysadmindoc.callshield.data.BackupRestore
 import com.sysadmindoc.callshield.data.PortableBackupCrypto
 import com.sysadmindoc.callshield.ui.MainViewModel
+import com.sysadmindoc.callshield.ui.arrivedHere
+import com.sysadmindoc.callshield.ui.scrolledIntoView
 import com.sysadmindoc.callshield.ui.theme.*
 import java.time.LocalDate
 
@@ -172,6 +174,8 @@ internal fun BackupRestoreSettings(
             modifier = Modifier.fillMaxWidth(),
             outlined = true,
         )
+        val newPreview = arrivedHere(restorePreview)
+        val newResult = arrivedHere(restoreResult)
         restorePreview?.let { preview ->
             RestorePreviewPanel(
                 preview = preview,
@@ -187,11 +191,12 @@ internal fun BackupRestoreSettings(
                     hapticTick(context)
                     viewModel.clearRestorePreview()
                 },
+                modifier = Modifier.scrolledIntoView(newPreview),
             )
         }
         restoreResult?.let { status ->
             Spacer(Modifier.height(4.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.scrolledIntoView(newResult), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     status.text,
                     // Announce the restore outcome: it is the only feedback for
@@ -473,6 +478,7 @@ internal fun RestorePreviewPanel(
     onMerge: () -> Unit,
     onReplace: () -> Unit,
     onCancel: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val counts = preview.counts
     val conflictTotal = preview.conflicts.total
@@ -480,7 +486,7 @@ internal fun RestorePreviewPanel(
     Spacer(Modifier.height(10.dp))
     Surface(
         modifier =
-            Modifier
+            modifier
                 .fillMaxWidth()
                 .testTag(SETTINGS_RESTORE_PREVIEW_TAG),
         shape = RoundedCornerShape(12.dp),

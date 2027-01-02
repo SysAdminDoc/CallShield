@@ -99,6 +99,7 @@ import com.sysadmindoc.callshield.ui.SyncState
 import com.sysadmindoc.callshield.ui.blockAreaCodeWithUndo
 import com.sysadmindoc.callshield.ui.blockExchangeWithUndo
 import com.sysadmindoc.callshield.ui.countsByAreaCode
+import com.sysadmindoc.callshield.ui.endedHere
 import com.sysadmindoc.callshield.ui.exchangeBlock
 import com.sysadmindoc.callshield.ui.exchangeKey
 import com.sysadmindoc.callshield.ui.friendlyMatchReasonLabel
@@ -110,6 +111,7 @@ import com.sysadmindoc.callshield.ui.rememberPermissionRequest
 import com.sysadmindoc.callshield.ui.rememberRoleRequest
 import com.sysadmindoc.callshield.ui.rememberSettingsPinGuard
 import com.sysadmindoc.callshield.ui.rememberTextPermissionRequest
+import com.sysadmindoc.callshield.ui.scrolledIntoView
 import com.sysadmindoc.callshield.ui.suggestedExchanges
 import com.sysadmindoc.callshield.ui.theme.CatBlue
 import com.sysadmindoc.callshield.ui.theme.CatGreen
@@ -1014,9 +1016,10 @@ fun DashboardScreen(
             }
         }
 
+        val scanResultArrived = endedHere(scanningCalls)
         scanResult?.let { result ->
             PremiumCard(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().scrolledIntoView(scanResultArrived),
                 accentColor =
                     if (result.error != null) {
                         CatRed
@@ -1033,7 +1036,7 @@ fun DashboardScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.Warning, null, tint = CatRed, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
-                            Text(result.error, color = CatRed, style = MaterialTheme.typography.bodySmall)
+                            Text(result.error, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = CatRed, style = MaterialTheme.typography.bodySmall)
                         }
                     } else {
                         val totalScannedText =
@@ -1055,6 +1058,7 @@ fun DashboardScreen(
                                 spamFoundText,
                             ),
                             color = if (result.spamFound > 0) CatRed else CatGreen,
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                         )
                         for (spam in result.spamNumbers.take(5)) {
                             Spacer(Modifier.height(6.dp))
@@ -1103,9 +1107,10 @@ fun DashboardScreen(
             }
         }
 
+        val smsScanResultArrived = endedHere(scanningSms)
         smsScanResult?.let { result ->
             PremiumCard(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().scrolledIntoView(smsScanResultArrived),
                 accentColor =
                     if (result.error != null) {
                         CatRed
@@ -1122,7 +1127,7 @@ fun DashboardScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.Warning, null, tint = CatRed, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
-                            Text(result.error, color = CatRed, style = MaterialTheme.typography.bodySmall)
+                            Text(result.error, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = CatRed, style = MaterialTheme.typography.bodySmall)
                         }
                     } else {
                         val totalScannedText =
@@ -1144,6 +1149,7 @@ fun DashboardScreen(
                                 spamFoundText,
                             ),
                             color = if (result.spamFound > 0) CatRed else CatGreen,
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                         )
                         for (sms in result.spamMessages.take(5)) {
                             Spacer(Modifier.height(6.dp))

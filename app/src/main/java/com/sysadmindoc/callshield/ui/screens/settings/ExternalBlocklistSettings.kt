@@ -52,8 +52,10 @@ import com.sysadmindoc.callshield.data.model.ListCatalogEntry
 import com.sysadmindoc.callshield.data.remote.FeedMirror
 import com.sysadmindoc.callshield.ui.MainViewModel
 import com.sysadmindoc.callshield.ui.StatusMessage
+import com.sysadmindoc.callshield.ui.arrivedHere
 import com.sysadmindoc.callshield.ui.localizedDay
 import com.sysadmindoc.callshield.ui.screens.main.relativeTimeText
+import com.sysadmindoc.callshield.ui.scrolledIntoView
 import com.sysadmindoc.callshield.ui.singleChoiceChip
 import com.sysadmindoc.callshield.ui.theme.*
 import java.util.Locale
@@ -245,10 +247,12 @@ internal fun ExternalBlocklistSettings(
                 onApplyPreview = onApplyPreview,
             )
         }
+        // It sits above the lists, and Remove on a row further down opens its Undo here.
+        val toShow = arrivedHere(result)?.takeIf { canUndo || !it.success }
         result?.let { status ->
             Spacer(Modifier.height(8.dp))
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().scrolledIntoView(toShow),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

@@ -11,6 +11,7 @@ All notable changes to CallShield will be documented in this file.
 - After a language change, the other notifications that stay up follow it too: Expecting a call, the protection warnings, Senior care's missed call reminders and their large card. So do the channel names in Android's notification settings.
 - A subscribed list that couldn't refresh says why in the language you're using now. It kept the language from when the refresh failed.
 - On a small screen, the Undo after removing a language file scrolls into view. It used to open below the edge, where you couldn't see it (#7).
+- The same goes for the Undo after a restore or after removing a list, the preview of a backup, and what a call log or text scan found. TalkBack also reads the scan result out loud when it's done.
 - One-time codes in Russian are recognized. They always get through text screening, and Hide codes during calls keeps them off the screen like the English ones (#75).
 - Recommended lists has a list for Portugal, Números de spam e burla by Luís Carlos Madeira. It's small for now, and its owner approves every report. OpenCallShield's row now says it takes single reports without a check (#79).
 - A call from an unknown number that nobody answered no longer counts as a conversation. CallShield used to warn about one-time codes for the next 10 minutes, make you wait to lower protection, and warn about a remote control app you opened.

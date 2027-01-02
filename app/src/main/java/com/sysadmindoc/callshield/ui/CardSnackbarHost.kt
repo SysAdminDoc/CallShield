@@ -9,7 +9,11 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 
@@ -35,4 +39,27 @@ internal fun Modifier.scrolledIntoView(showing: Any?): Modifier {
         requester.bringIntoView()
     }
     return bringIntoViewRequester(requester)
+}
+
+/**
+ * [result] once it's another one than the screen opened with, for
+ * [scrolledIntoView]: coming back to a page that still shows an old result
+ * mustn't scroll it.
+ */
+@Composable
+internal fun <T : Any> arrivedHere(result: T?): T? {
+    val before = remember { result }
+    return result.takeIf { it !== before }
+}
+
+/** How many times [running] has ended while this screen was up, or null for not once. */
+@Composable
+internal fun endedHere(running: Boolean): Int? {
+    var wasRunning by remember { mutableStateOf(running) }
+    var ended by remember { mutableIntStateOf(0) }
+    LaunchedEffect(running) {
+        if (wasRunning && !running) ended++
+        wasRunning = running
+    }
+    return ended.takeIf { it > 0 }
 }
