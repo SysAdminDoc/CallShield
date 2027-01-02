@@ -641,23 +641,8 @@ class SmsContentAnalyzer
             }
 
             // Check for URL shorteners (high spam signal)
-            val urls =
-                if ('.' in visibleText || visibleText.contains("http", ignoreCase = true)) {
-                    urlPattern.findAll(visibleText).map { it.value.lowercase() }.toList()
-                } else {
-                    emptyList()
-                }
-            for (url in urls) {
-                // Match against the extracted host, not the raw URL — a substring
-                // check flags "t.co" inside microsoft.com / reddit.com / target.com
-                // and ".info" inside any /file.info path. Mirror the correct logic
-                // in extractReportableIndicators.
-                val (urlScore, urlReason) = scoreUrlDomain(extractDomain(url))
-                if (urlReason != null) {
-                    score += urlScore
-                    reasons.add(urlReason)
-                }
-            }
+            val urls = linksIn(visibleText)
+            score += scoreLinks(urls, reasons)
 
             if (normalized.disguised) {
                 score += 30
@@ -716,27 +701,64 @@ class SmsContentAnalyzer
                 reasons.add("short_msg_with_url")
             }
 
+            score += scoreLures(replyBait, wantsCall, russianScam == SmsRussianScam.Kind.WORDING, remoteApp, reasons)
+
+            return SmsAnalysisResult(score.coerceAtMost(100), reasons)
+        }
+
+        private fun linksIn(visibleText: String): List<String> =
+            if ('.' in visibleText || visibleText.contains("http", ignoreCase = true)) {
+                urlPattern.findAll(visibleText).map { it.value.lowercase() }.toList()
+            } else {
+                emptyList()
+            }
+
+        /** What the links add to the score, each finding named in [reasons]. */
+        private fun scoreLinks(
+            urls: List<String>,
+            reasons: MutableList<String>,
+        ): Int {
+            var score = 0
+            for (url in urls) {
+                // Match against the extracted host, not the raw URL — a substring
+                // check flags "t.co" inside microsoft.com / reddit.com / target.com
+                // and ".info" inside any /file.info path. Mirror the correct logic
+                // in extractReportableIndicators.
+                val (urlScore, urlReason) = scoreUrlDomain(extractDomain(url))
+                if (urlReason != null) {
+                    score += urlScore
+                    reasons.add(urlReason)
+                }
+            }
+            return score
+        }
+
+        /** What the text tries to get someone to do, each lure named in [reasons]. */
+        private fun scoreLures(
+            replyBait: Boolean,
+            wantsCall: Boolean,
+            scamWording: Boolean,
+            remoteApp: Boolean,
+            reasons: MutableList<String>,
+        ): Int {
+            var score = 0
             if (replyBait) {
                 score += REPLY_BAIT_SCORE
                 reasons.add("reply_bait")
             }
-
             if (wantsCall) {
                 score += CALL_LURE_SCORE
                 reasons.add("call_lure")
             }
-
-            if (russianScam == SmsRussianScam.Kind.WORDING) {
+            if (scamWording) {
                 score += SCAM_WORDING_SCORE
                 reasons.add("scam_wording")
             }
-
             if (remoteApp) {
                 score += REMOTE_APP_SCORE
                 reasons.add("remote_app")
             }
-
-            return SmsAnalysisResult(score.coerceAtMost(100), reasons)
+            return score
         }
 
         /**

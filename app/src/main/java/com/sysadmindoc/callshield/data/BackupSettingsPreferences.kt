@@ -473,21 +473,7 @@ internal fun BackupSettings.writeTo(preferences: MutablePreferences) {
             notificationScreeningPackages.toSet()
     }
     externalBlocklists?.let { lists -> writeExternalBlocklists(preferences, lists) }
-    callTimeLimit?.let { limit ->
-        preferences[SpamRepository.KEY_CALL_TIME_LIMIT] = limit.enabled
-        preferences[SpamRepository.KEY_CALL_TIME_LIMIT_MINUTES] = limit.minutes
-        preferences[SpamRepository.KEY_CALL_TIME_LIMIT_SCOPE] = limit.scope
-        preferences[SpamRepository.KEY_CALL_TIME_LIMIT_STRICT_UNKNOWN] = limit.strictUnknown
-        limit.ringTimeout?.let { preferences[SpamRepository.KEY_OUTGOING_RING_TIMEOUT] = it }
-        limit.ringTimeoutSeconds?.let { preferences[SpamRepository.KEY_OUTGOING_RING_TIMEOUT_SECONDS] = CallTimeLimitPolicy.clampRingTimeoutSeconds(it) }
-        if (limit.trustedPersonNumber.isBlank()) {
-            preferences.remove(SpamRepository.KEY_TRUSTED_PERSON_NAME)
-            preferences.remove(SpamRepository.KEY_TRUSTED_PERSON_NUMBER)
-        } else {
-            preferences[SpamRepository.KEY_TRUSTED_PERSON_NAME] = limit.trustedPersonName
-            preferences[SpamRepository.KEY_TRUSTED_PERSON_NUMBER] = limit.trustedPersonNumber
-        }
-    }
+    callTimeLimit?.writeTo(preferences)
     // The user's own attention sounds and reminder recording aren't in the file, so the ones on this phone stay.
     seniorCare?.toSettings()?.let { restored ->
         val here = SeniorCareSettings.from(preferences)
@@ -506,6 +492,22 @@ internal fun BackupSettings.writeTo(preferences: MutablePreferences) {
     emergencyAlertStatusEnabled?.let { preferences[SpamRepository.KEY_EMERGENCY_ALERT_STATUS] = it }
     hideCodesDuringCallsEnabled?.let { preferences[SpamRepository.KEY_HIDE_CODES_DURING_CALLS] = it }
     remoteControlAppWarningEnabled?.let { preferences[SpamRepository.KEY_REMOTE_CONTROL_APP_WARNING] = it }
+}
+
+private fun BackupCallTimeLimit.writeTo(preferences: MutablePreferences) {
+    preferences[SpamRepository.KEY_CALL_TIME_LIMIT] = enabled
+    preferences[SpamRepository.KEY_CALL_TIME_LIMIT_MINUTES] = minutes
+    preferences[SpamRepository.KEY_CALL_TIME_LIMIT_SCOPE] = scope
+    preferences[SpamRepository.KEY_CALL_TIME_LIMIT_STRICT_UNKNOWN] = strictUnknown
+    ringTimeout?.let { preferences[SpamRepository.KEY_OUTGOING_RING_TIMEOUT] = it }
+    ringTimeoutSeconds?.let { preferences[SpamRepository.KEY_OUTGOING_RING_TIMEOUT_SECONDS] = CallTimeLimitPolicy.clampRingTimeoutSeconds(it) }
+    if (trustedPersonNumber.isBlank()) {
+        preferences.remove(SpamRepository.KEY_TRUSTED_PERSON_NAME)
+        preferences.remove(SpamRepository.KEY_TRUSTED_PERSON_NUMBER)
+    } else {
+        preferences[SpamRepository.KEY_TRUSTED_PERSON_NAME] = trustedPersonName
+        preferences[SpamRepository.KEY_TRUSTED_PERSON_NUMBER] = trustedPersonNumber
+    }
 }
 
 /**

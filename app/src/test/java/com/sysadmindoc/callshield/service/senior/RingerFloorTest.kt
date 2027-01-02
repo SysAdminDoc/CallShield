@@ -37,7 +37,7 @@ class RingerFloorTest {
             index: Int,
         ) {
             if (ringerMode == AudioManager.RINGER_MODE_SILENT && !policyAccess) throw SecurityException("zen")
-            if (throwBlocked) throw IllegalStateException("AudioHardening")
+            if (throwBlocked) error("AudioHardening")
             if (blocked) return
             levels[stream] = index
             writes += stream to index

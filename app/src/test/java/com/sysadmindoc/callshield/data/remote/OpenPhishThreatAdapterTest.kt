@@ -131,7 +131,7 @@ class OpenPhishThreatAdapterTest {
     }
 
     @Test
-    fun `feed waits six hours and a 304 renews the existing hosts`() =
+    fun `feed waits twelve hours and a 304 renews the existing hosts`() =
         runBlocking {
             val etags = mutableListOf<String?>()
             val client =
@@ -157,20 +157,20 @@ class OpenPhishThreatAdapterTest {
                     }.build()
             val adapter = adapterOf(client)
             val bad = "https://bad.example.test/"
-            val sixHours = 6L * 60L * 60L * 1_000L
+            val twelveHours = 12L * 60L * 60L * 1_000L
 
             assertEquals(UrlThreatVerdict.MALICIOUS, adapter.lookup(bad, 0L).verdict)
-            val lastCachedResult = adapter.lookup(bad, sixHours - 1L)
+            val lastCachedResult = adapter.lookup(bad, twelveHours - 1L)
             assertEquals(UrlThreatVerdict.MALICIOUS, lastCachedResult.verdict)
-            assertEquals(sixHours, lastCachedResult.expiresAtMillis)
+            assertEquals(twelveHours, lastCachedResult.expiresAtMillis)
             assertEquals(listOf(null), etags)
 
-            assertEquals(UrlThreatVerdict.MALICIOUS, adapter.lookup(bad, sixHours).verdict)
-            assertEquals(UrlThreatVerdict.MALICIOUS, adapter.lookup(bad, 2 * sixHours - 1L).verdict)
+            assertEquals(UrlThreatVerdict.MALICIOUS, adapter.lookup(bad, twelveHours).verdict)
+            assertEquals(UrlThreatVerdict.MALICIOUS, adapter.lookup(bad, 2 * twelveHours - 1L).verdict)
             assertEquals(listOf(null, "\"feed-v1\""), etags)
 
-            assertEquals(UrlThreatVerdict.CLEAN, adapter.lookup(bad, 2 * sixHours).verdict)
-            assertEquals(UrlThreatVerdict.MALICIOUS, adapter.lookup("https://new.example.test/", 2 * sixHours).verdict)
+            assertEquals(UrlThreatVerdict.CLEAN, adapter.lookup(bad, 2 * twelveHours).verdict)
+            assertEquals(UrlThreatVerdict.MALICIOUS, adapter.lookup("https://new.example.test/", 2 * twelveHours).verdict)
             assertEquals(listOf(null, "\"feed-v1\"", "\"feed-v1\""), etags)
         }
 }

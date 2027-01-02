@@ -20,7 +20,6 @@ import com.sysadmindoc.callshield.data.model.WildcardRule
 import com.sysadmindoc.callshield.data.repository.DB_PREFIX_MIN_MATCHES_DEFAULT
 import com.sysadmindoc.callshield.domain.model.BlockReasonCode
 import com.sysadmindoc.callshield.service.AnswerHangUpController
-import com.sysadmindoc.callshield.util.filterAsciiDigits
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -89,10 +88,6 @@ import java.util.UUID
  */
 @Suppress("TooManyFunctions")
 object BackupRestore {
-    private const val MIN_IMPORTED_DIGITS = 5
-
-    /** Length cap for a non-numeric log sender identity kept verbatim on restore. */
-    private const val MAX_LOG_IDENTITY_LEN = 64
     private const val MAX_SIM_LABEL_LEN = 80
     private const val CURRENT_BACKUP_VERSION = 9
     private const val OLDEST_SUPPORTED_VERSION = 1
@@ -896,25 +891,6 @@ object BackupRestore {
                 // constraint names) to the UI — log it, show a localized reason.
                 Log.w("BackupRestore", "Restore preview failed", e)
                 RestorePreviewResult(false, context.getString(R.string.backup_restore_error_generic))
-            }
-        }
-
-    private fun PortableBackupCrypto.DecryptionResult.Invalid.message(context: Context): String =
-        when (reason) {
-            PortableBackupCrypto.InvalidReason.TOO_LARGE -> {
-                context.getString(R.string.backup_restore_file_too_large)
-            }
-
-            PortableBackupCrypto.InvalidReason.UNSUPPORTED_VERSION -> {
-                context.getString(R.string.backup_restore_encryption_version_unsupported)
-            }
-
-            PortableBackupCrypto.InvalidReason.AUTHENTICATION_FAILED -> {
-                context.getString(R.string.backup_restore_decryption_failed)
-            }
-
-            PortableBackupCrypto.InvalidReason.INVALID_FORMAT -> {
-                context.getString(R.string.backup_restore_encrypted_invalid)
             }
         }
 
@@ -1755,57 +1731,6 @@ object BackupRestore {
             .getOrNull()
             ?.toString()
             ?.takeIf { it.equals(trimmed, ignoreCase = true) }
-    }
-
-    private fun RestoreValidation.Invalid.message(context: Context): String =
-        when (failure) {
-            RestoreFailure.INVALID_FORMAT -> {
-                context.getString(R.string.backup_restore_invalid_format)
-            }
-
-            RestoreFailure.WRONG_APP -> {
-                context.getString(R.string.backup_restore_wrong_app)
-            }
-
-            RestoreFailure.UNSUPPORTED_VERSION -> {
-                context.getString(R.string.backup_restore_unsupported_version, version ?: -1)
-            }
-
-            RestoreFailure.EMPTY -> {
-                context.getString(R.string.backup_restore_no_data)
-            }
-
-            RestoreFailure.TOO_MANY_ITEMS -> {
-                context.getString(R.string.backup_restore_too_many_items, MAX_BACKUP_RESTORE_ROWS)
-            }
-
-            RestoreFailure.NO_VALID_ITEMS -> {
-                context.getString(R.string.backup_restore_no_valid_items)
-            }
-        }
-
-    private fun normalizeImportedNumber(rawNumber: String): String? {
-        val trimmed = rawNumber.trim()
-        val digits = filterAsciiDigits(trimmed)
-        if (digits.length !in MIN_IMPORTED_DIGITS..15) {
-            return null
-        }
-        return if (trimmed.startsWith("+")) "+$digits" else digits
-    }
-
-    /**
-     * Log-row sender identity. Unlike [normalizeImportedNumber], accepts a
-     * non-numeric alphanumeric sender ID (e.g. "BANK-ALERT") or a hashed opaque
-     * sender — these are legitimate `call_log.number` values that a phone-number
-     * normalizer would drop, silently losing SMS history on a backup round-trip.
-     * Length-capped so a hostile backup can't inject an oversized string;
-     * malformed pure-digit strings still fall through to null.
-     */
-    private fun normalizeImportedLogIdentity(rawNumber: String): String? {
-        normalizeImportedNumber(rawNumber)?.let { return it }
-        val trimmed = rawNumber.trim()
-        val hasNonDigit = trimmed.any { it !in '0'..'9' && it != '+' }
-        return if (trimmed.isNotBlank() && hasNonDigit) trimmed.take(MAX_LOG_IDENTITY_LEN) else null
     }
 
     /**

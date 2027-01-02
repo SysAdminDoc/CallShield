@@ -522,51 +522,52 @@ object NotificationHelper {
                 enableVibration(true)
             },
         )
-        // Silent channel: senior care plays its own chime, speech and vibration
-        // on the reminder alarm, gated on the ringer mode and Do Not Disturb.
-        // Low importance and silent: a call is already under way.
-        nm.createNotificationChannel(
-            NotificationChannel(
-                CHANNEL_TWO_G_CALL,
-                context.getString(R.string.notif_channel_two_g_call),
-                NotificationManager.IMPORTANCE_LOW,
-            ).apply {
-                description = context.getString(R.string.notif_channel_two_g_call_desc)
-                setSound(null, null)
-                enableVibration(false)
-            },
+        // Low importance: a call is already under way.
+        createSilentChannel(
+            nm,
+            CHANNEL_TWO_G_CALL,
+            context.getString(R.string.notif_channel_two_g_call),
+            context.getString(R.string.notif_channel_two_g_call_desc),
+            NotificationManager.IMPORTANCE_LOW,
         )
-        // Silent: the texts themselves ring, and this one only shows where things stand.
-        nm.createNotificationChannel(
-            NotificationChannel(
-                CHANNEL_EMERGENCY_ALERT,
-                context.getString(R.string.settings_emergency_alert_status),
-                NotificationManager.IMPORTANCE_LOW,
-            ).apply {
-                description = context.getString(R.string.notif_channel_emergency_alert_desc)
-                setSound(null, null)
-                enableVibration(false)
-            },
+        // The texts themselves ring, and this one only shows where things stand.
+        createSilentChannel(
+            nm,
+            CHANNEL_EMERGENCY_ALERT,
+            context.getString(R.string.settings_emergency_alert_status),
+            context.getString(R.string.notif_channel_emergency_alert_desc),
+            NotificationManager.IMPORTANCE_LOW,
         )
-        nm.createNotificationChannel(
-            NotificationChannel(
-                CHANNEL_SENIOR_MISSED_CALL,
-                context.getString(R.string.notif_channel_senior_missed_call),
-                NotificationManager.IMPORTANCE_HIGH,
-            ).apply {
-                description = context.getString(R.string.notif_channel_senior_missed_call_desc)
-                setSound(null, null)
-                enableVibration(false)
-            },
+        // Senior care plays its own chime, speech and vibration on the reminder
+        // alarm, gated on the ringer mode and Do Not Disturb.
+        createSilentChannel(
+            nm,
+            CHANNEL_SENIOR_MISSED_CALL,
+            context.getString(R.string.notif_channel_senior_missed_call),
+            context.getString(R.string.notif_channel_senior_missed_call_desc),
+            NotificationManager.IMPORTANCE_HIGH,
         )
-        // Min importance and silent: it only keeps a ring or reminder audible on Android 17.
+        // It only keeps a ring or reminder audible on Android 17.
+        createSilentChannel(
+            nm,
+            CHANNEL_SOUND_HOLD,
+            context.getString(R.string.notif_channel_sound_hold),
+            context.getString(R.string.notif_channel_sound_hold_desc),
+            NotificationManager.IMPORTANCE_MIN,
+        )
+    }
+
+    /** A channel with no sound or vibration of its own, whatever its importance. */
+    private fun createSilentChannel(
+        nm: NotificationManager,
+        id: String,
+        name: String,
+        about: String,
+        importance: Int,
+    ) {
         nm.createNotificationChannel(
-            NotificationChannel(
-                CHANNEL_SOUND_HOLD,
-                context.getString(R.string.notif_channel_sound_hold),
-                NotificationManager.IMPORTANCE_MIN,
-            ).apply {
-                description = context.getString(R.string.notif_channel_sound_hold_desc)
+            NotificationChannel(id, name, importance).apply {
+                description = about
                 setSound(null, null)
                 enableVibration(false)
             },

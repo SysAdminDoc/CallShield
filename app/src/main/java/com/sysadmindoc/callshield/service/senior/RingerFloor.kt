@@ -130,11 +130,14 @@ internal object RingerFloor {
                 raised -> Outcome.RAISED
                 else -> Outcome.ALREADY_AUDIBLE
             }
-        } catch (e: RuntimeException) {
+        } catch (e: SecurityException) {
             // On a muted phone the grant was taken back, or this phone guards more than AOSP does.
-            // Otherwise it's Android 17's refusal, which its test switch throws.
             Log.w(TAG, "Android refused the ringer change", e)
-            if (e is SecurityException && audio.ringerMode == AudioManager.RINGER_MODE_SILENT) Outcome.SILENT_NEEDS_ACCESS else Outcome.REFUSED
+            if (audio.ringerMode == AudioManager.RINGER_MODE_SILENT) Outcome.SILENT_NEEDS_ACCESS else Outcome.REFUSED
+        } catch (e: RuntimeException) {
+            // Android 17's refusal, which its test switch throws.
+            Log.w(TAG, "Android refused the ringer change", e)
+            Outcome.REFUSED
         }
     }
 
