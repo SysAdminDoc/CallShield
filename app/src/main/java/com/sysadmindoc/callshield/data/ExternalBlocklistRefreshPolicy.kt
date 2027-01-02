@@ -50,4 +50,17 @@ internal object ExternalBlocklistRefreshPolicy {
         currentRows: Int,
         nextRows: Int,
     ): Boolean = currentRows > 0 && nextRows.toLong() * 2 < currentRows
+
+    /**
+     * A list suddenly holding over ten times its numbers is kept back too, once
+     * it's large enough to matter. A publisher's mistake, or someone else in
+     * charge of its address, would block a lot of calls nobody agreed to.
+     */
+    fun isSuspiciousGrowth(
+        currentRows: Int,
+        nextRows: Int,
+    ): Boolean = currentRows > 0 && nextRows > SWOLLEN_LIST_ROWS && nextRows > currentRows * SWOLLEN_LIST_TIMES
+
+    private const val SWOLLEN_LIST_ROWS = 10_000
+    private const val SWOLLEN_LIST_TIMES = 10L
 }

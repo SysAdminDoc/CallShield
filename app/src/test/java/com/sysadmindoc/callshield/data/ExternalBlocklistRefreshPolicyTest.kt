@@ -70,4 +70,12 @@ class ExternalBlocklistRefreshPolicyTest {
         assertFalse(isSuspiciousShrink(currentRows = 0, nextRows = 0))
         assertFalse(isSuspiciousShrink(currentRows = 10, nextRows = 40))
     }
+
+    @Test
+    fun `a list that swells past ten times its size is suspicious once it's large`() {
+        assertTrue(ExternalBlocklistRefreshPolicy.isSuspiciousGrowth(currentRows = 2_000, nextRows = 20_001))
+        assertFalse(ExternalBlocklistRefreshPolicy.isSuspiciousGrowth(currentRows = 2_000, nextRows = 20_000))
+        assertFalse(ExternalBlocklistRefreshPolicy.isSuspiciousGrowth(currentRows = 5, nextRows = 10_000))
+        assertFalse(ExternalBlocklistRefreshPolicy.isSuspiciousGrowth(currentRows = 0, nextRows = 500_000))
+    }
 }

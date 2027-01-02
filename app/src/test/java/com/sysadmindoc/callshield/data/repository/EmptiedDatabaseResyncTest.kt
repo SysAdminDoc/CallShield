@@ -185,6 +185,37 @@ class EmptiedDatabaseResyncTest {
         assertEquals(times, blockTimes())
     }
 
+    /** One missing shard of 256 used to throw the other 255 away. */
+    @Test
+    fun `a sync that misses one shard downloads only that one next time, and applies them together`() {
+        val missing = pathOf(SHARDS.keys.first())
+        remote.failing = missing
+
+        sync()
+
+        assertEquals(SHARD_PATHS - missing, remote.fetched.toSet())
+        assertTrue("nothing applies until the set is whole", storedNumbers().none { it in NUMBERS })
+
+        remote.fetched.clear()
+        remote.failing = null
+        assertTrue(sync().success)
+
+        assertEquals(listOf(missing), remote.fetched)
+        assertEquals(NUMBERS.toSet(), storedNumbers().intersect(NUMBERS.toSet()))
+    }
+
+    /** A signature proves who made a database, not that it's the latest. */
+    @Test
+    fun `a first sync refuses a database older than the one inside the app`() {
+        remote.readsBundledManifest = true
+
+        val result = sync()
+
+        assertTrue(result.message, result.warning || !result.success)
+        assertTrue(remote.fetched.isEmpty())
+        assertTrue(storedNumbers().none { it in NUMBERS })
+    }
+
     private fun sync() = runBlocking { fixture.repository.syncFromGitHub(force = false) }
 
     private fun blockTimes() =
@@ -198,6 +229,12 @@ class EmptiedDatabaseResyncTest {
         var headCommit = "c1"
         val fetched = mutableListOf<String>()
         var duringFetch: (suspend () -> Unit)? = null
+
+        /** A shard the server can't serve. */
+        var failing: String? = null
+
+        /** Reads the database inside the app, which is newer than [MANIFEST]. */
+        var readsBundledManifest = false
         private val parser = GitHubDataSource()
 
         override suspend fun checkForUpdate(
@@ -216,11 +253,15 @@ class EmptiedDatabaseResyncTest {
             repo: String,
         ): Result<String> {
             duringFetch?.invoke()
+            if (path == failing) return Result.failure(IOException("no answer for $path"))
             return BODIES[path]?.let {
                 fetched += path
                 Result.success(it)
             } ?: Result.failure(IOException("no shard at $path"))
         }
+
+        override fun parseSpamShardManifestJson(body: String): Result<SpamShardManifest> =
+            if (readsBundledManifest) parser.parseSpamShardManifestJson(body) else super.parseSpamShardManifestJson(body)
 
         override fun parseSpamShardJson(body: String): Result<SpamDatabaseShard> = parser.parseSpamShardJson(body)
 

@@ -1474,6 +1474,7 @@
     <string name="caller_label_file_unreadable">That file couldn\'t be opened. Pick it again, or copy it to the phone first.</string>
     <string name="caller_label_line">Label: %1$s, from list %2$s</string>
     <string name="external_blocklist_refresh_held">The last refresh had under half as many numbers (%1$d, down from %2$d), so the previous copy is still in use. Turn the list off and on again to accept it.</string>
+    <string name="external_blocklist_refresh_held_growth">The last refresh had over ten times as many numbers (%1$d, up from %2$d), so the previous copy is still in use. Turn the list off and on again to accept it.</string>
     <string name="settings_save">Save</string>
     <string name="settings_about_desc">Open-source spam blocker. No subscriptions, no tracking, no API keys.</string>
 

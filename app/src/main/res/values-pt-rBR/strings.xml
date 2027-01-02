@@ -1438,6 +1438,7 @@
     <string name="caller_label_file_unreadable">Não foi possível abrir esse arquivo. Escolha de novo ou copie o arquivo para o telefone antes.</string>
     <string name="caller_label_line">Rótulo: %1$s, da lista %2$s</string>
     <string name="external_blocklist_refresh_held">A última atualização trouxe menos da metade dos números (%1$d, contra %2$d), então a cópia anterior continua em uso. Desative e ative a lista de novo para aceitá-la.</string>
+    <string name="external_blocklist_refresh_held_growth">A última atualização trouxe mais de dez vezes os números de antes (%1$d, contra %2$d), então a cópia anterior continua em uso. Desative e ative a lista de novo para aceitá-la.</string>
     <string name="settings_save">Salvar</string>
     <string name="settings_about_desc">Bloqueador de spam de código aberto. Sem assinaturas, sem rastreamento, sem chaves de API.</string>
     <string name="stats_heading">Seus indicadores</string>

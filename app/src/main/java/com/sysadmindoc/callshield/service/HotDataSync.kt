@@ -133,6 +133,7 @@ internal object HotDataSync {
         dao: SpamDao = AppDatabase.getInstance(context.applicationContext).spamDao(),
         dependencies: CheckerDependencies = CheckerDependencies(),
         kept: PersistedHotFeeds = PersistedHotFeeds(context),
+        now: Long = System.currentTimeMillis(),
     ): Boolean =
         withContext(Dispatchers.IO) {
             val appContext = context.applicationContext
@@ -223,9 +224,10 @@ internal object HotDataSync {
             // snapshot never counts as trending.
             if (dao.getCountBySource(HOT_LIST_SOURCE) == 0 && !repo.hasAppliedHotList()) {
                 val bundledHotList = loadBundledHotList(appContext, source)
-                val hotNumbers = sanitizeHotNumbers(bundledHotList.data, repo::normalizeNumber)
+                val since = trendingSince(bundledHotList.generatedAt, now)
+                val hotNumbers = sanitizeHotNumbers(bundledHotList.data, repo::normalizeNumber, since)
                 if (bundledHotList.resolved && shouldApplyFeed(hotNumbers, bundledHotList.explicitlyCleared)) {
-                    repo.replaceHotList(hotNumbers, recordTrending = false)
+                    repo.replaceHotList(hotNumbers.stillCurrent(now), recordTrending = false)
                 }
             }
             wantsRefresh
@@ -286,6 +288,7 @@ internal object HotDataSync {
         dao: SpamDao,
         dependencies: CheckerDependencies = CheckerDependencies(),
         kept: PersistedHotFeeds = PersistedHotFeeds(context),
+        now: Long = System.currentTimeMillis(),
     ): RefreshOutcome =
         withContext(Dispatchers.IO) {
             val appContext = context.applicationContext
@@ -303,18 +306,20 @@ internal object HotDataSync {
             // DataStore outlives a rebuilt database, and a 304 then would leave
             // the hot list empty until the publisher next changes the feed.
             val hotListStored = hotListRowsPresent || HOT_LIST_FEED in health.clearedFeeds
+            val hotList = loadHotList(appContext, source, hotListSeen, kept.readEtag(HOT_LIST_FEED).takeIf { hotListStored })
+            val hotSince = trendingSince(hotList.generatedAt, now)
             val hotListResult =
                 processFeed(
                     feed = HOT_LIST_FEED,
                     health = health,
                     kept = kept,
-                    load = loadHotList(appContext, source, hotListSeen, kept.readEtag(HOT_LIST_FEED).takeIf { hotListStored }),
-                    sanitize = { sanitizeHotNumbers(it, repo::normalizeNumber) },
+                    load = hotList,
+                    sanitize = { sanitizeHotNumbers(it, repo::normalizeNumber, hotSince) },
                 ) { hotNumbers, load ->
                     repo.replaceHotList(
-                        hotNumbers,
+                        hotNumbers.stillCurrent(now),
                         recordTrending = load.failure == null,
-                        appliedAt = trendingSince(load.generatedAt, System.currentTimeMillis()),
+                        appliedAt = hotSince,
                     )
                 }
 
@@ -376,7 +381,7 @@ internal object HotDataSync {
                 }
 
             val results = listOf(hotListResult, hotRangesResult, spamDomainsResult, communityWatchResult)
-            val update = healthUpdate(results.map { it.observation })
+            val update = healthUpdate(results.map { it.observation }, now)
             val unavailableFeeds = update.unavailableFeeds
             repo.recordHotDataHealth(
                 lastGoodTimestamp = System.currentTimeMillis().takeIf { unavailableFeeds.isEmpty() },
@@ -528,6 +533,7 @@ internal object HotDataSync {
             data = snapshot?.data.orEmpty(),
             resolved = bundled.isSuccess,
             explicitlyCleared = snapshot?.explicitlyCleared == true,
+            generatedAt = snapshot?.generatedAt,
         )
     }
 
@@ -627,11 +633,14 @@ internal object HotDataSync {
         explicitlyCleared: Boolean,
     ): Boolean = data.isNotEmpty() || explicitlyCleared
 
+    /** The hot list's rows, each good for the hot rows' lifetime counted from [since], when the list was made. */
     internal fun sanitizeHotNumbers(
         hotNumbers: Collection<HotNumber>,
         normalizeNumber: (String) -> String,
+        since: Long = System.currentTimeMillis(),
     ): List<SpamNumber> {
         val deduped = linkedSetOf<String>()
+        val goodUntil = since + HOT_LIST_EVIDENCE_TTL_MS
 
         return hotNumbers.mapNotNull { hot ->
             val normalizedNumber = normalizeNumber(hot.number)
@@ -659,15 +668,18 @@ internal object HotDataSync {
                                             .toString(),
                                     confidenceTier = "unverified",
                                     parserVersion = "hot-list-v1",
-                                    expiresAtEpochMs = System.currentTimeMillis() + HOT_LIST_EVIDENCE_TTL_MS,
+                                    expiresAtEpochMs = goodUntil,
                                 ),
                             ),
                         ),
-                    evidenceExpiresAt = System.currentTimeMillis() + HOT_LIST_EVIDENCE_TTL_MS,
+                    evidenceExpiresAt = goodUntil,
                 )
             }
         }
     }
+
+    /** The rows that haven't run out yet. A list older than the hot rows' lifetime adds none. */
+    private fun List<SpamNumber>.stillCurrent(now: Long) = filter { row -> row.evidenceExpiresAt?.let { it > now } ?: true }
 
     internal fun sanitizeHotRanges(ranges: Collection<String>): List<String> =
         ranges

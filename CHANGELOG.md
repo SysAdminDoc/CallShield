@@ -45,6 +45,9 @@ All notable changes to CallShield will be documented in this file.
 - With large text, Home's protection levels, the count cards, the Blocked log's filters and the Protection test's buttons wrap onto more lines instead of being cut off.
 - A tap with another app's window right over it can't lower Home's protection level, turn off a protection switch on Home or confirm the Settings PIN. When the window is somewhere else on the screen, the first tap warns you and a second one goes through.
 - Recent lists calls with a hidden number, and loads older calls as you scroll instead of stopping at 100.
+- A spam database download that loses its connection near the end no longer starts over. The pieces that arrived are kept, and the next sync fetches only the missing ones.
+- The first sync after an install refuses a database older than the one that came with the app, and a trending list that's out of date no longer blocks anyone with entries that should have run out.
+- A subscribed blocklist that suddenly grows more than ten times over, past 10,000 numbers, is held back until you look at it. Your last good copy stays in use.
 - Numbers reported by CallShield users are published no matter how late the next data update runs. The 30 days their reports have to agree used to end on the day of the update, so a late one threw reports away.
 - French number ranges that didn't change no longer make your phone download their part of the database again after every data update.
 - The number database names only the sources its numbers came from. It still listed PhoneBlock and two other lists that were gone.

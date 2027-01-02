@@ -299,11 +299,34 @@ class HotDataSyncReplayTest {
         assertEquals(setOf("+12125550101"), hotRows())
     }
 
+    /** Rows used to live a week from each download, so a stalled publisher's list never ran out. */
+    @Test
+    fun `a hot list made eight days ago adds no rows, and a day-old one keeps its own end date`() {
+        val now = at("2026-09-21T12:00:00Z")
+        feeds.hotList = HotFeedSnapshot(listOf(hot("+12125550101")), generatedAt = "2026-09-13T12:00:00+00:00")
+        refresh()
+        assertEquals(emptySet<String>(), hotRows())
+        val health = runBlocking { fixture.repository.readHotDataHealth() }
+        assertEquals("2026-09-13T12:00:00+00:00", health.feedGeneratedAt[HotDataSync.HOT_LIST_FEED])
+
+        feeds.hotList = HotFeedSnapshot(listOf(hot("+12125550102")), generatedAt = "2026-09-20T12:00:00+00:00")
+        refresh()
+        val row = runBlocking { fixture.dao.getNumbersBySource("hot_list") }.single()
+        assertEquals("+12125550102", row.number)
+        assertEquals(now + 6 * 24 * 3_600_000L, row.evidenceExpiresAt)
+    }
+
     private fun hot(number: String) = HotNumber(number = number, type = "robocall", description = "")
 
-    private fun refresh() =
+    private fun at(instant: String) =
+        java.time.Instant
+            .parse(instant)
+            .toEpochMilli()
+
+    /** The scripted lists are dated 2026-09-21, so the phone's clock reads that day too. */
+    private fun refresh(now: Long = at("2026-09-21T12:00:00Z")) =
         runBlocking {
-            HotDataSync.refresh(context, feeds, fixture.repository, fixture.dao)
+            HotDataSync.refresh(context, feeds, fixture.repository, fixture.dao, now = now)
         }
 
     private fun hotRows(): Set<String> =

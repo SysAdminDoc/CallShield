@@ -783,6 +783,7 @@
     <string name="caller_label_file_unreadable">Bu dosya açılamadı. Yeniden seçin veya önce telefona kopyalayın.</string>
     <string name="caller_label_line">Etiket: %1$s (liste: %2$s)</string>
     <string name="external_blocklist_refresh_held">Son yenileme, öncekinin yarısından az numara içeriyordu (%1$d, %2$d\'den düşüş), bu nedenle önceki kopya kullanımda. Kabul etmek için listeyi kapatıp yeniden açın.</string>
+    <string name="external_blocklist_refresh_held_growth">Son yenileme, öncekinin on katından fazla numara içeriyordu (%1$d, öncesi %2$d), bu nedenle önceki kopya kullanımda. Kabul etmek için listeyi kapatıp yeniden açın.</string>
     <string name="sync_database_up_to_date">Veritabanı güncel</string>
     <string name="sync_success_counts">Eşitleme tamamlandı. Numaralar: %1$d, ön ekler: %2$d</string>
     <string name="sync_unknown_error">Güncelleme sırasında bir şeyler ters gitti.</string>

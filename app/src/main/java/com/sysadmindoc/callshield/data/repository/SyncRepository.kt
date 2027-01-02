@@ -81,6 +81,7 @@ class SyncRepository(
     private val homeCallingCode: () -> String? = { null },
 ) {
     private val syncMutex = Mutex()
+    private val shardDownloads = ShardDownloads(File(context.cacheDir, ShardDownloads.FOLDER))
 
     /**
      * Runs [block] holding the lock that syncs and list refreshes, removals
@@ -679,7 +680,7 @@ class SyncRepository(
         runCatching {
             val manifestDigest = spamShardManifestDigest(manifest)
             validateSpamShardManifestPolicy(
-                previous = settingsRepository.readAcceptedSpamFeedMetadata(),
+                previous = oldestAcceptableFeed(),
                 manifest = manifest,
                 digest = manifestDigest,
             )
@@ -704,10 +705,8 @@ class SyncRepository(
                 }
             val changedIds = changedDescriptors.map { it.id }.toSet()
             val removedIds = previousHashes.keys - descriptorsById.keys
-            val fetchedShards =
-                changedDescriptors.associate { descriptor ->
-                    descriptor.id to fetchAndValidateShard(descriptor)
-                }
+            shardDownloads.keepOnly(manifest.shards.mapTo(HashSet()) { it.sha256 })
+            val fetchedShards = fetchShards(changedDescriptors)
 
             val importedPrefixes = fetchedShards.values.flatMap { shard -> sanitizeDatabasePrefixes(shard.prefixes) }
             val changed = changedIds.isNotEmpty() || removedIds.isNotEmpty()
@@ -752,6 +751,7 @@ class SyncRepository(
                 numberCount = numbers.size
                 prefixCount = prefixes.size
             }
+            shardDownloads.clear()
             if (changed) {
                 invalidateAllCaches()
                 CallShieldWidget.refreshAll(context)
@@ -768,12 +768,54 @@ class SyncRepository(
             numberCount to prefixCount
         }
 
+    /**
+     * What a downloaded database may not be older than: the one this phone last
+     * accepted. Before the first sync it's the one inside the app, since a
+     * signature proves who made a database and not that it's the latest.
+     */
+    private suspend fun oldestAcceptableFeed(): AcceptedSpamFeedMetadata {
+        val accepted = settingsRepository.readAcceptedSpamFeedMetadata()
+        if (accepted.version != null) return accepted
+        val bundled =
+            GitHubDataSource
+                .readBundledAsset(context, GitHubDataSource.BUNDLED_SHARD_MANIFEST_ASSET)
+                .mapCatching { remote.parseSpamShardManifestJson(it).getOrThrow() }
+                .getOrNull() ?: return accepted
+        return AcceptedSpamFeedMetadata(version = bundled.version, updated = bundled.updated, manifestDigest = null)
+    }
+
+    /**
+     * Every changed shard, checked against the manifest. Each one is kept as it
+     * arrives, so a sync that fails near the end leaves only the missing ones
+     * to download next time. One that fails doesn't stop the rest, but after a
+     * few the connection is the likely cause and the sync gives up.
+     */
+    private suspend fun fetchShards(descriptors: List<SpamShardDescriptor>): Map<String, SpamDatabaseShard> {
+        val shards = LinkedHashMap<String, SpamDatabaseShard>()
+        val failures = mutableListOf<Throwable>()
+        for (descriptor in descriptors) {
+            val kept = shardDownloads.read(descriptor.sha256)
+            val shard =
+                kept?.let { body -> runCatching { parseVerifiedShard(descriptor, body) }.getOrNull() }
+                    ?: runCatching { fetchAndValidateShard(descriptor) }
+                        .onFailure { failures += it }
+                        .getOrNull()
+            currentCoroutineContext().ensureActive()
+            if (shard != null) shards[descriptor.id] = shard
+            if (failures.size >= MAX_SHARD_FAILURES) break
+        }
+        failures.firstOrNull()?.let { throw it }
+        return shards
+    }
+
     private suspend fun fetchAndValidateShard(descriptor: SpamShardDescriptor): SpamDatabaseShard {
         val body =
             remote
                 .fetchSpamShardJson(path = descriptor.path)
                 .getOrThrow()
-        return parseVerifiedShard(descriptor, body)
+        val shard = parseVerifiedShard(descriptor, body)
+        shardDownloads.keep(descriptor.sha256, body)
+        return shard
     }
 
     private fun parseVerifiedShard(
@@ -1186,7 +1228,9 @@ class SyncRepository(
             }
         val nextRows =
             if (subscription.isLabelList) parsed.labels.size else resolveExternalBlocklistCandidates(parsed).accepted.size
-        if (ExternalBlocklistRefreshPolicy.isSuspiciousShrink(currentRows, nextRows)) {
+        if (ExternalBlocklistRefreshPolicy.isSuspiciousShrink(currentRows, nextRows) ||
+            ExternalBlocklistRefreshPolicy.isSuspiciousGrowth(currentRows, nextRows)
+        ) {
             return holdExternalBlocklist(subscription, now, nextRows, currentRows)
         }
         commitExternalBlocklist(parsed, now)
@@ -1199,11 +1243,13 @@ class SyncRepository(
         nextRows: Int,
         currentRows: Int,
     ): ExternalBlocklistRefreshOutcome {
-        recordExternalBlocklistAttempt(
-            subscription.id,
-            now,
-            context.getString(R.string.external_blocklist_refresh_held, nextRows, currentRows),
-        )
+        val held =
+            if (nextRows > currentRows) {
+                R.string.external_blocklist_refresh_held_growth
+            } else {
+                R.string.external_blocklist_refresh_held
+            }
+        recordExternalBlocklistAttempt(subscription.id, now, context.getString(held, nextRows, currentRows))
         return ExternalBlocklistRefreshOutcome.HELD
     }
 
