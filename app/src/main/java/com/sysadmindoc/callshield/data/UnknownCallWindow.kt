@@ -179,7 +179,11 @@ class UnknownCallWindow(
 
         fun countsAsUnknown(matchSource: String): Boolean = matchSource !in TRUSTED_SOURCES
 
-        private val codeWord = Regex("(?iu)(?<!\\p{L})(?:code|c[oó]digo|codice|pin|otp|passcode|clave|kod|kode|kodu|m?tan)(?!\\p{L})")
+        private val codeWord =
+            Regex(
+                "(?iu)(?<!\\p{L})(?:code|c[oó]digo|codice|pin|otp|passcode|clave|kod|kode|kodu|m?tan" +
+                    "|код(?:а|ом|у)?|пин|парол(?:ь|я|ем))(?!\\p{L})",
+            )
 
         // Chinese, Japanese and Korean write the word against its neighbours.
         private val cjkCodeWord = Regex("验证码|驗證碼|校验码|校驗碼|动态码|動態碼|认证码|認證碼|確認コード|認証コード|인증\\s?번호")

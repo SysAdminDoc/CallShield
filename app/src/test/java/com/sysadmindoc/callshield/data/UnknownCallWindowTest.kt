@@ -141,6 +141,9 @@ class UnknownCallWindowTest {
             "【微信】验证码：482913，5分钟内有效",
             "認証コード：482913",
             "[인증번호] 482913",
+            "Код подтверждения: 482913. Никому его не сообщайте",
+            "СМС-код 4829 для записи на приём",
+            "Пароль для входа: 482-913",
         ).forEach { assertTrue(it, UnknownCallWindow.looksLikeOneTimeCode(it)) }
 
         assertFalse("tan inside a word", UnknownCallWindow.looksLikeOneTimeCode("Sultan Tours, booking 482913"))

@@ -696,6 +696,7 @@
     <string name="signal_disguised_text">A link or brand name hides characters</string>
     <string name="signal_reply_bait">A stranger\'s first text fishing for a reply</string>
     <string name="signal_call_lure">Claims a charge or a court case, and wants you to call</string>
+    <string name="signal_scam_wording">Worded like a known scam</string>
     <string name="signal_remote_app">Asks you to install an app that can control your phone</string>
     <string name="signal_call_forwarding_code">Asks you to dial a code that forwards your calls</string>
     <string name="call_forwarding_code_detail">Dialing a code like this sends your calls to another phone, including the calls banks and apps make to check it\'s you. If you already dialed it, dial ##002# to turn call forwarding off (on Verizon, dial *73).</string>

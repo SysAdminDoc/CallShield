@@ -627,6 +627,95 @@ class SmsContentAnalyzerTest {
         ).forEach { assertFalse(it, "call_lure" in SmsContentAnalyzer.analyze(it).reasons) }
     }
 
+    // ── Russian scripts (#75) ───────────────────────────────────────────
+
+    @Test
+    fun `a Russian break-in alarm with the scammer's own number is flagged, and its number is kept`() {
+        val russia = ListNumberPlan("RU", "7", "8", listOf(10))
+        listOf(
+            "Зафиксирован вход в личный кабинет Госуслуг с нового устройства (г. Москва). Если это не вы, срочно позвоните по номеру: 8 (916) 555-01-99",
+            "ГОСУСЛУГИ: выполнен вход в аккаунт. Не вы? Звоните 8 916 555-01-99",
+            "Выгружена справка 2-НДФЛ на портале Госуслуг. Если Вы не запрашивали документ, свяжитесь со специалистом: +79165550199",
+            "Ваша карта заблокирована. Инфо по тел. 8 916 555-01-99",
+            // Latin look-alikes inside the Russian words.
+            "Baшa кaртa зaблoкирoвaнa. Инфo пo тел. 8 916 555-01-99",
+        ).forEach { body ->
+            val result = SmsContentAnalyzer.analyze(body)
+            assertTrue("$body ${result.score} ${result.reasons}", result.score >= 50 && "call_lure" in result.reasons)
+            assertEquals(
+                body,
+                listOf("+79165550199"),
+                SmsContentAnalyzer.extractCallbackNumbers(body, nanpHome = false) { russia.toInternational(it) },
+            )
+        }
+    }
+
+    @Test
+    fun `Russian SIM, loan, safe account, central bank and parcel scripts are flagged`() {
+        listOf(
+            "Уважаемый абонент! Срок действия вашего договора связи истекает сегодня. Продлите его в личном кабинете или назовите код из СМС",
+            "Истекает срок действия Вашей сим-карты. Для продления перезвоните: 8 916 555 01 99",
+            "Заявка на перенос номера к другому оператору принята. Код отмены: 5190",
+            "Попытка списания 45 000 руб. Перевод приостановлен. Код отмены операции: 9012",
+            "Заявка на кредит на сумму 350 000 руб. одобрена. Код подтверждения: 7741. Если вы не подавали заявку, срочно свяжитесь с поддержкой.",
+            "Для сохранности средств переведите их на безопасный счёт по указанию специалиста",
+            "Центробанк РФ: зафиксирована попытка несанкционированного доступа к вашим счетам.",
+            "Ваша учетная запись Госуслуг заблокирована. Для разблокировки перейдите по ссылке: https://gosuslugi-vhod.example.com/a",
+            "Почта России: ваша посылка ожидает уточнения адреса. Подтвердите данные: pochta-dostavka.example.com/x1",
+            "Уведомление от ФССП: у вас задолженность. Оплатите во избежание ареста счетов: fssp-oplata.example.net",
+        ).forEach {
+            val result = SmsContentAnalyzer.analyze(it)
+            assertTrue("$it ${result.score} ${result.reasons}", result.score >= 50 && "scam_wording" in result.reasons)
+            assertFalse("$it isn't a code to let through", SmsContentAnalyzer.isVerificationMessage(it))
+        }
+    }
+
+    @Test
+    fun `what Russian banks, carriers, shops and families really send stays clean`() {
+        listOf(
+            "Код подтверждения для входа на Госуслуги: 482910. Никому не сообщайте этот код.",
+            "Госуслуги: выполнен вход 02.01.2027 в 10:20. Если это не вы, смените пароль на gosuslugi.ru или позвоните 8 800 100-70-10",
+            "Вход в приложение банка с нового устройства. Если это не вы, позвоните 900.",
+            "Операция приостановлена. Если вы не совершали перевод, позвоните 8 800 555-01-99",
+            "Карта *4821 заблокирована. Подробнее по тел. 8 916 555-01-99",
+            "Личный кабинет заблокирован за неуплату. Пополните баланс, вопросы: 8 916 555-01-99",
+            "Осторожно, мошенники! Они пишут, что срок действия договора связи истекает, и просят продлить его по коду.",
+            "Банк никогда не просит перевести деньги на безопасный счет. Положите трубку.",
+            "ФНС: у вас есть задолженность по налогам. Оплатить можно в личном кабинете lkfl2.nalog.ru",
+            "Срок действия вашего полиса ОСАГО истекает 12.01. Продлите его или позвоните 8 916 555-01-99",
+            "Уважаемый абонент! Истекает срок поверки счетчика воды. Запишитесь по тел. 8 916 555-01-99",
+            "Для получения заказа назовите код 4821. Пункт выдачи: ул. Ленина, 5",
+            "Ваш кредит одобрен. Если вы не подавали заявку, срочно позвоните 900.",
+            "Мам, я карту потеряла, перезвони мне на 8 916 555-01-99",
+        ).forEach {
+            val result = SmsContentAnalyzer.analyze(it)
+            assertTrue("$it ${result.score} ${result.reasons}", result.score < 25)
+        }
+    }
+
+    @Test
+    fun `a real Russian one-time code is let through, a promo or a pickup code isn't`() {
+        listOf(
+            "Код подтверждения для входа на Госуслуги: 482910. Никому не сообщайте этот код.",
+            "482913 — код для входа в приложение банка. Никому его не говорите.",
+            "Ваш проверочный код 4829",
+            "Одноразовый пароль: 482913",
+        ).forEach { assertTrue(it, SmsContentAnalyzer.isVerificationMessage(it)) }
+        listOf(
+            "Код 2027 для входа на закрытую распродажу, скидка 50%",
+            "Для получения заказа назовите код 4821",
+            "Не сообщайте никому пароль от почты.",
+        ).forEach { assertFalse(it, SmsContentAnalyzer.isVerificationMessage(it)) }
+    }
+
+    @Test
+    fun `a Russian order or contract number isn't a line to call`() {
+        val russia = ListNumberPlan("RU", "7", "8", listOf(10))
+        listOf("Позвоните нам по договору 4955550199", "Свяжитесь с курьером, заказ 4955550199").forEach { body ->
+            assertEquals(body, emptyList<String>(), SmsContentAnalyzer.extractCallbackNumbers(body, nanpHome = false) { russia.toInternational(it) })
+        }
+    }
+
     // ── Turkish call-the-law-office texts ───────────────────────────────
 
     @Test

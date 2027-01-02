@@ -1293,6 +1293,7 @@
     <string name="signal_disguised_text">Bağlantı veya marka adı karakter gizliyor</string>
     <string name="signal_reply_bait">Yabancının cevap oltası gibi olan ilk mesajı</string>
     <string name="signal_call_lure">Bir ödemeden ya da davadan söz edip aramanızı istiyor</string>
+    <string name="signal_scam_wording">Bilinen bir dolandırıcılık gibi yazılmış</string>
     <string name="signal_remote_app">Telefonunuzu kontrol edebilen bir uygulama yüklemenizi istiyor</string>
     <string name="signal_call_forwarding_code">Aramalarınızı yönlendirecek bir kod çevirmenizi istiyor</string>
     <string name="call_forwarding_code_detail">Böyle bir kodu çevirmek, aramalarınızı — bankaların ve uygulamaların sizi doğrulamak için yaptığı aramalar dahil — başka bir telefona yönlendirir. Zaten çevirdiyseniz arama yönlendirmeyi kapatmak için ##002# çevirin (Verizon\'da *73 çevirin).</string>

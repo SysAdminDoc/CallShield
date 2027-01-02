@@ -458,7 +458,7 @@ class SmsContentAnalyzer
         fun isVerificationMessage(body: String): Boolean {
             if (body.isBlank() || body.length > MAX_VERIFICATION_BODY_LENGTH) return false
             val phrase = verificationPhrasePattern.containsMatchIn(body)
-            if (!phrase) return false
+            if (!phrase) return SmsRussianScam.isCodeText(SmsTextNormalizer.normalize(body).visible)
 
             val numericCode = numericVerificationCodePattern.containsMatchIn(body)
             val alphaNumericCode =
@@ -668,8 +668,11 @@ class SmsContentAnalyzer
             // can see every one of them.
             val alphaChars = ruleText.filter { it.isLetter() }
             val shouting = alphaChars.length > 10 && alphaChars.count { it.isUpperCase() }.toFloat() / alphaChars.length > 0.5f
+            val russianScam = SmsRussianScam.find(visibleText)
             val callLure = SmsCallLure.find(ruleText)
-            val callback = phoneInBody.containsMatchIn(ruleText) || callLure?.namesLine == true
+            val wantsCall = callLure != null || russianScam == SmsRussianScam.Kind.CALL
+            val callback =
+                phoneInBody.containsMatchIn(ruleText) || callLure?.namesLine == true || russianScam == SmsRussianScam.Kind.CALL
             val specialRatio =
                 ruleText.count { !it.isLetterOrDigit() && !it.isWhitespace() }.toFloat() /
                     ruleText.length.coerceAtLeast(1)
@@ -678,7 +681,7 @@ class SmsContentAnalyzer
             val replyBait = firstContact && SmsReplyBait.matches(ruleText, urls, visibleText.length)
             val remoteApp = RemoteControlApps.isAskedForIn(ruleText)
             val otherSignal =
-                score > 0 || shouting || callback || specialHeavy || shortWithUrl || replyBait || callLure != null || remoteApp
+                score > 0 || shouting || callback || specialHeavy || shortWithUrl || replyBait || wantsCall || russianScam != null || remoteApp
 
             // Spam keyword patterns: 25 for the first, 15 for each one after.
             val patternHits = countPatternHits(ruleText, urls, callback, otherSignal)
@@ -718,9 +721,14 @@ class SmsContentAnalyzer
                 reasons.add("reply_bait")
             }
 
-            if (callLure != null) {
+            if (wantsCall) {
                 score += CALL_LURE_SCORE
                 reasons.add("call_lure")
+            }
+
+            if (russianScam == SmsRussianScam.Kind.WORDING) {
+                score += SCAM_WORDING_SCORE
+                reasons.add("scam_wording")
             }
 
             if (remoteApp) {
@@ -776,6 +784,9 @@ class SmsContentAnalyzer
             // With the number to call spelled out (10 more) this reaches the
             // default bar of 50; without one, only aggressive mode's 25.
             private const val CALL_LURE_SCORE = 40
+
+            // The exact script of a known scam, so it reaches the default bar alone.
+            private const val SCAM_WORDING_SCORE = 50
 
             // A text that asks for a remote-control app clears aggressive mode's
             // bar (25) alone. A nephew helping with the phone writes it too, so
@@ -912,11 +923,12 @@ class SmsContentAnalyzer
              */
             private val callWord =
                 Regex(
-                    "(?iu)\\b(?:call(?:ing)?|ring|phone|dial|tel|telephone|contact\\w*|helpline|hotline|free(?:phone|fone)|" +
+                    "(?iu)(?:(?<!\\p{L})(?:(?:по|пере)?звоните|наберите|свяжитесь|связаться|обратитесь|обращайтесь|номеру|тел|телефон\\p{L}*)(?!\\p{L})|" +
+                        "\\b(?:call(?:ing)?|ring|phone|dial|tel|telephone|contact\\w*|helpline|hotline|free(?:phone|fone)|" +
                         "ll[a\u00E1]m\\w*|ligu\\w*|ligar|liga|marque|marcar|contat\\w*|" +
                         "aray[\u0131i]n\\w*|irtibat\\w*|ileti[\u015Fs]im\\w*|ula[\u015Fs][\u0131i]n\\w*|" +
                         "telef\\w*|tel[e\u00E9]fono|t[e\u00E9]l[e\u00E9]phon\\w*|t[e\u00E9]l|appel\\w*|rappel\\w*|joindre|compos(?:ez|er)|" +
-                        "anruf\\w*|rufen|ruf|w[a\u00E4]hlen|chiam\\w*|contatt\\w*|kontakt\\w*|bel|bellen)\\b",
+                        "anruf\\w*|rufen|ruf|w[a\u00E4]hlen|chiam\\w*|contatt\\w*|kontakt\\w*|bel|bellen)\\b)",
                 )
 
             /** Words that only ever come before an identifier: "order", "Kundennummer". */
@@ -925,6 +937,10 @@ class SmsContentAnalyzer
                     "pedido|factura|referencia|seguimiento|commande|suivi|facture|r[e\u00E9]f[e\u00E9]rence|dossier|" +
                     "bestell\\w*|rechnung\\w*|kunden-?(?:nummer|nr)|konto\\w*|kto|auftrag\\w*|aktenzeichen|vorgang\\w*|" +
                     "ordine|fattura|pratica|codice|encomenda|fatura|bestelling|factuur|klantnummer"
+
+            /** The same in Russian, kept apart because the JVM's \b doesn't see Cyrillic letters. */
+            private const val REFERENCE_WORDS_RU =
+                "заказ\\p{L}*|заявк\\p{L}*|договор\\p{L}*|обращени\\p{L}*|сч[её]т\\p{L}*|карт\\p{L}*|код\\p{L}*|квитанци\\p{L}*|трек\\p{L}*|инн|снилс"
 
             /**
              * Words that come before a parcel, a booking or an amount, and as
@@ -944,7 +960,7 @@ class SmsContentAnalyzer
              */
             private val referenceWord =
                 Regex(
-                    "(?iu)(?:[#\u2116\u00BA\u00B0]|\\b(?:$REFERENCE_WORDS)\\b|\\b(?:no\\.|nr\\b\\.?|n[\u00BA\u00B0])|" +
+                    "(?iu)(?:[#\u2116\u00BA\u00B0]|\\b(?:$REFERENCE_WORDS)\\b|(?<!\\p{L})(?:$REFERENCE_WORDS_RU)(?!\\p{L})|\\b(?:no\\.|nr\\b\\.?|n[\u00BA\u00B0])|" +
                         "\\b(?:$LOOSE_REFERENCE_WORDS)\\b[ \\t.:-]*" +
                         "(?:#|n[\u00BA\u00B0]|\\b(?:number|nummer|n[u\u00FA]mero|num[e\u00E9]ro|numero|nr|no|id|code|ref|reference)\\b))" +
                         "[ \\t.:#-]*(?:(?:number|nummer|n[u\u00FA]mero|num[e\u00E9]ro|numero|nr|no|n[\u00BA\u00B0]|id|code|is|ist|lautet|est|es|de|del)\\b\\.?[ \\t.:#-]*){0,3}$",

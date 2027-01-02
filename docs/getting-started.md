@@ -100,7 +100,7 @@ The defaults work well for most people. Out of the box you get:
 - **Database matching** against 51,000+ reported spam numbers
 - **Heuristics** such as neighbor spoofing, STIR/SHAKEN, wangiri and premium-rate detection
 - **An on-device ML scorer**, a gradient-boosted tree trained on the spam database
-- **SMS content analysis** in English, Spanish, Portuguese and Italian
+- **SMS content analysis** in English, Spanish, Portuguese, Italian, Turkish and Russian
 - **Trending feeds**, checked every 30 minutes
 - **Community reporting**, so your reports help everyone else
 

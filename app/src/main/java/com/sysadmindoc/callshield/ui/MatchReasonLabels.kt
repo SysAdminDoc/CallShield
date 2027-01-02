@@ -76,6 +76,7 @@ fun signalLabelRes(signal: String): Int? =
         "disguised_text" -> R.string.signal_disguised_text
         "reply_bait" -> R.string.signal_reply_bait
         "call_lure" -> R.string.signal_call_lure
+        "scam_wording" -> R.string.signal_scam_wording
         "remote_app" -> R.string.signal_remote_app
         "call_forwarding_code" -> R.string.signal_call_forwarding_code
         "spam_domain" -> R.string.signal_spam_domain

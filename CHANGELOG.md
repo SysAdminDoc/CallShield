@@ -4,6 +4,8 @@ All notable changes to CallShield will be documented in this file.
 
 ## Unreleased
 
+- Text screening knows the common Russian scams: a login alarm for Gosuslugi or a bank with the scammer's own number, a SIM card or phone contract that "expires", a code that cancels a loan you never asked for, the "safe account", and a fine or parcel with a link that isn't the sender's. Real alerts that point to a bank's short number or 8 800 line stay, and on a public set of 44,617 ordinary Russian messages none was flagged (#75).
+- One-time codes in Russian are recognized. They always get through text screening, and Hide codes during calls keeps them off the screen like the English ones (#75).
 - Recommended lists has a list for Portugal, Números de spam e burla by Luís Carlos Madeira. It's small for now, and its owner approves every report. OpenCallShield's row now says it takes single reports without a check (#79).
 - A recommended list that stopped updating now says since when, both before and after you add it. Turkish Spam Numbers is the first, last updated on August 11, 2026.
 - The call time limit never ends a call for help. That covers 911 and other emergency numbers, your emergency contacts and any call in the hours after an emergency call, also when you make it while another call is on hold.
