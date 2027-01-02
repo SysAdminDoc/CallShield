@@ -531,8 +531,10 @@ fun BlocklistItem(
 fun WildcardRuleItem(
     rule: WildcardRule,
     onToggle: (Boolean) -> Unit,
+    onRenew: (Long?) -> Unit,
     onDelete: () -> Unit,
 ) {
+    val ended = rememberRuleEnded(rule.expiresAt)
     PremiumCard(cornerRadius = 12.dp, accentColor = CatYellow) {
         Row(
             modifier =
@@ -564,20 +566,9 @@ fun WildcardRuleItem(
                     textStyle = MaterialTheme.typography.labelSmall,
                 )
                 SchedulePill(rule.schedule)
+                RuleEndPill(rule.expiresAt, ended)
             }
-            androidx.compose.material3.Switch(
-                checked = rule.enabled,
-                onCheckedChange = onToggle,
-                // Name the switch so TalkBack announces the rule it toggles
-                // instead of an anonymous "on/off, switch" (the row also has a
-                // delete action, so it can't be a single toggleable node).
-                modifier = Modifier.semantics { contentDescription = rule.pattern },
-                colors =
-                    androidx.compose.material3.SwitchDefaults.colors(
-                        checkedTrackColor = CatGreen,
-                        checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
-                    ),
-            )
+            PatternRuleSwitch(rule.pattern, rule.enabled, ended, onToggle, onRenew)
             IconButton(onClick = onDelete) {
                 Icon(Icons.Default.Close, stringResource(R.string.cd_delete_rule), tint = CatRed.copy(alpha = 0.7f))
             }

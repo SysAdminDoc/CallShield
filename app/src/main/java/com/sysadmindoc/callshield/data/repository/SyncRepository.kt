@@ -1655,6 +1655,9 @@ private const val MAX_LABEL_LIST_DOWNLOAD_BYTES = CallerLabelListParser.MAX_ARCH
 /** A downloaded label list's file in the cache folder, deleted once it's read. */
 private const val LABEL_LIST_TEMP_PREFIX = "label-list-"
 
+/** Shards that fail before a sync stops asking for the rest. */
+private const val MAX_SHARD_FAILURES = 3
+
 /** How deep a failure's causes are searched for one with its own message. */
 private const val MAX_FAILURE_CAUSE_DEPTH = 8
 

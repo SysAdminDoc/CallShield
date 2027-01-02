@@ -468,7 +468,8 @@ class MainViewModel
             isRegex: Boolean,
             description: String,
             schedule: TimeSchedule = TimeSchedule(),
-        ) = rulesDelegate.addWildcardRule(pattern, isRegex, description, schedule)
+            lastsMillis: Long? = null,
+        ) = rulesDelegate.addWildcardRule(pattern, isRegex, description, schedule, lastsMillis)
 
         fun deleteWildcardRule(rule: WildcardRule) = rulesDelegate.deleteWildcardRule(rule)
 
@@ -476,7 +477,8 @@ class MainViewModel
             pattern: String,
             description: String = "",
             schedule: TimeSchedule = TimeSchedule(),
-        ) = rulesDelegate.addHashWildcardRule(pattern, description, schedule)
+            lastsMillis: Long? = null,
+        ) = rulesDelegate.addHashWildcardRule(pattern, description, schedule, lastsMillis)
 
         fun deleteHashWildcardRule(rule: HashWildcardRule) = rulesDelegate.deleteHashWildcardRule(rule)
 
@@ -484,6 +486,11 @@ class MainViewModel
             id: Long,
             enabled: Boolean,
         ) = rulesDelegate.toggleHashWildcardRule(id, enabled)
+
+        fun renewHashWildcardRule(
+            id: Long,
+            lastsMillis: Long?,
+        ) = rulesDelegate.renewHashWildcardRule(id, lastsMillis)
 
         fun addKeywordRule(
             keyword: String,
@@ -509,6 +516,11 @@ class MainViewModel
             id: Long,
             enabled: Boolean,
         ) = rulesDelegate.toggleWildcardRule(id, enabled)
+
+        fun renewWildcardRule(
+            id: Long,
+            lastsMillis: Long?,
+        ) = rulesDelegate.renewWildcardRule(id, lastsMillis)
 
         fun addToWhitelist(
             number: String,

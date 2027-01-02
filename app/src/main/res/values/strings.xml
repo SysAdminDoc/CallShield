@@ -312,6 +312,13 @@
     <string name="hash_wildcard_dialog_schedule_start">Start</string>
     <string name="hash_wildcard_dialog_schedule_end">End</string>
     <string name="hash_wildcard_item_schedule">Active %1$s</string>
+    <string name="rule_lasts_label">How long it lasts</string>
+    <string name="rule_lasts_always">No end</string>
+    <string name="rule_lasts_1_day">1 day</string>
+    <string name="rule_lasts_7_days">7 days</string>
+    <string name="rule_lasts_30_days">30 days</string>
+    <string name="rule_ends">Ends %1$s</string>
+    <string name="rule_ended">Ended %1$s</string>
     <string name="schedule_every_day">Every day</string>
     <string name="schedule_weekdays">Mon to Fri</string>
     <string name="schedule_weekends">Weekends</string>

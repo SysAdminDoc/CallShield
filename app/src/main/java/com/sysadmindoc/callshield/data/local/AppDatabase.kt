@@ -13,7 +13,7 @@ import com.sysadmindoc.callshield.data.PhoneIdentityCanonicalizer
 import com.sysadmindoc.callshield.data.model.*
 
 /** Single source of truth for the Room database version. */
-const val DB_VERSION = 28
+const val DB_VERSION = 29
 private const val DB_VERSION_9 = 9
 private const val DB_VERSION_10 = 10
 private const val DB_VERSION_11 = 11
@@ -33,6 +33,7 @@ private const val DB_VERSION_24 = 24
 private const val DB_VERSION_25 = 25
 private const val DB_VERSION_26 = 26
 private const val DB_VERSION_27 = 27
+private const val DB_VERSION_28 = 28
 
 /**
  * v5 → v6: Add `isEmergency INTEGER NOT NULL DEFAULT 0` to the whitelist
@@ -391,9 +392,18 @@ val MIGRATION_26_27 =
 
 /** v27 -> v28: a keyword rule can ignore accents. Off for the rules already there, so none starts catching more. */
 val MIGRATION_27_28 =
-    object : Migration(DB_VERSION_27, DB_VERSION) {
+    object : Migration(DB_VERSION_27, DB_VERSION_28) {
         override fun migrate(db: SupportSQLiteDatabase) {
             db.execSQL("ALTER TABLE sms_keyword_rules ADD COLUMN ignoreAccents INTEGER NOT NULL DEFAULT 0")
+        }
+    }
+
+/** v28 -> v29: a wildcard or range rule can end on its own. The rules already there stay, with no end. */
+val MIGRATION_28_29 =
+    object : Migration(DB_VERSION_28, DB_VERSION) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE wildcard_rules ADD COLUMN expiresAt INTEGER")
+            db.execSQL("ALTER TABLE hash_wildcard_rules ADD COLUMN expiresAt INTEGER")
         }
     }
 
@@ -517,6 +527,7 @@ abstract class AppDatabase : RoomDatabase() {
                     MIGRATION_25_26,
                     MIGRATION_26_27,
                     MIGRATION_27_28,
+                    MIGRATION_28_29,
                 )
 
         /** SQLite corruption messages that a rebuild can recover from. */

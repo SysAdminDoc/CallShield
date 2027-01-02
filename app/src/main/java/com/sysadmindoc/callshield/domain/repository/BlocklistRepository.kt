@@ -36,6 +36,7 @@ interface BlocklistRepository {
         isRegex: Boolean,
         description: String,
         schedule: TimeSchedule,
+        expiresAt: Long?,
     )
 
     suspend fun deleteWildcardRule(rule: WildcardRule)
@@ -49,6 +50,7 @@ interface BlocklistRepository {
         pattern: String,
         description: String,
         schedule: TimeSchedule,
+        expiresAt: Long?,
     ): Boolean
 
     suspend fun deleteHashWildcardRule(rule: HashWildcardRule)

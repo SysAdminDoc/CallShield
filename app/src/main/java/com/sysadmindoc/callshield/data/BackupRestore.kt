@@ -77,6 +77,10 @@ import java.util.UUID
  *   older reader ignores it. A keyword rule may also carry `ignoreAccents`;
  *   an older reader ignores it and matches accents as written, and a backup
  *   without it restores the rule with it off.
+ *   Wildcard and range rules that end on their own go in
+ *   `endingWildcardRules` and `endingRangeRules`, not with the rest. An older
+ *   reader would take one from the usual list as a rule that blocks for good;
+ *   it ignores these.
  *   The reader accepts v1-v9; the writer emits v9.
  *   Older backups that don't carry schedule fields are restored with
  *   all-zeros — the Kotlin defaults on [WildcardRule] and
@@ -92,6 +96,9 @@ object BackupRestore {
     private const val MAX_SIM_LABEL_LEN = 80
     private const val CURRENT_BACKUP_VERSION = 9
     private const val OLDEST_SUPPORTED_VERSION = 1
+
+    /** The start of 2100, the latest end date a restored rule may have. */
+    private const val LAST_RULE_END = 4_102_444_800_000L
     internal const val MAX_BACKUP_RESTORE_ROWS = MAX_IMPORT_ROWS
 
     private val moshi = JsonMoshi.shared
@@ -134,6 +141,10 @@ object BackupRestore {
         val logs: List<BackupLogEntry> = emptyList(),
         /** Restored with [BackupSection.BLOCKED_NUMBERS]. */
         val inboundOnlyNumbers: List<BackupInboundOnly> = emptyList(),
+        /** Only in a file: the rules with an end date, which [backupFromJson] puts back in [wildcardRules]. */
+        val endingWildcardRules: List<BackupWildcard> = emptyList(),
+        /** Only in a file, as [endingWildcardRules] is. */
+        val endingRangeRules: List<BackupRangeRule> = emptyList(),
     )
 
     @JsonClass(generateAdapter = true)
@@ -178,6 +189,8 @@ object BackupRestore {
         val scheduleDays: Int = 0,
         val scheduleStartHour: Int = 0,
         val scheduleEndHour: Int = 0,
+        /** When the rule ends; null in older backups and for a rule that stays. */
+        val expiresAt: Long? = null,
     )
 
     @JsonClass(generateAdapter = true)
@@ -200,6 +213,8 @@ object BackupRestore {
         val scheduleDays: Int = 0,
         val scheduleStartHour: Int = 0,
         val scheduleEndHour: Int = 0,
+        /** When the rule ends; null in older backups and for a rule that stays. */
+        val expiresAt: Long? = null,
     )
 
     @Suppress("LongParameterList")
@@ -587,7 +602,7 @@ object BackupRestore {
                     sections = sections,
                 )
             val adapter = moshi.adapter(Backup::class.java).indent("  ")
-            adapter.toJson(backup.withLabelListLinksMoved())
+            adapter.toJson(backup.asWritten())
         }
 
     /**
@@ -640,6 +655,7 @@ object BackupRestore {
                         scheduleDays = it.scheduleDays,
                         scheduleStartHour = it.scheduleStartHour,
                         scheduleEndHour = it.scheduleEndHour,
+                        expiresAt = it.expiresAt,
                     )
                 }
             } else {
@@ -672,6 +688,7 @@ object BackupRestore {
                         scheduleDays = it.scheduleDays,
                         scheduleStartHour = it.scheduleStartHour,
                         scheduleEndHour = it.scheduleEndHour,
+                        expiresAt = it.expiresAt,
                     )
                 }
             } else {
@@ -1175,7 +1192,14 @@ object BackupRestore {
                     }
                     keptMedia.forEach { (number, media) -> repo.restoreTrustedMedia(number, media.first, media.second) }
 
+                    // A rule that has ended since the backup doesn't replace the same
+                    // rule still running here.
+                    val restoredAt = System.currentTimeMillis()
+                    val runningWildcards = dao.getActiveWildcardRules().filterNot { it.isExpired(restoredAt) }.mapTo(HashSet()) { it.pattern }
+                    val runningRanges = dao.getActiveHashWildcardRules().filterNot { it.isExpired(restoredAt) }.mapTo(HashSet()) { it.pattern }
+
                     for (r in payload.wildcardRules) {
+                        if (r.expiresAt != null && r.expiresAt <= restoredAt && r.pattern in runningWildcards) continue
                         dao.insertWildcardRule(
                             WildcardRule(
                                 pattern = r.pattern,
@@ -1185,6 +1209,7 @@ object BackupRestore {
                                 scheduleDays = r.scheduleDays,
                                 scheduleStartHour = r.scheduleStartHour,
                                 scheduleEndHour = r.scheduleEndHour,
+                                expiresAt = r.expiresAt,
                             ),
                         )
                         rulesRestored++
@@ -1207,6 +1232,7 @@ object BackupRestore {
                     }
 
                     for (r in payload.rangeRules) {
+                        if (r.expiresAt != null && r.expiresAt <= restoredAt && r.pattern in runningRanges) continue
                         dao.insertHashWildcardRule(
                             HashWildcardRule(
                                 pattern = r.pattern,
@@ -1215,6 +1241,7 @@ object BackupRestore {
                                 scheduleDays = r.scheduleDays,
                                 scheduleStartHour = r.scheduleStartHour,
                                 scheduleEndHour = r.scheduleEndHour,
+                                expiresAt = r.expiresAt,
                             ),
                         )
                         rangesRestored++
@@ -1309,8 +1336,7 @@ object BackupRestore {
         sections: Set<BackupSection> = defaultRestoreSections,
     ): RestoreValidation =
         try {
-            val backup = moshi.adapter(Backup::class.java).fromJson(json)
-            validateBackupForRestore(backup, sections)
+            validateBackupForRestore(backupFromJson(json), sections)
         } catch (_: Exception) {
             RestoreValidation.Invalid(RestoreFailure.INVALID_FORMAT)
         }
@@ -1339,9 +1365,29 @@ object BackupRestore {
         return RestoreValidation.Valid(payload, backup.timestamp)
     }
 
-    internal fun backupToJson(backup: Backup): String = moshi.adapter(Backup::class.java).toJson(backup.withLabelListLinksMoved())
+    internal fun backupToJson(backup: Backup): String = moshi.adapter(Backup::class.java).toJson(backup.asWritten())
 
-    internal fun backupFromJson(json: String): Backup? = moshi.adapter(Backup::class.java).fromJson(json)
+    internal fun backupFromJson(json: String): Backup? = moshi.adapter(Backup::class.java).fromJson(json)?.withEndingRulesTogether()
+
+    /** This backup as a file holds it, with what an older app would misread out of its reach. */
+    private fun Backup.asWritten(): Backup = withLabelListLinksMoved().withEndingRulesApart()
+
+    private fun Backup.withEndingRulesApart(): Backup =
+        copy(
+            wildcardRules = wildcardRules.filter { it.expiresAt == null },
+            rangeRules = rangeRules.filter { it.expiresAt == null },
+            endingWildcardRules = wildcardRules.filter { it.expiresAt != null },
+            endingRangeRules = rangeRules.filter { it.expiresAt != null },
+        )
+
+    /** One of these without its end date is dropped, since it was never meant to stay. */
+    private fun Backup.withEndingRulesTogether(): Backup =
+        copy(
+            wildcardRules = wildcardRules + endingWildcardRules.filter { it.expiresAt != null },
+            rangeRules = rangeRules + endingRangeRules.filter { it.expiresAt != null },
+            endingWildcardRules = emptyList(),
+            endingRangeRules = emptyList(),
+        )
 
     /**
      * Adds rows this device wrote itself back without the import checks, the
@@ -1478,6 +1524,7 @@ object BackupRestore {
                             scheduleDays = sanitizeScheduleDays(rule.scheduleDays),
                             scheduleStartHour = sanitizeScheduleHour(rule.scheduleStartHour),
                             scheduleEndHour = sanitizeScheduleHour(rule.scheduleEndHour),
+                            expiresAt = sanitizeRuleEnd(rule.expiresAt),
                         )
                     }
                 } else {
@@ -1514,6 +1561,7 @@ object BackupRestore {
                             scheduleDays = sanitizeScheduleDays(rule.scheduleDays),
                             scheduleStartHour = sanitizeScheduleHour(rule.scheduleStartHour),
                             scheduleEndHour = sanitizeScheduleHour(rule.scheduleEndHour),
+                            expiresAt = sanitizeRuleEnd(rule.expiresAt),
                         )
                     }
                 } else {
@@ -1765,4 +1813,7 @@ object BackupRestore {
     private fun sanitizeScheduleDays(raw: Int): Int = raw and 0b1111111
 
     internal fun sanitizeScheduleHour(raw: Int): Int = raw.coerceIn(0, 23)
+
+    /** A date past any clock is brought in range, so a rule that had ended stays ended and one that hadn't still ends. */
+    private fun sanitizeRuleEnd(raw: Long?): Long? = raw?.coerceIn(1L, LAST_RULE_END)
 }

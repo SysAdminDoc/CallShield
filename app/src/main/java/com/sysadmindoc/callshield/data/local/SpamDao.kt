@@ -668,6 +668,13 @@ interface SpamDao {
         enabled: Boolean,
     )
 
+    /** Switches a rule on until [expiresAt], or for good when that's null. */
+    @Query("UPDATE wildcard_rules SET enabled = 1, expiresAt = :expiresAt WHERE id = :id")
+    suspend fun renewWildcardRule(
+        id: Long,
+        expiresAt: Long?,
+    )
+
     // Hash wildcard rules (length-locked `#` patterns, DB v7+)
     @Query("SELECT * FROM hash_wildcard_rules WHERE enabled = 1")
     suspend fun getActiveHashWildcardRules(): List<HashWildcardRule>
@@ -688,6 +695,13 @@ interface SpamDao {
     suspend fun setHashWildcardRuleEnabled(
         id: Long,
         enabled: Boolean,
+    )
+
+    /** Switches a rule on until [expiresAt], or for good when that's null. */
+    @Query("UPDATE hash_wildcard_rules SET enabled = 1, expiresAt = :expiresAt WHERE id = :id")
+    suspend fun renewHashWildcardRule(
+        id: Long,
+        expiresAt: Long?,
     )
 
     // Search — repository pre-escapes `%`, `_`, and `\` in the user query

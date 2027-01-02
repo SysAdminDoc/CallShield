@@ -1280,7 +1280,8 @@ class SpamRepository(
         isRegex: Boolean = false,
         description: String = "",
         schedule: TimeSchedule = TimeSchedule(),
-    ) = blocklistRepository.addWildcardRule(pattern, isRegex, description, schedule)
+        expiresAt: Long? = null,
+    ) = blocklistRepository.addWildcardRule(pattern, isRegex, description, schedule, expiresAt)
 
     suspend fun deleteWildcardRule(rule: WildcardRule) = blocklistRepository.deleteWildcardRule(rule)
 
@@ -1288,6 +1289,11 @@ class SpamRepository(
         id: Long,
         enabled: Boolean,
     ) = blocklistRepository.toggleWildcardRule(id, enabled)
+
+    suspend fun renewWildcardRule(
+        id: Long,
+        expiresAt: Long?,
+    ) = blocklistRepository.renewWildcardRule(id, expiresAt)
 
     // ── Hash wildcard rules (A5, length-locked `#` patterns) ───────────
     fun getAllHashWildcardRules(): Flow<List<HashWildcardRule>> = blocklistRepository.getAllHashWildcardRules()
@@ -1298,7 +1304,8 @@ class SpamRepository(
         pattern: String,
         description: String = "",
         schedule: TimeSchedule = TimeSchedule(),
-    ): Boolean = blocklistRepository.addHashWildcardRule(pattern, description, schedule)
+        expiresAt: Long? = null,
+    ): Boolean = blocklistRepository.addHashWildcardRule(pattern, description, schedule, expiresAt)
 
     suspend fun deleteHashWildcardRule(rule: HashWildcardRule) = blocklistRepository.deleteHashWildcardRule(rule)
 
@@ -1306,6 +1313,11 @@ class SpamRepository(
         id: Long,
         enabled: Boolean,
     ) = blocklistRepository.toggleHashWildcardRule(id, enabled)
+
+    suspend fun renewHashWildcardRule(
+        id: Long,
+        expiresAt: Long?,
+    ) = blocklistRepository.renewHashWildcardRule(id, expiresAt)
 
     // ── Call log ───────────────────────────────────────────────────────
     @Suppress("LongParameterList")

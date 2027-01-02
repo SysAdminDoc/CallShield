@@ -43,6 +43,8 @@ data class HashWildcardRule(
     val scheduleStartHour: Int = 0,
     /** 0..23; exclusive end hour. `start == end` disables the hour filter. */
     val scheduleEndHour: Int = 0,
+    /** When the rule ends, null for one that stays. Added by v28→v29. */
+    val expiresAt: Long? = null,
 ) {
     /** Convenience accessor — bundles the three schedule columns. */
     val schedule: TimeSchedule
@@ -53,9 +55,12 @@ data class HashWildcardRule(
                 endHour = scheduleEndHour,
             )
 
+    fun isExpired(now: Long): Boolean = expiresAt != null && now >= expiresAt
+
     /**
-     * Gated match — returns `true` iff the pattern matches [number] AND
-     * the schedule (if any) is active at [calendar]. Checkers on the hot
+     * Gated match — returns `true` iff the pattern matches [number], the
+     * rule hasn't ended and its schedule (if any) is active at [calendar].
+     * Checkers on the hot
      * path should prefer this over calling [matches] + [schedule] separately.
      */
     fun matchesNow(
@@ -63,7 +68,7 @@ data class HashWildcardRule(
         calendar: Calendar = Calendar.getInstance(),
         matcher: HashWildcardMatcher = HashWildcardMatcher.shared,
     ): Boolean {
-        if (!schedule.isActiveAt(calendar)) return false
+        if (isExpired(calendar.timeInMillis) || !schedule.isActiveAt(calendar)) return false
         return matches(number, matcher)
     }
 

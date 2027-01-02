@@ -700,6 +700,7 @@ fun BlocklistScreen(
                                         WildcardRuleItem(
                                             rule = rule,
                                             onToggle = { viewModel.toggleWildcardRule(rule.id, it) },
+                                            onRenew = { viewModel.renewWildcardRule(rule.id, it) },
                                             onDelete = {
                                                 deleteWithUndo(
                                                     delete = { viewModel.deleteWildcardRule(rule) },
@@ -738,6 +739,7 @@ fun BlocklistScreen(
                                         HashWildcardRuleItem(
                                             rule = rule,
                                             onToggle = { viewModel.toggleHashWildcardRule(rule.id, it) },
+                                            onRenew = { viewModel.renewHashWildcardRule(rule.id, it) },
                                             onDelete = {
                                                 deleteWithUndo(
                                                     delete = { viewModel.deleteHashWildcardRule(rule) },
@@ -966,8 +968,8 @@ fun BlocklistScreen(
         AddWildcardDialog(
             existingWhitelist = whitelistEntries,
             onDismiss = { showWildcardDialog = false },
-        ) { pattern, isRegex, description, schedule ->
-            viewModel.addWildcardRule(pattern, isRegex, description, schedule)
+        ) { pattern, isRegex, description, schedule, lastsMillis ->
+            viewModel.addWildcardRule(pattern, isRegex, description, schedule, lastsMillis)
             showWildcardDialog = false
             hapticTick(context)
             scope.launch {
@@ -983,8 +985,8 @@ fun BlocklistScreen(
             existing = hashWildcardRules,
             existingWhitelist = whitelistEntries,
             onDismiss = { showRangeDialog = false },
-        ) { pattern, description, schedule ->
-            viewModel.addHashWildcardRule(pattern, description, schedule)
+        ) { pattern, description, schedule, lastsMillis ->
+            viewModel.addHashWildcardRule(pattern, description, schedule, lastsMillis)
             showRangeDialog = false
             hapticTick(context)
             scope.launch {

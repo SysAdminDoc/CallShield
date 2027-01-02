@@ -130,9 +130,19 @@ internal object CorruptionRescue {
             wildcardRules =
                 readRows(
                     db,
-                    "SELECT pattern, isRegex, description, enabled, scheduleDays, scheduleStartHour, scheduleEndHour FROM wildcard_rules",
+                    "SELECT pattern, isRegex, description, enabled, scheduleDays, scheduleStartHour, scheduleEndHour, " +
+                        "${laterColumn(db, "wildcard_rules", "expiresAt", "NULL")} FROM wildcard_rules",
                 ) {
-                    BackupWildcard(it.getString(0), it.getInt(1) != 0, it.getString(2), it.getInt(3) != 0, it.getInt(4), it.getInt(5), it.getInt(6))
+                    BackupWildcard(
+                        it.getString(0),
+                        it.getInt(1) != 0,
+                        it.getString(2),
+                        it.getInt(3) != 0,
+                        it.getInt(4),
+                        it.getInt(5),
+                        it.getInt(6),
+                        it.longOrNull(7),
+                    )
                 },
             keywordRules =
                 readRows(
@@ -154,9 +164,10 @@ internal object CorruptionRescue {
             rangeRules =
                 readRows(
                     db,
-                    "SELECT pattern, description, enabled, scheduleDays, scheduleStartHour, scheduleEndHour FROM hash_wildcard_rules",
+                    "SELECT pattern, description, enabled, scheduleDays, scheduleStartHour, scheduleEndHour, " +
+                        "${laterColumn(db, "hash_wildcard_rules", "expiresAt", "NULL")} FROM hash_wildcard_rules",
                 ) {
-                    BackupRangeRule(it.getString(0), it.getString(1), it.getInt(2) != 0, it.getInt(3), it.getInt(4), it.getInt(5))
+                    BackupRangeRule(it.getString(0), it.getString(1), it.getInt(2) != 0, it.getInt(3), it.getInt(4), it.getInt(5), it.longOrNull(6))
                 },
             // Missing before v22; readRows turns that into no rows.
             inboundOnlyNumbers =
@@ -183,8 +194,8 @@ internal object CorruptionRescue {
 
     /**
      * A column added after v22 (the trusted caller's private name in v23 and
-     * reminder in v26, the keyword's ignoreAccents in v28), or the literal
-     * [missing] for a database too old to have it.
+     * reminder in v26, the keyword's ignoreAccents in v28, a rule's expiresAt
+     * in v29), or the literal [missing] for a database too old to have it.
      */
     private fun laterColumn(
         db: SupportSQLiteDatabase,

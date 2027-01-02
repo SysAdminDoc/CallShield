@@ -686,6 +686,13 @@
     <string name="hash_wildcard_dialog_schedule_start">Başlangıç</string>
     <string name="hash_wildcard_dialog_schedule_end">Bitiş</string>
     <string name="hash_wildcard_item_schedule">Etkin: %1$s</string>
+    <string name="rule_lasts_label">Ne kadar sürsün</string>
+    <string name="rule_lasts_always">Süresiz</string>
+    <string name="rule_lasts_1_day">1 gün</string>
+    <string name="rule_lasts_7_days">7 gün</string>
+    <string name="rule_lasts_30_days">30 gün</string>
+    <string name="rule_ends">Bitiş: %1$s</string>
+    <string name="rule_ended">Bitti: %1$s</string>
     <string name="keyword_preset_political_title">Siyasi mesajlar</string>
     <string name="keyword_preset_political_tag">Siyasi mesajlar ön ayarı</string>
     <string name="keyword_preset_political_add">Siyasi mesajlar ön ayarını ekle</string>

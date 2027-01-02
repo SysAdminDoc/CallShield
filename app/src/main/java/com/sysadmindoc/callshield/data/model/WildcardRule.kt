@@ -14,6 +14,9 @@ import kotlin.math.pow
  *
  * A7 (v8→v9): carries an optional schedule. `scheduleDays == 0` means
  * "always active". See [com.sysadmindoc.callshield.data.TimeSchedule].
+ *
+ * v28→v29: [expiresAt] is when the rule ends, null for one that stays. An
+ * ended rule is kept, still switched on, until the user renews or deletes it.
  */
 @Entity(
     tableName = "wildcard_rules",
@@ -28,19 +31,22 @@ data class WildcardRule(
     val scheduleDays: Int = 0,
     val scheduleStartHour: Int = 0,
     val scheduleEndHour: Int = 0,
+    val expiresAt: Long? = null,
 ) {
     val schedule: TimeSchedule
         get() = TimeSchedule(scheduleDays, scheduleStartHour, scheduleEndHour)
 
+    fun isExpired(now: Long): Boolean = expiresAt != null && now >= expiresAt
+
     /**
-     * Schedule-aware match. Short-circuits on the schedule before running
-     * the (potentially expensive) regex compile + match.
+     * Schedule-aware match. Short-circuits on the end date and the schedule
+     * before running the (potentially expensive) regex compile + match.
      */
     fun matchesNow(
         number: String,
         calendar: Calendar = Calendar.getInstance(),
     ): Boolean {
-        if (!schedule.isActiveAt(calendar)) return false
+        if (isExpired(calendar.timeInMillis) || !schedule.isActiveAt(calendar)) return false
         return matches(number)
     }
 

@@ -45,6 +45,7 @@ All notable changes to CallShield will be documented in this file.
 - With large text, Home's protection levels, the count cards, the Blocked log's filters and the Protection test's buttons wrap onto more lines instead of being cut off.
 - A tap with another app's window right over it can't lower Home's protection level, turn off a protection switch on Home or confirm the Settings PIN. When the window is somewhere else on the screen, the first tap warns you and a second one goes through.
 - Recent lists calls with a hidden number, and loads older calls as you scroll instead of stopping at 100.
+- Wildcard and range rules can end on their own. Pick 1, 7 or 30 days when you add one, and the list shows when it ends. A rule that has ended stays there, and turning it back on asks how long it should run this time. Backups keep the end date.
 - A spam database download that loses its connection near the end no longer starts over. The pieces that arrived are kept, and the next sync fetches only the missing ones.
 - The first sync after an install refuses a database older than the one that came with the app, and a trending list that's out of date no longer blocks anyone with entries that should have run out.
 - A subscribed blocklist that suddenly grows more than ten times over, past 10,000 numbers, is held back until you look at it. Your last good copy stays in use.

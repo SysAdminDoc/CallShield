@@ -260,9 +260,22 @@ internal class RulesViewModelDelegate(
         isRegex: Boolean,
         description: String,
         schedule: TimeSchedule = TimeSchedule(),
+        lastsMillis: Long? = null,
     ) {
-        scope.launch(actionFailed) { manageBlocklist.addWildcardRule(pattern, isRegex, description, schedule) }
+        val expiresAt = endOf(lastsMillis)
+        scope.launch(actionFailed) { manageBlocklist.addWildcardRule(pattern, isRegex, description, schedule, expiresAt) }
     }
+
+    fun renewWildcardRule(
+        id: Long,
+        lastsMillis: Long?,
+    ) {
+        val expiresAt = endOf(lastsMillis)
+        scope.launch(actionFailed) { repo.renewWildcardRule(id, expiresAt) }
+    }
+
+    /** When something that lasts [lastsMillis] from now ends. Null stays null, for no end. */
+    private fun endOf(lastsMillis: Long?): Long? = lastsMillis?.let { System.currentTimeMillis() + it }
 
     fun deleteWildcardRule(rule: WildcardRule) {
         scope.launch(actionFailed) { manageBlocklist.deleteWildcardRule(rule) }
@@ -272,8 +285,18 @@ internal class RulesViewModelDelegate(
         pattern: String,
         description: String = "",
         schedule: TimeSchedule = TimeSchedule(),
+        lastsMillis: Long? = null,
     ) {
-        scope.launch(actionFailed) { manageBlocklist.addHashWildcardRule(pattern, description, schedule) }
+        val expiresAt = endOf(lastsMillis)
+        scope.launch(actionFailed) { manageBlocklist.addHashWildcardRule(pattern, description, schedule, expiresAt) }
+    }
+
+    fun renewHashWildcardRule(
+        id: Long,
+        lastsMillis: Long?,
+    ) {
+        val expiresAt = endOf(lastsMillis)
+        scope.launch(actionFailed) { repo.renewHashWildcardRule(id, expiresAt) }
     }
 
     fun deleteHashWildcardRule(rule: HashWildcardRule) {

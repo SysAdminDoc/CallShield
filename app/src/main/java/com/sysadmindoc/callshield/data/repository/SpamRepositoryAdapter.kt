@@ -100,8 +100,9 @@ class SpamRepositoryAdapter(
         isRegex: Boolean,
         description: String,
         schedule: TimeSchedule,
+        expiresAt: Long?,
     ) {
-        repository.addWildcardRule(pattern, isRegex, description, schedule)
+        repository.addWildcardRule(pattern, isRegex, description, schedule, expiresAt)
     }
 
     override suspend fun deleteWildcardRule(rule: WildcardRule) {
@@ -119,7 +120,8 @@ class SpamRepositoryAdapter(
         pattern: String,
         description: String,
         schedule: TimeSchedule,
-    ): Boolean = repository.addHashWildcardRule(pattern, description, schedule)
+        expiresAt: Long?,
+    ): Boolean = repository.addHashWildcardRule(pattern, description, schedule, expiresAt)
 
     override suspend fun deleteHashWildcardRule(rule: HashWildcardRule) {
         repository.deleteHashWildcardRule(rule)

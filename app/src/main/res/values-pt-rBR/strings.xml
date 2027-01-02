@@ -302,6 +302,13 @@
     <string name="hash_wildcard_dialog_schedule_start">Início</string>
     <string name="hash_wildcard_dialog_schedule_end">Fim</string>
     <string name="hash_wildcard_item_schedule">Ativa %1$s</string>
+    <string name="rule_lasts_label">Quanto tempo dura</string>
+    <string name="rule_lasts_always">Sem fim</string>
+    <string name="rule_lasts_1_day">1 dia</string>
+    <string name="rule_lasts_7_days">7 dias</string>
+    <string name="rule_lasts_30_days">30 dias</string>
+    <string name="rule_ends">Termina: %1$s</string>
+    <string name="rule_ended">Terminou: %1$s</string>
     <string name="schedule_every_day">Todos os dias</string>
     <string name="schedule_weekdays">Seg a sex</string>
     <string name="schedule_weekends">Fins de semana</string>

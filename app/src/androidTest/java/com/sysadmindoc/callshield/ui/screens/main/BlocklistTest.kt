@@ -63,7 +63,7 @@ class BlocklistTest {
     fun wildcardDialogShowsInvalidRegexValidation() {
         var addCount = 0
         composeRule.setContent {
-            AddWildcardDialog(onDismiss = {}) { _: String, _: Boolean, _: String, _: TimeSchedule ->
+            AddWildcardDialog(onDismiss = {}) { _: String, _: Boolean, _: String, _: TimeSchedule, _: Long? ->
                 addCount++
             }
         }

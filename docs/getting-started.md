@@ -123,7 +123,7 @@ All detection layers implement a shared `IChecker` interface and run in priority
 |  8500 | **STIR/SHAKEN Failed** | Block | Carrier-authenticated caller ID failure gets blocked before heuristic layers |
 |  7000 | **User Blocklist** | Block | Your own exact blocks, permanent or temporary |
 |  6900 | **System Block List** | Block | Read-only bridge to Android's `BlockedNumberContract`, so blocks made in the stock Phone or Messages app count |
-|  5500 | **Wildcard / Regex** | Block | Custom patterns like `+1832555*` or full regex, with an optional schedule |
+|  5500 | **Wildcard / Regex** | Block | Custom patterns like `+1832555*` or full regex, with an optional schedule and end date |
 |  5400 | **Range Patterns** | Block | Length-locked `#` patterns like `+33162######`, with a schedule and a coverage safety rail |
 |  5370 | **Emergency Callback** | Allow | For 4 hours after this phone calls an emergency number, unknown callers ring. Contacts-only mode, Block unknown numbers and a failed caller ID check step aside, and nothing downloaded blocks the call. Your own blocks, wildcard and range rules still win |
 |  5360 | **Expecting a Call** | Allow | Opt-in window (1 hour, 3 hours or until midnight) from Home or a Quick Settings tile. Unknown and hidden callers ring, and contacts-only mode and meeting mode step aside. Your own blocks, wildcard and range rules and a failed caller ID check still win |
@@ -225,6 +225,8 @@ Whether a rule is switched on and its schedule aren't in these files. A [backup]
 ### Rule schedules
 
 Any wildcard, range or SMS keyword rule can be limited to certain days of the week and an hour window. The hour picker supports a window that runs past midnight. `daysMask = 0` means no limit, so rules created before v1.6 behave exactly as they did.
+
+In the next release, a wildcard or range rule can also end on its own. Pick 1, 7 or 30 days when you add it, and the list shows when it ends. A rule that has ended blocks nothing but stays in the list. Turn its switch back on and it asks how long to run this time. Backups keep the end date, and a CallShield from before end dates skips these rules when it restores one.
 
 ## Settings reference
 

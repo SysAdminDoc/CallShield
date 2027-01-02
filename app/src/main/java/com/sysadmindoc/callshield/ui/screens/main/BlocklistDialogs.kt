@@ -34,8 +34,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -50,8 +48,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -218,10 +214,11 @@ fun AddNumberDialog(
 fun AddWildcardDialog(
     existingWhitelist: List<WhitelistEntry> = emptyList(),
     onDismiss: () -> Unit,
-    onAdd: (String, Boolean, String, TimeSchedule) -> Unit,
+    onAdd: (pattern: String, isRegex: Boolean, description: String, schedule: TimeSchedule, lastsMillis: Long?) -> Unit,
 ) {
     var pattern by rememberSaveable { mutableStateOf("") }
     var description by rememberSaveable { mutableStateOf("") }
+    var duration by rememberSaveable { mutableStateOf(RuleDuration.ALWAYS) }
     var isRegex by rememberSaveable { mutableStateOf(false) }
     var regexInvalid by remember { mutableStateOf(false) }
     // Screening refuses backtracking-prone shapes, so a rule saved with one
@@ -243,7 +240,10 @@ fun AddWildcardDialog(
         containerColor = com.sysadmindoc.callshield.ui.theme.SurfaceBright,
         title = { Text(stringResource(R.string.dialog_add_wildcard_rule)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
                 androidx.compose.material3.OutlinedTextField(
                     value = pattern,
                     onValueChange = {
@@ -315,6 +315,7 @@ fun AddWildcardDialog(
                     Text(stringResource(R.string.dialog_use_regex), style = MaterialTheme.typography.bodySmall)
                 }
                 GradientDivider(color = CatYellow)
+                RuleDurationSection(duration) { duration = it }
                 ScheduleSection(scheduleState) { scheduleState = it }
             }
         },
@@ -329,7 +330,7 @@ fun AddWildcardDialog(
                             try {
                                 Regex(trimmedPattern)
                                 if (WildcardRule.isSafeRegexPattern(trimmedPattern)) {
-                                    onAdd(trimmedPattern, true, description.trim(), scheduleState.toSchedule())
+                                    onAdd(trimmedPattern, true, description.trim(), scheduleState.toSchedule(), duration.millis)
                                 } else {
                                     regexTooComplex = true
                                 }
@@ -340,7 +341,7 @@ fun AddWildcardDialog(
                                 regexInvalid = true
                             }
                         } else {
-                            onAdd(trimmedPattern, false, description.trim(), scheduleState.toSchedule())
+                            onAdd(trimmedPattern, false, description.trim(), scheduleState.toSchedule(), duration.millis)
                         }
                     }
                 },
@@ -756,8 +757,10 @@ internal fun pluralQuantity(count: Long): Int = count.coerceIn(0L, Int.MAX_VALUE
 fun HashWildcardRuleItem(
     rule: HashWildcardRule,
     onToggle: (Boolean) -> Unit,
+    onRenew: (Long?) -> Unit,
     onDelete: () -> Unit,
 ) {
+    val ended = rememberRuleEnded(rule.expiresAt)
     val coverage = remember(rule.pattern) { HashWildcardMatcher.coveredNumberCount(rule.pattern) }
     PremiumCard(cornerRadius = 12.dp, accentColor = CatPeach) {
         Row(
@@ -794,20 +797,9 @@ fun HashWildcardRuleItem(
                     textStyle = MaterialTheme.typography.labelSmall,
                 )
                 SchedulePill(rule.schedule)
+                RuleEndPill(rule.expiresAt, ended)
             }
-            androidx.compose.material3.Switch(
-                checked = rule.enabled,
-                onCheckedChange = onToggle,
-                // Name the switch so TalkBack announces the rule it toggles —
-                // a list of range rules is otherwise a row of identical
-                // unnamed switches.
-                modifier = Modifier.semantics { contentDescription = rule.pattern },
-                colors =
-                    androidx.compose.material3.SwitchDefaults.colors(
-                        checkedTrackColor = CatGreen,
-                        checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
-                    ),
-            )
+            PatternRuleSwitch(rule.pattern, rule.enabled, ended, onToggle, onRenew)
             IconButton(onClick = onDelete) {
                 Icon(
                     Icons.Default.Close,
@@ -835,9 +827,10 @@ fun AddHashWildcardDialog(
     existing: List<HashWildcardRule>,
     existingWhitelist: List<WhitelistEntry> = emptyList(),
     onDismiss: () -> Unit,
-    onAdd: (String, String, TimeSchedule) -> Unit,
+    onAdd: (pattern: String, description: String, schedule: TimeSchedule, lastsMillis: Long?) -> Unit,
 ) {
     var pattern by rememberSaveable { mutableStateOf("") }
+    var duration by rememberSaveable { mutableStateOf(RuleDuration.ALWAYS) }
     var description by rememberSaveable { mutableStateOf("") }
     // A7 schedule state — kept local to the dialog; committed to the rule
     // only when the user presses "Add range". Default: disabled, so leaving
@@ -863,8 +856,11 @@ fun AddHashWildcardDialog(
             if (trimmed.isEmpty()) {
                 null
             } else {
+                // One that has ended covers nothing, and adding its pattern again replaces it.
+                val now = System.currentTimeMillis()
                 existing
                     .asSequence()
+                    .filterNot { it.isExpired(now) }
                     .mapNotNull { rule ->
                         val kind = HashWildcardMatcher.coversOrCoveredBy(trimmed, rule.pattern)
                         if (kind == HashWildcardMatcher.Overlap.NONE) null else rule to kind
@@ -919,7 +915,10 @@ fun AddHashWildcardDialog(
         containerColor = com.sysadmindoc.callshield.ui.theme.SurfaceBright,
         title = { Text(stringResource(R.string.hash_wildcard_dialog_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
                 androidx.compose.material3.OutlinedTextField(
                     value = pattern,
                     onValueChange = { pattern = it },
@@ -974,6 +973,7 @@ fun AddHashWildcardDialog(
                 }
 
                 GradientDivider(color = CatPeach)
+                RuleDurationSection(duration) { duration = it }
                 ScheduleSection(scheduleState) { scheduleState = it }
             }
         },
@@ -982,7 +982,7 @@ fun AddHashWildcardDialog(
                 label = stringResource(R.string.hash_wildcard_dialog_add),
                 icon = Icons.Default.Tune,
                 color = CatPeach,
-                onClick = { onAdd(trimmed, description.trim(), scheduleState.toSchedule()) },
+                onClick = { onAdd(trimmed, description.trim(), scheduleState.toSchedule(), duration.millis) },
                 enabled = canConfirm,
             )
         },

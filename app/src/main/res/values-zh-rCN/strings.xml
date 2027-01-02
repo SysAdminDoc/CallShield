@@ -234,6 +234,13 @@
     <string name="hash_wildcard_dialog_schedule_start">开始</string>
     <string name="hash_wildcard_dialog_schedule_end">结束</string>
     <string name="hash_wildcard_item_schedule">生效 %1$s</string>
+    <string name="rule_lasts_label">持续多久</string>
+    <string name="rule_lasts_always">不限期</string>
+    <string name="rule_lasts_1_day">1 天</string>
+    <string name="rule_lasts_7_days">7 天</string>
+    <string name="rule_lasts_30_days">30 天</string>
+    <string name="rule_ends">结束时间：%1$s</string>
+    <string name="rule_ended">已结束：%1$s</string>
     <string name="schedule_every_day">每天</string>
     <string name="schedule_weekdays">周一至周五</string>
     <string name="schedule_weekends">周末</string>

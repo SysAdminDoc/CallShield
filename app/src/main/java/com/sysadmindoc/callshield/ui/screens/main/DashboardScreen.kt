@@ -1193,7 +1193,8 @@ fun DashboardScreen(
         val myReports by viewModel.communityReports.collectAsStateWithLifecycle()
         val wildcardRules by viewModel.wildcardRules.collectAsStateWithLifecycle()
         val slowExchanges by produceState(emptyList<Pair<ExchangeBlock, Int>>(), exchangeSightings, myReports, wildcardRules, homeRegion) {
-            val blocked = wildcardRules.filter { it.enabled && !it.isRegex }.mapTo(HashSet()) { it.pattern }
+            val now = System.currentTimeMillis()
+            val blocked = wildcardRules.filter { it.enabled && !it.isRegex && !it.isExpired(now) }.mapTo(HashSet()) { it.pattern }
             value =
                 withContext(Dispatchers.IO) {
                     suggestedExchanges(

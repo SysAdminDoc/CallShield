@@ -42,7 +42,8 @@ class ManageBlocklistUseCase
             isRegex: Boolean = false,
             description: String = "",
             schedule: TimeSchedule = TimeSchedule(),
-        ) = repository.addWildcardRule(pattern, isRegex, description, schedule)
+            expiresAt: Long? = null,
+        ) = repository.addWildcardRule(pattern, isRegex, description, schedule, expiresAt)
 
         suspend fun deleteWildcardRule(rule: WildcardRule) = repository.deleteWildcardRule(rule)
 
@@ -55,7 +56,8 @@ class ManageBlocklistUseCase
             pattern: String,
             description: String = "",
             schedule: TimeSchedule = TimeSchedule(),
-        ): Boolean = repository.addHashWildcardRule(pattern, description, schedule)
+            expiresAt: Long? = null,
+        ): Boolean = repository.addHashWildcardRule(pattern, description, schedule, expiresAt)
 
         suspend fun deleteHashWildcardRule(rule: HashWildcardRule) = repository.deleteHashWildcardRule(rule)
 

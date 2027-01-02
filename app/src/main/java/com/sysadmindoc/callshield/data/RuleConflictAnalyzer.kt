@@ -104,11 +104,11 @@ object RuleConflictAnalyzer {
                     RuleConflictRule.EXACT_BLOCK
                 }
 
-                rules.wildcardRules.any { rule -> rule.enabled && variants.any { rule.matches(it) } } -> {
+                rules.wildcardRules.any { rule -> rule.enabled && !rule.isExpired(now) && variants.any { rule.matches(it) } } -> {
                     RuleConflictRule.WILDCARD_BLOCK
                 }
 
-                rules.hashWildcardRules.any { rule -> rule.enabled && variants.any { rule.matches(it) } } -> {
+                rules.hashWildcardRules.any { rule -> rule.enabled && !rule.isExpired(now) && variants.any { rule.matches(it) } } -> {
                     RuleConflictRule.RANGE_BLOCK
                 }
 
@@ -143,8 +143,8 @@ object RuleConflictAnalyzer {
                 .apply { timeInMillis = now }
         val activeExactBlocks =
             exactBlocks.filter { it.isUserBlocked && it.activeDecision(now) != null }
-        val activeWildcards = wildcardRules.filter { it.enabled && it.schedule.isActiveAt(calendar) }
-        val activeHashWildcards = hashWildcardRules.filter { it.enabled && it.schedule.isActiveAt(calendar) }
+        val activeWildcards = wildcardRules.filter { it.enabled && !it.isExpired(now) && it.schedule.isActiveAt(calendar) }
+        val activeHashWildcards = hashWildcardRules.filter { it.enabled && !it.isExpired(now) && it.schedule.isActiveAt(calendar) }
         val activeWhitelist = whitelist.filter { !it.isExpired(now) }
         val activePrefixes = prefixes.filter { it.prefix.isNotBlank() && (it.evidenceExpiresAt == null || it.evidenceExpiresAt > now) }
         val conflicts = mutableListOf<StandingRuleConflict>()

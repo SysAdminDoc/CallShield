@@ -218,6 +218,26 @@ class ExportedSchemaMigrationTest {
         }
     }
 
+    @Test
+    fun `v29 keeps wildcard and range rules, with no end`() {
+        val before = RULE_END_VERSION - 1
+        context.deleteDatabase(TEST_DB)
+        createFromSchema(before, exportedSchemas().getValue(before))
+        val database =
+            AppDatabase
+                .builder(context, TEST_DB)
+                .setJournalMode(RoomDatabase.JournalMode.TRUNCATE)
+                .build()
+        try {
+            val sqlite = database.openHelper.writableDatabase
+            listOf("wildcard_rules", "hash_wildcard_rules").forEach { table ->
+                assertEquals(table, "3", sqlite.single("SELECT COUNT(*) FROM $table WHERE expiresAt IS NULL"))
+            }
+        } finally {
+            database.close()
+        }
+    }
+
     private fun migrateFrom(
         version: Int,
         schema: JsonObject,
@@ -478,6 +498,9 @@ class ExportedSchemaMigrationTest {
 
         /** MIGRATION_27_28 lets a keyword rule ignore accents. */
         const val KEYWORD_ACCENTS_VERSION = 28
+
+        /** MIGRATION_28_29 lets a wildcard or range rule end on its own. */
+        const val RULE_END_VERSION = 29
         const val LABEL_SOURCE_A = "subscription:0123456789abcdef"
         const val LABEL_SOURCE_B = "subscription:fedcba9876543210"
 

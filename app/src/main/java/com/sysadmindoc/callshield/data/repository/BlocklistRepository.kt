@@ -464,6 +464,7 @@ class BlocklistRepository(
         isRegex: Boolean = false,
         description: String = "",
         schedule: TimeSchedule = TimeSchedule(),
+        expiresAt: Long? = null,
     ) {
         val trimmedPattern = pattern.trim()
         if (trimmedPattern.isBlank()) return
@@ -475,6 +476,7 @@ class BlocklistRepository(
                 scheduleDays = schedule.daysMask,
                 scheduleStartHour = schedule.startHour.coerceIn(0, MAX_SCHEDULE_HOUR),
                 scheduleEndHour = schedule.endHour.coerceIn(0, MAX_SCHEDULE_HOUR),
+                expiresAt = expiresAt,
             ),
         )
         invalidateWildcardCache()
@@ -516,7 +518,8 @@ class BlocklistRepository(
             val existing = dao.findWildcardRule(trimmedPattern)
             // A repeat tap keeps the first rule, so the first Undo still
             // removes it instead of putting back a copy of itself.
-            val alreadyBlocks = existing != null && existing.enabled && existing.isRegex == isRegex && existing.scheduleDays == 0
+            val alreadyBlocks =
+                existing != null && existing.enabled && existing.isRegex == isRegex && existing.scheduleDays == 0 && existing.expiresAt == null
             undo = WildcardUndo(trimmedPattern, existing, changed = !alreadyBlocks)
             if (!alreadyBlocks) addWildcardRule(trimmedPattern, isRegex, description)
         }
@@ -547,12 +550,22 @@ class BlocklistRepository(
         invalidateWildcardCache()
     }
 
+    /** Switch a rule back on until [expiresAt], or for good when that's null. */
+    suspend fun renewWildcardRule(
+        id: Long,
+        expiresAt: Long?,
+    ) {
+        dao.renewWildcardRule(id, expiresAt)
+        invalidateWildcardCache()
+    }
+
     fun getAllHashWildcardRules(): Flow<List<HashWildcardRule>> = dao.getAllHashWildcardRules()
 
     suspend fun addHashWildcardRule(
         pattern: String,
         description: String = "",
         schedule: TimeSchedule = TimeSchedule(),
+        expiresAt: Long? = null,
     ): Boolean {
         val trimmed = pattern.trim()
         if (trimmed.isBlank() || trimmed.length > MAX_HASH_WILDCARD_PATTERN_LENGTH) return false
@@ -563,6 +576,7 @@ class BlocklistRepository(
                 scheduleDays = schedule.daysMask,
                 scheduleStartHour = schedule.startHour.coerceIn(0, MAX_SCHEDULE_HOUR),
                 scheduleEndHour = schedule.endHour.coerceIn(0, MAX_SCHEDULE_HOUR),
+                expiresAt = expiresAt,
             ),
         )
         invalidateHashWildcardCache()
@@ -585,6 +599,15 @@ class BlocklistRepository(
         enabled: Boolean,
     ) {
         dao.setHashWildcardRuleEnabled(id, enabled)
+        invalidateHashWildcardCache()
+    }
+
+    /** See [renewWildcardRule]. */
+    suspend fun renewHashWildcardRule(
+        id: Long,
+        expiresAt: Long?,
+    ) {
+        dao.renewHashWildcardRule(id, expiresAt)
         invalidateHashWildcardCache()
     }
 

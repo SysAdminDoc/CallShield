@@ -45,7 +45,7 @@ class WildcardRegexDialogTest {
         assertFalse(WildcardRule(pattern = nested, isRegex = true).matches("+12125550101"))
         val added = mutableListOf<String>()
         composeRule.setContent {
-            CallShieldTheme { AddWildcardDialog(onDismiss = {}) { pattern, _, _, _ -> added += pattern } }
+            CallShieldTheme { AddWildcardDialog(onDismiss = {}) { pattern, _, _, _, _ -> added += pattern } }
         }
 
         composeRule.onNodeWithTag(BLOCKLIST_REGEX_CHECKBOX_TAG).performClick()
@@ -76,7 +76,7 @@ class WildcardRegexDialogTest {
                 .first()
         ShadowLog.reset()
         composeRule.setContent {
-            CallShieldTheme { AddWildcardDialog(onDismiss = {}) { _, _, _, _ -> } }
+            CallShieldTheme { AddWildcardDialog(onDismiss = {}) { _, _, _, _, _ -> } }
         }
 
         composeRule.onNodeWithTag(BLOCKLIST_REGEX_CHECKBOX_TAG).performClick()
@@ -97,7 +97,7 @@ class WildcardRegexDialogTest {
     fun `the regex row keeps a 48dp touch target`() {
         // The checkbox inside takes no clicks of its own, so it no longer pads itself to 48dp.
         composeRule.setContent {
-            CallShieldTheme { AddWildcardDialog(onDismiss = {}) { _, _, _, _ -> } }
+            CallShieldTheme { AddWildcardDialog(onDismiss = {}) { _, _, _, _, _ -> } }
         }
 
         val row = composeRule.onNodeWithTag(BLOCKLIST_REGEX_CHECKBOX_TAG).fetchSemanticsNode()
