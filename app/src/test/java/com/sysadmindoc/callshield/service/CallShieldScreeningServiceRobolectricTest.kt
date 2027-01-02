@@ -23,6 +23,7 @@ import com.sysadmindoc.callshield.data.CalendarMeetings
 import com.sysadmindoc.callshield.data.CallCategory
 import com.sysadmindoc.callshield.data.CampaignDetector
 import com.sysadmindoc.callshield.data.CategoryCallAction
+import com.sysadmindoc.callshield.data.EmergencyCallMemory
 import com.sysadmindoc.callshield.data.FakeCalendar
 import com.sysadmindoc.callshield.data.HardBlockStyle
 import com.sysadmindoc.callshield.data.IsolatedRepositoryFixture
@@ -236,6 +237,41 @@ class CallShieldScreeningServiceRobolectricTest {
         val response = awaitResponse()
         assertFalse(response.disallowCall)
         assertFalse(response.rejectCall)
+    }
+
+    /** 911 called from the lock screen of a phone that just restarted. */
+    @Test
+    fun `direct boot lets a hidden caller ring after an emergency call`() {
+        fun hiddenCallRejected(minutes: Int): Boolean {
+            runBlocking {
+                DirectBootScreeningStore.write(
+                    context = context,
+                    blockedNumbers = emptyList(),
+                    blockCallsEnabled = true,
+                    blockUnknownEnabled = true,
+                    silentVoicemailEnabled = false,
+                    emergencyCallbackMinutes = minutes,
+                )
+            }
+            CallShieldScreeningService.repeats = RepeatedScreening()
+            service.onScreenCall(callDetails(""))
+            return awaitResponse().rejectCall
+        }
+        Shadow.extract<ShadowUserManager>(context.getSystemService(UserManager::class.java)).setUserUnlocked(false)
+        EmergencyCallMemory.clear(context)
+        try {
+            EmergencyCallReceiver().onReceive(
+                context,
+                Intent(TelephonyManager.ACTION_PHONE_STATE_CHANGED)
+                    .putExtra(TelephonyManager.EXTRA_STATE, TelephonyManager.EXTRA_STATE_OFFHOOK)
+                    .putExtra(TelephonyManager.EXTRA_INCOMING_NUMBER, "911"),
+            )
+
+            assertFalse(hiddenCallRejected(minutes = 240))
+            assertTrue("with the setting off", hiddenCallRejected(minutes = 0))
+        } finally {
+            EmergencyCallMemory.clear(context)
+        }
     }
 
     @Test

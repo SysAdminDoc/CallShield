@@ -304,6 +304,16 @@
             android:name=".service.CallTimeLimitReceiver"
             android:exported="false" />
 
+        <!-- Notes when this phone called an emergency number, also before the first unlock. -->
+        <receiver
+            android:name=".service.EmergencyCallReceiver"
+            android:directBootAware="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.PHONE_STATE" />
+            </intent-filter>
+        </receiver>
+
         <receiver
             android:name=".service.AnswerHangUpReceiver"
             android:exported="true">

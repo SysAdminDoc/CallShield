@@ -7,7 +7,8 @@ import android.telephony.TelephonyManager
  * When this phone last called an emergency number. Android keeps emergency
  * calls out of the call log unless the carrier turns that on, so CallShield
  * notes the time itself, as the phone state or the in-call service reports
- * the call. Only the time is kept, never the number.
+ * the call. Only the time is kept, never the number, in storage that's open
+ * before the first unlock after a restart.
  */
 internal object EmergencyCallMemory {
     private const val PREFS = "emergency_call"
@@ -59,5 +60,8 @@ internal object EmergencyCallMemory {
         prefs(context).edit().clear().apply()
     }
 
-    private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private fun prefs(context: Context) =
+        context.applicationContext
+            .createDeviceProtectedStorageContext()
+            .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 }

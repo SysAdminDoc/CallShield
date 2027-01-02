@@ -744,7 +744,7 @@ class CallTimeLimitTest {
         fun state(
             state: String,
             number: String,
-        ) = AnswerHangUpReceiver().onReceive(
+        ) = EmergencyCallReceiver().onReceive(
             context,
             Intent(TelephonyManager.ACTION_PHONE_STATE_CHANGED)
                 .putExtra(TelephonyManager.EXTRA_STATE, state)

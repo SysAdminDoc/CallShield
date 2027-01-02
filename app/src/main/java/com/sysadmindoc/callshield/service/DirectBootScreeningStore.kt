@@ -1,6 +1,7 @@
 package com.sysadmindoc.callshield.service
 
 import android.content.Context
+import com.sysadmindoc.callshield.data.CallbackDetector
 import com.sysadmindoc.callshield.data.HardBlockStyle
 import com.sysadmindoc.callshield.data.SpamRepository
 import com.sysadmindoc.callshield.data.model.InboundOnlyNumber
@@ -29,6 +30,8 @@ internal object DirectBootScreeningStore {
         val inboundOnlyNumbers: Set<String> = emptySet(),
         /** How a rejected call shows up, so a quiet choice stays quiet before the first unlock too. */
         val hardBlockStyle: HardBlockStyle = HardBlockStyle.REJECT,
+        /** How long hidden callers ring after an emergency call, in minutes, or 0 while that's off. */
+        val emergencyCallbackMinutes: Int = CallbackDetector.DEFAULT_EMERGENCY_CALLBACK_WINDOW_MINUTES,
     ) {
         fun rejectsHiddenCaller(now: Long = System.currentTimeMillis()): Boolean = blockUnknownEnabled && expectingCallUntil <= now
 
@@ -62,6 +65,7 @@ internal object DirectBootScreeningStore {
         val expectingCallUntil: Long,
         val inboundOnlyNumbers: List<InboundOnlyNumber> = emptyList(),
         val hardBlockStyle: HardBlockStyle = HardBlockStyle.REJECT,
+        val emergencyCallbackMinutes: Int = 0,
     )
 
     private const val PREFS_NAME = "direct_boot_screening"
@@ -73,6 +77,7 @@ internal object DirectBootScreeningStore {
     private const val KEY_EXPECTING_CALL_UNTIL = "expecting_call_until"
     private const val KEY_INBOUND_ONLY = "inbound_only_numbers"
     private const val KEY_HARD_BLOCK_STYLE = "hard_block_style"
+    private const val KEY_EMERGENCY_CALLBACK_MINUTES = "emergency_callback_minutes"
     private const val ENTRY_SEPARATOR = '|'
 
     suspend fun observeAndMirror(
@@ -91,6 +96,10 @@ internal object DirectBootScreeningStore {
             input.copy(inboundOnlyNumbers = inboundOnly)
         }.combine(repository.hardBlockStyle) { input, style ->
             input.copy(hardBlockStyle = style)
+        }.combine(
+            repository.emergencyCallbackGraceEnabled.combine(repository.emergencyCallbackWindowMinutes) { on, minutes -> if (on) minutes else 0 },
+        ) { input, minutes ->
+            input.copy(emergencyCallbackMinutes = minutes)
         }.collectLatest { input ->
             write(
                 context = context,
@@ -101,6 +110,7 @@ internal object DirectBootScreeningStore {
                 expectingCallUntil = input.expectingCallUntil,
                 inboundOnlyNumbers = input.inboundOnlyNumbers,
                 hardBlockStyle = input.hardBlockStyle,
+                emergencyCallbackMinutes = input.emergencyCallbackMinutes,
             )
             // Only a phone that can turn a call away before the unlock has one to log after it.
             if (input.blockCallsEnabled && (input.blockUnknownEnabled || input.blockedNumbers.isNotEmpty() || input.inboundOnlyNumbers.isNotEmpty())) {
@@ -118,6 +128,7 @@ internal object DirectBootScreeningStore {
         expectingCallUntil: Long = 0L,
         inboundOnlyNumbers: List<InboundOnlyNumber> = emptyList(),
         hardBlockStyle: HardBlockStyle = HardBlockStyle.REJECT,
+        emergencyCallbackMinutes: Int = CallbackDetector.DEFAULT_EMERGENCY_CALLBACK_WINDOW_MINUTES,
     ) = withContext(Dispatchers.IO) {
         val entries =
             blockedNumbers
@@ -137,6 +148,7 @@ internal object DirectBootScreeningStore {
                 .putLong(KEY_EXPECTING_CALL_UNTIL, expectingCallUntil)
                 .putStringSet(KEY_INBOUND_ONLY, inboundOnlyNumbers.map { it.number }.filter(String::isNotBlank).toSet())
                 .putString(KEY_HARD_BLOCK_STYLE, hardBlockStyle.storageKey)
+                .putInt(KEY_EMERGENCY_CALLBACK_MINUTES, emergencyCallbackMinutes)
                 .commit(),
         ) { "Failed to persist the direct-boot screening mirror" }
     }
@@ -158,6 +170,8 @@ internal object DirectBootScreeningStore {
             expectingCallUntil = prefs.getLong(KEY_EXPECTING_CALL_UNTIL, 0L),
             inboundOnlyNumbers = prefs.getStringSet(KEY_INBOUND_ONLY, emptySet()).orEmpty().toSet(),
             hardBlockStyle = HardBlockStyle.fromStorageKey(prefs.getString(KEY_HARD_BLOCK_STYLE, null)),
+            emergencyCallbackMinutes =
+                prefs.getInt(KEY_EMERGENCY_CALLBACK_MINUTES, CallbackDetector.DEFAULT_EMERGENCY_CALLBACK_WINDOW_MINUTES),
         )
     }
 

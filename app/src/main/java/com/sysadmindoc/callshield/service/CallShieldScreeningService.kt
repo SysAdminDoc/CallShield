@@ -12,6 +12,7 @@ import com.sysadmindoc.callshield.data.CategoryCallAction
 import com.sysadmindoc.callshield.data.CategoryCallPolicy
 import com.sysadmindoc.callshield.data.ContactGroupCatalog
 import com.sysadmindoc.callshield.data.CorruptionRescue
+import com.sysadmindoc.callshield.data.EmergencyCallMemory
 import com.sysadmindoc.callshield.data.ExpectingCall
 import com.sysadmindoc.callshield.data.HardBlockStyle
 import com.sysadmindoc.callshield.data.OutgoingRiskPolicy
@@ -837,7 +838,12 @@ class CallShieldScreeningService : CallScreeningService() {
                 PhoneIdentityCanonicalizer
                     .cachedFromContext(applicationContext)
                     .canonicalizePhone(callDetails.handle?.schemeSpecificPart.orEmpty())
-            val reason = snapshot.blockReason(number)
+            // After 911 the operator may call back hidden. The user's own blocks still hold.
+            val operatorMayCall =
+                number.isBlank() &&
+                    snapshot.emergencyCallbackMinutes > 0 &&
+                    EmergencyCallMemory.isWithin(applicationContext, snapshot.emergencyCallbackMinutes, System.currentTimeMillis())
+            val reason = if (operatorMayCall) null else snapshot.blockReason(number)
             if (reason == null) {
                 respondAllow(responseGate)
                 return
